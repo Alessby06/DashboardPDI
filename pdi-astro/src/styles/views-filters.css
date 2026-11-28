@@ -76,6 +76,11 @@
   position: relative;
 }
 
+.audit-filter-btn:focus-visible {
+  outline: 2px solid var(--border-medium);
+  outline-offset: 2px;
+}
+
 /* El hover solo existe con puntero fino: en táctil se queda pegado tras el
    toque y el disparador parecía activo con la hoja ya cerrada. */
 @media (hover: hover) and (pointer: fine) {

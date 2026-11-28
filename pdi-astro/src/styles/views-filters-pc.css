@@ -530,7 +530,8 @@
   }
 
   /* Ocultar barra de chips activos duplicada en desktop */
-  .padron-active-chips-bar {
+  .padron-active-chips-bar,
+  .audit-active-filters-bar {
     display: none;
   }
 }
