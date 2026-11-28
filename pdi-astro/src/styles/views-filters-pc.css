@@ -351,14 +351,22 @@
 
   /* Chip activo (con valor filtrado) */
   .padron-inner-dropdown.has-active-filter .padron-inner-dropdown-btn {
-    background: var(--brand-surface, rgba(13, 148, 136, 0.1));
-    border-color: var(--brand-border, rgba(13, 148, 136, 0.35));
-    color: var(--brand-text, #0f766e);
+    background: rgba(var(--brand-rgb), 0.12);
+    border-color: var(--gt-green-border, rgba(var(--brand-rgb), 0.38));
+    color: var(--text-brand);
     font-weight: 600;
   }
 
   .padron-inner-dropdown.has-active-filter .padron-chip-prefix {
-    color: var(--brand-text, #0f766e);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .padron-inner-dropdown.has-active-filter .padron-inner-dropdown-btn:hover {
+      background: rgba(var(--brand-rgb), 0.18);
+      border-color: var(--gt-green);
+    }
   }
 
   /* 8. Desplegable flotante contextual que se despliega bajo el chip */
