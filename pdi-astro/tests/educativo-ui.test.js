@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const RAIZ = path.join(AQUI, '..');
+const leer = (r) => fs.readFileSync(path.join(RAIZ, r), 'utf8');
+
+const casitas = leer('src/scripts/views/CasitasView.js');
+const acciones = leer('src/scripts/views/AccionesEducativasView.js');
+const controlador = leer('src/scripts/controllers/CasitasController.js');
+const pagina = leer('src/pages/educativo.astro');
+const css = leer('src/styles/views-educativo.css');
+
+test('Recargar se deshabilita sin sede y no produce estado muerto', () => {
+  assert.match(casitas, /btnRecargar\.disabled\s*=\s*estado\.cargando\s*\|\|\s*estado\.guardando\s*\|\|\s*!estado\.sede/);
+  const inicio = casitas.indexOf('async recargarJornada()');
+  assert.ok(inicio >= 0);
+  assert.match(casitas.slice(inicio, inicio + 260), /if\s*\(!this\._jornadaSede\)\s*return/);
+  assert.doesNotMatch(casitas.slice(inicio, inicio + 400), /mostrarToast/);
+});
+
+test('el estado de jornada se proyecta en un solo método', () => {
+  assert.match(casitas, /_estadoJornada\(\)\s*\{/);
+  assert.ok((casitas.match(/this\._estadoJornada\(\)/g) || []).length >= 3);
+});
+
+test('el controlador sigue intentando recargar con sede y avisa del fallo', () => {
+  assert.match(controlador, /async recargarJornada\(\)/);
+  assert.match(controlador, /if\s*\(!seguir\)\s*return false/);
+  assert.match(controlador, /mostrarToast\('No se pudo cargar la jornada'/);
+});

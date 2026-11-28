@@ -97,6 +97,21 @@ export const CasitasView = {
     return window.PDI?.CasitasController || null;
   },
 
+  /** Proyección única del estado de la jornada: la leen barra, resumen y recarga. */
+  _estadoJornada() {
+    const ctrl = this._controlador();
+    return {
+      dia: this._jornadaDia,
+      sede: this._jornadaSede,
+      cargando: this._jornadaCargando,
+      guardando: this._guardando,
+      sucio: Boolean(ctrl?.hayCambios?.()),
+      cambios: ctrl?.numeroCambios?.() || 0,
+      iniciada: Boolean(ctrl?.esJornadaIniciada?.()),
+      puedeEditar: Boolean(ctrl?.puedeEditar?.()),
+    };
+  },
+
   _getEffectivePageSize() {
     if (Responsive.esMovil()) {
       return Math.min(20, this._pageSize || 20);
@@ -372,8 +387,11 @@ export const CasitasView = {
   },
 
   async recargarJornada() {
+    if (!this._jornadaSede) return;
     const ctrl = this._controlador();
     if (!ctrl) return;
+    const estado = this._estadoJornada();
+    if (estado.cargando || estado.guardando) return;
     this._jornadaCargando = true;
     this._sincronizarBarra();
     this.applyFilters();
@@ -388,6 +406,7 @@ export const CasitasView = {
 
   /** Barra de jornada: valores, permisos, estado y botones. */
   _sincronizarBarra() {
+    const estado = this._estadoJornada();
     const ctrl = this._controlador();
     const hoy = hoyLocal();
 
@@ -425,48 +444,44 @@ export const CasitasView = {
         : "Elige una sede para abrir la jornada";
     }
 
-    const puedeEditar = Boolean(ctrl?.puedeEditar?.());
-    const hayCambios = Boolean(ctrl?.hayCambios?.());
-    const cambios = ctrl?.numeroCambios?.() || 0;
-
     const btnGuardar = document.getElementById("btnGuardarJornada");
     if (btnGuardar) {
-      btnGuardar.disabled = this._jornadaCargando || this._guardando || !puedeEditar || !hayCambios;
+      btnGuardar.disabled = estado.cargando || estado.guardando || !estado.puedeEditar || !estado.sucio;
       const label = btnGuardar.querySelector(".btn-label");
       if (label) {
-        label.textContent = this._guardando
+        label.textContent = estado.guardando
           ? "Guardando…"
-          : (hayCambios ? `Guardar jornada (${cambios})` : "Guardar jornada");
+          : (estado.sucio ? `Guardar jornada (${estado.cambios})` : "Guardar jornada");
       }
     }
 
     const btnRecargar = document.getElementById("btnRecargarJornada");
-    if (btnRecargar) btnRecargar.disabled = this._jornadaCargando || this._guardando;
+    if (btnRecargar) btnRecargar.disabled = estado.cargando || estado.guardando || !estado.sede;
 
-    const estado = document.getElementById("jornadaEstadoGuardado");
-    if (estado) {
+    const estadoEl = document.getElementById("jornadaEstadoGuardado");
+    if (estadoEl) {
       let texto = "Jornada sin iniciar";
       let clase = "jornada-estado";
-      if (this._jornadaCargando) {
+      if (estado.cargando) {
         texto = "Cargando jornada…";
         clase += " is-loading";
-      } else if (this._guardando) {
+      } else if (estado.guardando) {
         texto = "Guardando…";
         clase += " is-saving";
-      } else if (hayCambios) {
-        texto = `${cambios} cambio${cambios === 1 ? "" : "s"} sin guardar`;
+      } else if (estado.sucio) {
+        texto = `${estado.cambios} cambio${estado.cambios === 1 ? "" : "s"} sin guardar`;
         clase += " is-dirty";
-      } else if (ctrl?.esJornadaIniciada?.()) {
+      } else if (estado.iniciada) {
         texto = "Sin cambios pendientes";
         clase += " is-ok";
       }
-      estado.textContent = texto;
-      estado.className = clase;
+      estadoEl.textContent = texto;
+      estadoEl.className = clase;
     }
 
     const soloLectura = document.getElementById("jornadaSoloLectura");
     if (soloLectura) {
-      if (ctrl?.esJornadaIniciada?.() && !puedeEditar) {
+      if (estado.iniciada && !estado.puedeEditar) {
         soloLectura.textContent = ctrl.motivoSoloLectura?.() || "Jornada de solo lectura.";
         soloLectura.hidden = false;
       } else {
@@ -483,12 +498,13 @@ export const CasitasView = {
     const contenedor = document.getElementById("jornadaResumen");
     if (!contenedor) return;
     const ctrl = this._controlador();
+    const estado = this._estadoJornada();
 
-    if (!this._jornadaSede) {
+    if (!estado.sede) {
       contenedor.innerHTML = `<span class="jornada-resumen-vacio">Sin sede seleccionada</span>`;
       return;
     }
-    if (!ctrl?.esJornadaIniciada?.()) {
+    if (!estado.iniciada) {
       contenedor.innerHTML = `<span class="jornada-resumen-vacio">Cargando la jornada…</span>`;
       return;
     }
