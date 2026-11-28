@@ -991,11 +991,14 @@ export const DashboardView = {
    * en la hoja. El SheetController global aporta arrastre, velo y Escape.
    */
   _conectarB2Sheets() {
-    if (this._b2SheetsListo) return;
-    this._b2SheetsListo = true;
-
     const modal = document.getElementById("modalDashboardDetalle");
     if (!modal) return;
+    // El objeto DashboardView sobrevive a las navegaciones del ClientRouter;
+    // el modal, no. El marcador va en el propio modal: al volver al dashboard
+    // el markup es nuevo y hay que enganchar otra vez sus botones. Antes el
+    // flag del objeto impedía el segundo enganche y los botones morían.
+    if (modal.dataset.dashSheetsListo) return;
+    modal.dataset.dashSheetsListo = "1";
     const caja = modal.querySelector(".modal-box");
     const cuerpo = document.getElementById("dashDetalleBody");
     const titulo = document.getElementById("dashDetalleTitle");
@@ -1127,25 +1130,33 @@ export const DashboardView = {
     });
     cerrar?.addEventListener("click", cerrarHoja);
 
-    document.addEventListener("keydown", (e) => {
-      if (!abierto || e.key !== "Tab") return;
-      const enfocables = [...modal.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")]
-        .filter((el) => el.getClientRects().length > 0);
-      if (!enfocables.length) {
-        e.preventDefault();
-        caja?.focus({ preventScroll: true });
-        return;
-      }
-      const primero = enfocables[0];
-      const ultimo = enfocables[enfocables.length - 1];
-      if (e.shiftKey && (document.activeElement === primero || document.activeElement === caja)) {
-        e.preventDefault();
-        ultimo.focus();
-      } else if (!e.shiftKey && document.activeElement === ultimo) {
-        e.preventDefault();
-        primero.focus();
-      }
-    });
+    if (!window.__pdiDashSheetTrap) {
+      window.__pdiDashSheetTrap = true;
+      // Se consulta el modal vivo en cada Tab: el listener es único y no se
+      // acumula una copia por cada vuelta al dashboard.
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab") return;
+        const vivo = document.getElementById("modalDashboardDetalle");
+        if (!vivo || !vivo.classList.contains("open")) return;
+        const cajaViva = vivo.querySelector(".modal-box");
+        const enfocables = [...vivo.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")]
+          .filter((el) => el.getClientRects().length > 0);
+        if (!enfocables.length) {
+          e.preventDefault();
+          cajaViva?.focus({ preventScroll: true });
+          return;
+        }
+        const primero = enfocables[0];
+        const ultimo = enfocables[enfocables.length - 1];
+        if (e.shiftKey && (document.activeElement === primero || document.activeElement === cajaViva)) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primero.focus();
+        }
+      });
+    }
 
     this._b2Cerrar = cerrarHoja;
   },
