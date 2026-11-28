@@ -1373,5 +1373,32 @@
   }
 }
 
+@media (max-width: 768px) {
+  #mainContent #cardPadronBeneficiarios .padron-edad-dropdown-menu .facet-edad-header {
+    margin-bottom: 10px;
+  }
+
+  #mainContent #cardPadronBeneficiarios .facet-edad-header-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+  }
+
+  #mainContent #cardPadronBeneficiarios .padron-edad-dropdown-menu .facet-edad-card {
+    border: none;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    gap: 12px;
+  }
+
+  #mainContent #cardPadronBeneficiarios .padron-edad-dropdown-menu .facet-range-slider-wrapper {
+    height: 32px;
+    margin-top: 2px;
+  }
+}
+
 
 
