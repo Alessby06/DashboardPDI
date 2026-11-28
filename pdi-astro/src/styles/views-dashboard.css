@@ -1135,7 +1135,7 @@ body[data-page="dashboard"] #mainContent {
     background: var(--dash-hover);
   }
 
-  .dash-chip:hover {
+  .dash-chip:not([aria-pressed="true"]):hover {
     background: var(--dash-surface);
     border-color: var(--dash-rule-strong);
   }
@@ -1671,7 +1671,7 @@ body[data-page="dashboard"] #mainContent {
     color: var(--dash-dim);
   }
 
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-link {
+  .dash-prioridad.is-urgente .dash-prioridad-link {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) 16px;
     grid-template-areas:
@@ -1688,17 +1688,17 @@ body[data-page="dashboard"] #mainContent {
     border-radius: var(--radius-lg);
     box-shadow: none;
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-link::before { display: none; }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-area {
+  .dash-prioridad.is-urgente .dash-prioridad-link::before { display: none; }
+  .dash-prioridad.is-urgente .dash-prioridad-area {
     grid-area: area;
     color: var(--chart-blush-ink);
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-titulo {
+  .dash-prioridad.is-urgente .dash-prioridad-titulo {
     grid-area: title;
     font-size: 13.5px;
     line-height: 1.25;
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-cifra {
+  .dash-prioridad.is-urgente .dash-prioridad-cifra {
     grid-area: count;
     display: flex;
     flex-direction: column;
@@ -1707,32 +1707,32 @@ body[data-page="dashboard"] #mainContent {
     gap: 2px;
     margin: 0;
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-cifra strong {
+  .dash-prioridad.is-urgente .dash-prioridad-cifra strong {
     font-size: 40px;
     line-height: .95;
     font-weight: 600;
     letter-spacing: -.055em;
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-cifra span {
+  .dash-prioridad.is-urgente .dash-prioridad-cifra span {
     font-size: 11.5px;
     color: var(--chart-blush-ink);
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-meta {
+  .dash-prioridad.is-urgente .dash-prioridad-meta {
     grid-area: meta;
     font-size: 11.5px;
     color: var(--chart-blush-ink);
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-track {
+  .dash-prioridad.is-urgente .dash-prioridad-track {
     grid-area: track;
     height: 4px;
     margin-top: 9px;
   }
-  .dash-prioridad:not([hidden]):first-of-type .dash-prioridad-go {
+  .dash-prioridad.is-urgente .dash-prioridad-go {
     grid-area: go;
     align-self: center;
   }
 
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-link {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-link {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) 16px;
     grid-template-areas:
@@ -1750,8 +1750,8 @@ body[data-page="dashboard"] #mainContent {
     box-shadow: none;
     transform: none;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-link::before { display: none; }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-cifra {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-link::before { display: none; }
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-cifra {
     grid-area: count;
     display: flex;
     flex-direction: column;
@@ -1760,34 +1760,34 @@ body[data-page="dashboard"] #mainContent {
     gap: 1px;
     margin: 0;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-cifra strong {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-cifra strong {
     font-size: 28px;
     line-height: 1;
     font-weight: 600;
     letter-spacing: -.045em;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-cifra span {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-cifra span {
     font-size: 11px;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-area {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-area {
     grid-area: area;
     font-size: 11.5px;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-titulo {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-titulo {
     grid-area: title;
     font-size: 13.5px;
     line-height: 1.25;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-meta {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-meta {
     grid-area: meta;
     font-size: 11.5px;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-track {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-track {
     grid-area: track;
     height: 4px;
     margin-top: 9px;
   }
-  .dash-prioridad:not([hidden]) ~ .dash-prioridad:not([hidden]) .dash-prioridad-go {
+  .dash-prioridad:not([hidden]):not(.is-urgente) .dash-prioridad-go {
     grid-area: go;
     align-self: center;
   }
@@ -1892,6 +1892,11 @@ body[data-page="dashboard"] #mainContent {
     transition: transform 140ms var(--ease-out), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
   }
   .dash-b2-mod:active { transform: scale(.97); }
+  .dash-b2-mod:focus-visible,
+  .dash-boton:focus-visible {
+    outline: 2px solid var(--dash-rule-strong);
+    outline-offset: 2px;
+  }
   .dash-b2-label { font-size: 11.5px; font-weight: 700; color: var(--dash-dim); }
   .dash-b2-num {
     margin-top: 6px;
