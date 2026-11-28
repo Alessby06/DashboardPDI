@@ -8,6 +8,8 @@
   --bg-canvas: #f2ece1;
   --surface-1: #fbf8f1;
   --surface-2: #efe8db;
+  /* Pulsación neutra: un paso más hundido que el hover (DESIGN.md). */
+  --surface-3: #e4dbcb;
   /* Hover neutro, no tinte de marca: el color solo informa estado
      (DESIGN.md, The Logo-Only Green Rule). */
   --surface-hover: #ece4d6;
@@ -225,6 +227,7 @@
   --bg-base: #f5f0e6;
   --surface-1: #fbf8f1;
   --surface-2: #efe8db;
+  --surface-3: #e4dbcb;
   --surface-hover: #ece4d6;
   --surface-glass: rgba(251, 248, 241, 0.95);
   
@@ -322,6 +325,7 @@
   --bg-canvas: #12110f;
   --surface-1: #1b1915;
   --surface-2: #191713;
+  --surface-3: #24211b;
   --surface-hover: rgba(244, 239, 229, 0.08);
   --surface-glass: rgba(27, 25, 21, 0.96);
   

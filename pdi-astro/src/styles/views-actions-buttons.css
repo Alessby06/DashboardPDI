@@ -25,7 +25,7 @@
     outline-color var(--dur-fast) var(--ease-smooth);
 }
 
-.view-actions .btn-action:active:not(:disabled) {
+.view-actions .btn-action:active:not(:disabled):not(.primary):not(.danger) {
   transform: translateY(0) scale(0.992, 0.955);
   background-color: var(--surface-3);
   transition: transform 80ms cubic-bezier(0.16, 1, 0.3, 1),

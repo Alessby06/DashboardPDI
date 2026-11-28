@@ -1181,7 +1181,9 @@
        blanco es casi invisible. Es la unica regla nueva de este bloque que no
        es decorativa: sin ella el sistema no se puede recorrer con el teclado. */
     :focus-visible {
-      outline: 2px solid var(--text-dim, var(--text-dim));
+      /* La tinta del tema, no el gris de texto secundario: es el anillo que
+         DESIGN.md define y el que ya usan las vistas. */
+      outline: 2px solid var(--border-focus, var(--text-main));
       outline-offset: 2px;
     }
 

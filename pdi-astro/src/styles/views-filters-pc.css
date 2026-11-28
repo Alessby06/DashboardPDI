@@ -408,8 +408,8 @@
     visibility: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    transition: opacity 140ms ease-in,
-      transform 140ms ease-in,
+    transition: opacity 140ms var(--ease-out),
+      transform 140ms var(--ease-out),
       visibility 140ms allow-discrete;
   }
 

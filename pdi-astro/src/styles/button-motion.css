@@ -35,9 +35,16 @@
 /* Cushion Pill (Variante 03): Deformación suave de almohadilla viscoelástica */
 .pdi-motion.pdi-motion.pdi-motion.pdi-motion:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(0) scale(0.992, 0.955);
-  background-color: var(--surface-3);
   transition: transform 80ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 80ms ease-out;
+    background-color 80ms ease-out,
+    filter 80ms ease-out;
+}
+
+/* El tinte neutro de pulsación no toca a los botones de acción: conservan su
+   relleno y oscurecen con brightness(0.96) (DESIGN.md). Aplicarlo aquí los
+   dejaba con fondo claro y tinta clara, es decir, invisibles. */
+.pdi-motion.pdi-motion.pdi-motion.pdi-motion:active:not(:disabled):not([aria-disabled="true"]):not(.primary):not(.danger) {
+  background-color: var(--surface-3);
 }
 
 /* Con movimiento reducido el botón no se desplaza ni se comprime, pero los

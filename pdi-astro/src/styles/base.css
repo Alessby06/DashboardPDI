@@ -731,8 +731,8 @@
       }
 
       .btn-action.primary:hover {
-        background: var(--brand-fill-hover, var(--brand-dark));
-        border-color: var(--brand-fill-hover, var(--brand-dark));
+        background: var(--action-hover);
+        border-color: var(--action-hover);
         box-shadow: var(--shadow-ambient);
       }
     }
@@ -765,6 +765,15 @@
         border-color: var(--gt-red);
         color: var(--text-danger);
       }
+    }
+
+    /* La pulsación destructiva conserva su borde y su tinta: el tinte neutro
+       de :active no debe convertirla en un botón cualquiera. */
+    .btn-action.danger:active:not(:disabled),
+    .btn-action.btn-danger:active:not(:disabled) {
+      background: transparent;
+      border-color: var(--gt-red);
+      color: var(--text-danger);
     }
 
     .theme-toggle-btn {
