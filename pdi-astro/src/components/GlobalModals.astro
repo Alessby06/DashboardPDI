@@ -1479,12 +1479,12 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                     <label for="volInputFechaNac" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Fecha de Nacimiento</label>
                     <input type="date" id="volInputFechaNac" class="modal-input" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
                   </div>
-                  <div style="grid-column: 1 / -1;">
-                    <label for="volInputDomicilio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Domicilio Actual y Referencia</label>
-                    <input type="text" id="volInputDomicilio" class="modal-input" placeholder="Mz., Lote, Comité, Asoc. de Vivienda" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
-                  </div>
                 </div>
               </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <label for="volInputDomicilio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Domicilio Actual y Referencia</label>
+              <input type="text" id="volInputDomicilio" class="modal-input" placeholder="Mz., Lote, Comité, Asoc. de Vivienda" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
             </div>
           </div>
 
@@ -2672,7 +2672,13 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     border-radius: var(--radius-md, 8px);
     cursor: pointer;
     overflow: hidden;
-    transition: border-color var(--dur-fast, 0.15s) ease, background-color var(--dur-fast, 0.15s) ease;
+    transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+                background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+                transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .ficha-photo:active {
+    transform: scale(0.97);
   }
 
     @media (hover: hover) and (pointer: fine) {
@@ -2708,12 +2714,27 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     color: var(--text-muted);
   }
 
+  .ficha-photo-preview :global(img) {
+    animation: fichaPhotoIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @keyframes fichaPhotoIn {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
   .ficha-photo-preview--compact {
     padding: 4px;
     gap: 3px;
   }
 
-  .ficha-photo-icon-wrap {
+  :global(.ficha-photo-icon-wrap) {
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -2723,30 +2744,32 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     align-items: center;
     justify-content: center;
     color: var(--text-dim);
-    transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+                background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+                color 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .ficha-photo-icon-wrap--sm {
+  :global(.ficha-photo-icon-wrap--sm) {
     width: 26px;
     height: 26px;
   }
 
     @media (hover: hover) and (pointer: fine) {
-  .photo-uploader-box:hover .ficha-photo-icon-wrap {
+  .photo-uploader-box:hover :global(.ficha-photo-icon-wrap) {
       background: var(--surface-1);
       color: var(--text-main);
       transform: scale(1.06);
     }
   }
 
-  .ficha-photo-title {
+  :global(.ficha-photo-title) {
     font-size: 11px;
     font-weight: 600;
     color: var(--text-main);
     line-height: 1.2;
   }
 
-  .ficha-photo-hint {
+  :global(.ficha-photo-hint) {
     font-size: 9.5px;
     color: var(--text-dim);
     line-height: 1.2;
