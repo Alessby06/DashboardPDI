@@ -42,7 +42,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      z-index: 2000;
       opacity: 0;
       /* Cerrado no es solo transparente: fuera del arbol de accesibilidad y
          del orden de tabulacion. La visibilidad se retrasa hasta que termina
@@ -59,9 +59,9 @@
       padding: 20px;
     }
 
-    /* Confirmación global sobre drawers (.modal-backdrop = 1000) y menús select (1200). */
+    /* Confirmación global sobre drawers (.modal-backdrop = 2000) y menús select (1200). */
     #modalConfirmacion.modal-backdrop {
-      z-index: 1400;
+      z-index: 2400;
     }
 
     .modal-backdrop.open,
@@ -98,10 +98,6 @@
     .modal-backdrop > .modal-box {
       position: relative;
       z-index: 1;
-    }
-
-    .modal-backdrop:not(.open):not(.active) > .modal-box {
-      pointer-events: none;
     }
 
     /* El pie pinta fondo solido: sin heredar el redondeo, las dos esquinas
