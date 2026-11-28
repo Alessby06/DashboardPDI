@@ -54,6 +54,7 @@ import { consultaCapacitacion } from './consultasVoluntario.js';
 import { conReintentos } from '../utils/reintento.js';
 import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
+import { elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
 import { mapearColaboradores } from '../models/ColaboradorModel.js';
 
 const URL = import.meta.env.PUBLIC_SURREAL_URL;
@@ -1317,14 +1318,6 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
     porCaso.get(clave).push(s);
   });
 
-  // La evaluación vigente es la más reciente por persona. La consulta ya viene
-  // ordenada de la nube; el Map conserva la primera aparición.
-  const evaluacionPorPersona = new Map();
-  (evaluacionesRaw || []).forEach(e => {
-    const clave = String(e.persona_id || '');
-    if (clave && !evaluacionPorPersona.has(clave)) evaluacionPorPersona.set(clave, e);
-  });
-
   const eventosPorCaso = new Map();
   (eventosRaw || []).forEach(ev => {
     const clave = String(ev.caso_id || '');
@@ -1338,7 +1331,11 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
     const usuarioNom = c.p_nom && c.p_ape ? `${c.p_nom} ${c.p_ape}` : '';
     const listaSol = porCaso.get(String(c.id)) || [];
     const ficha = leerFichaEmpaquetada(c.detalle_soporte_familiar);
-    const evaluacion = evaluacionPublica(evaluacionPorPersona.get(String(c[F_CASO] || '')));
+    // La evaluación del caso manda; si no hay, se usa la de persona sin caso.
+    // Nunca se toma la evaluación aprobada de otro caso de la misma persona.
+    const evaluacion = evaluacionPublica(
+      elegirEvaluacionVigente(evaluacionesRaw, c[F_CASO], c.id),
+    );
     const ambito = c.ambito || c.tipo_problematica || ficha.ambito || '';
 
     const historial = listaSol.map(s => ({
@@ -1476,6 +1473,7 @@ function mapearVoluntarios(volRaw) {
       estado: v.estado || 'Activo',
       disponibilidad: v.disponibilidad || 'Disponibilidad estándar',
       observaciones: v.observaciones || '',
+      fotoUrl: v.foto_url || '',
     };
   });
 }
@@ -3239,6 +3237,7 @@ export async function crearVoluntario(v) {
       estado: $estado,
       disponibilidad: $disponibilidad,
       observaciones: $obs ?? NONE,
+      foto_url: $foto ?? NONE,
       activo: true
     };`, {
       codigo: v.codigo,
@@ -3258,6 +3257,7 @@ export async function crearVoluntario(v) {
       estado: ['Activo', 'En Pausa', 'Inactivo'].includes(v.estado) ? v.estado : 'Activo',
       disponibilidad: v.disponibilidad || 'Disponibilidad estándar',
       obs: v.observaciones || null,
+      foto: v.fotoUrl || null,
     });
     const arr = comoLista(res);
     const qid = arr.length ? String(arr[0]?.id ?? arr[0]) : null;
@@ -3287,7 +3287,8 @@ export async function actualizarVoluntario(v) {
       rol = $rol, estrategia = $estrategia,
       tipo_voluntariado = $tipo ?? NONE,
       estado = $estado, disponibilidad = $disponibilidad,
-      observaciones = $obs ?? NONE
+      observaciones = $obs ?? NONE,
+      foto_url = $foto ?? NONE
     WHERE id = type::record($rid)
     RETURN AFTER;`, {
       rid, nom: v.nombres, ape: v.apellidos, doc: v.dni, tel: v.celular || null,
@@ -3299,6 +3300,7 @@ export async function actualizarVoluntario(v) {
       estado: ['Activo', 'En Pausa', 'Inactivo'].includes(v.estado) ? v.estado : 'Activo',
       disponibilidad: v.disponibilidad || 'Disponibilidad estándar',
       obs: v.observaciones || null,
+      foto: v.fotoUrl || null,
     });
     // Un UPDATE sin coincidencias no lanza error: hay que comprobar que la
     // fila exista para no mostrar "guardado" cuando no cambio nada.

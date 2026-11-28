@@ -253,6 +253,14 @@ export const VoluntariadosView = {
       });
     }
 
+    // Foto de perfil en el drawer de inscripción
+    const fotoBox = document.getElementById("volFotoBox");
+    const fotoInput = document.getElementById("volFotoInput");
+    if (fotoBox && fotoInput) {
+      fotoBox.addEventListener("click", () => fotoInput.click());
+      fotoInput.addEventListener("change", (e) => this._handleFotoUpload(e.target));
+    }
+
     // Close dropdowns on outside click
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".custom-dropdown")) {
@@ -635,9 +643,7 @@ export const VoluntariadosView = {
           <tr class="padron-tr" data-id="${escapar(v.id)}">
             <td>
               <div class="padron-user-cell">
-                <div class="padron-avatar ${servColorClass}" aria-hidden="true">
-                  ${escapar(v.nombres.charAt(0))}${escapar(v.apellidos.charAt(0))}
-                </div>
+                ${this._avatarVoluntarioHtml(v, servColorClass)}
                 <div class="padron-user-info">
                   <div class="padron-user-name">${escapar(v.nombres)} ${escapar(v.apellidos)}</div>
                   <div class="padron-user-meta">
@@ -715,9 +721,7 @@ export const VoluntariadosView = {
             <!-- Header: Avatar + Nombre + Estado -->
             <div class="padron-mcard-header">
               <div class="padron-mcard-identity">
-                <div class="padron-avatar padron-mcard-avatar ${servColorClass}">
-                  ${escapar(v.nombres.charAt(0))}${escapar(v.apellidos.charAt(0))}
-                </div>
+                ${this._avatarVoluntarioHtml(v, servColorClass, "padron-mcard-avatar")}
                 <div class="padron-mcard-title-group">
                   <div class="padron-mcard-name">${escapar(v.nombres)} ${escapar(v.apellidos)}</div>
                   <div class="padron-user-meta">
@@ -814,6 +818,50 @@ export const VoluntariadosView = {
     }
   },
 
+  _tempFotoVoluntario: null,
+
+  _avatarVoluntarioHtml(v, servColorClass, claseExtra = "") {
+    const clases = ["padron-avatar", claseExtra, servColorClass, v.fotoUrl ? "is-retrato" : ""].filter(Boolean).join(" ");
+    if (v.fotoUrl) {
+      return `<div class="${clases}" aria-hidden="true"><img src="${escapar(v.fotoUrl)}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;"></div>`;
+    }
+    return `<div class="${clases}" aria-hidden="true">${escapar((v.nombres || "").charAt(0))}${escapar((v.apellidos || "").charAt(0))}</div>`;
+  },
+
+  _renderFotoPreview(fotoUrl) {
+    const previewEl = document.getElementById("volFotoPreview");
+    if (!previewEl) return;
+    if (fotoUrl) {
+      previewEl.innerHTML = `<img src="${escapar(fotoUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" alt="Foto">`;
+      return;
+    }
+    previewEl.innerHTML = `
+      <div class="ficha-photo-icon-wrap">${iconHtml("accion.foto", { size: 20 })}</div>
+      <span class="ficha-photo-title">Foto Voluntario(a)</span>
+      <span class="ficha-photo-hint">Subir imagen</span>
+    `;
+  },
+
+  _handleFotoUpload(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result;
+      if (typeof base64 !== "string") return;
+      this._tempFotoVoluntario = base64;
+      this._renderFotoPreview(base64);
+    };
+    reader.readAsDataURL(file);
+  },
+
+  _resetFoto() {
+    this._tempFotoVoluntario = null;
+    const input = document.getElementById("volFotoInput");
+    if (input) input.value = "";
+    this._renderFotoPreview(null);
+  },
+
   // Modal Inscripción (Ficha A4 / A5)
   openModalInscripcion(voluntarioId = null) {
     this._currentEditingId = voluntarioId;
@@ -823,11 +871,14 @@ export const VoluntariadosView = {
     if (!modal) return;
 
     if (form) form.reset();
+    this._resetFoto();
 
     if (voluntarioId) {
       const vol = VoluntarioModel.getById(voluntarioId);
       if (vol) {
         if (titleEl) titleEl.textContent = `Editar Ficha de Voluntario(a) • ${vol.codigo}`;
+        this._tempFotoVoluntario = vol.fotoUrl || null;
+        this._renderFotoPreview(this._tempFotoVoluntario);
         this._setVal("volInputNombres", vol.nombres);
         this._setVal("volInputApellidos", vol.apellidos);
         this._setVal("volInputDni", vol.dni);
@@ -934,7 +985,8 @@ export const VoluntariadosView = {
       tipoVoluntariado,
       estado,
       disponibilidad,
-      observaciones
+      observaciones,
+      fotoUrl: this._tempFotoVoluntario || null
     };
 
     this._guardando = true;

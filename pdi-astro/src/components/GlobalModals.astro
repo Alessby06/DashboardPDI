@@ -1442,30 +1442,48 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
             <div style="font-size: 12px; text-transform: uppercase; font-weight: 700; color: var(--text-brand); margin-bottom: 12px; letter-spacing: 0.5px;">
               1. Datos Personales del Voluntario(a)
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
-              <div>
-                <label for="volInputNombres" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Nombres *</label>
-                <input type="text" id="volInputNombres" class="modal-input" placeholder="Ej. María Elena" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+            <div class="ficha-identidad-row">
+              <div class="ficha-photo-column">
+                <div id="volFotoBox" class="photo-uploader-box ficha-photo ficha-photo--profile" data-caja-archivo="volFotoInput" role="button" tabindex="0"
+                  aria-label="Subir foto del voluntario"
+                  title="Haga clic para subir foto del voluntario">
+                  <div id="volFotoPreview" class="ficha-photo-preview">
+                    <div class="ficha-photo-icon-wrap">
+                      <Icon name="accion.foto" size={20} />
+                    </div>
+                    <span class="ficha-photo-title">Foto Voluntario(a)</span>
+                    <span class="ficha-photo-hint">Subir imagen</span>
+                  </div>
+                  <input type="file" id="volFotoInput" accept="image/*" style="display:none;">
+                </div>
               </div>
-              <div>
-                <label for="volInputApellidos" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Apellidos *</label>
-                <input type="text" id="volInputApellidos" class="modal-input" placeholder="Ej. Gutiérrez Vega" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
-              </div>
-              <div>
-                <label for="volInputDni" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° DNI / Documento *</label>
-                <input type="text" id="volInputDni" class="modal-input" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px; font-family: var(--mono-font);">
-              </div>
-              <div>
-                <label for="volInputCelular" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° Celular / WhatsApp</label>
-                <input type="text" id="volInputCelular" class="modal-input" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
-              </div>
-              <div>
-                <label for="volInputFechaNac" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Fecha de Nacimiento</label>
-                <input type="date" id="volInputFechaNac" class="modal-input" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
-              </div>
-              <div style="grid-column: 1 / -1;">
-                <label for="volInputDomicilio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Domicilio Actual y Referencia</label>
-                <input type="text" id="volInputDomicilio" class="modal-input" placeholder="Mz., Lote, Comité, Asoc. de Vivienda" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+              <div class="ficha-identidad-fields">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
+                  <div>
+                    <label for="volInputNombres" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Nombres *</label>
+                    <input type="text" id="volInputNombres" class="modal-input" placeholder="Ej. María Elena" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  </div>
+                  <div>
+                    <label for="volInputApellidos" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Apellidos *</label>
+                    <input type="text" id="volInputApellidos" class="modal-input" placeholder="Ej. Gutiérrez Vega" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  </div>
+                  <div>
+                    <label for="volInputDni" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° DNI / Documento *</label>
+                    <input type="text" id="volInputDni" class="modal-input" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px; font-family: var(--mono-font);">
+                  </div>
+                  <div>
+                    <label for="volInputCelular" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° Celular / WhatsApp</label>
+                    <input type="text" id="volInputCelular" class="modal-input" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  </div>
+                  <div>
+                    <label for="volInputFechaNac" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Fecha de Nacimiento</label>
+                    <input type="date" id="volInputFechaNac" class="modal-input" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  </div>
+                  <div style="grid-column: 1 / -1;">
+                    <label for="volInputDomicilio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Domicilio Actual y Referencia</label>
+                    <input type="text" id="volInputDomicilio" class="modal-input" placeholder="Mz., Lote, Comité, Asoc. de Vivienda" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
