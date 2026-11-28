@@ -52,34 +52,85 @@ const ETIQUETAS = {
   identificacion: 'Identificación con el proyecto',
 };
 
+// Hoja "Indicadores", columna J (pesos vigentes). Los adultos no se puntúan
+// con la misma tabla: la hoja separa padre/madre, abuelo/a, tío/a y otro.
 const PUNTAJE_EDAD = {
   padre: [[20, 25, 60], [26, 30, 40], [31, 35, 40], [36, 40, 30], [41, 50, 40], [51, 65, 60], [66, 200, 80]],
   hermano: [[0, 1, 100], [2, 3, 80], [4, 5, 60], [6, 10, 50], [11, 13, 50], [14, 200, 50]],
+  adulto: [[20, 25, 0], [26, 30, 0], [31, 35, 0], [36, 40, 0], [41, 50, 0], [51, 65, 10], [66, 200, 50]],
   otro: [[0, 1, 80], [2, 3, 60], [4, 5, 40], [6, 10, 20], [11, 13, 10], [14, 200, 0]],
 };
 
 const PUNTAJE_INSTRUCCION = {
-  'primaria-incompleta': 100,
-  'primaria-completa': 80,
-  'secundaria-incompleta': 60,
-  'secundaria-completa': 40,
-  'instituto-incompleto': 30,
-  'instituto-completo': 0,
-  'universidad-incompleto': 0,
-  'universidad-completo': 0,
-  'sin-instruccion': 100,
+  padre: {
+    'primaria-incompleta': 100,
+    'primaria-completa': 80,
+    'secundaria-incompleta': 60,
+    'secundaria-completa': 40,
+    'instituto-incompleto': 30,
+    'instituto-completo': 0,
+    'universidad-incompleto': 0,
+    'universidad-completo': 0,
+    'sin-instruccion': 100,
+  },
+  otro: {
+    'primaria-incompleta': 80,
+    'primaria-completa': 60,
+    'secundaria-incompleta': 40,
+    'secundaria-completa': 20,
+    'instituto-incompleto': 10,
+    'instituto-completo': 0,
+    'universidad-incompleto': 0,
+    'universidad-completo': 0,
+    'sin-instruccion': 100,
+  },
 };
 
 const PUNTAJE_OCUPACION = {
-  'sin-actividad': 100,
-  'hogar': 45,
-  'jubilado': 30,
-  'estudiante': 25,
-  'ama-casa': 45,
-  'microempresario': 5,
-  'independiente-inestable': 70,
-  'independiente-intermedio': 50,
-  'dependiente': 10,
+  padre: {
+    'sin-actividad': 100,
+    'hogar': 45,
+    'jubilado': 30,
+    'estudiante': 25,
+    'ama-casa': 45,
+    'microempresario': 5,
+    'independiente-inestable': 70,
+    'independiente-intermedio': 50,
+    'dependiente': 10,
+  },
+  abuelo: {
+    'sin-actividad': 80,
+    'hogar': 45,
+    'jubilado': 30,
+    'estudiante': 0,
+    'ama-casa': 45,
+    'microempresario': 5,
+    'independiente-inestable': 40,
+    'independiente-intermedio': 30,
+    'dependiente': 10,
+  },
+  tio: {
+    'sin-actividad': 80,
+    'hogar': 35,
+    'jubilado': 10,
+    'estudiante': 20,
+    'ama-casa': 45,
+    'microempresario': 0,
+    'independiente-inestable': 40,
+    'independiente-intermedio': 30,
+    'dependiente': 0,
+  },
+  otro: {
+    'sin-actividad': 70,
+    'hogar': 25,
+    'jubilado': 10,
+    'estudiante': 10,
+    'ama-casa': 45,
+    'microempresario': 0,
+    'independiente-inestable': 30,
+    'independiente-intermedio': 20,
+    'dependiente': 0,
+  },
 };
 
 const PUNTAJE_TIEMPO = {
@@ -90,7 +141,8 @@ const PUNTAJE_TIEMPO = {
   'ama-casa': 50,
 };
 
-const PUNTAJE_SEGURO = { SIS: 100, EsSalud: 10, PNP: 10, Otro: 10, Ninguno: 80 };
+// La hoja no tiene fila para Posta/Hospital: se resuelve como "Otro" (10).
+const PUNTAJE_SEGURO = { SIS: 100, EsSalud: 10, PNP: 10, Otro: 10, 'Posta/Hospital': 10, Ninguno: 80 };
 
 const PUNTAJE_ENFERMEDAD = {
   'crónica': [80, 60],
@@ -149,17 +201,36 @@ function rangoPuntaje(edad, tabla) {
   return fila ? fila[2] : 0;
 }
 
+function categoriaParentesco(parentesco = '') {
+  const p = String(parentesco || '').toLowerCase();
+  if (/madre|padre|padrastro|madrastra/.test(p)) return 'padre';
+  if (/herman/.test(p)) return 'hermano';
+  if (/abuel/.test(p)) return 'abuelo';
+  if (/t[ií][ao]/.test(p)) return 'tio';
+  return 'otro';
+}
+
 export function puntajeEdad(edad, parentesco = 'padre') {
-  const clave = /herman/i.test(parentesco) ? 'hermano' : (/madre|padre|padrastro|madrastra/i.test(parentesco) ? 'padre' : 'otro');
+  const categoria = categoriaParentesco(parentesco);
+  let clave = categoria;
+  if (categoria === 'abuelo' || categoria === 'tio') clave = 'adulto';
+  else if (categoria === 'otro') clave = num(edad, 0) >= 18 ? 'adulto' : 'otro';
   return rangoPuntaje(edad, PUNTAJE_EDAD[clave]);
 }
 
-export function puntajeInstruccion(valor) {
-  return PUNTAJE_INSTRUCCION[valor] ?? 0;
+export function puntajeInstruccion(valor, parentesco = 'padre') {
+  const tabla = categoriaParentesco(parentesco) === 'padre'
+    ? PUNTAJE_INSTRUCCION.padre
+    : PUNTAJE_INSTRUCCION.otro;
+  return tabla[valor] ?? 0;
 }
 
-export function puntajeOcupacion(valor) {
-  return PUNTAJE_OCUPACION[valor] ?? 0;
+export function puntajeOcupacion(valor, parentesco = 'padre') {
+  const categoria = categoriaParentesco(parentesco);
+  const clave = categoria === 'padre' || categoria === 'abuelo' || categoria === 'tio'
+    ? categoria
+    : 'otro';
+  return PUNTAJE_OCUPACION[clave][valor] ?? 0;
 }
 
 export function puntajeTiempo(valor, esPadre = true) {
@@ -272,8 +343,8 @@ export function calcularVivienda(vivienda = {}) {
 function calcularDimensiones(datos = {}) {
   const adultos = miembrosAdultos(datos);
   const edades = adultos.map(a => puntajeEdad(a.edad, a.parentesco)).filter(v => v != null);
-  const instrucciones = adultos.filter(a => a.instruccion).map(a => puntajeInstruccion(a.instruccion));
-  const ocupaciones = adultos.filter(a => a.ocupacion).map(a => puntajeOcupacion(a.ocupacion));
+  const instrucciones = adultos.filter(a => a.instruccion).map(a => puntajeInstruccion(a.instruccion, a.parentesco));
+  const ocupaciones = adultos.filter(a => a.ocupacion).map(a => puntajeOcupacion(a.ocupacion, a.parentesco));
   const tiempos = adultos.filter(a => a.tiempoServicio).map(a => puntajeTiempo(a.tiempoServicio, esPadreOMadre(a.parentesco)));
   const seguros = adultos.filter(a => a.seguro).map(a => puntajeSeguro(a.seguro));
 

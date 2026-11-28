@@ -10,6 +10,7 @@ import {
   puntajeEdad,
   puntajeInstruccion,
   puntajeOcupacion,
+  puntajeSeguro,
   puntajeIngresoPerCapita,
 } from '../src/scripts/utils/EvaluacionSocioeconomica.js';
 
@@ -115,6 +116,59 @@ test('los adultos se promedian y la vivienda devuelve sus subdimensiones', () =>
   assert.equal(instruccion.puntaje, 50);
   const vivienda = calcularVivienda(datos.vivienda);
   assert.ok(Object.keys(vivienda.dimensiones).length === 11);
+});
+
+test('la edad distingue abuelos, tíos y otros adultos de los menores', () => {
+  assert.equal(puntajeEdad(70, 'Abuela'), 50);
+  assert.equal(puntajeEdad(60, 'Abuelo'), 10);
+  assert.equal(puntajeEdad(70, 'Tío'), 50);
+  assert.equal(puntajeEdad(70, 'Tía'), 50);
+  assert.equal(puntajeEdad(10, 'Tío'), 0);
+  assert.equal(puntajeEdad(70, 'Otro'), 50);
+  assert.equal(puntajeEdad(60, 'Otro'), 10);
+  assert.equal(puntajeEdad(70, 'Hermano'), 50);
+  assert.equal(puntajeEdad(3, 'Otro'), 60);
+});
+
+test('la instrucción distingue padres de abuelos, tíos y otros', () => {
+  assert.equal(puntajeInstruccion('primaria-incompleta', 'Madre'), 100);
+  assert.equal(puntajeInstruccion('primaria-incompleta', 'Abuela'), 80);
+  assert.equal(puntajeInstruccion('primaria-incompleta', 'Tío'), 80);
+  assert.equal(puntajeInstruccion('primaria-incompleta', 'Tía'), 80);
+  assert.equal(puntajeInstruccion('primaria-incompleta', 'Hermano'), 80);
+  assert.equal(puntajeInstruccion('universidad-completo', 'Abuela'), 0);
+});
+
+test('la ocupación distingue padres de abuelos, tíos y otros', () => {
+  assert.equal(puntajeOcupacion('estudiante', 'Madre'), 25);
+  assert.equal(puntajeOcupacion('estudiante', 'Abuelo'), 0);
+  assert.equal(puntajeOcupacion('estudiante', 'Tío'), 20);
+  assert.equal(puntajeOcupacion('estudiante', 'Tía'), 20);
+  assert.equal(puntajeOcupacion('estudiante', 'Hermano'), 10);
+  assert.equal(puntajeOcupacion('sin-actividad', 'Abuelo'), 80);
+});
+
+test('Posta/Hospital se puntúa como Otro', () => {
+  assert.equal(puntajeSeguro('Posta/Hospital'), 10);
+  assert.equal(puntajeSeguro('Otro'), 10);
+  assert.equal(puntajeSeguro('SIS'), 100);
+});
+
+test('la evaluación promedia las tablas por parentesco', () => {
+  const datos = {
+    padres: {
+      madre: { edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', seguro: 'SIS' },
+      padre: { edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', seguro: 'SIS' },
+    },
+    composicion: [
+      { parentesco: 'Abuela', edad: 70, instruccion: 'primaria-incompleta', ocupacion: 'sin-actividad', seguro: 'SIS' },
+    ],
+  };
+  const r = calcularEvaluacion(datos);
+  const dimension = (clave) => r.dimensiones.find((d) => d.clave === clave).puntaje;
+  assert.equal(dimension('edad'), 43.3);
+  assert.equal(dimension('instruccion'), 26.7);
+  assert.equal(dimension('ocupacion'), 33.3);
 });
 
 test('los umbrales de clasificación y exoneración son los acordados', () => {

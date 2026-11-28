@@ -51,6 +51,7 @@ const TIEMPO = [
 const SEGURO = [
   { v: 'SIS', l: 'SIS' },
   { v: 'EsSalud', l: 'EsSalud' },
+  { v: 'Posta/Hospital', l: 'Posta / Hospital' },
   { v: 'PNP', l: 'PNP / FFAA' },
   { v: 'Otro', l: 'Otro' },
   { v: 'Ninguno', l: 'No tiene' },
