@@ -110,7 +110,7 @@
    el menú apareciera 6 px arriba y bajara al terminar la transición. */
 .pdi-select-menu {
   position: fixed;
-  z-index: 1200;
+  z-index: 12500;
   max-height: min(320px, 60vh);
   overflow-y: auto;
   overscroll-behavior: contain;
