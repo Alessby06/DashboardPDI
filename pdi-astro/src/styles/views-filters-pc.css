@@ -514,11 +514,19 @@
   .padron-btn-reset-inline.is-active {
     pointer-events: auto;
     cursor: pointer;
-    background: var(--brand-surface, rgba(13, 148, 136, 0.1));
-    border-color: var(--brand-border, rgba(13, 148, 136, 0.35));
-    color: var(--brand-text, #0f766e);
+    background: rgba(var(--brand-rgb), 0.12);
+    border-color: var(--gt-green-border, rgba(var(--brand-rgb), 0.38));
+    color: var(--text-brand);
     opacity: 1;
-    font-weight: 700;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .audit-filters-body:has(.has-active-filter) .padron-btn-reset-inline:hover,
+    .padron-btn-reset-inline.is-active:hover {
+      background: rgba(var(--brand-rgb), 0.18);
+      border-color: var(--gt-green);
+    }
   }
 
   /* Ocultar barra de chips activos duplicada en desktop */
