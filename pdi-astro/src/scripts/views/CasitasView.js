@@ -1189,11 +1189,11 @@ export const CasitasView = {
           <td><span class="celda-recortada" title="${escapar(colegio)}">${escapar(colegio)}</span></td>
           <td>
             ${(b.retiroSolo || (b.retiroAutorizado && String(b.retiroAutorizado).toLowerCase().includes("solo")))
-              ? `<span class="status-pill status-favorable" style="font-size:11px; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
-                   <span style="width:6px; height:6px; border-radius:50%; background:currentColor;"></span>
+              ? `<span class="status-mark status-mark--ok">
+                   <span class="status-mark-dot"></span>
                    Sale solo(a)
                  </span>
-                 <div class="padron-location-sub" style="margin-top:2px; font-size:11px; color:var(--text-dim);">Ficha A2 autorizada</div>`
+                 <div class="padron-location-sub celda-subtexto">Ficha A2 autorizada</div>`
               : `<div class="padron-location-title">${escapar(b.apoderado)}</div>
                  <div class="padron-location-sub">${escapar(b.parentesco)} &bull; ${escapar(b.telefono || 'Sin tel')}</div>`
             }
@@ -1228,7 +1228,7 @@ export const CasitasView = {
             </div>
             <div class="datacard-row">
               <span class="datacard-label">Salida de Sede</span>
-              <span class="datacard-value">${(b.retiroSolo || (b.retiroAutorizado && String(b.retiroAutorizado).toLowerCase().includes("solo"))) ? '<span class="status-pill status-favorable" style="font-size:10px;">Sale solo(a) (Ficha A2)</span>' : `${escapar(b.apoderado)} <span class="celda-subtexto">(${escapar(b.parentesco)})</span>`}</span>
+              <span class="datacard-value">${(b.retiroSolo || (b.retiroAutorizado && String(b.retiroAutorizado).toLowerCase().includes("solo"))) ? '<span class="status-word">Sale solo(a) (Ficha A2)</span>' : `${escapar(b.apoderado)} <span class="celda-subtexto">(${escapar(b.parentesco)})</span>`}</span>
             </div>
 
             <div class="asist-bloque-movil">

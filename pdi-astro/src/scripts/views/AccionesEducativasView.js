@@ -515,7 +515,7 @@ export const AccionesEducativasView = {
     if (!lista.length) {
       pintarFilas(tbody, `
         <tr>
-          <td colspan="7" style="text-align: center; padding: 24px; color: var(--text-dim);">
+          <td colspan="7" class="educativo-col-centrada educativo-subtitulo">
             No hay acciones socio-educativas comunitarias registradas. Utiliza el formulario superior para registrar una sesión.
           </td>
         </tr>
@@ -525,29 +525,27 @@ export const AccionesEducativasView = {
 
     pintarFilas(tbody, lista.map(item => `
       <tr class="padron-tr">
-        <td style="font-weight: 600; color: var(--text-main);">${escapar(item.fecha)}</td>
+        <td class="celda-fuerte">${escapar(item.fecha)}</td>
         <td>
           <span class="padron-tag padron-tag-sede">${escapar(item.sede)}</span>
-          <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">${escapar(item.distrito)} · ${escapar(item.modalidad)}</div>
+          <div class="celda-subtexto">${escapar(item.distrito)} · ${escapar(item.modalidad)}</div>
         </td>
         <td>
-          <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center;">
+          <div class="educativo-chips-lista">
             ${(item.acciones || []).map(a => {
               const esBiblio = a.toLowerCase().includes('biblioteca') || a.toLowerCase().includes('cuento');
-              const bg = esBiblio ? 'rgba(59, 130, 246, 0.12)' : 'var(--gt-green-bg)';
-              const col = esBiblio ? '#2563eb' : 'var(--gt-green)';
               const icon = esBiblio ? '📚 ' : '';
-              return `<span class="badge" style="background: ${bg}; color: ${col}; font-size: 11px; padding: 2px 6px; border-radius: 4px;">${icon}${escapar(a)}</span>`;
+              return `<span class="chip ${esBiblio ? 'chip--blue' : 'chip--green'}">${icon}${escapar(a)}</span>`;
             }).join('')}
-            ${item.grupoEtario && item.grupoEtario !== 'Comunidad / Todos' ? `<span class="badge" style="background: var(--surface-2); color: var(--text-muted); font-size: 10.5px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border-subtle);">🎯 ${escapar(item.grupoEtario)}</span>` : ''}
-            ${item.libros > 0 ? `<span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #d97706; font-size: 10.5px; padding: 2px 5px; border-radius: 4px; font-weight: 600;">📖 ${item.libros} libros</span>` : ''}
+            ${item.grupoEtario && item.grupoEtario !== 'Comunidad / Todos' ? `<span class="chip">🎯 ${escapar(item.grupoEtario)}</span>` : ''}
+            ${item.libros > 0 ? `<span class="chip chip--yellow">📖 ${item.libros} libros</span>` : ''}
           </div>
-          ${item.observaciones ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; font-style: italic;">${escapar(item.observaciones)}</div>` : ''}
+          ${item.observaciones ? `<div class="educativo-subtitulo">${escapar(item.observaciones)}</div>` : ''}
         </td>
-        <td style="text-align: center; font-weight: 600;">${item.participantesAdultos}</td>
-        <td style="text-align: center; font-weight: 600; color: var(--gt-green);">${item.participantesNinos}</td>
-        <td style="text-align: center; font-weight: 700; color: var(--gt-yellow);">${item.canastas}</td>
-        <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.facilitadora || item.creadoPor)}</td>
+        <td class="educativo-col-centrada educativo-cifra celda-fuerte">${item.participantesAdultos}</td>
+        <td class="educativo-col-centrada educativo-cifra celda-fuerte">${item.participantesNinos}</td>
+        <td class="educativo-col-centrada educativo-cifra celda-fuerte">${item.canastas}</td>
+        <td class="educativo-subtitulo">${escapar(item.facilitadora || item.creadoPor)}</td>
       </tr>
     `).join(''));
   },
@@ -560,7 +558,7 @@ export const AccionesEducativasView = {
     if (!lista.length) {
       pintarFilas(tbody, `
         <tr>
-          <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-dim);">
+          <td colspan="5" class="educativo-col-centrada educativo-subtitulo">
             No hay monitoreos de sedes registrados. Utiliza el formulario para registrar la supervisión de un espacio.
           </td>
         </tr>
@@ -572,21 +570,21 @@ export const AccionesEducativasView = {
       const items = item.observacionesItems || {};
       return `
         <tr class="padron-tr">
-          <td style="font-weight: 600; color: var(--text-main);">${escapar(item.fecha)}</td>
+          <td class="celda-fuerte">${escapar(item.fecha)}</td>
           <td>
             <span class="padron-tag padron-tag-sede">${escapar(item.sede)}</span>
-            <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">${escapar(item.distrito)}</div>
+            <div class="celda-subtexto">${escapar(item.distrito)}</div>
           </td>
           <td>
-            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-              ${items.espacio ? '<span class="badge" style="background: var(--gt-blue-bg); color: var(--gt-blue); font-size: 11px; padding: 2px 6px; border-radius: 4px;">Espacio / Infraestructura</span>' : ''}
-              ${items.promotora ? '<span class="badge" style="background: var(--gt-green-bg); color: var(--gt-green); font-size: 11px; padding: 2px 6px; border-radius: 4px;">Promotora Educativa</span>' : ''}
-              ${items.usuarios ? '<span class="badge" style="background: var(--gt-yellow-bg); color: var(--gt-yellow); font-size: 11px; padding: 2px 6px; border-radius: 4px;">Usuarios / NNA</span>' : ''}
-              ${items.cuidadores ? '<span class="badge" style="background: var(--chip-green-bg); color: var(--brand-green-deep); font-size: 11px; padding: 2px 6px; border-radius: 4px;">Cuidadores / Familias</span>' : ''}
+            <div class="educativo-chips-lista">
+              ${items.espacio ? '<span class="chip chip--blue">Espacio / Infraestructura</span>' : ''}
+              ${items.promotora ? '<span class="chip chip--green">Promotora Educativa</span>' : ''}
+              ${items.usuarios ? '<span class="chip chip--yellow">Usuarios / NNA</span>' : ''}
+              ${items.cuidadores ? '<span class="chip chip--green">Cuidadores / Familias</span>' : ''}
             </div>
           </td>
-          <td style="font-size: 12.5px; color: var(--text-main);">${escapar(item.observacionesDetalle || 'Sin observaciones adicionales')}</td>
-          <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.facilitadora || item.creadoPor)}</td>
+          <td>${escapar(item.observacionesDetalle || 'Sin observaciones adicionales')}</td>
+          <td class="educativo-subtitulo">${escapar(item.facilitadora || item.creadoPor)}</td>
         </tr>
       `;
     }).join(''));
@@ -600,7 +598,7 @@ export const AccionesEducativasView = {
     if (!lista.length) {
       pintarFilas(tbody, `
         <tr>
-          <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-dim);">
+          <td colspan="5" class="educativo-col-centrada educativo-subtitulo">
             No hay registros de seguimiento socio-educativo individual.
           </td>
         </tr>
@@ -610,24 +608,22 @@ export const AccionesEducativasView = {
 
     pintarFilas(tbody, lista.map(item => `
       <tr class="padron-tr">
-        <td style="font-weight: 600; color: var(--text-main);">${escapar(item.fecha)}</td>
-        <td style="font-weight: 600; color: var(--text-main);">${escapar(item.beneficiarioNombre)}</td>
+        <td class="celda-fuerte">${escapar(item.fecha)}</td>
+        <td class="celda-fuerte">${escapar(item.beneficiarioNombre)}</td>
         <td>
           <span class="padron-tag padron-tag-sede">${escapar(item.sede)}</span>
-          <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">${escapar(item.distrito)} · ${escapar(item.modalidad)}</div>
+          <div class="celda-subtexto">${escapar(item.distrito)} · ${escapar(item.modalidad)}</div>
         </td>
         <td>
-          <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+          <div class="educativo-chips-lista">
             ${(item.acciones || []).map(a => {
               const esDerivacion = a.includes('Derivación');
-              const bg = esDerivacion ? 'var(--gt-red-bg)' : 'var(--gt-green-bg)';
-              const col = esDerivacion ? 'var(--gt-red)' : 'var(--gt-green)';
-              return `<span class="badge" style="background: ${bg}; color: ${col}; font-size: 11px; padding: 2px 6px; border-radius: 4px;">${escapar(a)}</span>`;
+              return `<span class="chip ${esDerivacion ? 'chip--red' : 'chip--green'}">${escapar(a)}</span>`;
             }).join('')}
           </div>
-          ${item.notas ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">${escapar(item.notas)}</div>` : ''}
+          ${item.notas ? `<div class="educativo-subtitulo">${escapar(item.notas)}</div>` : ''}
         </td>
-        <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.facilitadora || item.creadoPor)}</td>
+        <td class="educativo-subtitulo">${escapar(item.facilitadora || item.creadoPor)}</td>
       </tr>
     `).join(''));
   },
