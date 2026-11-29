@@ -54,6 +54,13 @@ async function cargarCasosCompletos() {
     SocialKanbanView.renderKanban(casos);
     SocialKanbanView._casosCargados = true;
 
+    // La bandeja de Coordinación mezcla evaluaciones y cambios de fase: se
+    // repinta cuando llegan casos nuevos, sin depender de la pestaña inicial.
+    const panelActivo = document.querySelector(".social-subview-panel.active");
+    if (panelActivo?.id === "viewSocialAutorizaciones") {
+      SocialKanbanView.renderVistaAutorizaciones();
+    }
+
     const params = new URLSearchParams(window.location.search);
     const casoParam = params.get("caso");
     if (params.get("tab") === "evaluacion") {

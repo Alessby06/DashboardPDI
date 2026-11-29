@@ -16,6 +16,7 @@ import { TalleresBtfView } from './TalleresBtfView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
+import { fetchEvaluacionesPendientes } from '../core/db.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
  *  puede repetirse entre un caso cerrado y uno nuevo de la misma persona. */
@@ -1243,7 +1244,10 @@ export const SocialKanbanView = {
     // Un enlace antiguo puede traer solo la persona: se resuelve su caso activo.
     const refPersona = String(contexto.personaId || '');
     const sinPrefijo = (v) => String(v || '').split(':').pop().replace(/[⟨⟩]/g, '');
-    const caso = (contexto.caso && contexto.caso.etapa !== 'cerrado' ? contexto.caso : null)
+    // Revisar una evaluación ya enviada sí puede abrir un caso cerrado.
+    const revisar = Boolean(contexto.eval || contexto.evalId);
+    const casoCerrado = contexto.caso?.etapa === 'cerrado';
+    const caso = (contexto.caso && (!casoCerrado || revisar) ? contexto.caso : null)
       || activos.find((c) => claveCaso(c) === buscado || String(c.id) === buscado)
       || (refPersona
         ? activos.find((c) => {
@@ -1274,6 +1278,7 @@ export const SocialKanbanView = {
       && claveCaso(caso) === claveCaso(this._casoEvaluacion)
       && evalView?._cargado
       && evalView?._boundBody === cuerpoActual
+      && !contexto.forzar
     ) {
       if (status) status.textContent = 'Caso cargado.';
       return;
@@ -1332,6 +1337,23 @@ export const SocialKanbanView = {
     url.searchParams.set('caso', id);
     history.replaceState(history.state, '', url.toString());
     this.openDetalleCaso(id);
+  },
+
+  /** Abre una evaluación enviada desde la bandeja de Coordinación. */
+  revisarEvaluacion(evalId, casoId) {
+    const norm = (v) => String(v || '').replace(/[⟨⟩]/g, '');
+    const caso = (CasoSocialModel.getAll?.() || []).find(
+      (c) => norm(claveCaso(c)) === norm(casoId),
+    ) || null;
+    if (!caso) {
+      window.PDI?.ToastView?.show?.(
+        'Caso no disponible',
+        'Vuelve a cargar la bandeja para sincronizar los casos.',
+        'warning',
+      );
+      return;
+    }
+    this.switchSocialTab('evaluacion', true, { caso, casoId: claveCaso(caso), eval: evalId, forzar: true });
   },
 
   openInSimuladorFromModal() {
@@ -1546,6 +1568,87 @@ export const SocialKanbanView = {
   },
 
   /**
+   * Evaluaciones enviadas por Trabajo Social que esperan aprobación. Se pinta
+   * en la bandeja de Coordinación, arriba de las solicitudes de cambio de fase.
+   */
+  async _renderEvaluacionesPendientes() {
+    const contenedor = document.getElementById("containerEvaluacionesPendientes");
+    const tarjeta = document.getElementById("cardEvaluacionesPendientes");
+    const contador = document.getElementById("authEvalCount");
+    if (!contenedor || !tarjeta) return;
+
+    const token = (this._evalPendToken || 0) + 1;
+    this._evalPendToken = token;
+    let pendientes;
+    try {
+      pendientes = await fetchEvaluacionesPendientes();
+    } catch {
+      if (token !== this._evalPendToken) return;
+      tarjeta.hidden = false;
+      if (contador) contador.textContent = "!";
+      contenedor.innerHTML = `<p style="font-size: 12.5px; color: var(--text-muted); margin: 8px 0;">
+        No se pudieron cargar las evaluaciones pendientes. Usa “Actualizar” para reintentar.
+      </p>`;
+      return;
+    }
+    if (token !== this._evalPendToken) return;
+
+    if (!pendientes.length) {
+      tarjeta.hidden = true;
+      contenedor.innerHTML = "";
+      if (contador) contador.textContent = "0";
+      return;
+    }
+
+    tarjeta.hidden = false;
+    if (contador) contador.textContent = String(pendientes.length);
+
+    const norm = (v) => String(v || "").replace(/[⟨⟩]/g, "");
+    const casos = CasoSocialModel.getAll?.() || [];
+    const casoDe = (id) => casos.find((c) => norm(claveCaso(c)) === norm(id)) || null;
+
+    contenedor.innerHTML = `
+      <div class="social-requests-grid">
+        ${pendientes.map((evaluacion, idx) => {
+          const caso = casoDe(evaluacion.casoId);
+          const folio = caso?.folio ? `Caso ${caso.folio}` : "";
+          const puntaje = evaluacion.puntajeTotal != null
+            ? `${evaluacion.puntajeTotal}/100`
+            : "Sin puntaje";
+          return `
+            <div class="social-request-card" style="--item-index: ${idx};">
+              <div class="social-request-card-header">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <strong style="font-size: 14.5px; color: var(--text-main);">
+                    ${escapar(evaluacion.usuario || "Sin nombre")}
+                  </strong>
+                  ${evaluacion.codigo ? `<span class="kanban-card-code-link">${escapar(evaluacion.codigo)}</span>` : ""}
+                  <span class="chip">${escapar(puntaje)}</span>
+                  ${folio ? `<span class="chip">${escapar(folio)}</span>` : ""}
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-dim);">
+                  Enviada: <strong>${escapar(evaluacion.enviadoEl || evaluacion.fecha || "-")}</strong>
+                </div>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin: 2px 0 8px;">
+                Evaluador: <strong style="color: var(--text-main);">${escapar(evaluacion.evaluador || "Equipo PDI")}</strong>
+                · ${escapar(evaluacion.clasificacion || "Sin clasificar")}
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="button" class="btn-action primary"
+                  ${attrsDe(`window.PDI?.SocialKanbanView?.revisarEvaluacion(${escaparEnManejador(evaluacion._evalId)}, ${escaparEnManejador(evaluacion.casoId || "")})`)}>
+                  ${iconHtml("archivo.documento", { size: 14 })}
+                  <span>Revisar evaluación</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  },
+
+  /**
    * Renderiza la subvista completa de Bandeja de Autorizaciones para Coordinación General.
    */
   renderVistaAutorizaciones() {
@@ -1558,6 +1661,9 @@ export const SocialKanbanView = {
       return;
     }
 
+    // Las evaluaciones enviadas y los cambios de fase comparten bandeja.
+    void this._renderEvaluacionesPendientes();
+
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
     const pendientes = model.getCasosConSolicitudPendiente ? model.getCasosConSolicitudPendiente() : [];
 
@@ -1567,9 +1673,9 @@ export const SocialKanbanView = {
           <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--status-success-bg); color: var(--status-success); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">
             ${iconHtml("accion.confirmar", { size: 28 })}
           </div>
-          <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">Bandeja de Autorizaciones al Día</h4>
+          <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">Sin solicitudes de transición pendientes</h4>
           <p style="font-size: 13px; color: var(--text-muted); max-width: 440px; margin: 0 auto;">
-            No existen solicitudes de transición de fase pendientes de evaluación por Coordinación. Todas las derivaciones sociales se encuentran al día.
+            No hay cambios de fase esperando aprobación de Coordinación General.
           </p>
         </div>
       `;

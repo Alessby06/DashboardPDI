@@ -2944,6 +2944,24 @@ export async function fetchEvaluaciones(personaId = '') {
   return filas.map(mapearEvaluacion);
 }
 
+/**
+ * Evaluaciones enviadas que esperan la resolución de Coordinación. Se piden sin
+ * `datos` para que la bandeja no descargue los formularios completos.
+ */
+export async function fetchEvaluacionesPendientes() {
+  const filas = comoLista(await ejecutar(
+    `SELECT id, persona_id, caso_id, periodo, version, estado, puntaje_total,
+       clasificacion, exoneracion_sugerida, evaluador_nombre, fecha_evaluacion,
+       enviado_el, activo,
+       persona_id.nombres AS p_nom, persona_id.apellidos AS p_ape,
+       persona_id.codigo AS p_cod
+     FROM evaluacion_socioeconomica
+     WHERE estado = 'enviada' AND activo = true
+     ORDER BY enviado_el ASC;`,
+  ));
+  return filas.map(mapearEvaluacion);
+}
+
 export async function crearEvaluacionSocioeconomica(ui = {}) {
   const pid = claveRegistro(ui.personaId || ui.persona?._personaId || '');
   if (!pid) {

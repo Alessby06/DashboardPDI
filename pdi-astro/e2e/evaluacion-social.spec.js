@@ -38,6 +38,19 @@ test('el selector monta la evaluación de un caso activo', async ({ page }) => {
   await expect(page).toHaveURL(/tab=evaluacion.*caso=/);
 });
 
+test('la bandeja de Coordinación incluye las evaluaciones por aprobar', async ({ page }) => {
+  await entrar(page, cuentas().admin);
+  await page.goto('/social?tab=autorizaciones');
+  await expect(page.locator('#viewSocialAutorizaciones')).toBeVisible();
+  await expect(page.locator('#cardEvaluacionesPendientes')).toHaveCount(1);
+
+  if (await page.locator('#cardEvaluacionesPendientes').isVisible()) {
+    const filas = page.locator('#containerEvaluacionesPendientes .social-request-card');
+    await expect(filas.first()).toBeVisible();
+    await expect(filas.first().getByRole('button', { name: /Revisar evaluación/ })).toBeVisible();
+  }
+});
+
 test('Expediente ya no ofrece la evaluación socioeconómica', async ({ page }) => {
   await entrar(page, cuentas().admin);
 
