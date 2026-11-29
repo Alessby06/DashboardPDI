@@ -1107,9 +1107,24 @@ export const CasitasView = {
     }
   },
 
+  /** Pinta el vacío en el nodo compartido; no escribe en el tbody ni en las tarjetas. */
+  _pintarVacio(mensaje) {
+    const vacio = document.getElementById("jornadaVacio");
+    const texto = document.getElementById("jornadaVacioTexto");
+    const tabla = document.getElementById("casitasTablaContainer");
+    const mobileContainer = document.getElementById("mobileCardsCasita");
+
+    if (texto) texto.textContent = mensaje;
+    if (vacio) vacio.style.display = "";
+    if (tabla) tabla.style.display = "none";
+    if (mobileContainer) mobileContainer.style.display = "none";
+  },
+
   _renderTableAndCards(casitaList) {
     const tbody = document.getElementById("tbodyAsistenciaCasita");
     const mobileContainer = document.getElementById("mobileCardsCasita");
+    const tabla = document.getElementById("casitasTablaContainer");
+    const vacio = document.getElementById("jornadaVacio");
     const paginationBar = document.getElementById("casitasPaginationBar");
 
     const totalCount = casitaList.length;
@@ -1126,41 +1141,29 @@ export const CasitasView = {
 
     const enMovil = Responsive.esMovil();
 
-    if (enMovil) { if (tbody) tbody.innerHTML = ""; }
-    else { if (mobileContainer) mobileContainer.innerHTML = ""; }
+    if (enMovil) {
+      if (tbody) tbody.innerHTML = "";
+      if (tabla) tabla.style.display = "none";
+      if (mobileContainer) mobileContainer.style.display = "";
+    } else {
+      if (mobileContainer) mobileContainer.innerHTML = "";
+      if (mobileContainer) mobileContainer.style.display = "none";
+      if (tabla) tabla.style.display = "";
+    }
 
     const flip = tbody && !enMovil ? prepararFilas(tbody) : null;
 
     if (casitaList.length === 0) {
       const mensaje = !this._jornadaSede
-        ? { titulo: "Elige una sede", detalle: "La jornada se abre con un día y una sede." }
+        ? "Elige una sede y un día para abrir la jornada."
         : (this._baseJornada().length === 0
-          ? { titulo: "No hay alumnos de Casita en esta sede", detalle: "Solo aparecen inscripciones activas con la estrategia Casita del Saber." }
-          : { titulo: "No se encontraron registros", detalle: "Prueba con otro término de búsqueda o restablece los filtros." });
-
-      const vacioHtml = `
-        <tr>
-          <td colspan="7" style="text-align: center; padding: 36px 16px;">
-            <div class="jornada-empty-icon">${iconHtml("archivo.libro", { size: 24 })}</div>
-            <div class="jornada-empty-title">${escapar(mensaje.titulo)}</div>
-            <div class="jornada-empty-text">${escapar(mensaje.detalle)}</div>
-          </td>
-        </tr>
-      `;
-      if (tbody && !enMovil) tbody.innerHTML = vacioHtml;
-
-      if (mobileContainer && enMovil) {
-        pintarTarjetas(mobileContainer, `
-          <div class="jornada-empty-mobile">
-            <div class="jornada-empty-icon">${iconHtml("archivo.libro", { size: 24 })}</div>
-            <div class="jornada-empty-title">${escapar(mensaje.titulo)}</div>
-            <div class="jornada-empty-text">${escapar(mensaje.detalle)}</div>
-          </div>
-        `);
-      }
-      animarFilas(tbody, flip);
+          ? "No hay alumnos de Casita en esta sede. Solo aparecen inscripciones activas con la estrategia Casita del Saber."
+          : "No se encontraron registros. Prueba con otro término de búsqueda o restablece los filtros.");
+      this._pintarVacio(mensaje);
       return;
     }
+
+    if (vacio) vacio.style.display = "none";
 
     if (tbody && !enMovil) {
       tbody.innerHTML = pageItems.map(b => {

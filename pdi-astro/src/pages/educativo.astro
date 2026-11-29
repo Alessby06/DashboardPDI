@@ -159,7 +159,7 @@ const OPCIONES_ORDEN_CASITAS = [
                 data-pdi-on="click" data-pdi-h="h087">Limpiar filtros</button>
             </div>
 
-            <div class="table-container desktop-table-view">
+            <div class="table-container desktop-table-view" id="casitasTablaContainer">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -172,17 +172,14 @@ const OPCIONES_ORDEN_CASITAS = [
                     <th>Marcar Asistencia</th>
                   </tr>
                 </thead>
-                <tbody id="tbodyAsistenciaCasita">
-                  <tr id="casitasCargando">
-                    <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-dim);">
-                      Cargando usuarios…
-                    </td>
-                  </tr>
-                </tbody>
+                <tbody id="tbodyAsistenciaCasita"></tbody>
               </table>
             </div>
             <div class="mobile-accordion-list" id="mobileCardsCasita">
               <!-- Injected via JS -->
+            </div>
+            <div class="jornada-vacio" id="jornadaVacio">
+              <p id="jornadaVacioTexto">Elige una sede para abrir la jornada</p>
             </div>
 
             <!-- Controles de Paginación de Casitas del Saber (PC / Móvil) -->

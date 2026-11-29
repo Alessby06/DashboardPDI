@@ -32,3 +32,14 @@ test('el controlador sigue intentando recargar con sede y avisa del fallo', () =
   assert.match(controlador, /if\s*\(!seguir\)\s*return false/);
   assert.match(controlador, /mostrarToast\('No se pudo cargar la jornada'/);
 });
+
+test('el vacío es un único nodo estable compartido por las dos variantes', () => {
+  assert.doesNotMatch(pagina, /casitasCargando/);
+  assert.equal((pagina.match(/id="jornadaVacio"/g) || []).length, 1);
+  assert.match(pagina, /id="jornadaVacioTexto"/);
+  assert.match(casitas, /_pintarVacio\(mensaje\)/);
+  const vacio = casitas.indexOf('casitaList.length === 0');
+  const animar = casitas.indexOf('animarFilas(tbody, flip)');
+  const retorno = casitas.indexOf('return;', vacio);
+  assert.ok(vacio >= 0 && retorno > vacio && animar > retorno);
+});
