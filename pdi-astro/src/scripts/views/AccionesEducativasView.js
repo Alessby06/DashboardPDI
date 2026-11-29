@@ -50,7 +50,7 @@ export const AccionesEducativasView = {
   _subseccionActiva: 'colectivas',
   _enlazado: false,
   _hojaA5: null,
-  _hojaA5Enlazada: false,
+  _hojaA5Nodo: null,
 
   init() {
     this.enlazarPestanas();
@@ -166,10 +166,12 @@ export const AccionesEducativasView = {
   // La hoja usa el drawer compartido: solo enlazamos los disparadores y una
   // observación de clases. Arrastre, velo y Escape los da SheetController.
   enlazarHojaA5() {
-    if (this._hojaA5Enlazada) return;
     const hoja = porId('hojaA5');
-    if (!hoja) return;
-    this._hojaA5Enlazada = true;
+    // El singleton sobrevive al ClientRouter: el mismo nodo ya está enlazado,
+    // pero uno nuevo (tras navegar) necesita oyentes y observador propios.
+    if (!hoja || hoja === this._hojaA5Nodo) return;
+    this._hojaA5 = null;
+    this._hojaA5Nodo = hoja;
 
     document.querySelectorAll('#modulosA5Movil [data-hoja-a5]').forEach((boton) => {
       boton.addEventListener('click', () => this.abrirHojaA5(boton.dataset.hojaA5, boton));

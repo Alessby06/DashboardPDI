@@ -73,3 +73,14 @@ test('la hoja A5 usa el drawer compartido y nunca clona los formularios', () => 
 test('abrir y cerrar la hoja no escribe overflow en el body', () => {
   assert.doesNotMatch(acciones, /document\.body\.style\.overflow/);
 });
+
+test('la hoja A5 se reengancha si ClientRouter reemplaza el backdrop', () => {
+  assert.doesNotMatch(acciones, /_hojaA5Enlazada/);
+  assert.match(acciones, /_hojaA5Nodo: null/);
+  const inicio = acciones.indexOf('enlazarHojaA5() {');
+  assert.ok(inicio >= 0);
+  const cuerpo = acciones.slice(inicio, inicio + 500);
+  assert.match(cuerpo, /const hoja = porId\('hojaA5'\)/);
+  assert.match(cuerpo, /hoja === this\._hojaA5Nodo/);
+  assert.match(cuerpo, /this\._hojaA5Nodo = hoja/);
+});
