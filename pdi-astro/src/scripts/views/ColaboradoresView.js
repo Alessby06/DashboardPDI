@@ -521,6 +521,7 @@ export const ColaboradoresView = {
             <span class="chip-colab ${chipClase}">
               ${escapar(c.tipoColaborador)}
             </span>
+            ${c.denominacion ? `<div class="colab-subdetail">${escapar(c.denominacion)}</div>` : ''}
             ${c.turno ? `<div class="colab-subdetail">Turno: ${escapar(c.turno)}</div>` : ''}
             ${c.codigoModular ? `<div class="colab-subdetail">Modular: ${escapar(c.codigoModular)}</div>` : ''}
           </td>
@@ -530,6 +531,7 @@ export const ColaboradoresView = {
                 <strong>${escapar(c.sedeInstitucion || 'Sede sin asignar')}</strong>
               </a>
               <span class="colab-district-tag">${escapar(c.distrito || '')}</span>
+              ${c.direccion ? `<span class="colab-subdetail">${escapar(c.direccion)}</span>` : ''}
             </div>
           </td>
           <td>
@@ -612,6 +614,8 @@ export const ColaboradoresView = {
 
           <div class="colab-card-meta">
             <div>${iconHtml('lugar.ubicacion', { size: 12 })} <strong>${escapar(c.distrito)}</strong> · <a href="${sedeUrl}" class="colab-sede-link">${escapar(sedeNombre)}</a></div>
+            ${c.direccion ? `<div>${iconHtml('lugar.ubicacion', { size: 12 })} ${escapar(c.direccion)}</div>` : ''}
+            ${c.denominacion ? `<div>${iconHtml('persona.usuario', { size: 12 })} Cargo: <strong>${escapar(c.denominacion)}</strong></div>` : ''}
             ${c.turno ? `<div>${iconHtml('estado.pendiente', { size: 12 })} Turno: <strong>${escapar(c.turno)}</strong></div>` : ''}
             ${c.codigoModular ? `<div>${iconHtml('educacion.libro', { size: 12 })} Modular: <strong>${escapar(c.codigoModular)}</strong></div>` : ''}
             <div>${iconHtml('persona.usuario', { size: 12 })} DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</div>
@@ -820,6 +824,8 @@ export const ColaboradoresView = {
     document.getElementById('colabEmail').value = colab.email || '';
     document.getElementById('colabDistrito').value = colab.distrito || 'Comas';
     document.getElementById('colabSede').value = colab.sedeInstitucion || '';
+    document.getElementById('colabDenominacion').value = colab.denominacion || '';
+    document.getElementById('colabDireccion').value = colab.direccion || '';
     document.getElementById('colabTipo').value = colab.tipoColaborador || 'Director(a) I.E.';
     document.getElementById('colabCodigoModular').value = colab.codigoModular || '';
     document.getElementById('colabNivel').value = colab.nivel || '';
@@ -889,6 +895,8 @@ export const ColaboradoresView = {
     const email = document.getElementById('colabEmail').value.trim();
     const distrito = document.getElementById('colabDistrito').value;
     const sedeInstitucion = document.getElementById('colabSede').value.trim();
+    const denominacion = document.getElementById('colabDenominacion').value.trim();
+    const direccion = document.getElementById('colabDireccion').value.trim();
     const tipoColaborador = document.getElementById('colabTipo').value;
     const codigoModular = document.getElementById('colabCodigoModular').value.trim();
     const nivel = document.getElementById('colabNivel').value;
@@ -913,6 +921,8 @@ export const ColaboradoresView = {
       email,
       distrito,
       sedeInstitucion,
+      denominacion,
+      direccion,
       tipoColaborador,
       codigoModular,
       nivel,
