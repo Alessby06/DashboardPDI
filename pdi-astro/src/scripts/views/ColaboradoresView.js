@@ -228,47 +228,18 @@ export const ColaboradoresView = {
   },
 
   renderStats(datos) {
-    const totalEl = document.getElementById('statColabTotal');
-    const colegiosEl = document.getElementById('statColabColegios');
-    const iglesiasEl = document.getElementById('statColabIglesias');
-    const pdiEl = document.getElementById('statColabPDI');
-    const comasEl = document.getElementById('statColabComas');
-    const carabaylloEl = document.getElementById('statColabCarabayllo');
-    const agustinoEl = document.getElementById('statColabAgustino');
-
     const badgeCol = document.getElementById('badgeCountColegios');
     const badgeIgl = document.getElementById('badgeCountIglesias');
     const badgePdi = document.getElementById('badgeCountPDI');
 
-    const total = datos.length;
-    const activos = datos.filter(c => c.estado === 'Activo').length;
-
-    const colegios = datos.filter(c => (c.categoria || clasificarCategoria(c.tipoColaborador)) === 'colegios').length;
-    const iglesias = datos.filter(c => (c.categoria || clasificarCategoria(c.tipoColaborador)) === 'iglesias').length;
-    const pdi = datos.filter(c => (c.categoria || clasificarCategoria(c.tipoColaborador)) === 'pdi').length;
-
-    // Los badges de pestaña acompañan a la lista, que por defecto solo muestra
-    // activos; las tarjetas de cobertura conservan el total.
+    // Los badges de pestaña acompañan a la lista, que por defecto solo muestra activos.
     const activosDe = (cat) => datos.filter(c =>
       (c.categoria || clasificarCategoria(c.tipoColaborador)) === cat && c.estado === 'Activo'
     ).length;
 
-    const enComas = datos.filter(c => c.distrito === 'Comas').length;
-    const enCarabayllo = datos.filter(c => c.distrito === 'Carabayllo').length;
-    const enAgustino = datos.filter(c => c.distrito === 'El Agustino').length;
-
-    if (totalEl) totalEl.textContent = `${activos} activos / ${total} total`;
-    if (colegiosEl) colegiosEl.textContent = colegios;
-    if (iglesiasEl) iglesiasEl.textContent = iglesias;
-    if (pdiEl) pdiEl.textContent = pdi;
-
     if (badgeCol) badgeCol.textContent = activosDe('colegios');
     if (badgeIgl) badgeIgl.textContent = activosDe('iglesias');
     if (badgePdi) badgePdi.textContent = activosDe('pdi');
-
-    if (comasEl) comasEl.textContent = enComas;
-    if (carabaylloEl) carabaylloEl.textContent = enCarabayllo;
-    if (agustinoEl) agustinoEl.textContent = enAgustino;
   },
 
   aplicarFiltrosYOrden() {

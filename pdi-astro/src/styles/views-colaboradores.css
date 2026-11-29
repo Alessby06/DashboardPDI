@@ -24,86 +24,6 @@
   --colab-wa-border: var(--chart-butter-border);
 }
 
-/* Tira de Cobertura y KPIs */
-.colab-reparto {
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 16px 20px;
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.colab-reparto-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.colab-reparto-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-main);
-  margin: 0;
-  letter-spacing: -0.01em;
-}
-
-.colab-reparto-sub {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin: 2px 0 0 0;
-}
-
-.colab-reparto-total {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-main);
-  background: var(--surface-2);
-  padding: 5px 12px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-subtle);
-  font-variant-numeric: tabular-nums;
-}
-
-.colab-reparto-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.colab-stat-box {
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.colab-stat-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.colab-stat-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.colab-stat-desc {
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
 /* ===========================================================================
    BARRA DE PESTAÑAS DE CATEGORÍA TERRITORIAL
    =========================================================================== */
@@ -403,11 +323,6 @@
     flex-direction: column;
     gap: 12px;
     margin-top: 8px;
-  }
-
-  .colab-reparto-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
   }
 
   .colab-mobile-card {
