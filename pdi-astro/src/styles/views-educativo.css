@@ -320,7 +320,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--surface-2);
-  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth), filter var(--dur-fast) var(--ease-smooth), outline-color var(--dur-fast) var(--ease-smooth), translate var(--dur-fast) var(--ease-smooth), scale var(--dur-fast) var(--ease-smooth);
+  transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth), filter var(--dur-fast) var(--ease-smooth), translate var(--dur-fast) var(--ease-smooth), scale var(--dur-fast) var(--ease-smooth);
 }
 
 .padron-dropdown-item.selected .padron-item-checkbox {
@@ -500,6 +500,9 @@
   font-weight: 700;
   color: var(--text-dim);
   white-space: nowrap;
+  /* Pulso de 260 ms al cambiar de clase. Una transición no dispara en la
+     primera pintura, a diferencia de una animación sobre la clase final. */
+  transition: color 260ms var(--ease-out);
 }
 
 .jornada-estado.is-dirty { color: var(--text-warning); }
@@ -653,6 +656,13 @@
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+  /* JS alterna `style.display` entre "" y "none": con allow-discrete el nodo
+     se mantiene pintado mientras se desvanece y la altura no se anima. */
+  transition: display var(--dur-norm) allow-discrete, opacity var(--dur-norm) var(--ease-out);
+}
+
+.jornada-vacio[style*="display: none"] {
+  opacity: 0;
 }
 
 .jornada-empty-icon {
@@ -1118,11 +1128,46 @@
    Lo que antes eran estilos en línea del .astro son clases del sistema.
    =========================================================================== */
 
-/* Puente hasta la transición discreta de paneles: la hoja de movimiento
-   sustituye esta regla por `display ... allow-discrete`. */
+/* ===========================================================================
+   MOVIMIENTO DE PANELES
+   `display` es discreta: con allow-discrete el panel saliente termina el
+   fundido antes de dejar de ocupar layout. Solo se animan opacidad y
+   desplazamiento, que vive en el compositor; la altura nunca se anima.
+   =========================================================================== */
+[data-panel] {
+  transition:
+    display var(--dur-fast) allow-discrete,
+    visibility var(--dur-fast) allow-discrete,
+    opacity var(--dur-norm) var(--ease-out),
+    translate var(--dur-fast) var(--ease-out);
+}
+
+[data-panel="activo"] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Sustituye al puente estático de la tarea 5: el mismo `display: none` y la
+   misma `visibility: hidden`, pero con transición discreta. JS ya marca el
+   saliente con `inert` y `aria-hidden`, así que no es enfocable durante el
+   fundido. */
 [data-panel="saliente"] {
   display: none;
   visibility: hidden;
+  opacity: 0;
+  translate: 0 6px;
+}
+
+@starting-style {
+  [data-panel="activo"] {
+    opacity: 0;
+    translate: 0 6px;
+  }
+
+  .jornada-vacio {
+    opacity: 0;
+  }
 }
 
 .educativo-panel,
@@ -1221,5 +1266,19 @@
   .educativo-form-acciones .btn-action {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* Movimiento reducido: conservan la señal el color, el borde y la opacidad;
+   se retiran el desplazamiento y la compresión. base.css ya limita la lista
+   de propiedades transicionadas y aquí se apagan los valores finales. */
+@media (prefers-reduced-motion: reduce) {
+  [data-panel],
+  .jornada-vacio {
+    translate: none;
+  }
+
+  .jornada-acciones .btn-action:active:not(:disabled) {
+    transform: none;
   }
 }

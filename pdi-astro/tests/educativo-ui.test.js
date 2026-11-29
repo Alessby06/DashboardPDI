@@ -101,3 +101,14 @@ test('el HTML generado no lleva estilos en línea presentacionales', () => {
   assert.doesNotMatch(casitas, ESTILO_PRESENTACIONAL);
   assert.doesNotMatch(acciones, ESTILO_PRESENTACIONAL);
 });
+
+test('el movimiento respeta el contrato del sistema', () => {
+  assert.doesNotMatch(css, /transition:\s*all\b/i);
+  assert.doesNotMatch(css, /transition:[^;]*outline-color/i);
+  assert.doesNotMatch(css, /transition:[^;]*\b(?:padding|margin|width|height)\b/i);
+  assert.match(css, /allow-discrete/);
+  assert.match(css, /@starting-style/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /\.jornada-acciones \.btn-action:active:not\(:disabled\)[\s\S]{0,120}scale\(0\.97\)/);
+  assert.equal((css.match(/@keyframes/g) || []).length, 0);
+});
