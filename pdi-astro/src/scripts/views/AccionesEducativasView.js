@@ -14,6 +14,7 @@ import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
+import { Responsive } from '../utils/Responsive.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -40,9 +41,9 @@ const PESTANAS = [
 ];
 
 const SUBSECCIONES = [
-  { clave: 'colectivas', boton: 'btnSubSecColectivas', panel: 'secEducativoColectivas' },
-  { clave: 'monitoreo', boton: 'btnSubSecMonitoreo', panel: 'secEducativoMonitoreo' },
-  { clave: 'seguimiento', boton: 'btnSubSecSeguimiento', panel: 'secEducativoSeguimiento' },
+  { clave: 'colectivas', boton: 'btnSubSecColectivas', panel: 'secEducativoColectivas', titulo: 'Acciones Colectivas y Talleres (Hoja 3)' },
+  { clave: 'monitoreo', boton: 'btnSubSecMonitoreo', panel: 'secEducativoMonitoreo', titulo: 'Monitoreo de Sedes / Espacios (Hoja 1)' },
+  { clave: 'seguimiento', boton: 'btnSubSecSeguimiento', panel: 'secEducativoSeguimiento', titulo: 'Seguimiento Individual a Usuarios (Hoja 2)' },
 ];
 
 export const AccionesEducativasView = {
@@ -51,6 +52,7 @@ export const AccionesEducativasView = {
   _enlazado: false,
   _hojaA5: null,
   _hojaA5Nodo: null,
+  _hojaA5Observer: null,
 
   init() {
     this.enlazarPestanas();
@@ -65,8 +67,14 @@ export const AccionesEducativasView = {
     const subview = urlParams.get('subview');
     const sub = subview === 'acciones' ? 'colectivas' : subview;
     if (SUBSECCIONES.some(s => s.clave === sub)) {
-      this.cambiarPestana('acciones');
-      this.cambiarSubseccion(sub);
+      // En móvil el instrumento se presenta en la hoja compartida, igual que
+      // al tocar uno de los módulos que siguen a la jornada.
+      if (Responsive.esMovil()) {
+        this.abrirHojaA5(sub);
+      } else {
+        this.cambiarPestana('acciones');
+        this.cambiarSubseccion(sub);
+      }
     }
   },
 
@@ -172,6 +180,10 @@ export const AccionesEducativasView = {
     if (!hoja || hoja === this._hojaA5Nodo) return;
     this._hojaA5 = null;
     this._hojaA5Nodo = hoja;
+    // Un backdrop nuevo trae un observador nuevo: el anterior vigilaba el nodo
+    // viejo y debe desconectarse antes de sustituirlo.
+    this._hojaA5Observer?.disconnect();
+    this._hojaA5Observer = null;
 
     document.querySelectorAll('#modulosA5Movil [data-hoja-a5]').forEach((boton) => {
       boton.addEventListener('click', () => this.abrirHojaA5(boton.dataset.hojaA5, boton));
@@ -179,9 +191,10 @@ export const AccionesEducativasView = {
     hoja.querySelector('.btn-close-modal')?.addEventListener('click', () => this.cerrarHojaA5());
 
     if (typeof MutationObserver === 'function') {
-      new MutationObserver(() => {
+      this._hojaA5Observer = new MutationObserver(() => {
         if (!hoja.classList.contains('open')) this.cerrarHojaA5();
-      }).observe(hoja, { attributes: true, attributeFilter: ['class'] });
+      });
+      this._hojaA5Observer.observe(hoja, { attributes: true, attributeFilter: ['class'] });
     }
   },
 
@@ -196,6 +209,13 @@ export const AccionesEducativasView = {
     if (!hoja || !cuerpo || !principal || !seccion) return;
 
     this.cerrarHojaA5();
+
+    // Activar la pestaña antes de mover el section mantiene la URL y el estado
+    // del panel de origen coherentes tanto en el móvil como en escritorio.
+    this.cambiarPestana('acciones');
+
+    const titulo = porId('hojaA5Titulo');
+    if (titulo) titulo.textContent = subseccion.titulo;
 
     this._hojaA5 = {
       seccion,

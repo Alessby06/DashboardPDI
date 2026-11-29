@@ -46,6 +46,9 @@ const OPCIONES_ORDEN_CASITAS = [
             </button>
           </div>
 
+          <!-- Contenedor de anclaje: el panel saliente se saca del flujo con
+               position:absolute mientras termina su fundido discreto. -->
+          <div class="educativo-panel-contenedor">
           <!-- SUBVISTA 1: Jornada de Asistencia Diaria -->
           <div class="educativo-subview-panel educativo-panel active" id="viewEducativoAsistencia"
             data-panel="activo" role="tabpanel" aria-labelledby="tabBtnEducativoAsistencia">
@@ -281,26 +284,9 @@ const OPCIONES_ORDEN_CASITAS = [
             </button>
           </div>
 
-          <!-- En móvil los instrumentos se abren como hoja inferior. El
-               contenedor comparte la regla que ya reserva el móvil. -->
-          <div class="mobile-accordion-list jornada-modulos" id="modulosA5Movil">
-            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="colectivas"
-              aria-label="Abrir Acciones Colectivas y Talleres en una hoja">
-              <Icon name="persona.grupo" size={16} />
-              <span>Acciones Colectivas y Talleres (Hoja 3)</span>
-            </button>
-            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="monitoreo"
-              aria-label="Abrir Monitoreo de Sedes y Espacios en una hoja">
-              <Icon name="salud.escudo" size={16} />
-              <span>Monitoreo de Sedes / Espacios (Hoja 1)</span>
-            </button>
-            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="seguimiento"
-              aria-label="Abrir Seguimiento Individual a Usuarios en una hoja">
-              <Icon name="persona.usuario" size={16} />
-              <span>Seguimiento Individual a Usuarios (Hoja 2)</span>
-            </button>
-          </div>
-
+          <!-- Contenedor de anclaje de los instrumentos: el saliente se saca
+               del flujo mientras se desvanece. -->
+          <div class="educativo-panel-contenedor">
           <!-- SECCIÓN 1: ACCIONES SOCIO-EDUCATIVAS COLECTIVAS (Hoja 3) -->
           <section class="educativo-subpanel" id="secEducativoColectivas" data-panel="activo" role="tabpanel"
             aria-labelledby="btnSubSecColectivas">
@@ -688,7 +674,30 @@ const OPCIONES_ORDEN_CASITAS = [
               </div>
             </div>
           </section>
+          </div>
         </div>
+      </div>
+
+      <!-- Módulos A5 en la ruta móvil: van después de la jornada y fuera del
+           panel de pestañas, así que no hace falta abrir la pestaña "Acciones"
+           para verlos. Cada módulo abre la hoja inferior compartida. -->
+      <div class="mobile-accordion-list jornada-modulos" id="modulosA5Movil">
+        <button type="button" class="btn-action jornada-modulo" data-hoja-a5="colectivas"
+          aria-label="Abrir Acciones Colectivas y Talleres en una hoja">
+          <Icon name="persona.grupo" size={16} />
+          <span>Acciones Colectivas y Talleres (Hoja 3)</span>
+        </button>
+        <button type="button" class="btn-action jornada-modulo" data-hoja-a5="monitoreo"
+          aria-label="Abrir Monitoreo de Sedes y Espacios en una hoja">
+          <Icon name="salud.escudo" size={16} />
+          <span>Monitoreo de Sedes / Espacios (Hoja 1)</span>
+        </button>
+        <button type="button" class="btn-action jornada-modulo" data-hoja-a5="seguimiento"
+          aria-label="Abrir Seguimiento Individual a Usuarios en una hoja">
+          <Icon name="persona.usuario" size={16} />
+          <span>Seguimiento Individual a Usuarios (Hoja 2)</span>
+        </button>
+      </div>
       </section>
 
   <!-- Hoja inferior compartida de la Ficha A5. El section real se traslada

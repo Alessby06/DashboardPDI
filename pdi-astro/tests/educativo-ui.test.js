@@ -112,3 +112,47 @@ test('el movimiento respeta el contrato del sistema', () => {
   assert.match(css, /\.jornada-acciones \.btn-action:active:not\(:disabled\)[\s\S]{0,120}scale\(0\.97\)/);
   assert.equal((css.match(/@keyframes/g) || []).length, 0);
 });
+
+test('el panel saliente sale del flujo y el vacío no alarga su salida', () => {
+  const saliente = css.indexOf('[data-panel="saliente"]');
+  assert.ok(saliente >= 0);
+  assert.match(css.slice(saliente, saliente + 320), /position:\s*absolute/);
+  assert.match(css.slice(saliente, saliente + 320), /inset-inline:\s*0/);
+  assert.match(css, /\.educativo-panel-contenedor\s*\{[^}]*position:\s*relative/);
+  assert.equal((pagina.match(/class="educativo-panel-contenedor"/g) || []).length, 2);
+  const vacio = css.indexOf('.jornada-vacio {');
+  const regla = css.slice(vacio, css.indexOf('}', vacio));
+  assert.match(regla, /transition:\s*opacity/);
+  assert.doesNotMatch(regla, /display\s+var\(--dur-norm\)\s+allow-discrete/);
+});
+
+test('la hoja A5 identifica el instrumento en su encabezado', () => {
+  assert.match(pagina, /aria-labelledby="hojaA5Titulo"/);
+  assert.match(pagina, /<h3 id="hojaA5Titulo">Ficha A5<\/h3>/);
+  assert.match(acciones, /titulo:\s*'Acciones Colectivas y Talleres \(Hoja 3\)'/);
+  assert.match(acciones, /titulo\.textContent\s*=\s*subseccion\.titulo/);
+});
+
+test('los módulos A5 móviles están fuera del panel de pestañas', () => {
+  const panel = pagina.indexOf('id="viewEducativoAcciones"');
+  const finContenido = pagina.indexOf('id="tbodySeguimientoUsuarios"');
+  const modulos = pagina.indexOf('id="modulosA5Movil"');
+  assert.ok(panel >= 0 && finContenido > panel && modulos > finContenido);
+  assert.match(acciones, /cambiarPestana\('acciones'\);[\s\S]{0,600}cuerpo\.appendChild\(seccion\)/);
+});
+
+test('el observador de la hoja se desconecta al reenganchar', () => {
+  assert.match(acciones, /_hojaA5Observer: null/);
+  const inicio = acciones.indexOf('enlazarHojaA5() {');
+  const fin = acciones.indexOf('  abrirHojaA5(sub, origen = null) {', inicio);
+  const cuerpo = acciones.slice(inicio, fin);
+  assert.match(cuerpo, /_hojaA5Observer\?\.disconnect\(\)/);
+  assert.match(cuerpo, /this\._hojaA5Observer\s*=\s*new MutationObserver/);
+});
+
+test('un deep link de instrumento abre la hoja en móvil', () => {
+  assert.match(acciones, /import \{ Responsive \} from '\.\.\/utils\/Responsive\.js'/);
+  const init = acciones.slice(acciones.indexOf('init() {'), acciones.indexOf('enlazarPestanas() {'));
+  assert.match(init, /Responsive\.esMovil\(\)/);
+  assert.match(init, /if \(Responsive\.esMovil\(\)\)[\s\S]{0,120}abrirHojaA5\(sub\)/);
+});
