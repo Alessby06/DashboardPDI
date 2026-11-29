@@ -47,7 +47,8 @@ const OPCIONES_ORDEN_CASITAS = [
           </div>
 
           <!-- SUBVISTA 1: Jornada de Asistencia Diaria -->
-          <div class="educativo-subview-panel active" id="viewEducativoAsistencia">
+          <div class="educativo-subview-panel active" id="viewEducativoAsistencia"
+            data-panel="activo" role="tabpanel" aria-labelledby="tabBtnEducativoAsistencia">
             <div class="card" id="cardAsistenciaCasita">
             <div class="card-header">
               <div>
@@ -259,25 +260,30 @@ const OPCIONES_ORDEN_CASITAS = [
         </div>
 
         <!-- SUBVISTA 2: Acciones Socio-Educativas & Monitoreo (Ficha A5) -->
-        <div class="educativo-subview-panel" id="viewEducativoAcciones" style="display: none;">
+        <div class="educativo-subview-panel" id="viewEducativoAcciones"
+          data-panel="saliente" role="tabpanel" aria-labelledby="tabBtnEducativoAcciones" inert aria-hidden="true">
           <!-- Sub-selector de instrumentos de la Ficha A5 -->
-          <div class="educativo-subtabs-bar">
-            <button type="button" class="educativo-subtab-btn active" id="btnSubSecColectivas">
+          <div class="educativo-subtabs-bar" role="tablist" aria-label="Instrumentos de la Ficha A5">
+            <button type="button" class="educativo-subtab-btn active" id="btnSubSecColectivas"
+              role="tab" aria-selected="true" aria-controls="secEducativoColectivas">
               <Icon name="persona.grupo" size={15} />
               <span>Acciones Colectivas y Talleres (Hoja 3)</span>
             </button>
-            <button type="button" class="educativo-subtab-btn" id="btnSubSecMonitoreo">
+            <button type="button" class="educativo-subtab-btn" id="btnSubSecMonitoreo"
+              role="tab" aria-selected="false" aria-controls="secEducativoMonitoreo">
               <Icon name="salud.escudo" size={15} />
               <span>Monitoreo de Sedes / Espacios (Hoja 1)</span>
             </button>
-            <button type="button" class="educativo-subtab-btn" id="btnSubSecSeguimiento">
+            <button type="button" class="educativo-subtab-btn" id="btnSubSecSeguimiento"
+              role="tab" aria-selected="false" aria-controls="secEducativoSeguimiento">
               <Icon name="persona.usuario" size={15} />
               <span>Seguimiento Individual a Usuarios (Hoja 2)</span>
             </button>
           </div>
 
           <!-- SECCIÓN 1: ACCIONES SOCIO-EDUCATIVAS COLECTIVAS (Hoja 3) -->
-          <div id="secEducativoColectivas">
+          <div id="secEducativoColectivas" data-panel="activo" role="tabpanel"
+            aria-labelledby="btnSubSecColectivas">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
                 <div>
@@ -443,7 +449,8 @@ const OPCIONES_ORDEN_CASITAS = [
           </div>
 
           <!-- SECCIÓN 2: MONITOREO DE LUGARES DE ATENCIÓN (Hoja 1) -->
-          <div id="secEducativoMonitoreo" style="display: none;">
+          <div id="secEducativoMonitoreo" data-panel="saliente" role="tabpanel"
+            aria-labelledby="btnSubSecMonitoreo" inert aria-hidden="true">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
                 <div>
@@ -548,7 +555,8 @@ const OPCIONES_ORDEN_CASITAS = [
           </div>
 
           <!-- SECCIÓN 3: SEGUIMIENTO INDIVIDUAL SOCIO-EDUCATIVO (Hoja 2) -->
-          <div id="secEducativoSeguimiento" style="display: none;">
+          <div id="secEducativoSeguimiento" data-panel="saliente" role="tabpanel"
+            aria-labelledby="btnSubSecSeguimiento" inert aria-hidden="true">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
                 <div>

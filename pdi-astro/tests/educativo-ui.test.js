@@ -43,3 +43,19 @@ test('el vacío es un único nodo estable compartido por las dos variantes', () 
   const retorno = casitas.indexOf('return;', vacio);
   assert.ok(vacio >= 0 && retorno > vacio && animar > retorno);
 });
+
+test('los paneles cambian por estado, no por display directo', () => {
+  assert.doesNotMatch(acciones, /\.style\.display\s*=/);
+  assert.match(acciones, /setAttribute\('aria-selected'/);
+  assert.match(acciones, /data-panel/);
+  assert.match(acciones, /setAttribute\('inert'/);
+  assert.match(pagina, /role="tabpanel"/);
+  assert.doesNotMatch(pagina, /style="display:\s*none"/);
+});
+
+test('subview acepta los tres instrumentos y los clics escriben la URL', () => {
+  for (const valor of ['colectivas', 'monitoreo', 'seguimiento', 'acciones']) {
+    assert.ok(acciones.includes(`'${valor}'`), `falta ${valor}`);
+  }
+  assert.match(acciones, /replaceState/);
+});

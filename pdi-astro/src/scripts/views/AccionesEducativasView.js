@@ -34,6 +34,17 @@ function usuarioActivo() {
   }
 }
 
+const PESTANAS = [
+  { clave: 'asistencia', boton: 'tabBtnEducativoAsistencia', panel: 'viewEducativoAsistencia' },
+  { clave: 'acciones', boton: 'tabBtnEducativoAcciones', panel: 'viewEducativoAcciones' },
+];
+
+const SUBSECCIONES = [
+  { clave: 'colectivas', boton: 'btnSubSecColectivas', panel: 'secEducativoColectivas' },
+  { clave: 'monitoreo', boton: 'btnSubSecMonitoreo', panel: 'secEducativoMonitoreo' },
+  { clave: 'seguimiento', boton: 'btnSubSecSeguimiento', panel: 'secEducativoSeguimiento' },
+];
+
 export const AccionesEducativasView = {
   _tabActiva: 'asistencia',
   _subseccionActiva: 'colectivas',
@@ -46,14 +57,13 @@ export const AccionesEducativasView = {
     this.enlazarSeguimientoModal();
     this.renderTablas();
 
-    // Comprobar parámetro en URL
+    // 'acciones' es el alias histórico de 'colectivas'.
     const urlParams = new URLSearchParams(window.location.search);
     const subview = urlParams.get('subview');
-    if (subview === 'acciones' || subview === 'monitoreo') {
+    const sub = subview === 'acciones' ? 'colectivas' : subview;
+    if (SUBSECCIONES.some(s => s.clave === sub)) {
       this.cambiarPestana('acciones');
-      if (subview === 'monitoreo') {
-        this.cambiarSubseccion('monitoreo');
-      }
+      this.cambiarSubseccion(sub);
     }
   },
 
@@ -93,29 +103,48 @@ export const AccionesEducativasView = {
     }
   },
 
-  cambiarPestana(tab) {
-    this._tabActiva = tab;
-    const btnAsistencia = porId('tabBtnEducativoAsistencia');
-    const btnAcciones = porId('tabBtnEducativoAcciones');
-    const viewAsistencia = porId('viewEducativoAsistencia');
-    const viewAcciones = porId('viewEducativoAcciones');
+  _sincronizarPaneles(pares, panelActivo) {
+    for (const { boton, panel } of pares) {
+      const activo = panel === panelActivo;
+      const nodo = porId(panel);
+      if (nodo) {
+        nodo.setAttribute('data-panel', activo ? 'activo' : 'saliente');
+        if (activo) {
+          nodo.removeAttribute('inert');
+          nodo.removeAttribute('aria-hidden');
+        } else {
+          // El panel saliente deja de ser enfocable antes de cualquier transición.
+          nodo.setAttribute('inert', '');
+          nodo.setAttribute('aria-hidden', 'true');
+        }
+      }
+      const btn = porId(boton);
+      if (btn) {
+        btn.classList.toggle('active', activo);
+        btn.setAttribute('aria-selected', activo ? 'true' : 'false');
+      }
+    }
+  },
 
-    if (btnAsistencia) btnAsistencia.classList.toggle('active', tab === 'asistencia');
-    if (btnAcciones) btnAcciones.classList.toggle('active', tab === 'acciones');
-
-    if (viewAsistencia) viewAsistencia.style.display = tab === 'asistencia' ? '' : 'none';
-    if (viewAcciones) viewAcciones.style.display = tab === 'acciones' ? '' : 'none';
-
-    // Actualizar URL de forma limpia
+  _escribirSubview() {
     try {
       const url = new URL(window.location);
-      if (tab === 'acciones') {
-        url.searchParams.set('subview', 'acciones');
-      } else {
+      if (this._tabActiva === 'asistencia') {
         url.searchParams.delete('subview');
+      } else {
+        url.searchParams.set('subview', this._subseccionActiva);
       }
       window.history.replaceState({}, '', url);
     } catch (e) {}
+  },
+
+  cambiarPestana(tab) {
+    const pestana = PESTANAS.find(p => p.clave === tab);
+    if (!pestana) return;
+
+    this._tabActiva = pestana.clave;
+    this._sincronizarPaneles(PESTANAS, pestana.panel);
+    this._escribirSubview();
 
     if (tab === 'acciones') {
       this.renderTablas();
@@ -123,22 +152,12 @@ export const AccionesEducativasView = {
   },
 
   cambiarSubseccion(sub) {
-    this._subseccionActiva = sub;
-    const btnSubColectivas = porId('btnSubSecColectivas');
-    const btnSubMonitoreo = porId('btnSubSecMonitoreo');
-    const btnSubSeguimiento = porId('btnSubSecSeguimiento');
+    const subseccion = SUBSECCIONES.find(s => s.clave === sub);
+    if (!subseccion) return;
 
-    const secColectivas = porId('secEducativoColectivas');
-    const secMonitoreo = porId('secEducativoMonitoreo');
-    const secSeguimiento = porId('secEducativoSeguimiento');
-
-    if (btnSubColectivas) btnSubColectivas.classList.toggle('active', sub === 'colectivas');
-    if (btnSubMonitoreo) btnSubMonitoreo.classList.toggle('active', sub === 'monitoreo');
-    if (btnSubSeguimiento) btnSubSeguimiento.classList.toggle('active', sub === 'seguimiento');
-
-    if (secColectivas) secColectivas.style.display = sub === 'colectivas' ? '' : 'none';
-    if (secMonitoreo) secMonitoreo.style.display = sub === 'monitoreo' ? '' : 'none';
-    if (secSeguimiento) secSeguimiento.style.display = sub === 'seguimiento' ? '' : 'none';
+    this._subseccionActiva = subseccion.clave;
+    this._sincronizarPaneles(SUBSECCIONES, subseccion.panel);
+    this._escribirSubview();
   },
 
   poblarDatalistVoluntarias() {
