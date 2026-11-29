@@ -10,13 +10,17 @@ export function filtrarColaboradores(lista, {
   distrito = '',
   estrategia = '',
   rol = '',
+  estado,
   incluirInactivos = false,
 } = {}) {
   const texto = normalizarTexto(q);
+  const estadoEfectivo = estado !== undefined
+    ? (estado === 'all' ? '' : estado)
+    : (incluirInactivos ? '' : 'Activo');
 
   return (Array.isArray(lista) ? lista : []).filter((c) => {
     if (categoria && c.categoria !== categoria) return false;
-    if (!incluirInactivos && c.estado !== 'Activo') return false;
+    if (estadoEfectivo && c.estado !== estadoEfectivo) return false;
     if (rol && c.tipoColaborador !== rol) return false;
     if (distrito && c.distrito !== distrito) return false;
     if (estrategia && !(Array.isArray(c.estrategias) && c.estrategias.includes(estrategia))) return false;
@@ -78,6 +82,7 @@ export function contarFacetasColaboradores(lista, filtros = {}) {
   const rolBase = filtrarColaboradores(lista, { ...filtros, rol: '' });
   const distritoBase = filtrarColaboradores(lista, { ...filtros, distrito: '' });
   const estrategiaBase = filtrarColaboradores(lista, { ...filtros, estrategia: '' });
+  const estadoBase = filtrarColaboradores(lista, { ...filtros, estado: '' });
 
   const porEstrategia = estrategiaBase.reduce((acc, c) => {
     const estrategias = Array.isArray(c.estrategias) ? c.estrategias : [];
@@ -94,5 +99,7 @@ export function contarFacetasColaboradores(lista, filtros = {}) {
     porDistrito: contar(distritoBase, 'distrito'),
     totalEstrategia: estrategiaBase.length,
     porEstrategia,
+    totalEstado: estadoBase.length,
+    porEstado: contar(estadoBase, 'estado'),
   };
 }

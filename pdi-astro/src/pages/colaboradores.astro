@@ -9,6 +9,11 @@ import '../styles/views-colaboradores.css';
 
 const OPCIONES_ROL = TIPOS_COLABORADOR.map((valor) => ({ valor, etiqueta: valor }));
 
+const OPCIONES_ESTADO = [
+  { valor: 'Activo', etiqueta: 'Activo' },
+  { valor: 'Inactivo', etiqueta: 'Inactivo' },
+];
+
 const OPCIONES_DISTRITO = [
   { valor: 'Comas', etiqueta: 'Comas' },
   { valor: 'Carabayllo', etiqueta: 'Carabayllo' },
@@ -156,11 +161,20 @@ const OPCIONES_ORDEN = [
             abrir="window.toggleInnerFilterDropdown ? window.toggleInnerFilterDropdown('dropdownColabRol') : (window.toggleCustomDropdown ? window.toggleCustomDropdown('dropdownColabRol') : null)"
           />
 
-          <label class="audit-filter-field" style="flex-direction:row; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" id="chkColabInactivos"
-              data-pdi-on="change" data-pdi-call="window.setColabIncluirInactivos" />
-            <span>Incluir inactivos</span>
-          </label>
+          <FilterField
+            id="dropdownColabEstado"
+            menuId="menuColabEstado"
+            labelId="labelColabEstadoSelect"
+            label="Estado"
+            prefix="Estado:"
+            labelTodos="Todos los Estados"
+            todosEtiqueta="Todos los Estados"
+            opciones={OPCIONES_ESTADO}
+            tipo="single"
+            countPrefix="countFacetColabEstado"
+            onSelect="window.setFilterColabEstado"
+            abrir="window.toggleInnerFilterDropdown ? window.toggleInnerFilterDropdown('dropdownColabEstado') : (window.toggleCustomDropdown ? window.toggleCustomDropdown('dropdownColabEstado') : null)"
+          />
         </FilterPanel>
 
         <button

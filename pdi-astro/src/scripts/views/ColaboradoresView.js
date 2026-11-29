@@ -17,7 +17,7 @@ let categoriaTabActual = 'colegios';
 let filtroDistritoActual = '';
 let filtroEstrategiaActual = '';
 let filtroRolActual = '';
-let incluirInactivos = false;
+let filtroEstadoActual = '';
 let ordenActual = 'apellido-asc';
 let listenersEnlazados = false;
 
@@ -254,7 +254,7 @@ export const ColaboradoresView = {
       distrito: filtroDistritoActual,
       estrategia: filtroEstrategiaActual,
       rol: filtroRolActual,
-      incluirInactivos,
+      estado: filtroEstadoActual,
     });
 
     res = ordenarColaboradores(res, ordenActual);
@@ -292,7 +292,7 @@ export const ColaboradoresView = {
       distrito: filtroDistritoActual,
       estrategia: filtroEstrategiaActual,
       rol: filtroRolActual,
-      incluirInactivos,
+      estado: filtroEstadoActual,
     });
     setBadge('countFacetColabDistrito-all', facetas.totalDistrito);
     ['Comas', 'Carabayllo', 'El Agustino'].forEach(dist => {
@@ -318,6 +318,12 @@ export const ColaboradoresView = {
     TIPOS_COLABORADOR.forEach((rol) => {
       setBadge(`countFacetColabRol-${rol}`, facetas.porRol[rol] || 0);
     });
+
+    // 4. Facetas de Estado
+    setBadge('countFacetColabEstado-all', facetas.totalEstado);
+    ['Activo', 'Inactivo'].forEach((estado) => {
+      setBadge(`countFacetColabEstado-${estado}`, facetas.porEstado[estado] || 0);
+    });
   },
 
   renderChipsActivos() {
@@ -336,8 +342,8 @@ export const ColaboradoresView = {
     if (filtroRolActual) {
       chips.push({ tipo: 'rol', label: `Rol: ${filtroRolActual}` });
     }
-    if (incluirInactivos) {
-      chips.push({ tipo: 'inactivos', label: 'Incluye inactivos' });
+    if (filtroEstadoActual) {
+      chips.push({ tipo: 'estado', label: `Estado: ${filtroEstadoActual}` });
     }
 
     const activeCount = chips.length;
@@ -368,8 +374,10 @@ export const ColaboradoresView = {
     if (labelRol) {
       labelRol.textContent = filtroRolActual || 'Todos los Roles';
     }
-    const chkInactivos = document.getElementById('chkColabInactivos');
-    if (chkInactivos) chkInactivos.checked = incluirInactivos;
+    const labelEstado = document.getElementById('labelColabEstadoSelect');
+    if (labelEstado) {
+      labelEstado.textContent = filtroEstadoActual || 'Todos los Estados';
+    }
 
     // Sincronizar clase .selected en ítems de desplegable
     const distritoItems = document.querySelectorAll('#menuColabDistrito .padron-dropdown-item');
@@ -390,6 +398,13 @@ export const ColaboradoresView = {
     rolItems.forEach(item => {
       const val = item.getAttribute('data-value') || '';
       const isSelected = (!filtroRolActual && val === 'all') || (val === filtroRolActual);
+      item.classList.toggle('selected', isSelected);
+    });
+
+    const estadoItems = document.querySelectorAll('#menuColabEstado .padron-dropdown-item');
+    estadoItems.forEach(item => {
+      const val = item.getAttribute('data-value') || '';
+      const isSelected = (!filtroEstadoActual && val === 'all') || (val === filtroEstadoActual);
       item.classList.toggle('selected', isSelected);
     });
 
@@ -679,8 +694,9 @@ export const ColaboradoresView = {
     this.aplicarFiltrosYOrden();
   },
 
-  setIncluirInactivos(activo) {
-    incluirInactivos = Boolean(activo);
+  setFilterEstado(est) {
+    filtroEstadoActual = (est === 'all' || !est) ? '' : est;
+    document.getElementById('dropdownColabEstado')?.classList.remove('open');
     this.aplicarFiltrosYOrden();
   },
 
@@ -688,11 +704,7 @@ export const ColaboradoresView = {
     if (tipo === 'distrito') filtroDistritoActual = '';
     if (tipo === 'estrategia') filtroEstrategiaActual = '';
     if (tipo === 'rol') filtroRolActual = '';
-    if (tipo === 'inactivos') {
-      incluirInactivos = false;
-      const chk = document.getElementById('chkColabInactivos');
-      if (chk) chk.checked = false;
-    }
+    if (tipo === 'estado') filtroEstadoActual = '';
     this.aplicarFiltrosYOrden();
   },
 
@@ -701,9 +713,7 @@ export const ColaboradoresView = {
     filtroDistritoActual = '';
     filtroEstrategiaActual = '';
     filtroRolActual = '';
-    incluirInactivos = false;
-    const chk = document.getElementById('chkColabInactivos');
-    if (chk) chk.checked = false;
+    filtroEstadoActual = '';
     const input = document.getElementById('inputColabSearch');
     if (input) input.value = '';
     const btnClear = document.getElementById('btnColabSearchClear');
@@ -1025,9 +1035,7 @@ if (typeof window !== 'undefined') {
   window.setFilterColabDistrito = d => ColaboradoresView.setFilterDistrito(d);
   window.setFilterColabEstrategia = e => ColaboradoresView.setFilterEstrategia(e);
   window.setFilterColabRol = r => ColaboradoresView.setFilterRol(r);
-  window.setColabIncluirInactivos = function () {
-    ColaboradoresView.setIncluirInactivos(this && this.checked);
-  };
+  window.setFilterColabEstado = est => ColaboradoresView.setFilterEstado(est);
   window.setColabTab = cat => ColaboradoresView.setTabCategoria(cat);
   window.resetColabFilters = () => ColaboradoresView.resetFilters();
   window.removeColabFilterChip = t => ColaboradoresView.removeChip(t);
