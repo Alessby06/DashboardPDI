@@ -272,10 +272,6 @@
       /* Padrón de Personas Autorizadas */
     }
 
-/* === OPTIMIZACIÓN MÓVIL TOTAL EXPEDIENTE (ALTA PRIORIDAD PARA ANDROID <= 768px) === */
-
-/* Photo Uploader Component */
-
 /* ==========================================================================
    PADRÓN BENEFICIARIOS: Búsqueda Facetada, Píldoras de Chips y Slider de Edad
    ========================================================================== */
@@ -345,22 +341,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* === CROQUIS Y GEORREFERENCIACIÓN DE VIVIENDA (GOOGLE MAPS & FACHADA) === */
-
-/* Estilo Linear / Raycast: Cross-Fade de Opacidad Pura (200ms) - Cero Lag y 120 FPS */
-
-/* Congelar transiciones del DOM durante el Cross-Fade para garantizar 120 FPS nativos */
-
-/* Estado 3: Modo Auto (Sensor Inteligente) */
-
-/* 3. Sensor / Monitor SO: Latido rítmico de sincronización inteligente */
-
-/* Adaptabilidad para Cajas de Carga de Foto y Secciones de Retiro en Modo Oscuro */
-
-/* ==========================================
-   ESTILOS: CROQUIS Y MAPA GOOGLE EMBED
-   ========================================== */
 
 /* ===========================================================================
    JORNADA DE ASISTENCIA (EDUCATIVO)
@@ -659,37 +639,44 @@
   color: var(--text-main);
 }
 
-.jornada-empty-icon {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 10px;
-  border-radius: 50%;
-  background: var(--gt-yellow-bg);
+/* Estado vacío: un solo nodo, con altura estable entre variantes. */
+.jornada-vacio {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--text-warning);
-}
-
-.jornada-empty-title {
-  font-weight: 700;
-  color: var(--text-main);
-  font-size: 14.5px;
-}
-
-.jornada-empty-text {
-  margin-top: 4px;
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.jornada-empty-mobile {
-  padding: 36px 16px;
+  gap: 8px;
+  min-height: 220px;
   margin-top: 8px;
+  padding: 32px 16px;
   text-align: center;
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+}
+
+.jornada-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--gt-yellow-bg);
+  color: var(--text-warning);
+}
+
+.jornada-empty-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.jornada-vacio-texto {
+  max-width: 32ch;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 /* Modal del motivo FJ: <dialog> nativo en la capa superior */
@@ -1126,3 +1113,113 @@
   }
 }
 
+/* ===========================================================================
+   GRAMÁTICA VISUAL DEL MARKUP
+   Lo que antes eran estilos en línea del .astro son clases del sistema.
+   =========================================================================== */
+
+/* Puente hasta la transición discreta de paneles: la hoja de movimiento
+   sustituye esta regla por `display ... allow-discrete`. */
+[data-panel="saliente"] {
+  display: none;
+  visibility: hidden;
+}
+
+.educativo-panel,
+.educativo-subpanel {
+  min-width: 0;
+}
+
+.educativo-subtitulo {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.educativo-toolbar {
+  margin-bottom: 16px;
+}
+
+.audit-search-clear.educativo-search-clear {
+  display: none;
+}
+
+.educativo-chips-lista {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.educativo-limpiar-filtros {
+  margin-left: auto;
+  font-size: 11.5px;
+}
+
+.educativo-paginacion-info {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.educativo-density-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.educativo-density-label {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.educativo-card {
+  margin-bottom: 20px;
+}
+
+.educativo-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.educativo-form-group {
+  margin-top: 10px;
+}
+
+.educativo-form-row {
+  margin-top: 14px;
+}
+
+.educativo-form-acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.educativo-col-centrada {
+  text-align: center;
+}
+
+.educativo-cifra {
+  font-variant-numeric: tabular-nums;
+}
+
+.jornada-modulos {
+  gap: 10px;
+}
+
+.jornada-modulo {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+
+@media (max-width: 768px) {
+  .educativo-form-acciones .btn-action {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

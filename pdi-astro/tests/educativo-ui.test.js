@@ -14,6 +14,8 @@ const controlador = leer('src/scripts/controllers/CasitasController.js');
 const pagina = leer('src/pages/educativo.astro');
 const css = leer('src/styles/views-educativo.css');
 
+const ESTILO_PRESENTACIONAL = /style=(["'])[^"']*\b(?:color|background|padding|margin|text-align|font-size|border|display)\b/i;
+
 test('Recargar se deshabilita sin sede y no produce estado muerto', () => {
   assert.match(casitas, /btnRecargar\.disabled\s*=\s*estado\.cargando\s*\|\|\s*estado\.guardando\s*\|\|\s*!estado\.sede/);
   const inicio = casitas.indexOf('async recargarJornada()');
@@ -83,4 +85,14 @@ test('la hoja A5 se reengancha si ClientRouter reemplaza el backdrop', () => {
   assert.match(cuerpo, /const hoja = porId\('hojaA5'\)/);
   assert.match(cuerpo, /hoja === this\._hojaA5Nodo/);
   assert.match(cuerpo, /this\._hojaA5Nodo = hoja/);
+});
+
+test('el markup no lleva estilos en línea presentacionales', () => {
+  assert.doesNotMatch(pagina, ESTILO_PRESENTACIONAL);
+  for (const clase of ['jornada-vacio', 'jornada-modulos', 'jornada-modulo']) {
+    assert.match(css, new RegExp(`\\.${clase}\\b`));
+  }
+  assert.match(css, /font-variant-numeric:\s*tabular-nums/);
+  assert.match(css, /\.jornada-vacio[\s\S]{0,240}min-height/);
+  assert.match(css, /visibility/);
 });

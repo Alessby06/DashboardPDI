@@ -47,13 +47,13 @@ const OPCIONES_ORDEN_CASITAS = [
           </div>
 
           <!-- SUBVISTA 1: Jornada de Asistencia Diaria -->
-          <div class="educativo-subview-panel active" id="viewEducativoAsistencia"
+          <div class="educativo-subview-panel educativo-panel active" id="viewEducativoAsistencia"
             data-panel="activo" role="tabpanel" aria-labelledby="tabBtnEducativoAsistencia">
             <div class="card" id="cardAsistenciaCasita">
             <div class="card-header">
               <div>
                 <div class="card-title">Jornada de Asistencia · Casita del Saber</div>
-                <div style="font-size: 13px; color: var(--text-muted);" id="jornadaSubtituloSede">
+                <div class="educativo-subtitulo" id="jornadaSubtituloSede">
                   Elige una sede para abrir la jornada
                 </div>
               </div>
@@ -102,14 +102,14 @@ const OPCIONES_ORDEN_CASITAS = [
             <div class="jornada-avisos" id="jornadaAvisos" hidden></div>
 
             <!-- Barra de Filtros y Búsqueda Rápida de Casitas (Estandarizada con padron.astro) -->
-            <div class="audit-toolbar table-toolbar" style="margin-bottom: 16px;">
+            <div class="audit-toolbar table-toolbar educativo-toolbar">
               <!-- Buscador Casitas (Lado Izquierdo) -->
               <div class="audit-search-wrap">
                 <Icon name="accion.buscar" size={2} class="audit-search-icon" />
                 <input type="text" class="audit-search-input" id="inputCasitasSearch"
                   placeholder="Buscar usuario por nombre, código, colegio, apoderado..."
                   data-pdi-on="input" data-pdi-h="h083">
-                <button type="button" class="audit-search-clear" id="btnCasitasSearchClear" style="display:none;"
+                <button type="button" class="audit-search-clear educativo-search-clear" id="btnCasitasSearchClear"
                   data-pdi-on="click" data-pdi-h="h084" title="Limpiar búsqueda">
                   <Icon name="accion.cerrar" size={12} />
                 </button>
@@ -154,9 +154,9 @@ const OPCIONES_ORDEN_CASITAS = [
             <!-- Barra de Filtros Aplicados Casitas -->
             <div class="padron-active-chips-bar" id="casitasActiveChipsBar">
               <span class="padron-active-chips-label">Filtros aplicados:</span>
-              <div id="casitasActiveChipsList" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+              <div id="casitasActiveChipsList" class="educativo-chips-lista">
               </div>
-              <button type="button" class="btn-text-subtle" style="margin-left: auto; font-size: 11.5px;"
+              <button type="button" class="btn-text-subtle educativo-limpiar-filtros"
                 data-pdi-on="click" data-pdi-h="h087">Limpiar filtros</button>
             </div>
 
@@ -180,18 +180,18 @@ const OPCIONES_ORDEN_CASITAS = [
               <!-- Injected via JS -->
             </div>
             <div class="jornada-vacio" id="jornadaVacio">
-              <p id="jornadaVacioTexto">Elige una sede para abrir la jornada</p>
+              <span class="jornada-empty-icon" aria-hidden="true"><Icon name="educacion.libro" size={20} /></span>
+              <p class="jornada-vacio-texto" id="jornadaVacioTexto">Elige una sede para abrir la jornada</p>
             </div>
 
             <!-- Controles de Paginación de Casitas del Saber (PC / Móvil) -->
             <div class="padron-pagination-bar" id="casitasPaginationBar">
               <div class="padron-pagination-left">
-                <span id="casitasPaginationInfo" style="font-size:12.5px; color:var(--text-muted); font-weight:500;">
+                <span id="casitasPaginationInfo" class="educativo-paginacion-info">
                   Mostrando usuarios…
                 </span>
-                <div class="padron-density-wrapper" id="casitasDensityWrapper"
-                  style="display:flex; align-items:center; gap:6px;">
-                  <span style="font-size:12px; color:var(--text-dim);">Mostrar:</span>
+                <div class="padron-density-wrapper educativo-density-wrapper" id="casitasDensityWrapper">
+                  <span class="educativo-density-label">Mostrar:</span>
                   <select class="audit-density-select padron-density-select" id="selectCasitasPageSize"
                     data-pdi-on="change" data-pdi-h="h088">
                     <option value="10">10 por página</option>
@@ -260,7 +260,7 @@ const OPCIONES_ORDEN_CASITAS = [
         </div>
 
         <!-- SUBVISTA 2: Acciones Socio-Educativas & Monitoreo (Ficha A5) -->
-        <div class="educativo-subview-panel" id="viewEducativoAcciones"
+        <div class="educativo-subview-panel educativo-panel" id="viewEducativoAcciones"
           data-panel="saliente" role="tabpanel" aria-labelledby="tabBtnEducativoAcciones" inert aria-hidden="true">
           <!-- Sub-selector de instrumentos de la Ficha A5 -->
           <div class="educativo-subtabs-bar desktop-table-view" role="tablist" aria-label="Instrumentos de la Ficha A5">
@@ -283,18 +283,18 @@ const OPCIONES_ORDEN_CASITAS = [
 
           <!-- En móvil los instrumentos se abren como hoja inferior. El
                contenedor comparte la regla que ya reserva el móvil. -->
-          <div class="mobile-accordion-list" id="modulosA5Movil">
-            <button type="button" class="btn-action" data-hoja-a5="colectivas"
+          <div class="mobile-accordion-list jornada-modulos" id="modulosA5Movil">
+            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="colectivas"
               aria-label="Abrir Acciones Colectivas y Talleres en una hoja">
               <Icon name="persona.grupo" size={16} />
               <span>Acciones Colectivas y Talleres (Hoja 3)</span>
             </button>
-            <button type="button" class="btn-action" data-hoja-a5="monitoreo"
+            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="monitoreo"
               aria-label="Abrir Monitoreo de Sedes y Espacios en una hoja">
               <Icon name="salud.escudo" size={16} />
               <span>Monitoreo de Sedes / Espacios (Hoja 1)</span>
             </button>
-            <button type="button" class="btn-action" data-hoja-a5="seguimiento"
+            <button type="button" class="btn-action jornada-modulo" data-hoja-a5="seguimiento"
               aria-label="Abrir Seguimiento Individual a Usuarios en una hoja">
               <Icon name="persona.usuario" size={16} />
               <span>Seguimiento Individual a Usuarios (Hoja 2)</span>
@@ -302,13 +302,13 @@ const OPCIONES_ORDEN_CASITAS = [
           </div>
 
           <!-- SECCIÓN 1: ACCIONES SOCIO-EDUCATIVAS COLECTIVAS (Hoja 3) -->
-          <section id="secEducativoColectivas" data-panel="activo" role="tabpanel"
+          <section class="educativo-subpanel" id="secEducativoColectivas" data-panel="activo" role="tabpanel"
             aria-labelledby="btnSubSecColectivas">
-            <div class="card" style="margin-bottom: 20px;">
+            <div class="card educativo-card">
               <div class="card-header">
                 <div>
                   <div class="card-title">Registro de Acciones Socio-Educativas con Familias y Comunidad</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Talleres formativos, consejería, mediación lectora, ecología y donación de canastas alimentarias
                   </div>
                 </div>
@@ -364,13 +364,13 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label for="aseFacilitadora" class="form-label">Responsable / Voluntaria Asignada</label>
                   <input type="text" id="aseFacilitadora" class="form-control" list="datalistVoluntariasEdu" placeholder="Buscar voluntaria asignada o facilitadora territorial..." autocomplete="off" />
                   <datalist id="datalistVoluntariasEdu"></datalist>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label class="form-label">Acciones Desarrolladas (Marcación múltiple) <span class="req">*</span></label>
                   <div class="educativo-checkbox-grid">
                     <label class="educativo-check-card">
@@ -400,7 +400,7 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-row form-row-4" style="margin-top: 14px;">
+                <div class="form-row form-row-4 educativo-form-row">
                   <div class="form-group">
                     <label for="aseAdultos" class="form-label">Participantes Adultos</label>
                     <input type="number" id="aseAdultos" class="form-control" min="0" value="0" />
@@ -419,12 +419,12 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label for="aseObservaciones" class="form-label">Observaciones y Resumen de la Jornada</label>
                   <textarea id="aseObservaciones" class="form-control" rows="2" maxlength="300" placeholder="Detalles de la sesión, logros pedagógicos o acuerdos tomados con las familias..."></textarea>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                <div class="educativo-form-acciones">
                   <button type="submit" class="btn-action primary pdi-motion">
                     <Icon name="accion.confirmar" size={16} />
                     <span>Guardar Acción Socio-Educativa</span>
@@ -435,10 +435,10 @@ const OPCIONES_ORDEN_CASITAS = [
 
             <!-- Bitácora Histórica de Acciones Colectivas -->
             <div class="card">
-              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-header educativo-card-header">
                 <div>
                   <div class="card-title">Historial de Acciones Socio-Educativas Registradas</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Registro consolidado de actividades grupales por sede y fecha
                   </div>
                 </div>
@@ -454,9 +454,9 @@ const OPCIONES_ORDEN_CASITAS = [
                       <th style="width: 12%;">Fecha</th>
                       <th style="width: 18%;">Sede & Distrito</th>
                       <th style="width: 32%;">Acciones Desarrolladas</th>
-                      <th style="width: 10%; text-align: center;">Adultos</th>
-                      <th style="width: 10%; text-align: center;">Niños/as</th>
-                      <th style="width: 8%; text-align: center;">Canastas</th>
+                      <th class="educativo-col-centrada educativo-cifra" style="width: 10%;">Adultos</th>
+                      <th class="educativo-col-centrada educativo-cifra" style="width: 10%;">Niños/as</th>
+                      <th class="educativo-col-centrada educativo-cifra" style="width: 8%;">Canastas</th>
                       <th style="width: 10%;">Facilitadora</th>
                     </tr>
                   </thead>
@@ -469,13 +469,13 @@ const OPCIONES_ORDEN_CASITAS = [
           </section>
 
           <!-- SECCIÓN 2: MONITOREO DE LUGARES DE ATENCIÓN (Hoja 1) -->
-          <section id="secEducativoMonitoreo" data-panel="saliente" role="tabpanel"
+          <section class="educativo-subpanel" id="secEducativoMonitoreo" data-panel="saliente" role="tabpanel"
             aria-labelledby="btnSubSecMonitoreo" inert aria-hidden="true">
-            <div class="card" style="margin-bottom: 20px;">
+            <div class="card educativo-card">
               <div class="card-header">
                 <div>
                   <div class="card-title">Ficha de Monitoreo de Lugares de Atención</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Supervisión periódica de infraestructura, promotoras, usuarios y cuidadores
                   </div>
                 </div>
@@ -505,7 +505,7 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label class="form-label">Aspectos con Observación o Requieren Supervisión</label>
                   <div class="educativo-checkbox-grid">
                     <label class="educativo-check-card">
@@ -527,12 +527,12 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label for="monDetalle" class="form-label">Detalle de Observaciones y Acuerdos de Mejora</label>
                   <textarea id="monDetalle" class="form-control" rows="3" maxlength="400" placeholder="Describe los hallazgos observados en la sede y las acciones correctivas acordadas..."></textarea>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                <div class="educativo-form-acciones">
                   <button type="submit" class="btn-action primary">
                     <Icon name="accion.confirmar" size={16} />
                     <span>Guardar Monitoreo de Sede</span>
@@ -543,10 +543,10 @@ const OPCIONES_ORDEN_CASITAS = [
 
             <!-- Bitácora de Monitoreos -->
             <div class="card">
-              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-header educativo-card-header">
                 <div>
                   <div class="card-title">Bitácora de Monitoreos Realizados</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Historial de visitas de supervisión y estado de las sedes
                   </div>
                 </div>
@@ -575,13 +575,13 @@ const OPCIONES_ORDEN_CASITAS = [
           </section>
 
           <!-- SECCIÓN 3: SEGUIMIENTO INDIVIDUAL SOCIO-EDUCATIVO (Hoja 2) -->
-          <section id="secEducativoSeguimiento" data-panel="saliente" role="tabpanel"
+          <section class="educativo-subpanel" id="secEducativoSeguimiento" data-panel="saliente" role="tabpanel"
             aria-labelledby="btnSubSecSeguimiento" inert aria-hidden="true">
-            <div class="card" style="margin-bottom: 20px;">
+            <div class="card educativo-card">
               <div class="card-header">
                 <div>
                   <div class="card-title">Seguimiento Socio-Educativo a Usuarios/as</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Registro de visitas domiciliarias, orientación socioeducativa y enlace de derivación con Área Social Pastoral (ASP)
                   </div>
                 </div>
@@ -623,7 +623,7 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label class="form-label">Acciones Realizadas con el Menor / Familia (Marcación múltiple) <span class="req">*</span></label>
                   <div class="educativo-checkbox-grid">
                     <label class="educativo-check-card">
@@ -645,12 +645,12 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top: 10px;">
+                <div class="form-group educativo-form-group">
                   <label for="segNotas" class="form-label">Notas Pedagógicas y Conclusiones del Caso</label>
                   <textarea id="segNotas" class="form-control" rows="2" maxlength="300" placeholder="Anotaciones cualitativas sobre el progreso escolar, dificultades detectadas o acuerdos con el apoderado..."></textarea>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                <div class="educativo-form-acciones">
                   <button type="submit" class="btn-action primary">
                     <Icon name="accion.confirmar" size={16} />
                     <span>Guardar Seguimiento Individual</span>
@@ -664,7 +664,7 @@ const OPCIONES_ORDEN_CASITAS = [
               <div class="card-header">
                 <div>
                   <div class="card-title">Historial de Seguimientos Socio-Educativos</div>
-                  <div style="font-size: 13px; color: var(--text-muted);">
+                  <div class="educativo-subtitulo">
                     Registro longitudinal de intervenciones familiares y pedagógicas
                   </div>
                 </div>
