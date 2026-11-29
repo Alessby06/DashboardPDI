@@ -62,10 +62,11 @@ export const ColaboradoresView = {
 
         if (!tieneEnActual) {
           const match = todos.find(c => {
+            const cat = c.categoria || clasificarCategoria(c.tipoColaborador);
             const s = quitarDiacriticos(c.sedeInstitucion);
-            return s.includes(qNorm) || qNorm.includes(s);
+            return (cat === 'colegios' || cat === 'iglesias') && (s.includes(qNorm) || qNorm.includes(s));
           });
-          if (match && (match.categoria || clasificarCategoria(match.tipoColaborador))) {
+          if (match) {
             categoriaTabActual = match.categoria || clasificarCategoria(match.tipoColaborador);
           }
         }
@@ -78,7 +79,6 @@ export const ColaboradoresView = {
     const tabs = [
       { id: 'tabBtnColabColegios', cat: 'colegios' },
       { id: 'tabBtnColabIglesias', cat: 'iglesias' },
-      { id: 'tabBtnColabPDI', cat: 'pdi' }
     ];
 
     tabs.forEach(({ id, cat: c }) => {
@@ -92,9 +92,9 @@ export const ColaboradoresView = {
 
     const titleEl = document.getElementById('colaboradoresHeaderTitle');
     if (titleEl) {
-      if (categoriaTabActual === 'colegios') titleEl.textContent = 'Directorio de Colegios Aliados (I.E.)';
-      else if (categoriaTabActual === 'iglesias') titleEl.textContent = 'Directorio de Iglesias y Puntos Pastorales';
-      else titleEl.textContent = 'Equipo Técnico y Facilitadoras PDI';
+      titleEl.textContent = categoriaTabActual === 'iglesias'
+        ? 'Directorio de Iglesias y Puntos Pastorales'
+        : 'Directorio de Colegios Aliados (I.E.)';
     }
   },
 
@@ -116,7 +116,6 @@ export const ColaboradoresView = {
     const tabs = [
       { id: 'tabBtnColabColegios', cat: 'colegios' },
       { id: 'tabBtnColabIglesias', cat: 'iglesias' },
-      { id: 'tabBtnColabPDI', cat: 'pdi' }
     ];
 
     tabs.forEach(({ id, cat }) => {
@@ -230,7 +229,6 @@ export const ColaboradoresView = {
   renderStats(datos) {
     const badgeCol = document.getElementById('badgeCountColegios');
     const badgeIgl = document.getElementById('badgeCountIglesias');
-    const badgePdi = document.getElementById('badgeCountPDI');
 
     // Los badges de pestaña acompañan a la lista, que por defecto solo muestra activos.
     const activosDe = (cat) => datos.filter(c =>
@@ -239,7 +237,6 @@ export const ColaboradoresView = {
 
     if (badgeCol) badgeCol.textContent = activosDe('colegios');
     if (badgeIgl) badgeIgl.textContent = activosDe('iglesias');
-    if (badgePdi) badgePdi.textContent = activosDe('pdi');
   },
 
   aplicarFiltrosYOrden() {
@@ -769,9 +766,9 @@ export const ColaboradoresView = {
     // Ajustar categoría predeterminada según la pestaña activa
     const selectTipo = document.getElementById('colabTipo');
     if (selectTipo) {
-      if (categoriaTabActual === 'colegios') selectTipo.value = 'Director(a) I.E.';
-      else if (categoriaTabActual === 'iglesias') selectTipo.value = 'Pastor(a) / Líder Comunitario';
-      else selectTipo.value = 'Facilitador(a) Comunitario(a)';
+      selectTipo.value = categoriaTabActual === 'iglesias'
+        ? 'Pastor(a) / Líder Comunitario'
+        : 'Director(a) I.E.';
       this.actualizarCamposContextualesModal(selectTipo.value);
     }
 

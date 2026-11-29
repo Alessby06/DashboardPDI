@@ -7,7 +7,15 @@ import Icon from '../components/Icon.astro';
 import { TIPOS_COLABORADOR } from '../scripts/models/ColaboradorModel.js';
 import '../styles/views-colaboradores.css';
 
-const OPCIONES_ROL = TIPOS_COLABORADOR.map((valor) => ({ valor, etiqueta: valor }));
+const ROLES_ALIADOS = [
+  'Director(a) I.E.',
+  'Docente Enlace',
+  'Enlace Parroquial / Iglesia',
+  'Pastor(a) / Líder Comunitario',
+];
+const OPCIONES_ROL = TIPOS_COLABORADOR
+  .filter((valor) => ROLES_ALIADOS.includes(valor))
+  .map((valor) => ({ valor, etiqueta: valor }));
 
 const OPCIONES_ESTADO = [
   { valor: 'Activo', etiqueta: 'Activo' },
@@ -43,7 +51,7 @@ const OPCIONES_ORDEN = [
     <div class="view-header">
       <div class="view-title-group">
         <h1>Red Territorial y Colaboradores Institucionales</h1>
-        <p>Directorio operativo de directores escolares, docentes enlace, pastores eclesiales y facilitadoras PDI (Fichas A4 y A5).</p>
+        <p>Directorio operativo de colegios aliados (directores, docentes enlace) e iglesias y puntos pastorales (Fichas A4 y A5).</p>
       </div>
       <div class="view-actions">
         <button type="button" class="btn-action primary" data-pdi-on="click" data-pdi-h="h071" title="Registrar nuevo colaborador o institución aliada">
@@ -64,11 +72,6 @@ const OPCIONES_ORDEN = [
         <Icon name="modulo.social" size={16} />
         <span>Iglesias y Puntos Pastorales</span>
         <span class="colab-tab-badge" id="badgeCountIglesias">0</span>
-      </button>
-      <button type="button" class="colab-tab-btn" id="tabBtnColabPDI" data-categoria="pdi" role="tab" aria-selected="false" data-pdi-on="click" data-pdi-call="setColabTab" data-pdi-args='["pdi"]'>
-        <Icon name="persona.grupo" size={16} />
-        <span>Facilitadoras y Promotoras PDI</span>
-        <span class="colab-tab-badge" id="badgeCountPDI">0</span>
       </button>
     </div>
 
