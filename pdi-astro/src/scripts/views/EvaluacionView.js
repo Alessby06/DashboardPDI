@@ -504,89 +504,206 @@ export const EvaluacionView = {
   paso: 0,
   soloLectura: false,
   _bound: false,
+  _boundBody: null,
+  _datosBound: false,
   _cargado: false,
   _dirty: false,
   _guardando: false,
 
   init() {
     const body = document.getElementById('evalStepBody');
-    if (!body) return;
-    if (!this._bound) {
-      this._bound = true;
-      document.getElementById('evalPrev')?.addEventListener('click', () => this.irPaso(this.paso - 1));
-      document.getElementById('evalNext')?.addEventListener('click', () => this.irPaso(this.paso + 1));
-      document.getElementById('evalSave')?.addEventListener('click', () => this.guardar());
-      document.getElementById('evalSend')?.addEventListener('click', () => this.enviar());
-      document.getElementById('evalSteps')?.addEventListener('click', (e) => {
-        const boton = e.target.closest('[data-step]');
-        if (boton) this.irPaso(Number(boton.dataset.step));
-      });
-      document.getElementById('evalHistory')?.addEventListener('click', (e) => {
-        const boton = e.target.closest('[data-eval-id]');
-        if (boton) this.abrirEvaluacion(boton.dataset.evalId);
-      });
-      document.getElementById('evalBanner')?.addEventListener('click', (e) => {
-        const accion = e.target.closest('[data-eval-action]')?.dataset.evalAction;
-        if (accion === 'aprobada' || accion === 'rechazada') this.resolver(accion);
-        if (accion === 'nueva-version') this.nuevaVersion();
-      });
-      body.addEventListener('input', (e) => this.cambiar(e.target));
-      body.addEventListener('change', (e) => this.cambiar(e.target));
-      body.addEventListener('click', (e) => this.accionFila(e));
+    if (!body || this._boundBody === body) return;
+    this._boundBody = body;
+    this._bound = true;
+    document.getElementById('evalPrev')?.addEventListener('click', () => this.irPaso(this.paso - 1));
+    document.getElementById('evalNext')?.addEventListener('click', () => this.irPaso(this.paso + 1));
+    document.getElementById('evalSave')?.addEventListener('click', () => this.guardar());
+    document.getElementById('evalSend')?.addEventListener('click', () => this.enviar());
+    document.getElementById('evalSteps')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('[data-step]');
+      if (boton) this.irPaso(Number(boton.dataset.step));
+    });
+    document.getElementById('evalHistory')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('[data-eval-id]');
+      if (boton) this.abrirEvaluacion(boton.dataset.evalId);
+    });
+    document.getElementById('evalBanner')?.addEventListener('click', (e) => {
+      const accion = e.target.closest('[data-eval-action]')?.dataset.evalAction;
+      if (accion === 'aprobada' || accion === 'rechazada') this.resolver(accion);
+      if (accion === 'nueva-version') this.nuevaVersion();
+    });
+    body.addEventListener('input', (e) => this.cambiar(e.target));
+    body.addEventListener('change', (e) => this.cambiar(e.target));
+    body.addEventListener('click', (e) => this.accionFila(e));
+    if (!this._datosBound) {
+      this._datosBound = true;
       document.addEventListener('pdi:datos-actualizados', () => {
-        if (!this._cargado) this.cargar();
+        if (!this._cargado && this._casoIdContexto) {
+          this._cargarParams(this._contextoParams());
+        }
       });
     }
-    this.cargar();
   },
 
+  /** Limpia el estado del caso anterior; los listeners de init() se conservan. */
+  reset() {
+    this.persona = null;
+    this.caso = null;
+    this.casoId = '';
+    this.evaluaciones = [];
+    this.evalId = '';
+    this.estado = 'borrador';
+    this.datos = datosIniciales();
+    this.calculo = null;
+    this.paso = 0;
+    this.soloLectura = false;
+    this._cargado = false;
+    this._dirty = false;
+    this._casoContexto = null;
+    this._casoIdContexto = '';
+    this._personaIdContexto = '';
+    this._evalIdContexto = '';
+  },
+
+  _contextoParams() {
+    return {
+      persona: this._personaIdContexto || '',
+      caso: this._casoIdContexto || '',
+      eval: this._evalIdContexto || '',
+    };
+  },
+
+  /**
+   * Monta la evaluación para un caso concreto. Es el punto de entrada desde
+   * Social: conserva los listeners y recarga datos/historial al cambiar de caso.
+   */
+  async montar(contexto = {}) {
+    this.init();
+    this.reset();
+    this._token = (this._token || 0) + 1;
+    this._casoContexto = contexto.caso || null;
+    this._casoIdContexto = String(contexto.casoId || contexto.caso?._casoId || '');
+    this._personaIdContexto = String(
+      contexto.personaId || contexto.caso?._personaId || contexto.caso?.codigo || '',
+    );
+    this._evalIdContexto = String(contexto.eval || '');
+
+    if (!this._casoIdContexto) {
+      this.mostrarSeleccion();
+      return;
+    }
+    return this._cargarParams(this._contextoParams());
+  },
+
+  /** Estado del panel cuando todavía no hay un caso elegido. */
+  mostrarSeleccion(mensaje = 'Elige un caso activo en el selector de arriba para iniciar la evaluación socioeconómica del Área Social Pastoral.') {
+    const root = document.getElementById('view-evaluacion');
+    const sin = document.getElementById('evalSinEvaluacion');
+    if (root) root.setAttribute('data-sin-evaluacion', 'true');
+    if (sin) sin.style.display = 'flex';
+
+    const titulo = document.getElementById('evalSinTitulo');
+    const detalle = document.getElementById('evalSinDetalle');
+    const badge = document.getElementById('evalSinBadgeWrap');
+    const usuario = document.getElementById('evalUsuario');
+    const meta = document.getElementById('evalMeta');
+    const volver = document.getElementById('evalVolver');
+    if (titulo) titulo.textContent = 'Selecciona un caso social';
+    if (detalle) detalle.textContent = mensaje;
+    if (badge) badge.style.display = 'none';
+    if (usuario) usuario.textContent = 'Evaluación socioeconómica';
+    if (meta) meta.textContent = 'Selecciona un caso social para comenzar.';
+    if (volver) {
+      volver.textContent = '← Volver al tablero';
+      volver.removeAttribute('href');
+    }
+
+    const score = document.getElementById('evalScoreValor');
+    const clase = document.getElementById('evalScoreClase');
+    const exo = document.getElementById('evalScoreExoneracion');
+    if (score) score.textContent = 'No disponible';
+    if (clase) clase.textContent = 'Sin evaluar';
+    if (exo) exo.textContent = '';
+    const pasos = document.getElementById('evalSteps');
+    const cuerpo = document.getElementById('evalStepBody');
+    const dimensiones = document.getElementById('evalDimensions');
+    const historial = document.getElementById('evalHistory');
+    if (pasos) pasos.replaceChildren();
+    if (cuerpo) cuerpo.replaceChildren();
+    if (dimensiones) dimensiones.replaceChildren();
+    if (historial) historial.replaceChildren();
+  },
+
+  /** Carga desde la URL; se conserva para enlaces antiguos y pruebas. */
   async cargar() {
     if (this._cargado) return;
     const params = new URLSearchParams(location.search);
-    const personaParam = params.get('persona') || params.get('codigo') || params.get('id') || '';
-    const casoParam = params.get('caso') || '';
-    const evalParam = params.get('eval') || '';
+    return this._cargarParams({
+      persona: params.get('persona') || params.get('codigo') || params.get('id') || '',
+      caso: params.get('caso') || '',
+      eval: params.get('eval') || '',
+    });
+  },
 
-    // Si no hay parámetros en la URL, mostrar inmediatamente el estado no encontrado
+  async _cargarParams({ persona = '', caso = '', eval: evalId = '' } = {}) {
+    const personaParam = persona;
+    const casoParam = caso;
+    const evalParam = evalId;
+    const token = this._tokenResolucion = this._token || 0;
+    this._personaIdContexto = personaParam;
+    this._casoIdContexto = casoParam;
+    this._evalIdContexto = evalParam;
+
+    // Sin caso no se evalúa: el selector de Social es el punto de entrada.
     if (!personaParam && !casoParam) {
-      this._resolver('', '', '', []);
+      this._resolver('', '', '', [], token);
       return;
     }
 
     const esperar = (intentos = 0) => {
+      if (token !== this._tokenResolucion) return;
       const lista = window.PDI?.BeneficiarioModel?.getAll?.() || [];
       if (!lista.length && intentos < 40) {
         setTimeout(() => esperar(intentos + 1), 150);
         return;
       }
-      this._resolver(personaParam, casoParam, evalParam, lista);
+      return this._resolver(personaParam, casoParam, evalParam, lista, token);
     };
-    esperar();
+    return esperar();
   },
 
-  async _resolver(personaParam, casoParam, evalParam, beneficiarios) {
+  async _resolver(personaParam, casoParam, evalParam, beneficiarios, token = this._tokenResolucion) {
     const norm = (v) => String(v || '').replace(/[⟨⟩]/g, '');
+    const casoContexto = this._casoContexto || null;
+    const refPersona = personaParam
+      || casoContexto?._personaId
+      || casoContexto?.codigo
+      || '';
     let persona = beneficiarios.find(b =>
-      norm(b._personaId) === norm(personaParam)
-      || String(b.codigo) === String(personaParam)
-      || String(b.id) === String(personaParam));
+      norm(b._personaId) === norm(refPersona)
+      || String(b.codigo) === String(refPersona)
+      || String(b.id) === String(refPersona));
 
     // Un caso puede seguir activo aunque la persona ya esté inactiva y, por
     // tanto, fuera de BeneficiarioModel. En ese caso se usa el caso como
     // fuente mínima para no bloquear la evaluación.
-    if (!persona && casoParam) {
-      const caso = (window.PDI?.CasoSocialModel?.getAll?.() || []).find(c =>
-        norm(c._casoId) === norm(casoParam) || String(c.codigo) === String(casoParam));
-      if (caso?._personaId) {
-        persona = {
-          _personaId: caso._personaId,
-          codigo: caso.codigo || '',
-          nombres: caso.usuario || '',
-          apellidos: '',
-          sede: caso.sede || '',
-        };
-      }
+    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
+    const casoModelo = casos.find(c =>
+      norm(c._casoId) === norm(casoParam)
+      || String(c.codigo) === String(casoParam)
+      || (casoContexto && norm(c._casoId) === norm(casoContexto._casoId)));
+    const caso = casoModelo || casoContexto || null;
+    if (!persona && caso?._personaId) {
+      persona = {
+        _personaId: caso._personaId,
+        codigo: caso.codigo || '',
+        nombres: caso.usuario || '',
+        apellidos: '',
+        sede: caso.sede || '',
+      };
     }
+    this.caso = caso;
+    this.casoId = String(caso?._casoId || casoParam || '');
 
     const root = document.getElementById('view-evaluacion');
     const sinEval = document.getElementById('evalSinEvaluacion');
@@ -610,7 +727,7 @@ export const EvaluacionView = {
       } else {
         if (elTit) elTit.textContent = 'No se indicó qué usuario evaluar';
         if (elBadgeWrap) elBadgeWrap.style.display = 'none';
-        if (elDet) elDet.textContent = 'Esta herramienta requiere abrir la evaluación desde un caso social o desde el expediente del usuario.';
+        if (elDet) elDet.textContent = 'Esta herramienta requiere un caso social activo del tablero ASP. Elige uno en el selector para comenzar.';
       }
       return;
     }
@@ -618,25 +735,26 @@ export const EvaluacionView = {
     if (root) root.removeAttribute('data-sin-evaluacion');
     if (sinEval) sinEval.style.display = 'none';
     this.persona = persona;
-    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
-    this.caso = casos.find(c =>
-      norm(c._casoId) === norm(casoParam)
-      || String(c.codigo) === String(casoParam)
-      || (String(c._personaId) === String(persona._personaId) && c.etapa !== 'cerrado')) || null;
 
     try {
       this.evaluaciones = await fetchEvaluaciones(persona._personaId);
     } catch {
       this.evaluaciones = [];
     }
+    // Si se montó otro caso mientras llegaba la respuesta, este resultado ya
+    // no corresponde al panel visible.
+    if (token !== this._tokenResolucion) return;
 
     let elegida = evalParam
       ? this.evaluaciones.find(e => String(e._evalId) === String(evalParam))
       : null;
     if (!elegida) {
-      elegida = this.evaluaciones.find(e => e.estado === 'borrador' || e.estado === 'rechazada')
-        || this.evaluaciones.find(e => e.estado === 'enviada')
-        || this.evaluaciones[0]
+      // La evaluación pertenece al caso: no se carga el borrador de otro caso
+      // de la misma persona. Las evaluaciones sin caso siguen como respaldo.
+      const delCaso = this._evaluacionesDelCaso();
+      elegida = delCaso.find(e => e.estado === 'borrador' || e.estado === 'rechazada')
+        || delCaso.find(e => e.estado === 'enviada')
+        || delCaso[0]
         || null;
     }
 
@@ -663,12 +781,11 @@ export const EvaluacionView = {
       this.caso?.folio ? `Caso ${this.caso.folio}` : '',
       this.estado ? `Estado: ${this.estado}` : '',
     ].filter(Boolean).join(' · ');
-    document.getElementById('evalMeta').textContent = meta || 'Selecciona un usuario para comenzar.';
+    document.getElementById('evalMeta').textContent = meta || 'Selecciona un caso para comenzar.';
     const volver = document.getElementById('evalVolver');
     if (volver) {
-      volver.href = this.persona?.codigo
-        ? `/expediente?codigo=${encodeURIComponent(this.persona.codigo)}`
-        : '/social';
+      volver.textContent = '← Volver al caso';
+      volver.dataset.caso = this.casoId || '';
     }
     this.soloLectura = this.estado === 'aprobada' || this.estado === 'enviada';
     this.renderPasos();
@@ -765,14 +882,23 @@ export const EvaluacionView = {
     }
   },
 
+  /** Evaluaciones visibles para el caso montado; sin caso, todas. */
+  _evaluacionesDelCaso() {
+    const norm = (v) => String(v || '').replace(/[⟨⟩]/g, '');
+    const caso = norm(this.casoId);
+    if (!caso) return this.evaluaciones.slice();
+    return this.evaluaciones.filter(e => !e.casoId || norm(e.casoId) === caso);
+  },
+
   renderHistorial() {
     const contenedor = document.getElementById('evalHistory');
     if (!contenedor) return;
-    if (!this.evaluaciones.length) {
-      contenedor.innerHTML = '<p class="eval-empty">Aún no hay evaluaciones guardadas.</p>';
+    const evaluaciones = this._evaluacionesDelCaso();
+    if (!evaluaciones.length) {
+      contenedor.innerHTML = '<p class="eval-empty">Aún no hay evaluaciones guardadas para este caso.</p>';
       return;
     }
-    contenedor.innerHTML = this.evaluaciones.map(e => `
+    contenedor.innerHTML = evaluaciones.map(e => `
       <div class="eval-history-row">
         <strong>v${e.version}</strong>
         <span>${escapar(e.fecha || '')} · ${escapar(e.clasificacion || 'Sin clasificar')}</span>
@@ -863,7 +989,7 @@ export const EvaluacionView = {
       const calculo = calcularEvaluacion(this.datos);
       const comun = {
         personaId: this.persona._personaId,
-        casoId: this.caso?._casoId || '',
+        casoId: this.caso?._casoId || this.casoId || '',
         datos: this.datos,
         calculo,
         evaluador: localStorage.getItem('pdi_usuario_nombre') || 'Equipo PDI',
@@ -934,7 +1060,7 @@ export const EvaluacionView = {
     if (!this.persona) return;
     const res = await crearEvaluacionSocioeconomica({
       personaId: this.persona._personaId,
-      casoId: this.caso?._casoId || '',
+      casoId: this.caso?._casoId || this.casoId || '',
       datos: this.datos,
       calculo: calcularEvaluacion(this.datos),
       evaluador: localStorage.getItem('pdi_usuario_nombre') || 'Equipo PDI',

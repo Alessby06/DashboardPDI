@@ -14,6 +14,7 @@ import { SEDES_NOMBRES } from "../core/catalogos.js";
 import { iconHtml } from '../../data/iconos.js';
 import { TalleresBtfView } from './TalleresBtfView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
+import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
@@ -70,6 +71,7 @@ function conectarContador(inputId, contadorId) {
 // la sidebar (ver activarPanelDirecto(), el punto unico de cambio de tab).
 const TITULOS_TAB = {
   kanban: "Área Social Pastoral",
+  evaluacion: "Evaluación socioeconómica",
   autorizaciones: "Autorizaciones ASP",
   "mis-solicitudes": "Mis Solicitudes ASP",
   btf: "Talleres BTF (Buen Trato en Familia)",
@@ -90,6 +92,8 @@ export const SocialKanbanView = {
   _orden: "urgencia",
   _sortMenu: null,
   _activeCaso: null,
+  _casoEvaluacion: null,
+  _casosCargados: false,
   _filteredCasos: [],
   _mobileActiveStage: "pendiente",
   _haEntrado: false,
@@ -1163,18 +1167,171 @@ export const SocialKanbanView = {
     window.openExpedienteByCodigo(codigo);
   },
 
-  /** Abre la evaluación socioeconómica del caso activo. */
+  /** Abre la evaluación socioeconómica del caso activo dentro de Social. */
   abrirEvaluacionCaso() {
     if (!this._activeCaso) return;
     const caso = this._activeCaso;
-    const params = new URLSearchParams();
-    params.set('persona', caso._personaId || caso.codigo || '');
-    if (caso._casoId) params.set('caso', caso._casoId);
-    if (caso.codigo) params.set('codigo', caso.codigo);
-    const url = '/evaluacion?' + params.toString();
+    if (caso.etapa === 'cerrado') {
+      window.PDI?.ToastView?.show?.(
+        'Caso cerrado',
+        'Reabre el caso antes de crear una nueva evaluación.',
+        'warning',
+      );
+      return;
+    }
     this.closeModalDetalleCaso();
-    if (window.PDI?.navigate) window.PDI.navigate(url);
-    else window.location.href = url;
+    this.switchSocialTab('evaluacion', true, { caso });
+  },
+
+  /** Llena el selector de casos activos del panel de evaluación. */
+  _poblarSelectEvaluacion(casos, seleccionado = '') {
+    const select = document.getElementById('evalCasoSelect');
+    if (!select) return;
+    const actual = String(seleccionado || select.value || '');
+    select.innerHTML = casos.length
+      ? '<option value="">Selecciona un caso…</option>' + casos.map((caso) => {
+          const id = claveCaso(caso);
+          const detalle = [
+            caso.usuario || 'Sin nombre',
+            caso.codigo || '',
+            caso.etapa || '',
+          ].filter(Boolean).join(' · ');
+          return `<option value="${escapar(id)}">${escapar(detalle)}</option>`;
+        }).join('')
+      : '<option value="">No hay casos activos</option>';
+    if (actual && [...select.options].some((opcion) => opcion.value === actual)) {
+      select.value = actual;
+    }
+    if (!select._evalBound) {
+      select._evalBound = true;
+      select.addEventListener('change', async () => {
+        if (window.PDI?.EvaluacionView?._dirty) {
+          const seguir = await confirmar({
+            titulo: 'Cambios sin guardar',
+            mensaje: 'Si cambias de caso se pierde la evaluación que no guardaste.',
+            confirmar: 'Cambiar de caso',
+            cancelar: 'Seguir editando',
+            peligro: true,
+            origen: select,
+          });
+          if (!seguir) {
+            select.value = this._casoEvaluacion ? claveCaso(this._casoEvaluacion) : '';
+            return;
+          }
+        }
+        if (select.value) this.abrirEvaluacion({ casoId: select.value });
+        else this.abrirEvaluacion({ casoId: '' });
+      });
+    }
+  },
+
+  /**
+   * Punto único de montaje de la evaluación dentro de Social. Si no hay caso,
+   * deja el selector y el estado vacío; si lo hay, monta EvaluacionView.
+   */
+  async abrirEvaluacion(contexto = {}) {
+    const todos = CasoSocialModel.getAll?.() || [];
+    const activos = todos.filter((caso) => caso.etapa !== 'cerrado');
+    const params = new URLSearchParams(location.search);
+    const tieneContexto = 'caso' in contexto || 'casoId' in contexto;
+    const buscado = String(
+      contexto.caso?._casoId
+      || contexto.casoId
+      || (!tieneContexto ? params.get('caso') : '')
+      || '',
+    );
+    // Un enlace antiguo puede traer solo la persona: se resuelve su caso activo.
+    const refPersona = String(contexto.personaId || '');
+    const sinPrefijo = (v) => String(v || '').split(':').pop().replace(/[⟨⟩]/g, '');
+    const caso = (contexto.caso && contexto.caso.etapa !== 'cerrado' ? contexto.caso : null)
+      || activos.find((c) => claveCaso(c) === buscado || String(c.id) === buscado)
+      || (refPersona
+        ? activos.find((c) => {
+            const id = String(c._personaId || c.codigo || '');
+            return id === refPersona || sinPrefijo(id) === sinPrefijo(refPersona);
+          })
+        : null)
+      || null;
+
+    const select = document.getElementById('evalCasoSelect');
+    const status = document.getElementById('evalCaseStatus');
+
+    if (!this._casosCargados && !todos.length) {
+      if (select) select.innerHTML = '<option value="">Cargando casos…</option>';
+      if (status) status.textContent = 'Cargando casos…';
+      return;
+    }
+
+    this._poblarSelectEvaluacion(activos, caso ? claveCaso(caso) : '');
+
+    // Una actualización LIVE de casos no debe remontar la evaluación y borrar
+    // un borrador que la persona está escribiendo.
+    const evalView = window.PDI?.EvaluacionView;
+    const cuerpoActual = document.getElementById('evalStepBody');
+    if (
+      caso
+      && this._casoEvaluacion
+      && claveCaso(caso) === claveCaso(this._casoEvaluacion)
+      && evalView?._cargado
+      && evalView?._boundBody === cuerpoActual
+    ) {
+      if (status) status.textContent = 'Caso cargado.';
+      return;
+    }
+
+    this._casoEvaluacion = caso;
+    const evalId = contexto.eval ?? contexto.evalId
+      ?? (!tieneContexto ? (params.get('eval') || '') : '');
+    const url = new URL(location.href);
+    url.searchParams.set('tab', 'evaluacion');
+
+    if (!caso) {
+      if (status) {
+        status.textContent = activos.length
+          ? 'Selecciona un caso activo.'
+          : 'No hay casos activos para evaluar.';
+      }
+      ['caso', 'persona', 'codigo', 'eval'].forEach((clave) => url.searchParams.delete(clave));
+      history.replaceState(history.state, '', url.toString());
+      const { EvaluacionView } = await import('./EvaluacionView.js');
+      EvaluacionView.montar({ casoId: '' });
+      return;
+    }
+
+    if (status) status.textContent = 'Caso cargado.';
+    url.searchParams.set('caso', claveCaso(caso));
+    if (caso._personaId) {
+      url.searchParams.set('persona', caso._personaId);
+      url.searchParams.delete('codigo');
+    } else if (caso.codigo) {
+      url.searchParams.set('codigo', caso.codigo);
+      url.searchParams.delete('persona');
+    }
+    if (evalId) url.searchParams.set('eval', evalId);
+    else url.searchParams.delete('eval');
+    history.replaceState(history.state, '', url.toString());
+
+    const { EvaluacionView } = await import('./EvaluacionView.js');
+    EvaluacionView.montar({
+      caso,
+      casoId: claveCaso(caso),
+      personaId: caso._personaId || caso.codigo || '',
+      eval: evalId,
+    });
+    if (select) select.value = claveCaso(caso);
+  },
+
+  /** Vuelve al tablero con el caso evaluado abierto. */
+  volverDeEvaluacion() {
+    const caso = this._casoEvaluacion;
+    this.switchSocialTab('kanban', true);
+    if (!caso) return;
+    const id = claveCaso(caso);
+    const url = new URL(location.href);
+    url.searchParams.delete('tab');
+    url.searchParams.set('caso', id);
+    history.replaceState(history.state, '', url.toString());
+    this.openDetalleCaso(id);
   },
 
   openInSimuladorFromModal() {
@@ -1251,15 +1408,19 @@ export const SocialKanbanView = {
     if (panelBtf) panelBtf.classList.toggle("active", tabKey === "btf");
     const panelJac = document.getElementById("viewSocialJac");
     if (panelJac) panelJac.classList.toggle("active", tabKey === "jac");
+    const panelEvaluacion = document.getElementById("viewSocialEvaluacion");
+    if (panelEvaluacion) panelEvaluacion.classList.toggle("active", tabKey === "evaluacion");
 
     // Sincronizar botones del sidebar
     const btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
     const btnAutorizaciones = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
     const btnMisSolicitudes = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
+    const btnEvaluacion = document.querySelector('#sidebarNav .nav-btn[data-subview="evaluacion"]');
 
     if (btnSocial) btnSocial.classList.toggle("active", tabKey === "kanban" || tabKey === "btf" || tabKey === "jac");
     if (btnAutorizaciones) btnAutorizaciones.classList.toggle("active", tabKey === "autorizaciones");
     if (btnMisSolicitudes) btnMisSolicitudes.classList.toggle("active", tabKey === "mis-solicitudes");
+    if (btnEvaluacion) btnEvaluacion.classList.toggle("active", tabKey === "evaluacion");
 
     // El tab del navegador refleja la pestana activa con el mismo nombre que la
     // sidebar y el sufijo estandar de la app ("X | Sistema PDI (Astro)"). Este
@@ -1273,7 +1434,7 @@ export const SocialKanbanView = {
   /**
    * Cambia la pestaña activa de /social (Tablero, Bandeja de Autorizaciones, Estado de Solicitudes).
    */
-  switchSocialTab(tabKey, actualizarUrl = true) {
+  switchSocialTab(tabKey, actualizarUrl = true, contexto = null) {
     const rol = localStorage.getItem("pdi_active_role") || "coord";
 
     // 1. Autorizaciones Pendientes: SOLO accesible para Coordinación General y Administración
@@ -1284,6 +1445,11 @@ export const SocialKanbanView = {
     // 2. Estado de Solicitudes: SOLO accesible para rol social (Trabajadora Social)
     // Para coordinador y admin esta sección NO existe ni debe ser accesible
     if (tabKey === "mis-solicitudes" && rol !== "social") {
+      tabKey = "kanban";
+    }
+
+    // 3. Evaluación socioeconómica: Coordinación, Social y Administración.
+    if (tabKey === "evaluacion" && rol !== "coord" && rol !== "social" && rol !== "admin") {
       tabKey = "kanban";
     }
 
@@ -1299,6 +1465,8 @@ export const SocialKanbanView = {
         TalleresBtfView.render();
       } else if (tabKey === "jac") {
         EncuentrosJacView.render();
+      } else if (tabKey === "evaluacion") {
+        void this.abrirEvaluacion(contexto || {});
       } else {
         this.renderKanban();
       }
@@ -1307,13 +1475,15 @@ export const SocialKanbanView = {
     // Dirección del empuje: avanzar en el orden de las pestañas empuja hacia la
     // izquierda y retroceder hacia la derecha. La mecánica es única: la misma
     // en escritorio y en móvil, solo cambia el recorrido (--social-dx).
-    const ORDEN_TABS = ["kanban", "autorizaciones", "mis-solicitudes", "btf", "jac"];
+    const ORDEN_TABS = ["kanban", "evaluacion", "autorizaciones", "mis-solicitudes", "btf", "jac"];
     const panelActivo = document.querySelector(".social-subview-panel.active");
     const tabActual = panelActivo?.id === "viewSocialAutorizaciones"
       ? "autorizaciones"
       : panelActivo?.id === "viewSocialMisSolicitudes"
         ? "mis-solicitudes"
-        : panelActivo?.id === "viewSocialBtf" ? "btf" : panelActivo?.id === "viewSocialJac" ? "jac" : "kanban";
+        : panelActivo?.id === "viewSocialEvaluacion"
+          ? "evaluacion"
+          : panelActivo?.id === "viewSocialBtf" ? "btf" : panelActivo?.id === "viewSocialJac" ? "jac" : "kanban";
     const desde = ORDEN_TABS.indexOf(tabActual);
     const hasta = ORDEN_TABS.indexOf(tabKey);
     document.documentElement.dataset.socialDir =

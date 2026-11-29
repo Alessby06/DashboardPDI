@@ -1175,17 +1175,11 @@ export const ExpedienteView = {
 
     const rol = PageGuard.leerRol();
     const puedeSocial = puedeAcceder("social", rol);
-    const puedeEval = puedeAcceder("evaluacion", rol);
-
-    const urlEval = `/evaluacion?persona=${encodeURIComponent(b._personaId || b.codigo || "")}&codigo=${encodeURIComponent(b.codigo || "")}${caso?._casoId ? `&caso=${encodeURIComponent(caso._casoId)}` : ""}`;
-    const botonEval = puedeEval
-      ? `<a class="btn-action btn-secondary" style="display:inline-flex; text-decoration:none;" href="${urlEval}">Evaluación socioeconómica</a>`
-      : "";
     const botonSocial = (puedeSocial && caso?._casoId)
       ? `<a class="btn-action btn-secondary" style="display:inline-flex; text-decoration:none;" href="/social?caso=${encodeURIComponent(caso._casoId)}">Gestionar caso en Área Social →</a>`
       : "";
-    const accionesHtml = (botonEval || botonSocial)
-      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">${botonSocial}${botonEval}</div>`
+    const accionesHtml = botonSocial
+      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">${botonSocial}</div>`
       : "";
 
     if (!caso) {

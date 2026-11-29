@@ -52,12 +52,23 @@ async function cargarCasosCompletos() {
     const casos = await fetchCasosSociales();
     CasoSocialModel.aplicarDatos(casos);
     SocialKanbanView.renderKanban(casos);
-    const casoParam = new URLSearchParams(window.location.search).get("caso");
-    if (casoParam) {
+    SocialKanbanView._casosCargados = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const casoParam = params.get("caso");
+    if (params.get("tab") === "evaluacion") {
+      void SocialKanbanView.abrirEvaluacion?.({
+        casoId: casoParam || "",
+        personaId: params.get("persona") || params.get("codigo") || "",
+        evalId: params.get("eval") || "",
+      });
+    } else if (casoParam) {
       SocialKanbanView.openDetalleCaso?.(casoParam);
     }
   } catch {
     // La capa base ya reintenta y avisa; aquí se conserva lo que haya.
+    const status = document.getElementById("evalCaseStatus");
+    if (status) status.textContent = "No se pudieron cargar los casos. Recarga la página para reintentar.";
   } finally {
     cargandoCasos = false;
   }
@@ -68,6 +79,14 @@ function enlazar() {
   if (enlazado) return;
   enlazado = true;
   document.addEventListener("pdi:datos-actualizados", cargarCasosCompletos);
+
+  // Delegado: el panel de evaluación se re-renderiza al volver a Social.
+  document.addEventListener("click", (e) => {
+    const volver = e.target.closest?.("#evalVolver");
+    if (!volver) return;
+    e.preventDefault();
+    SocialKanbanView.volverDeEvaluacion();
+  });
 
   const btnIrBtf = document.getElementById("btnIrTalleresBtf");
   if (btnIrBtf) {
@@ -108,7 +127,14 @@ function montar() {
   TalleresBtfView.init();
   EncuentrosJacView.init(sedeParam);
 
-  if (tab === "autorizaciones" && (rol === "coord" || rol === "admin")) {
+  if (tab === "evaluacion" && (rol === "coord" || rol === "social" || rol === "admin")) {
+    SocialKanbanView.activarPanelDirecto("evaluacion");
+    void SocialKanbanView.abrirEvaluacion({
+      casoId: urlParams.get("caso") || "",
+      personaId: urlParams.get("persona") || urlParams.get("codigo") || "",
+      evalId: urlParams.get("eval") || "",
+    });
+  } else if (tab === "autorizaciones" && (rol === "coord" || rol === "admin")) {
     SocialKanbanView.activarPanelDirecto("autorizaciones");
     SocialKanbanView.renderVistaAutorizaciones();
   } else if (tab === "mis-solicitudes" && rol === "social") {

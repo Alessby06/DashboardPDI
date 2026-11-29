@@ -1,0 +1,101 @@
+---
+import Icon from './Icon.astro';
+---
+
+<!-- La evaluación socioeconómica vive dentro de Social: es un instrumento del
+     caso ASP, no una sección de Expediente. -->
+<div class="social-subview-panel" id="viewSocialEvaluacion" aria-label="Evaluación socioeconómica">
+  <div class="eval-shell">
+    <div class="eval-case-bar">
+      <div class="eval-case-picker">
+        <label for="evalCasoSelect">Caso social</label>
+        <select id="evalCasoSelect" aria-label="Caso social a evaluar"></select>
+      </div>
+      <p class="eval-case-status" id="evalCaseStatus" role="status">Cargando casos…</p>
+    </div>
+
+    <div id="view-evaluacion" data-sin-evaluacion="true">
+      <header class="eval-head">
+        <div class="eval-head-main">
+          <span class="eval-eyebrow">Área Social Pastoral</span>
+          <h1 id="evalUsuario">Evaluación socioeconómica</h1>
+          <p id="evalMeta">Selecciona un caso social para comenzar.</p>
+          <button type="button" class="eval-back" id="evalVolver">← Volver al tablero</button>
+        </div>
+        <div class="eval-score" id="evalScore" aria-live="polite">
+          <span class="eval-score-label">Puntaje</span>
+          <strong id="evalScoreValor">No disponible</strong>
+          <span id="evalScoreClase">Sin evaluar</span>
+          <span id="evalScoreExoneracion" class="eval-score-exo"></span>
+        </div>
+      </header>
+
+      <div class="eval-sin-evaluacion" id="evalSinEvaluacion" style="display:flex;" role="region" aria-live="polite">
+        <div class="eval-empty-card">
+          <div class="eval-empty-icon-wrap" aria-hidden="true">
+            <Icon name="salud.escudo" size={28} />
+          </div>
+
+          <div class="eval-empty-badge-wrap" id="evalSinBadgeWrap" style="display: none;">
+            <span class="eval-code-badge" id="evalSinBadge"></span>
+          </div>
+
+          <h2 class="eval-empty-title" id="evalSinTitulo">Selecciona un caso social</h2>
+
+          <p class="eval-empty-desc" id="evalSinDetalle">
+            Elige un caso activo en el selector de arriba para iniciar la evaluación socioeconómica del Área Social Pastoral.
+          </p>
+
+          <div class="eval-empty-actions">
+            <a class="btn-action primary" href="/social" id="evalBtnVolverSocial">
+              <Icon name="modulo.social" size={15} />
+              <span>Volver a Casos Sociales (ASP)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="eval-banner" id="evalBanner" hidden></div>
+
+      <div class="eval-layout">
+        <aside class="eval-steps" id="evalSteps" aria-label="Secciones de la evaluación"></aside>
+
+        <main class="eval-main">
+          <section class="eval-card">
+            <header class="eval-card-head">
+              <span class="eval-step-count" id="evalStepNum">1 / 7</span>
+              <h2 id="evalStepTitle">Padres</h2>
+              <p id="evalStepDesc">Datos de la madre y el padre.</p>
+            </header>
+
+            <div id="evalStepBody" class="eval-step-body"></div>
+
+            <footer class="eval-card-foot">
+              <p class="eval-feedback" id="evalFeedback" role="status"></p>
+              <div class="eval-foot-actions">
+                <button type="button" class="btn-action btn-secondary" id="evalPrev">Anterior</button>
+                <button type="button" class="btn-action btn-secondary" id="evalNext">Siguiente</button>
+                <button type="button" class="btn-action btn-secondary" id="evalSave">Guardar borrador</button>
+                <button type="button" class="btn-action primary" id="evalSend">Enviar a Coordinación</button>
+              </div>
+            </footer>
+          </section>
+
+          <section class="eval-card eval-history" id="evalHistoryCard">
+            <header class="eval-card-head">
+              <span class="eval-step-count">Historial</span>
+              <h3>Versiones de la evaluación</h3>
+              <p>Cada evaluación conserva su fecha, estado y puntaje.</p>
+            </header>
+            <div id="evalHistory" class="eval-history-list"></div>
+          </section>
+        </main>
+
+        <aside class="eval-summary" id="evalSummary" aria-label="Resumen del puntaje">
+          <h3>Dimensiones</h3>
+          <div id="evalDimensions" class="eval-dimensions"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>

@@ -3,9 +3,11 @@ import AppLayout from '../layouts/AppLayout.astro';
 import FilterPanel from '../components/FilterPanel.astro';
 import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
+import EvaluacionPanel from '../components/EvaluacionPanel.astro';
 import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
 import { ORDEN_SOCIAL } from '../scripts/utils/filtrosSocial.js';
 import '../styles/views-social.css';
+import '../styles/views-evaluacion.css';
 import '../styles/views-export-icon.css';
 import Icon from '../components/Icon.astro';
 
@@ -29,24 +31,29 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 if (tab === 'mis-solicitudes' && rol === 'social') activeTab = 'mis-solicitudes';
                 if (tab === 'btf') activeTab = 'btf';
                 if (tab === 'jac') activeTab = 'jac';
+                if (tab === 'evaluacion' && (rol === 'coord' || rol === 'social' || rol === 'admin')) activeTab = 'evaluacion';
 
                 var k = document.getElementById('viewSocialKanban');
                 var a = document.getElementById('viewSocialAutorizaciones');
                 var m = document.getElementById('viewSocialMisSolicitudes');
                 var b = document.getElementById('viewSocialBtf');
                 var j = document.getElementById('viewSocialJac');
+                var e = document.getElementById('viewSocialEvaluacion');
                 if (k) k.classList.toggle('active', activeTab === 'kanban');
                 if (a) a.classList.toggle('active', activeTab === 'autorizaciones');
                 if (m) m.classList.toggle('active', activeTab === 'mis-solicitudes');
                 if (b) b.classList.toggle('active', activeTab === 'btf');
                 if (j) j.classList.toggle('active', activeTab === 'jac');
+                if (e) e.classList.toggle('active', activeTab === 'evaluacion');
 
                 var btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
                 var btnAut = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
                 var btnMisSol = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
+                var btnEval = document.querySelector('#sidebarNav .nav-btn[data-subview="evaluacion"]');
                 if (btnSocial) btnSocial.classList.toggle('active', activeTab === 'kanban');
                 if (btnAut) btnAut.classList.toggle('active', activeTab === 'autorizaciones');
                 if (btnMisSol) btnMisSol.classList.toggle('active', activeTab === 'mis-solicitudes');
+                if (btnEval) btnEval.classList.toggle('active', activeTab === 'evaluacion');
               } catch(e) {}
             })();
           </script>
@@ -596,6 +603,9 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 </div> <!-- Fin #simuladorSocioBody -->
               </div> <!-- Fin #cardSimuladorVulnerabilidad -->
             </div> <!-- Fin #viewSocialKanban -->
+
+          <!-- SUBVISTA: Evaluación socioeconómica del caso (ASP) -->
+          <EvaluacionPanel />
 
           <!-- ======================================================== -->
           <!-- SUBVISTA 2: Bandeja de Autorizaciones Pendientes (Coord) -->

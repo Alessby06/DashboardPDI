@@ -44,5 +44,6 @@ que Astro lo consuma.
 - `perfil.spec.js`: filtro de teléfono, correo, botones condicionados y verificación en dos pasos.
 - `cuentas.spec.js`: alta con clave temporal, primer ingreso, reinicio de clave, baja y acceso denegado por rol.
 - `alcance.spec.js`: una cuenta con sede solo ve el padrón de esa sede.
+- `evaluacion-social.spec.js`: la evaluación socioeconómica vive en Social, con selector de caso y sin entrada en Expediente.
 - `404.spec.js`: página propia con la ruta solicitada.
 - `global-setup.js` / `global-teardown.js`: cuentas temporales y limpieza.

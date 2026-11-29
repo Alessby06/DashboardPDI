@@ -40,15 +40,6 @@ export const PAGINAS = {
     allowedRoles: ["coord", "facilitadora", "promotora", "social", "admin"],
   },
 
-  evaluacion: {
-    ruta: "/evaluacion",
-    etiqueta: "Evaluación socioeconómica",
-    view: "view-evaluacion",
-    grupo: "Operación",
-    enMenu: false,
-    allowedRoles: ["coord", "social", "admin"],
-  },
-
   padron: {
     ruta: "/padron",
     etiqueta: "Padrón de Usuarios",
@@ -81,6 +72,15 @@ export const PAGINAS = {
     ruta: "/social",
     etiqueta: "Área Social Pastoral",
     view: "view-social",
+    grupo: "Operación",
+    enMenu: true,
+    allowedRoles: ["coord", "social", "admin"],
+  },
+
+  "social-evaluacion": {
+    ruta: "/social?tab=evaluacion",
+    etiqueta: "Evaluación socioeconómica",
+    view: "view-social-evaluacion",
     grupo: "Operación",
     enMenu: true,
     allowedRoles: ["coord", "social", "admin"],

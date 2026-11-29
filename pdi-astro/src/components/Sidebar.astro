@@ -18,6 +18,7 @@ const ICONO_DE_NAV = {
   salud: 'health',
   educativo: 'mortarboard-01',
   social: 'shield-check',
+  evaluacion: 'chart-01',
   autorizaciones: 'clipboard-lista',
   solicitudes: 'clock-01',
   sedes: 'maps',
@@ -35,6 +36,7 @@ const navItems = [
   { href: '/salud', page: 'salud', view: 'view-salud', label: 'Servicio Alimentario y Nutricional', roles: 'coord,facilitadora,admin', icon: 'salud' },
   { href: '/educativo', page: 'educativo', view: 'view-educativo', label: 'Servicio de Acompañamiento Educativo', roles: 'coord,promotora,admin', icon: 'educativo' },
   { href: '/social', page: 'social', view: 'view-social', label: 'Servicio Social Pastoral (ASP)', roles: 'coord,social,admin', icon: 'social' },
+  { href: '/social?tab=evaluacion', page: 'social-evaluacion', view: 'view-social-evaluacion', label: 'Evaluación socioeconómica', roles: 'coord,social,admin', icon: 'evaluacion', hideUnauthorized: true, subview: 'evaluacion' },
   { href: '/social?tab=autorizaciones', page: 'social-autorizaciones', view: 'view-social-autorizaciones', label: 'Autorizaciones ASP', roles: 'coord,admin', icon: 'autorizaciones', hideUnauthorized: true, subview: 'autorizaciones' },
   { href: '/social?tab=mis-solicitudes', page: 'social-solicitudes', view: 'view-social-solicitudes', label: 'Mis Solicitudes ASP', roles: 'social', icon: 'solicitudes', hideUnauthorized: true, subview: 'mis-solicitudes' },
   { href: '/sedes', page: 'sedes', view: 'view-sedes', label: 'Sedes e Iglesias Aliadas', roles: 'coord,facilitadora,promotora,admin', icon: 'sedes' },
@@ -258,18 +260,27 @@ const navItems = [
         var btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
         var btnAut = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
         var btnMisSol = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
+        var btnEval = document.querySelector('#sidebarNav .nav-btn[data-subview="evaluacion"]');
 
-        if (tab === "autorizaciones" && btnAut) {
+        if (tab === "evaluacion" && btnEval) {
+          if (btnSocial) btnSocial.classList.remove("active");
+          if (btnAut) btnAut.classList.remove("active");
+          if (btnMisSol) btnMisSol.classList.remove("active");
+          btnEval.classList.add("active");
+        } else if (tab === "autorizaciones" && btnAut) {
           if (btnSocial) btnSocial.classList.remove("active");
           if (btnMisSol) btnMisSol.classList.remove("active");
+          if (btnEval) btnEval.classList.remove("active");
           btnAut.classList.add("active");
         } else if (tab === "mis-solicitudes" && btnMisSol) {
           if (btnSocial) btnSocial.classList.remove("active");
           if (btnAut) btnAut.classList.remove("active");
+          if (btnEval) btnEval.classList.remove("active");
           btnMisSol.classList.add("active");
         } else if (btnSocial) {
           if (btnAut) btnAut.classList.remove("active");
           if (btnMisSol) btnMisSol.classList.remove("active");
+          if (btnEval) btnEval.classList.remove("active");
           btnSocial.classList.add("active");
         }
       }
