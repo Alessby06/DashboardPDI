@@ -49,11 +49,9 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 var btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
                 var btnAut = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
                 var btnMisSol = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
-                var btnEval = document.querySelector('#sidebarNav .nav-btn[data-subview="evaluacion"]');
-                if (btnSocial) btnSocial.classList.toggle('active', activeTab === 'kanban');
+                if (btnSocial) btnSocial.classList.toggle('active', activeTab === 'kanban' || activeTab === 'evaluacion');
                 if (btnAut) btnAut.classList.toggle('active', activeTab === 'autorizaciones');
                 if (btnMisSol) btnMisSol.classList.toggle('active', activeTab === 'mis-solicitudes');
-                if (btnEval) btnEval.classList.toggle('active', activeTab === 'evaluacion');
               } catch(e) {}
             })();
           </script>

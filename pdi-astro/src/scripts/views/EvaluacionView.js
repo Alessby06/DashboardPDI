@@ -1034,6 +1034,7 @@ export const EvaluacionView = {
     this._feedback('Evaluación enviada a Coordinación.', 'ok');
     await this._recargarHistorial();
     this.render();
+    document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
     ToastView.show('Evaluación enviada', 'Coordinación puede revisarla.', 'success');
   },
 
@@ -1052,6 +1053,7 @@ export const EvaluacionView = {
     this.soloLectura = true;
     await this._recargarHistorial();
     this.render();
+    document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
     ToastView.show(decision === 'aprobada' ? 'Evaluación aprobada' : 'Evaluación rechazada',
       decision === 'aprobada' ? 'El caso ya tiene un puntaje oficial.' : 'Trabajo Social puede corregirla.', 'success');
   },

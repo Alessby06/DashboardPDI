@@ -17,8 +17,8 @@ test('la ruta antigua redirige a Social y la subvista queda activa', async ({ pa
   await expect(page.locator('#evalCasoSelect')).toBeVisible();
 
   const entrada = page.locator('#sidebarNav .nav-btn[data-subview="evaluacion"]');
-  await expect(entrada).toBeVisible();
-  await expect(entrada).toHaveClass(/active/);
+  await expect(entrada).toHaveCount(0);
+  await expect(page.locator('#sidebarNav .nav-btn[data-page="social"]')).toHaveClass(/active/);
 });
 
 test('el selector monta la evaluación de un caso activo', async ({ page }) => {

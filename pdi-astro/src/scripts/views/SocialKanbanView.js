@@ -1415,12 +1415,10 @@ export const SocialKanbanView = {
     const btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
     const btnAutorizaciones = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
     const btnMisSolicitudes = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
-    const btnEvaluacion = document.querySelector('#sidebarNav .nav-btn[data-subview="evaluacion"]');
 
-    if (btnSocial) btnSocial.classList.toggle("active", tabKey === "kanban" || tabKey === "btf" || tabKey === "jac");
+    if (btnSocial) btnSocial.classList.toggle("active", tabKey === "kanban" || tabKey === "btf" || tabKey === "jac" || tabKey === "evaluacion");
     if (btnAutorizaciones) btnAutorizaciones.classList.toggle("active", tabKey === "autorizaciones");
     if (btnMisSolicitudes) btnMisSolicitudes.classList.toggle("active", tabKey === "mis-solicitudes");
-    if (btnEvaluacion) btnEvaluacion.classList.toggle("active", tabKey === "evaluacion");
 
     // El tab del navegador refleja la pestana activa con el mismo nombre que la
     // sidebar y el sufijo estandar de la app ("X | Sistema PDI (Astro)"). Este

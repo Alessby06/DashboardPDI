@@ -77,15 +77,6 @@ export const PAGINAS = {
     allowedRoles: ["coord", "social", "admin"],
   },
 
-  "social-evaluacion": {
-    ruta: "/social?tab=evaluacion",
-    etiqueta: "Evaluación socioeconómica",
-    view: "view-social-evaluacion",
-    grupo: "Operación",
-    enMenu: true,
-    allowedRoles: ["coord", "social", "admin"],
-  },
-
   "social-autorizaciones": {
     ruta: "/social?tab=autorizaciones",
     etiqueta: "Autorizaciones ASP",
