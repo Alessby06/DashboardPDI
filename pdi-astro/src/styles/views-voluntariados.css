@@ -813,6 +813,10 @@
     padding-right: 32px !important;
   }
 
+  #cardVoluntariosPadron .padron-sort-btn {
+    height: 40px;
+  }
+
   #view-voluntarios .padron-mobile-cards {
     padding: 10px 0;
     gap: 10px;
@@ -836,6 +840,12 @@
 
 #cardVoluntariosPadron .audit-toolbar {
   padding: 14px 18px;
+}
+
+@media (min-width: 769px) {
+  #cardVoluntariosPadron .padron-sort-btn {
+    min-width: 236px;
+  }
 }
 
 /* --- TABLA PC: CELDAS Y ELEMENTOS --- */
