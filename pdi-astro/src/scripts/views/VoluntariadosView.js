@@ -17,6 +17,7 @@ import { SEDES_POR_DISTRITO, etiquetaSede } from '../core/catalogos.js';
 import { contarOpciones } from "../utils/FacetCounts.js";
 import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
+import { comprimirImagen } from '../utils/ImagenHelper.js';
 // Etiquetas de servicio desde el catálogo único de programas: un programa
 // nuevo aparece en chips y desplegables sin tocar nada aquí.
 const SERVICIO_LABELS = Object.fromEntries(
@@ -256,9 +257,16 @@ export const VoluntariadosView = {
     // Foto de perfil en el drawer de inscripción
     const fotoBox = document.getElementById("volFotoBox");
     const fotoInput = document.getElementById("volFotoInput");
+    const fotoQuitarBtn = document.getElementById("volFotoQuitarBtn");
     if (fotoBox && fotoInput) {
       fotoBox.addEventListener("click", () => fotoInput.click());
       fotoInput.addEventListener("change", (e) => this._handleFotoUpload(e.target));
+    }
+    if (fotoQuitarBtn) {
+      fotoQuitarBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._resetFoto();
+      });
     }
 
     // Close dropdowns on outside click
@@ -830,6 +838,8 @@ export const VoluntariadosView = {
 
   _renderFotoPreview(fotoUrl) {
     const previewEl = document.getElementById("volFotoPreview");
+    const quitarBtn = document.getElementById("volFotoQuitarBtn");
+    if (quitarBtn) quitarBtn.hidden = !fotoUrl;
     if (!previewEl) return;
     if (fotoUrl) {
       previewEl.innerHTML = `<img src="${escapar(fotoUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" alt="Foto">`;
@@ -842,17 +852,17 @@ export const VoluntariadosView = {
     `;
   },
 
-  _handleFotoUpload(input) {
+  async _handleFotoUpload(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const base64 = e.target?.result;
-      if (typeof base64 !== "string") return;
-      this._tempFotoVoluntario = base64;
-      this._renderFotoPreview(base64);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const comprimida = await comprimirImagen(file);
+      this._tempFotoVoluntario = comprimida;
+      this._renderFotoPreview(comprimida);
+    } catch (err) {
+      if (input) input.value = "";
+      ToastView?.show?.("Imagen no válida", err?.message || "No se pudo procesar la imagen.", "error");
+    }
   },
 
   _resetFoto() {
@@ -1030,6 +1040,13 @@ export const VoluntariadosView = {
   openModalFicha(id) {
     const vol = VoluntarioModel.getById(id);
     if (!vol) return;
+
+    const avatarEl = document.getElementById("fichaVolAvatar");
+    if (avatarEl) {
+      avatarEl.innerHTML = vol.fotoUrl
+        ? `<img src="${escapar(vol.fotoUrl)}" alt="" style="width:100%; height:100%; object-fit:cover;">`
+        : iconHtml("persona.usuario", { size: 22 });
+    }
 
     this._setTxt("fichaVolNombreCompleto", `${vol.nombres} ${vol.apellidos}`);
     this._setTxt("fichaVolCodigo", vol.codigo);

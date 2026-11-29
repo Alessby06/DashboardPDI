@@ -1447,6 +1447,9 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 <div id="volFotoBox" class="photo-uploader-box ficha-photo ficha-photo--profile" data-caja-archivo="volFotoInput" role="button" tabindex="0"
                   aria-label="Subir foto del voluntario"
                   title="Haga clic para subir foto del voluntario">
+                  <button type="button" id="volFotoQuitarBtn" class="ficha-photo-clear" aria-label="Quitar foto del voluntario" title="Quitar foto" hidden>
+                    <Icon name="accion.cerrar" size={12} />
+                  </button>
                   <div id="volFotoPreview" class="ficha-photo-preview">
                     <div class="ficha-photo-icon-wrap">
                       <Icon name="accion.foto" size={20} />
@@ -1585,7 +1588,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--gt-green-bg); border: 1px solid var(--gt-green-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: var(--text-brand); flex-shrink: 0;">
+          <div id="fichaVolAvatar" style="width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--gt-green-bg); border: 1px solid var(--gt-green-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: var(--text-brand); flex-shrink: 0; overflow: hidden;">
             <Icon name="persona.usuario" size={22} />
           </div>
           <div>
@@ -2667,6 +2670,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   }
 
   .ficha-photo {
+    position: relative;
     background: var(--surface-2);
     border: 1px dashed var(--border-medium);
     border-radius: var(--radius-md, 8px);
@@ -2675,6 +2679,40 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
                 background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
                 transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .ficha-photo-clear {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+                background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .ficha-photo-clear[hidden] {
+    display: none;
+  }
+
+  .ficha-photo-clear:active {
+    transform: scale(0.92);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ficha-photo-clear:hover {
+      background: rgba(15, 23, 42, 0.9);
+    }
   }
 
   .ficha-photo:active {
