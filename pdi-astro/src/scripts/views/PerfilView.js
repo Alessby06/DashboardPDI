@@ -14,6 +14,7 @@ import { sincronizarSesion } from '../auth/usuarios.js';
 import { iconBody } from '../../data/iconos.js';
 import { validarTipo, iniciarTiposCampo } from '../ui/tiposCampo.js';
 import { confirmar } from '../ui/confirmacion.js';
+import { comprimirImagen } from '../utils/ImagenHelper.js';
 import qrcode from 'qrcode-generator';
 
 const ICONO_CLAVE_VER = iconBody('password.ver');
@@ -27,8 +28,6 @@ const ROLES = {
   admin: 'Administración TI',
 };
 
-const LADO_FOTO = 480;
-const MAX_FOTO_BYTES = 120 * 1024;
 const MS_DESHACER_FOTO = 8000;
 
 const CAMPOS = {
@@ -178,54 +177,6 @@ function pintarTopbar(cuenta) {
       fotoEl.hidden = true;
     }
   }
-}
-
-function archivoAImagen(file) {
-  return new Promise((resolve, reject) => {
-    if (!file) return reject(new Error('No se eligió ningún archivo.'));
-    if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
-      return reject(new Error('Usa una imagen PNG, JPG o WebP.'));
-    }
-    if (file.size > 6 * 1024 * 1024) {
-      return reject(new Error('La imagen original no puede superar 6 MB.'));
-    }
-
-    const lector = new FileReader();
-    lector.onerror = () => reject(new Error('No se pudo leer la imagen.'));
-    lector.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('La imagen no se pudo abrir.'));
-      img.onload = () => {
-        // Encuadre automático: recorte cuadrado centrado. El sesgo vertical
-        // leve (0,42) evita cortar la frente en retratos verticales.
-        const lado = Math.min(img.width, img.height);
-        const sx = (img.width - lado) / 2;
-        const sy = (img.height - lado) * 0.42;
-        const escala = Math.min(1, LADO_FOTO / lado);
-        const destino = Math.max(1, Math.round(lado * escala));
-        const canvas = document.createElement('canvas');
-        canvas.width = destino;
-        canvas.height = destino;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return reject(new Error('El navegador no pudo procesar la imagen.'));
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, sx, sy, lado, lado, 0, 0, destino, destino);
-
-        let calidad = 0.86;
-        let data = canvas.toDataURL('image/jpeg', calidad);
-        while (data.length * 0.75 > MAX_FOTO_BYTES && calidad > 0.45) {
-          calidad -= 0.08;
-          data = canvas.toDataURL('image/jpeg', calidad);
-        }
-        if (data.length * 0.75 > MAX_FOTO_BYTES) {
-          return reject(new Error('La foto sigue siendo pesada. Prueba con otra imagen.'));
-        }
-        resolve(data);
-      };
-      img.src = String(lector.result || '');
-    };
-    lector.readAsDataURL(file);
-  });
 }
 
 // --- Validación en línea ----------------------------------------------------
@@ -1273,7 +1224,7 @@ export const PerfilView = {
   async subirFoto(archivo) {
     let data;
     try {
-      data = await archivoAImagen(archivo);
+      data = await comprimirImagen(archivo, 'perfil');
     } catch (err) {
       toast('No se pudo usar la imagen', err.message || 'Prueba con otro archivo.', 'danger');
       return;

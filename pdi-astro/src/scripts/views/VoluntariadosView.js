@@ -827,6 +827,7 @@ export const VoluntariadosView = {
   },
 
   _tempFotoVoluntario: null,
+  _fotoToken: 0,
 
   _avatarVoluntarioHtml(v, servColorClass, claseExtra = "") {
     const clases = ["padron-avatar", claseExtra, servColorClass, v.fotoUrl ? "is-retrato" : ""].filter(Boolean).join(" ");
@@ -855,8 +856,10 @@ export const VoluntariadosView = {
   async _handleFotoUpload(input) {
     const file = input?.files?.[0];
     if (!file) return;
+    const token = ++this._fotoToken;
     try {
-      const comprimida = await comprimirImagen(file);
+      const comprimida = await comprimirImagen(file, 'perfil');
+      if (this._fotoToken !== token) return;
       this._tempFotoVoluntario = comprimida;
       this._renderFotoPreview(comprimida);
     } catch (err) {
@@ -866,6 +869,7 @@ export const VoluntariadosView = {
   },
 
   _resetFoto() {
+    this._fotoToken += 1;
     this._tempFotoVoluntario = null;
     const input = document.getElementById("volFotoInput");
     if (input) input.value = "";

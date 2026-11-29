@@ -15,8 +15,19 @@ import { actorLocal } from '../core/db.js';
 
 import { escapar } from "../utils/HtmlHelper.js";;
 import { marcarError } from "../utils/FieldError.js";
+import { comprimirImagen } from "../utils/ImagenHelper.js";
+
+const CAMPOS_FOTO = {
+  usuario: 'tempFotoUsuario',
+  apoderado: 'tempFotoApoderado',
+  retiro1: 'tempFotoRetiro1',
+  retiro2: 'tempFotoRetiro2',
+  fachada: 'tempFotoFachada',
+};
+
 export const BeneficiarioController = {
   signatureCanvasHelper: null,
+  _fotoTokens: {},
   tempFotoUsuario: null,
   tempFotoApoderado: null,
   tempFotoRetiro1: null,
@@ -149,33 +160,36 @@ export const BeneficiarioController = {
     );
   },
 
-  handleFotoUpload(input, previewId, roleKey) {
-    const file = input.files && input.files[0];
+  async handleFotoUpload(input, previewId, roleKey) {
+    const file = input?.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const base64 = e.target.result;
-      const previewEl = document.getElementById(previewId);
-      if (previewEl) {
-        previewEl.innerHTML = `<img src="${escapar(base64)}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" alt="Foto">`;
+    const token = (this._fotoTokens[roleKey] = (this._fotoTokens[roleKey] || 0) + 1);
+    const preset = roleKey === 'fachada' ? 'fachada' : 'perfil';
+    let base64;
+    try {
+      base64 = await comprimirImagen(file, preset);
+    } catch (err) {
+      if (input) input.value = "";
+      ToastView.show("Imagen no válida", err?.message || "No se pudo procesar la imagen.", "error");
+      return;
+    }
+    if (this._fotoTokens[roleKey] !== token) return;
+
+    const imgHtml = `<img src="${escapar(base64)}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" alt="Foto">`;
+    const previewEl = document.getElementById(previewId);
+    if (previewEl) previewEl.innerHTML = imgHtml;
+
+    const prop = CAMPOS_FOTO[roleKey];
+    if (prop) this[prop] = base64;
+
+    if (roleKey === 'apoderado') {
+      const checkMismo = document.getElementById("checkMismoApoderado1");
+      if (checkMismo && checkMismo.checked) {
+        this.tempFotoRetiro1 = base64;
+        const p1Preview = document.getElementById("regFotoRetiro1Preview");
+        if (p1Preview) p1Preview.innerHTML = imgHtml;
       }
-      if (roleKey === 'usuario') this.tempFotoUsuario = base64;
-      if (roleKey === 'apoderado') {
-        this.tempFotoApoderado = base64;
-        const checkMismo = document.getElementById("checkMismoApoderado1");
-        if (checkMismo && checkMismo.checked) {
-          this.tempFotoRetiro1 = base64;
-          const p1Preview = document.getElementById("regFotoRetiro1Preview");
-          if (p1Preview) {
-            p1Preview.innerHTML = `<img src="${escapar(base64)}" style="width:100%; height:100%; object-fit:cover; border-radius:6px;" alt="Foto">`;
-          }
-        }
-      }
-      if (roleKey === 'retiro1') this.tempFotoRetiro1 = base64;
-      if (roleKey === 'retiro2') this.tempFotoRetiro2 = base64;
-      if (roleKey === 'fachada') this.tempFotoFachada = base64;
-    };
-    reader.readAsDataURL(file);
+    }
   },
 
   _fachadaVacia() {
@@ -189,6 +203,7 @@ export const BeneficiarioController = {
   },
 
   quitarFotoFachada() {
+    this._fotoTokens.fachada = (this._fotoTokens.fachada || 0) + 1;
     this.tempFotoFachada = null;
     const input = document.getElementById("regFotoFachadaInput");
     if (input) input.value = "";
@@ -197,6 +212,9 @@ export const BeneficiarioController = {
   },
 
   resetPhotos() {
+    Object.keys(CAMPOS_FOTO).forEach((k) => {
+      this._fotoTokens[k] = (this._fotoTokens[k] || 0) + 1;
+    });
     this.tempFotoUsuario = null;
     this.tempFotoApoderado = null;
     this.tempFotoRetiro1 = null;
