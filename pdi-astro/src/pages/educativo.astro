@@ -263,7 +263,7 @@ const OPCIONES_ORDEN_CASITAS = [
         <div class="educativo-subview-panel" id="viewEducativoAcciones"
           data-panel="saliente" role="tabpanel" aria-labelledby="tabBtnEducativoAcciones" inert aria-hidden="true">
           <!-- Sub-selector de instrumentos de la Ficha A5 -->
-          <div class="educativo-subtabs-bar" role="tablist" aria-label="Instrumentos de la Ficha A5">
+          <div class="educativo-subtabs-bar desktop-table-view" role="tablist" aria-label="Instrumentos de la Ficha A5">
             <button type="button" class="educativo-subtab-btn active" id="btnSubSecColectivas"
               role="tab" aria-selected="true" aria-controls="secEducativoColectivas">
               <Icon name="persona.grupo" size={15} />
@@ -281,8 +281,28 @@ const OPCIONES_ORDEN_CASITAS = [
             </button>
           </div>
 
+          <!-- En móvil los instrumentos se abren como hoja inferior. El
+               contenedor comparte la regla que ya reserva el móvil. -->
+          <div class="mobile-accordion-list" id="modulosA5Movil">
+            <button type="button" class="btn-action" data-hoja-a5="colectivas"
+              aria-label="Abrir Acciones Colectivas y Talleres en una hoja">
+              <Icon name="persona.grupo" size={16} />
+              <span>Acciones Colectivas y Talleres (Hoja 3)</span>
+            </button>
+            <button type="button" class="btn-action" data-hoja-a5="monitoreo"
+              aria-label="Abrir Monitoreo de Sedes y Espacios en una hoja">
+              <Icon name="salud.escudo" size={16} />
+              <span>Monitoreo de Sedes / Espacios (Hoja 1)</span>
+            </button>
+            <button type="button" class="btn-action" data-hoja-a5="seguimiento"
+              aria-label="Abrir Seguimiento Individual a Usuarios en una hoja">
+              <Icon name="persona.usuario" size={16} />
+              <span>Seguimiento Individual a Usuarios (Hoja 2)</span>
+            </button>
+          </div>
+
           <!-- SECCIÓN 1: ACCIONES SOCIO-EDUCATIVAS COLECTIVAS (Hoja 3) -->
-          <div id="secEducativoColectivas" data-panel="activo" role="tabpanel"
+          <section id="secEducativoColectivas" data-panel="activo" role="tabpanel"
             aria-labelledby="btnSubSecColectivas">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
@@ -446,10 +466,10 @@ const OPCIONES_ORDEN_CASITAS = [
                 </table>
               </div>
             </div>
-          </div>
+          </section>
 
           <!-- SECCIÓN 2: MONITOREO DE LUGARES DE ATENCIÓN (Hoja 1) -->
-          <div id="secEducativoMonitoreo" data-panel="saliente" role="tabpanel"
+          <section id="secEducativoMonitoreo" data-panel="saliente" role="tabpanel"
             aria-labelledby="btnSubSecMonitoreo" inert aria-hidden="true">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
@@ -552,10 +572,10 @@ const OPCIONES_ORDEN_CASITAS = [
                 </table>
               </div>
             </div>
-          </div>
+          </section>
 
           <!-- SECCIÓN 3: SEGUIMIENTO INDIVIDUAL SOCIO-EDUCATIVO (Hoja 2) -->
-          <div id="secEducativoSeguimiento" data-panel="saliente" role="tabpanel"
+          <section id="secEducativoSeguimiento" data-panel="saliente" role="tabpanel"
             aria-labelledby="btnSubSecSeguimiento" inert aria-hidden="true">
             <div class="card" style="margin-bottom: 20px;">
               <div class="card-header">
@@ -667,9 +687,26 @@ const OPCIONES_ORDEN_CASITAS = [
                 </table>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </section>
+
+  <!-- Hoja inferior compartida de la Ficha A5. El section real se traslada
+       aquí desde su contenedor: no hay copias ni IDs de formulario repetidos.
+       SheetController ya engancha arrastre, velo y Escape a este marcado. -->
+  <div class="modal-backdrop drawer" id="hojaA5" inert aria-hidden="true">
+    <div class="modal-box drawer-box" role="dialog" aria-modal="true"
+      aria-labelledby="hojaA5Titulo" tabindex="-1">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <h3 id="hojaA5Titulo">Ficha A5</h3>
+        <button type="button" class="btn-close-modal" aria-label="Cerrar la Ficha A5">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+      <div class="modal-body" id="cuerpoHojaA5"></div>
+    </div>
+  </div>
 
   <script>
     import '../scripts/pages/educativo.js';

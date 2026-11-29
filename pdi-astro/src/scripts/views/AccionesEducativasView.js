@@ -49,12 +49,15 @@ export const AccionesEducativasView = {
   _tabActiva: 'asistencia',
   _subseccionActiva: 'colectivas',
   _enlazado: false,
+  _hojaA5: null,
+  _hojaA5Enlazada: false,
 
   init() {
     this.enlazarPestanas();
     this.enlazarFormularioAcciones();
     this.enlazarFormularioMonitoreo();
     this.enlazarSeguimientoModal();
+    this.enlazarHojaA5();
     this.renderTablas();
 
     // 'acciones' es el alias histórico de 'colectivas'.
@@ -158,6 +161,88 @@ export const AccionesEducativasView = {
     this._subseccionActiva = subseccion.clave;
     this._sincronizarPaneles(SUBSECCIONES, subseccion.panel);
     this._escribirSubview();
+  },
+
+  // La hoja usa el drawer compartido: solo enlazamos los disparadores y una
+  // observación de clases. Arrastre, velo y Escape los da SheetController.
+  enlazarHojaA5() {
+    if (this._hojaA5Enlazada) return;
+    const hoja = porId('hojaA5');
+    if (!hoja) return;
+    this._hojaA5Enlazada = true;
+
+    document.querySelectorAll('#modulosA5Movil [data-hoja-a5]').forEach((boton) => {
+      boton.addEventListener('click', () => this.abrirHojaA5(boton.dataset.hojaA5, boton));
+    });
+    hoja.querySelector('.btn-close-modal')?.addEventListener('click', () => this.cerrarHojaA5());
+
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(() => {
+        if (!hoja.classList.contains('open')) this.cerrarHojaA5();
+      }).observe(hoja, { attributes: true, attributeFilter: ['class'] });
+    }
+  },
+
+  abrirHojaA5(sub, origen = null) {
+    const subseccion = SUBSECCIONES.find(s => s.clave === sub);
+    if (!subseccion) return;
+
+    const hoja = porId('hojaA5');
+    const cuerpo = porId('cuerpoHojaA5');
+    const principal = porId('view-educativo');
+    const seccion = porId(subseccion.panel);
+    if (!hoja || !cuerpo || !principal || !seccion) return;
+
+    this.cerrarHojaA5();
+
+    this._hojaA5 = {
+      seccion,
+      padre: seccion.parentElement,
+      siguiente: seccion.nextSibling,
+      origen: origen instanceof HTMLElement ? origen
+        : (document.activeElement instanceof HTMLElement ? document.activeElement : null),
+    };
+
+    // Traslado del nodo real: se mueve, no se copia, para no repetir los IDs
+    // de los formularios. Al volver se reinserta en su posición original.
+    cuerpo.appendChild(seccion);
+    this.cambiarSubseccion(subseccion.clave);
+
+    principal.setAttribute('inert', '');
+    hoja.removeAttribute('inert');
+    hoja.removeAttribute('aria-hidden');
+    hoja.classList.add('open');
+
+    requestAnimationFrame(() => {
+      if (this._hojaA5?.seccion !== seccion) return;
+      hoja.querySelector('.modal-box')?.focus({ preventScroll: true });
+    });
+  },
+
+  cerrarHojaA5() {
+    const estado = this._hojaA5;
+    if (!estado) return;
+    // Se limpia antes de quitar .open: el MutationObserver no debe reentrar.
+    this._hojaA5 = null;
+
+    if (estado.siguiente && estado.siguiente.parentElement === estado.padre) {
+      estado.padre.insertBefore(estado.seccion, estado.siguiente);
+    } else {
+      estado.padre.appendChild(estado.seccion);
+    }
+
+    const hoja = porId('hojaA5');
+    if (hoja) {
+      if (hoja.contains(document.activeElement)) document.activeElement.blur();
+      hoja.classList.remove('open');
+      hoja.setAttribute('inert', '');
+      hoja.setAttribute('aria-hidden', 'true');
+    }
+    porId('view-educativo')?.removeAttribute('inert');
+
+    if (estado.origen && document.contains(estado.origen)) {
+      estado.origen.focus({ preventScroll: true });
+    }
   },
 
   poblarDatalistVoluntarias() {

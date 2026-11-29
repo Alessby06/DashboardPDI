@@ -59,3 +59,17 @@ test('subview acepta los tres instrumentos y los clics escriben la URL', () => {
   }
   assert.match(acciones, /replaceState/);
 });
+
+test('la hoja A5 usa el drawer compartido y nunca clona los formularios', () => {
+  assert.match(pagina, /id="hojaA5"/);
+  assert.match(pagina, /class="modal-backdrop drawer/);
+  assert.match(pagina, /sheet-grab/);
+  assert.match(pagina, /id="cuerpoHojaA5"/);
+  assert.doesNotMatch(acciones, /cloneNode/);
+  assert.match(acciones, /cuerpoHojaA5/);
+  assert.match(acciones, /MutationObserver/);
+});
+
+test('abrir y cerrar la hoja no escribe overflow en el body', () => {
+  assert.doesNotMatch(acciones, /document\.body\.style\.overflow/);
+});
