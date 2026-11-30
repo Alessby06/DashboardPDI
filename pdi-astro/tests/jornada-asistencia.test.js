@@ -111,7 +111,7 @@ test('normalizarMarca descarta observaciones de estados que no son FJ', () => {
   });
 });
 
-test('la transacción de guardado inserta, actualiza y borra en un solo bloque', () => {
+test('la transacción de guardado inserta, actualiza y anula en un solo bloque', () => {
   const { ql, params } = construirGuardadoJornada({
     dia: '2026-11-03',
     registradoPorNombre: 'Promotora Educativa',
@@ -124,8 +124,12 @@ test('la transacción de guardado inserta, actualiza y borra en un solo bloque',
   assert.match(ql, /^BEGIN TRANSACTION;/);
   assert.match(ql, /COMMIT TRANSACTION;$/);
   assert.match(ql, /INSERT INTO asistencia_diaria/);
-  assert.match(ql, /DELETE asistencia_diaria/);
+  assert.match(ql, /UPDATE asistencia_diaria SET/);
+  assert.match(ql, /anulado = true/);
+  assert.doesNotMatch(ql, /DELETE asistencia_diaria/);
   assert.equal((ql.match(/INSERT INTO asistencia_diaria/g) || []).length, 2);
+  assert.match(ql, /anulado: false/);
+  assert.match(ql, /anulado = false/);
   assert.equal(params.data1.observacion, 'Cita médica');
   assert.equal(params.data0.racion_entregada, true);
   assert.equal(params.dia, '2026-11-03');

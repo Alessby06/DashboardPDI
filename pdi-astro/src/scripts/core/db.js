@@ -1361,6 +1361,16 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
           fecha: isoFecha(flujo.fecha_evaluacion),
         }
       : null;
+    // El informe social se guarda como JSON versionado en un campo string.
+    let informeSocial = null;
+    if (c.informe_social) {
+      try {
+        informeSocial = JSON.parse(String(c.informe_social));
+      } catch {
+        informeSocial = { v: 1, sintesis: String(c.informe_social) };
+      }
+    }
+    const fechaCierre = isoFecha(c.fecha_cierre);
     const ambito = c.ambito || c.tipo_problematica || ficha.ambito || '';
 
     const historial = listaSol.map(s => ({
@@ -1428,6 +1438,8 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
       sede: c.s_nom || '',
       evaluacion,
       evaluacionFlujo,
+      informeSocial,
+      fechaCierre,
       vulnerabilidadPuntaje: evaluacion?.puntajeTotal ?? null,
       puntajeOrigen: evaluacion ? 'evaluacion' : (c.puntaje_origen || ficha.puntajeOrigen || 'sin_evaluacion'),
       eventos: eventosPorCaso.get(String(c.id)) || [],
@@ -1589,7 +1601,7 @@ export async function fetchAsistenciaJornada(dia, sedeNombre) {
     `SELECT inscripcion_id, sede_id, estado, observacion, racion_entregada,
             actualizado_el, registrado_por_nombre
      FROM asistencia_diaria
-     WHERE dia = $dia AND sede_id.nombre = $sede;`,
+     WHERE dia = $dia AND sede_id.nombre = $sede AND anulado != true;`,
     { dia, sede: sedeNombre },
   ));
   return filas.map(fila => ({
@@ -1622,10 +1634,11 @@ export function mapaJornada(filas) {
  * Guarda una jornada completa en UNA transacción.
  *
  * `cambios` es un mapa { [inscripcionId]: { estado, observacion, sedeId } }.
- * Un estado vacío borra la marca: la jornada vacía no se representa con una
- * fila "fantasma". Antes de escribir se compara lo que había al cargar con lo
- * que hay ahora; si otro dispositivo tocó a alguno de los alumnos que vamos a
- * escribir, no se guarda nada y se devuelven las diferencias.
+ * Un estado vacío anula la marca: la fila se conserva para auditoría y la app
+ * la trata como "sin marcar"; volver a marcarla la reactiva. Antes de escribir
+ * se compara lo que había al cargar con lo que hay ahora; si otro dispositivo
+ * tocó a alguno de los alumnos que vamos a escribir, no se guarda nada y se
+ * devuelven las diferencias.
  */
 export async function guardarAsistenciaJornada({
   dia,
@@ -3141,6 +3154,40 @@ export async function resolverEvaluacion(id, decision, comentario = '', autoriza
     return { ok: true, evaluacion: mapearEvaluacion(fila) };
   } catch (err) {
     return { ok: false, error: String(err?.message || 'No se pudo resolver la evaluación.') };
+  }
+}
+
+/**
+ * Guarda el informe social de cierre en `caso_social.informe_social` (JSON) y,
+ * si `cerrar`, fija `fecha_cierre` y la etapa `resuelto`.
+ */
+export async function guardarInformeSocial(casoId, informe, { cerrar = false, autor = '' } = {}) {
+  const cid = claveRegistro(casoId);
+  if (!cid) return { ok: false, error: 'Caso no válido.' };
+  const json = JSON.stringify(informe || {});
+  const por = String(autor || nombreActivo()).trim();
+  try {
+    const res = await ejecutar(
+      `UPDATE type::record('caso_social', $cid) SET
+        informe_social = $json,
+        fecha_cierre = IF $cerrar { time::now() } ELSE { fecha_cierre },
+        actualizado_por = $por,
+        etapa = IF $cerrar { 'resuelto' } ELSE { etapa }
+        RETURN AFTER;`,
+      { cid, json, cerrar, por },
+    );
+    const fila = comoLista(res)[0];
+    if (!fila) return { ok: false, error: 'No se encontró el caso.' };
+    await auditarDerivacion(
+      cerrar ? 'Informe social y cierre' : 'Informe social guardado',
+      String(fila.id),
+      cerrar
+        ? `Caso cerrado con informe social por ${por}.`
+        : `Informe social actualizado por ${por}.`,
+    );
+    return { ok: true, caso: fila };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || 'No se pudo guardar el informe social.') };
   }
 }
 

@@ -4,7 +4,7 @@
 //
 // Usa un día futuro (2099-12-31) y dos inscripciones reales, escribe la misma
 // transacción que usa la aplicación, comprueba el índice único, simula un
-// conflicto entre dispositivos y borra TODO lo que creó, incluso si falla.
+// conflicto entre dispositivos y anula TODO lo que creó, incluso si falla.
 // No toca la asistencia real.
 
 import { pathToFileURL } from 'node:url';
@@ -31,7 +31,7 @@ function ok(nombre, condicion, detalle = '') {
 async function filas() {
   const [res] = await db.query(
     `SELECT inscripcion_id, sede_id, estado, observacion, racion_entregada, registrado_por_nombre
-     FROM asistencia_diaria WHERE dia = $dia;`,
+     FROM asistencia_diaria WHERE dia = $dia AND anulado != true;`,
     { dia: DIA },
   );
   return res || [];
@@ -40,7 +40,7 @@ async function filas() {
 async function filasDeSede(nombreSede) {
   const [res] = await db.query(
     `SELECT inscripcion_id, sede_id, estado, observacion, racion_entregada, registrado_por_nombre
-     FROM asistencia_diaria WHERE dia = $dia AND sede_id.nombre = $sede;`,
+     FROM asistencia_diaria WHERE dia = $dia AND sede_id.nombre = $sede AND anulado != true;`,
     { dia: DIA, sede: nombreSede },
   );
   return res || [];
@@ -49,9 +49,9 @@ async function filasDeSede(nombreSede) {
 try {
   // 0. Limpieza de restos de una ejecución anterior.
   try {
-    await db.query('DELETE asistencia_diaria WHERE dia = $dia;', { dia: DIA });
+    await db.query('UPDATE asistencia_diaria SET anulado = true WHERE dia = $dia;', { dia: DIA });
   } catch (err) {
-    console.warn('[QA] No se pudo limpiar la asistencia previa (evento de proteccion):', err?.message?.split('\n')[0]);
+    console.warn('[QA] No se pudo anular la asistencia previa:', err?.message?.split('\n')[0]);
   }
 
   // 1. Dos inscripciones activas de la misma sede.
@@ -141,7 +141,7 @@ try {
   process.exitCode = 1;
 } finally {
   const antes = await filas().catch(() => []);
-  await db.query('DELETE asistencia_diaria WHERE dia = $dia;', { dia: DIA }).catch(() => {});
+  await db.query('UPDATE asistencia_diaria SET anulado = true WHERE dia = $dia;', { dia: DIA }).catch(() => {});
   const despues = await filas().catch(() => []);
   console.log(`Limpieza: ${antes.length} filas de prueba borradas; quedan ${despues.length}.`);
   await db.close();

@@ -867,7 +867,7 @@ export const CasitasView = {
       const n = resultado.guardados || 0;
       window.PDI?.ToastView?.show?.(
         "Jornada guardada",
-        `${n} marca${n === 1 ? "" : "s"} sincronizada${n === 1 ? "" : "s"} con SurrealDB.`,
+        `${n} cambio${n === 1 ? "" : "s"} sincronizado${n === 1 ? "" : "s"} con SurrealDB.`,
         "success",
       );
       this._guardadoReciente = true;

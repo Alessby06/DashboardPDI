@@ -167,7 +167,9 @@ export function claveRegistro(rid) {
  * Construye la transacción de guardado de una jornada.
  *
  * Se genera una sentencia por alumno y una sola transacción. Un estado vacío
- * borra la fila: así "sin marcar" no se representa con un registro fantasma.
+ * anula la fila: el registro se conserva para auditoría y la app lo trata como
+ * "sin marcar". La base rechaza los DELETE de asistencia, así que limpiar una
+ * marca nunca borra: la anula y la vuelve a activar al marcarla de nuevo.
  * Devuelve SurrealQL y parámetros, para que la capa de datos no repita la
  * construcción y las pruebas puedan validar el texto exacto.
  */
@@ -182,7 +184,12 @@ export function construirGuardadoJornada({ dia, cambios, registradoPorNombre = "
     const i = indice++;
 
     if (!cambio || !cambio.estado) {
-      ql += `DELETE asistencia_diaria
+      ql += `UPDATE asistencia_diaria SET
+        anulado = true,
+        observacion = NONE,
+        racion_entregada = false,
+        registrado_por_nombre = NONE,
+        actualizado_el = time::now()
         WHERE inscripcion_id = type::record('inscripcion', $iid${i}) AND dia = $dia;\n`;
       params[`iid${i}`] = clave;
       continue;
@@ -220,12 +227,14 @@ export function construirGuardadoJornada({ dia, cambios, registradoPorNombre = "
       sede_id: type::record('sede', $sid${i}),
       dia: $dia,
       fecha: time::now(),
+      anulado: false,
       estado: $data${i}.estado,
       observacion: ${observacionSql},
       racion_entregada: $data${i}.racion_entregada,
       registrado_por_nombre: ${porSql},
       actualizado_el: time::now()
     } ON DUPLICATE KEY UPDATE
+      anulado = false,
       estado = $data${i}.estado,
       observacion = ${observacionSql},
       racion_entregada = $data${i}.racion_entregada,
