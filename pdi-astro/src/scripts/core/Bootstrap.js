@@ -35,7 +35,7 @@ import {
   iniciarCapaDatos, refrescarDesdeNube, hidratarDesdeSurreal, aplicarSnapshotInicial,
   fetchBitacora, LIMITE_BITACORA, reintentarBitacorasPendientes, prepararSelloAuditoria,
 } from "./db.js";
-import { guardarCache, leerCache } from "./snapshot.js";
+import { guardarCache, leerCache, TTL } from "./snapshot.js";
 import { iniciarEstadoCarga } from "./LoadingState.js";
 
 /**
@@ -58,7 +58,7 @@ function precargarBitacora(slug) {
   bitacoraPrecargada = true;
 
   const lanzar = async () => {
-    const cache = leerCache("bitacora", { ttlMs: 30 * 1000 });
+    const cache = leerCache("bitacora", { ttlMs: TTL.bitacora });
     if (Array.isArray(cache) && cache.length) {
       if (!AuditModel.getAll().length) AuditModel.aplicarDatos(cache);
       return;
@@ -66,7 +66,7 @@ function precargarBitacora(slug) {
     const { logs } = await fetchBitacora({ limit: LIMITE_BITACORA });
     if (!logs.length) return;
     if (!AuditModel.getAll().length) AuditModel.aplicarDatos(logs);
-    guardarCache("bitacora", logs, { ttlMs: 10 * 60 * 1000, maxBytes: 2_000_000 });
+    guardarCache("bitacora", logs, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
   };
 
   if (typeof requestIdleCallback === "function") {

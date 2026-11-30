@@ -17,14 +17,11 @@ import {
 } from '../utils/cuentasValidacion.js';
 import { fetchSedes } from '../core/db.js';
 import { SedeModel } from '../models/SedeModel.js';
-import { guardarCache, leerCache } from '../core/snapshot.js';
+import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
 
-// La lista de cuentas no vive en el snapshot clínico: se cachea aparte. Un TTL
-// más largo que antes evita que cada entrada pasados unos minutos vuelva a
-// quedarse en blanco esperando la red. LoadingState precarga con este mismo TTL.
-const TTL_CUENTAS_MS = 30 * 60 * 1000;
+// La lista de cuentas se cachea aparte del snapshot; su TTL vive en cache.js.
 
 const ROLES = {
   facilitadora: 'Facilitadora',
@@ -833,7 +830,7 @@ async function cargar() {
   actualId = String(res.datos.actualId || '');
   cuentas = Array.isArray(res.datos.cuentas) ? res.datos.cuentas : [];
   render();
-  guardarCache('cuentas', cuentas, { ttlMs: TTL_CUENTAS_MS });
+  guardarCache('cuentas', cuentas, { ttlMs: TTL.cuentas });
 }
 
 // --- Menú contextual accesible por fila ------------------------------------
@@ -1911,7 +1908,7 @@ async function iniciar() {
   if (!lista) return;
 
   if (!cuentas.length) {
-    const cache = leerCache('cuentas', { ttlMs: TTL_CUENTAS_MS });
+    const cache = leerCache('cuentas', { ttlMs: TTL.cuentas });
     if (Array.isArray(cache) && cache.length) cuentas = cache;
   }
   if (cuentas.length) {
@@ -1977,7 +1974,7 @@ function preSwap(doc, url) {
   if (!lista) return false;
 
   if (!cuentas.length) {
-    const cache = leerCache('cuentas', { ttlMs: TTL_CUENTAS_MS });
+    const cache = leerCache('cuentas', { ttlMs: TTL.cuentas });
     if (Array.isArray(cache) && cache.length) cuentas = cache;
   }
   if (!sedes.length) {

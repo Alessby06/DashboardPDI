@@ -37,6 +37,23 @@ test('guarda y lee una copia con el alcance actual', () => {
   assert.deepEqual(leerCache('cuentas', { ttlMs: TTL.cuentas }), [{ usuario: 'ana' }]);
 });
 
+test('una sola copia: la escritura principal retira la duplicada de sesión', () => {
+  sessionStorage.setItem('pdi_cache_v1:cuentas', '{"viejo":true}');
+  guardarCache('cuentas', [{ usuario: 'ana' }], { ttlMs: TTL.cuentas });
+
+  assert.ok(localStorage.getItem('pdi_cache_v1:cuentas'));
+  assert.equal(sessionStorage.getItem('pdi_cache_v1:cuentas'), null);
+});
+
+test('si el almacenamiento principal falla, se usa el de sesión', () => {
+  localStorage.setItem = () => { throw new Error('cuota'); };
+  guardarCache('cuentas', [{ usuario: 'ana' }], { ttlMs: TTL.cuentas });
+
+  assert.equal(localStorage.getItem('pdi_cache_v1:cuentas'), null);
+  assert.ok(sessionStorage.getItem('pdi_cache_v1:cuentas'));
+  assert.deepEqual(leerCache('cuentas', { ttlMs: TTL.cuentas }), [{ usuario: 'ana' }]);
+});
+
 test('una copia vencida no se sirve salvo que se pida explícitamente', () => {
   guardarCache('bitacora', [{ id: 1 }], { ttlMs: 10 });
   const clave = 'pdi_cache_v1:bitacora';

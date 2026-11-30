@@ -110,6 +110,7 @@ export function limpiarSnapshot() {
 
 // Cachés de respuestas: misma API pública que antes.
 export {
+  TTL,
   guardarCache,
   leerCache,
   guardarCacheSesion,

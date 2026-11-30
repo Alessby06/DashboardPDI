@@ -20,7 +20,7 @@
 import "../core/legacy-globals.js";
 import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
 import { fetchBitacora, LIMITE_BITACORA } from '../core/db.js';
-import { guardarCache, leerCache } from '../core/snapshot.js';
+import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
 import { AuditModel } from '../models/AuditModel.js';
 import { AuditView } from '../views/AuditView.js';
 import { mismaBitacora } from '../utils/bitacora.js';
@@ -52,7 +52,7 @@ function montar() {
     AuditView._auditTotalServidor = Math.max(totalBitacora, enMemoria.length);
     AuditView.renderAuditLogs(enMemoria);
   } else {
-    const cache = leerCache("bitacora", { ttlMs: 10 * 60 * 1000 });
+    const cache = leerCache("bitacora", { ttlMs: TTL.bitacora });
     if (Array.isArray(cache) && cache.length) {
       totalBitacora = Math.max(totalBitacora, cache.length);
       AuditView._auditTotalServidor = totalBitacora;
@@ -95,7 +95,7 @@ async function cargarBitacora({ ampliar = false } = {}) {
       AuditView.renderAuditLogs(logs);
     }
     if (logs.length) {
-      guardarCache("bitacora", logs, { ttlMs: 10 * 60 * 1000, maxBytes: 2_000_000 });
+      guardarCache("bitacora", logs, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
     }
   } catch (e) {
     // Sin respuesta no se miente con un "sin registros": se dice qué pasó.

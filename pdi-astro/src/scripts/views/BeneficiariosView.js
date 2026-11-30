@@ -13,7 +13,7 @@ import { avatarHtml } from "../utils/Avatar.js";
 import { claseLineaServicio, nombreServicioVisible, MODALIDADES, SEGUROS } from "../../data/opcionesBeneficiario.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
 import { fetchExpediente } from "../core/db.js";
-import { guardarCacheSesion, leerCacheSesion } from "../core/snapshot.js";
+import { guardarCacheSesion, leerCacheSesion, TTL } from "../core/snapshot.js";
 import {
   animarFilas,
   animarTarjetas,
@@ -233,10 +233,10 @@ export const BeneficiariosView = {
         const pid = b?._personaId;
         if (!pid) return;
         const clave = `expediente:${String(pid).split(':').pop()}`;
-        if (leerCacheSesion(clave, { ttlMs: 15 * 60 * 1000 })) return;
+        if (leerCacheSesion(clave, { ttlMs: TTL.expediente })) return;
         fetchExpediente(pid, { inactivo: false })
           .then((datos) => {
-            if (datos) guardarCacheSesion(clave, datos, { ttlMs: 15 * 60 * 1000, maxBytes: 512000 });
+            if (datos) guardarCacheSesion(clave, datos, { ttlMs: TTL.expediente, maxBytes: 512000 });
           })
           .catch(() => {});
       }, 140);

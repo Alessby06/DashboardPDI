@@ -58,16 +58,15 @@ function guardarItemStorage(clave, valor, opciones = {}) {
   if (opciones.storage === 'session') {
     try { sessionStorage.setItem(clave, valor); return true; } catch { return false; }
   }
-  let guardado = false;
   try {
     localStorage.setItem(clave, valor);
-    guardado = true;
+    // Una sola copia por caché: retira la duplicada que dejaban versiones
+    // anteriores, que además podía leerse con un alcance distinto.
+    try { sessionStorage.removeItem(clave); } catch {}
+    return true;
   } catch {}
-  try {
-    sessionStorage.setItem(clave, valor);
-    guardado = true;
-  } catch {}
-  return guardado;
+  // Si el almacenamiento principal falla (cuota o bloqueo), se usa el respaldo.
+  try { sessionStorage.setItem(clave, valor); return true; } catch { return false; }
 }
 
 function removerItemStorage(clave, opciones = {}) {

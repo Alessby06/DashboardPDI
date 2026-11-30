@@ -16,7 +16,7 @@
 // ===========================================================================
 import { suscribirEstado } from "./db.js";
 import { extraerRecursos } from "./recursosDocumento.js";
-import { guardarCache } from "./snapshot.js";
+import { guardarCache, TTL } from "./snapshot.js";
 
 const MIN_VISIBLE_MS = 350;
 const ERROR_AFTER_MS = 7000;
@@ -122,8 +122,7 @@ function precargarEstilo(href) {
   document.head.appendChild(enlace);
 }
 
-// Mismo TTL que CuentasView (la lista de cuentas se cachea aparte del snapshot).
-const TTL_CUENTAS_MS = 30 * 60 * 1000;
+// La lista de cuentas se cachea aparte del snapshot; su TTL vive en cache.js.
 
 /**
  * Cuentas y perfil no están en el snapshot clínico: piden su propio endpoint.
@@ -149,7 +148,7 @@ async function precargarDatosDeRuta(ruta) {
     if (!res.ok) return;
     const datos = await res.json().catch(() => null);
     if (datos?.ok && Array.isArray(datos.cuentas)) {
-      guardarCache("cuentas", datos.cuentas, { ttlMs: TTL_CUENTAS_MS });
+      guardarCache("cuentas", datos.cuentas, { ttlMs: TTL.cuentas });
     }
   } catch {
     // Sin red o sin permiso: la vista pedirá el dato al entrar.
