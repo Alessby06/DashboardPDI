@@ -531,6 +531,7 @@ export const EvaluacionView = {
       const accion = e.target.closest('[data-eval-action]')?.dataset.evalAction;
       if (accion === 'aprobada' || accion === 'rechazada') this.resolver(accion);
       if (accion === 'nueva-version') this.nuevaVersion();
+      if (accion === 'canalizar') this.canalizarCaso();
     });
     body.addEventListener('input', (e) => this.cambiar(e.target));
     body.addEventListener('change', (e) => this.cambiar(e.target));
@@ -916,8 +917,12 @@ export const EvaluacionView = {
     if (this.estado === 'aprobada') {
       banner.hidden = false;
       banner.className = 'eval-banner is-ok';
+      const puedeCanalizar = puedeResolver && this.caso?.etapa === 'evaluacion';
       banner.innerHTML = `<div><strong>Evaluación aprobada.</strong> Puedes crear una nueva versión si la situación cambió.</div>
-        <button type="button" class="btn-action btn-secondary" data-eval-action="nueva-version">Nueva versión</button>`;
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${puedeCanalizar ? '<button type="button" class="btn-action primary" data-eval-action="canalizar">Canalizar caso</button>' : ''}
+          <button type="button" class="btn-action btn-secondary" data-eval-action="nueva-version">Nueva versión</button>
+        </div>`;
       return;
     }
     if (this.estado === 'enviada') {
@@ -1056,6 +1061,16 @@ export const EvaluacionView = {
     document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
     ToastView.show(decision === 'aprobada' ? 'Evaluación aprobada' : 'Evaluación rechazada',
       decision === 'aprobada' ? 'El caso ya tiene un puntaje oficial.' : 'Trabajo Social puede corregirla.', 'success');
+  },
+
+  /** Aprobada la evaluación, mueve el caso a Canalizados y vuelve al tablero. */
+  canalizarCaso() {
+    const casoId = this.caso?._casoId || this.casoId;
+    const controller = window.PDI?.SocialController;
+    if (!casoId || !controller?.moverCaso) return;
+    // La vista acaba de aprobar: se omite el aviso de "sin evaluación".
+    controller.moverCaso(casoId, 'canalizado', { omitirAviso: true });
+    window.PDI?.SocialKanbanView?.volverDeEvaluacion?.();
   },
 
   async nuevaVersion() {

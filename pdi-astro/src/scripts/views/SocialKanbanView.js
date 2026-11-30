@@ -1032,6 +1032,12 @@ export const SocialKanbanView = {
     if (bOrigen) bOrigen.textContent = etapaNombres[caso.etapa] || caso.etapa;
     if (bDest) bDest.textContent = etapaNombres[nuevaEtapa] || nuevaEtapa;
 
+    // Aviso visible cuando se pide canalizar sin evaluación aprobada.
+    const avisoEvaluacion = document.getElementById("solicitudAvisoEvaluacion");
+    if (avisoEvaluacion) {
+      avisoEvaluacion.hidden = !(nuevaEtapa === "canalizado" && !caso.evaluacion);
+    }
+
     modal.classList.add("open");
     conectarContador("solicitudMotivoInput", "solicitudMotivoContador");
     if (mot) mot.focus();

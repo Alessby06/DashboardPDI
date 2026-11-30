@@ -7,6 +7,7 @@ import { SocialKanbanView } from '../views/SocialKanbanView.js';
 import { ToastView } from '../views/ToastView.js';
 import { iconHtml } from '../../data/iconos.js';
 import { AnimationEngine } from '../utils/AnimationEngine.js';
+import { confirmar } from '../ui/confirmacion.js';
 
 export const SocialController = {
   /**
@@ -15,9 +16,27 @@ export const SocialController = {
    * sin requerir solicitud de autorización. Si es otro rol (Trabajadora Social, etc.), se abre
    * el modal de solicitud de cambio de fase con justificación.
    */
-  moverCaso(id, nuevaEtapa) {
+  async moverCaso(id, nuevaEtapa, opciones = {}) {
     const activeRole = localStorage.getItem("pdi_active_role") || "coord";
     const esCoordinacionOAdmin = activeRole === "coord" || activeRole === "admin";
+
+    // Canalizar sin evaluación aprobada deja el caso sin puntaje oficial. Se
+    // avisa a quien tiene el poder de moverlo; el pedido de Social se advierte
+    // dentro del modal de solicitud.
+    if (nuevaEtapa === "canalizado" && esCoordinacionOAdmin && !opciones.omitirAviso) {
+      const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+      const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
+      if (caso && !caso.evaluacion) {
+        const seguir = await confirmar({
+          titulo: "Caso sin evaluación aprobada",
+          mensaje: "La evaluación socioeconómica no está aprobada. Si canalizas ahora, el caso quedará sin puntaje oficial.",
+          confirmar: "Canalizar igualmente",
+          cancelar: "Volver",
+          peligro: true,
+        });
+        if (!seguir) return;
+      }
+    }
 
     if (esCoordinacionOAdmin) {
       this.moverCasoInmediato(id, nuevaEtapa);
