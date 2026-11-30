@@ -22,7 +22,6 @@ import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
 import { fetchCasosSociales } from '../core/db.js';
 import { CasoSocialModel } from '../models/CasoSocialModel.js';
 import { SocialKanbanView } from '../views/SocialKanbanView.js';
-import { SocialController } from '../controllers/SocialController.js';
 import { DerivacionView } from '../views/DerivacionView.js';
 import { TalleresBtfView } from '../views/TalleresBtfView.js';
 import { EncuentrosJacView } from '../views/EncuentrosJacView.js';
@@ -156,8 +155,6 @@ function montar() {
   } else {
     SocialKanbanView.activarPanelDirecto("kanban");
     SocialKanbanView.renderKanban(CasoSocialModel.getAll());
-    // El simulador socioeconomico se calcula con los valores iniciales del formulario.
-    SocialController.handleVulnerabilidadChange();
   }
 
   // El selector de quien deriva se llena con el voluntariado ya hidratado.

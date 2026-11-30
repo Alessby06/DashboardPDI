@@ -1,11 +1,11 @@
 // Controlador: Tablero Kanban y Evaluación de Vulnerabilidad ASP
 import { CasoSocialModel } from '../models/CasoSocialModel.js';
-import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
+
 import { AuditModel } from '../models/AuditModel.js';
-import { VulnerabilityCalculator } from '../utils/VulnerabilityCalculator.js';
+
 import { SocialKanbanView } from '../views/SocialKanbanView.js';
 import { ToastView } from '../views/ToastView.js';
-import { iconHtml } from '../../data/iconos.js';
+
 import { AnimationEngine } from '../utils/AnimationEngine.js';
 import { confirmar } from '../ui/confirmacion.js';
 
@@ -233,116 +233,7 @@ export const SocialController = {
     }
   },
 
-  syncScore(dimKey, value) {
-    const num = Number(value) || 0;
-    const slider = document.getElementById(`slider${dimKey}`);
-    const input = document.getElementById(`score${dimKey}`);
-    const label = document.getElementById(`lblScore${dimKey}`);
 
-    if (slider && slider.value != num) slider.value = num;
-    if (input && input.value != num) input.value = num;
-    if (label) label.textContent = `${num} pts`;
-
-    // Reactividad en vivo: calcular y actualizar el resultado inmediatamente sin toast intrusivo
-    this.calcularEvaluacion();
-  },
-
-  cargarCasoEnSimulador(codigo) {
-    if (!codigo || codigo === "custom") return;
-    const bModel = window.PDI?.BeneficiarioModel || BeneficiarioModel;
-    const usuario = bModel.getByCodigo(codigo);
-    if (!usuario) return;
-
-    // El boton se abre desde la ficha de caso: su puntaje oficial manda sobre
-    // el agregado del beneficiario. Si el codigo viene del selector manual y no
-    // tiene caso, se conserva el puntaje del beneficiario.
-    const caso = (window.PDI?.CasoSocialModel?.getAll?.() || [])
-      .find(c => String(c.codigo) === String(codigo));
-    const puntajeCaso = Number(caso?.vulnerabilidadPuntaje);
-    const vScore = (Number.isFinite(puntajeCaso) && puntajeCaso > 0)
-      ? puntajeCaso
-      : (usuario.vulnerabilidad || 75);
-    
-    // Distribuir proporcionalmente el puntaje oficial de vulnerabilidad entre las 6 dimensiones
-    const factor = vScore / 100;
-    const ing = Math.round(28 * factor);
-    const viv = Math.round(20 * factor);
-    const emp = Math.round(16 * factor);
-    const sop = Math.round(19 * factor);
-    const ins = Math.round(10 * factor);
-    const sal = Math.round(7 * factor);
-
-    this.syncScore("Ingreso", ing);
-    this.syncScore("Vivienda", viv);
-    this.syncScore("Empleo", emp);
-    this.syncScore("Soporte", sop);
-    this.syncScore("Instruccion", ins);
-    this.syncScore("SaludFam", sal);
-
-    // Calcular resultado en vivo para el perfil cargado
-    this.calcularEvaluacion();
-  },
-
-  calcularEvaluacion() {
-    const getVal = (id, fallback) => {
-      const el = document.getElementById(id);
-      return el ? (Number(el.value) || 0) : fallback;
-    };
-
-    const factors = {
-      ing: getVal("scoreIngreso", 24),
-      viv: getVal("scoreVivienda", 18),
-      emp: getVal("scoreEmpleo", 14),
-      sop: getVal("scoreSoporte", 16),
-      ins: getVal("scoreInstruccion", 8),
-      sal: getVal("scoreSaludFam", 6)
-    };
-
-    const calc = window.PDI?.VulnerabilityCalculator || VulnerabilityCalculator;
-    const res = calc.calculate(factors);
-
-    // Renderizar resultados en la interfaz
-    const scoreValEl = document.getElementById("socioTotalScoreVal");
-    const scoreBarEl = document.getElementById("socioTotalScoreBar");
-    const categoryBadgeEl = document.getElementById("socioCategoryBadge");
-    const exoneracionEl = document.getElementById("socioExoneracionText");
-    const listaRecomEl = document.getElementById("listaRecomendacionesSocio");
-    const resultBox = document.getElementById("containerResultadoSocioeconomico");
-
-    if (scoreValEl) scoreValEl.textContent = `${res.total} / 100`;
-    if (scoreBarEl) {
-      scoreBarEl.style.width = `${res.total}%`;
-      scoreBarEl.style.backgroundColor = res.fill || res.color;
-    }
-    if (categoryBadgeEl) {
-      categoryBadgeEl.className = `status-mark ${res.markClass}`;
-      const labelEl = categoryBadgeEl.querySelector("#socioCategoryLabel");
-      if (labelEl) labelEl.textContent = res.category;
-    }
-    if (exoneracionEl) {
-      exoneracionEl.textContent = res.exoneracion;
-      exoneracionEl.style.color = res.color;
-    }
-
-    if (listaRecomEl) {
-      listaRecomEl.innerHTML = res.recomendaciones.map(r => `
-        <li class="socio-recommendation-item">
-          <div class="socio-rec-icon">
-            ${iconHtml('accion.confirmar', { size: 15 })}
-          </div>
-          <span>${r}</span>
-        </li>
-      `).join("");
-    }
-
-    if (resultBox) {
-      resultBox.style.display = "block";
-    }
-  },
-
-  handleVulnerabilidadChange() {
-    this.calcularEvaluacion();
-  }
 };
 
 if (typeof window !== "undefined") {

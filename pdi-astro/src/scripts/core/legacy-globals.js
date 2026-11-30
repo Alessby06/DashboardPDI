@@ -377,7 +377,6 @@ window.desplazarExpediente = (dir) => window.PDI?.ExpedienteView?._desplazar?.(d
 //  SocialKanbanView. La calculadora de Hb de Salud ya no existe: ese papel lo
 //  cumple el historial de tamizajes con su formulario de nuevas pruebas.
 window.calcularEvaluacionSocioeconomica = () => window.PDI?.SocialController?.calcularEvaluacion?.();
-window.syncScoreSimulador = (dimKey, val) => window.PDI?.SocialController?.syncScore?.(dimKey, val);
 window.cargarCasoEnSimulador = (codigo) => window.PDI?.SocialController?.cargarCasoEnSimulador?.(codigo);
 window.moverCaso = (id, etapa) => window.PDI?.SocialController?.moverCaso?.(id, etapa);
 
