@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { elegirEvaluacionVigente } from '../src/scripts/utils/evaluacionVigente.js';
+import { elegirEvaluacionFlujo, elegirEvaluacionVigente } from '../src/scripts/utils/evaluacionVigente.js';
 
 const ev = (id, opciones = {}) => ({
   id,
@@ -55,4 +55,29 @@ test('entre evaluaciones de persona elige la más reciente', () => {
 test('no mezcla evaluaciones de otra persona', () => {
   const otraPersona = ev('otra-persona', { persona: 'persona:p2', caso: 'caso_social:c1' });
   assert.equal(elegirEvaluacionVigente([otraPersona], 'persona:p1', 'caso_social:c1'), null);
+});
+
+test('el riel usa la evaluación más reciente del caso, sea cual sea su estado', () => {
+  const borrador = ev('borrador', { caso: 'caso_social:c1', estado: 'borrador', fecha: '2026-01-01T00:00:00Z' });
+  const enviada = ev('enviada', { caso: 'caso_social:c1', estado: 'enviada', fecha: '2026-02-01T00:00:00Z' });
+  const rechazada = ev('rechazada', { caso: 'caso_social:c1', estado: 'rechazada', fecha: '2026-03-01T00:00:00Z' });
+
+  assert.equal(elegirEvaluacionFlujo([borrador, enviada, rechazada], 'persona:p1', 'caso_social:c1').id, 'rechazada');
+});
+
+test('el riel no toma evaluaciones de persona, de otro caso ni inactivas', () => {
+  const soloPersona = ev('solo-persona', { fecha: '2026-05-01T00:00:00Z' });
+  const otroCaso = ev('otro-caso', { caso: 'caso_social:c2', fecha: '2026-05-01T00:00:00Z' });
+  const inactiva = ev('inactiva', { caso: 'caso_social:c1', activo: false, fecha: '2026-05-01T00:00:00Z' });
+  const delCaso = ev('del-caso', { caso: 'caso_social:c1', estado: 'borrador', fecha: '2026-01-01T00:00:00Z' });
+
+  assert.equal(
+    elegirEvaluacionFlujo([soloPersona, otroCaso, inactiva, delCaso], 'persona:p1', 'caso_social:c1').id,
+    'del-caso',
+  );
+});
+
+test('el riel devuelve null sin caso', () => {
+  const delCaso = ev('del-caso', { caso: 'caso_social:c1' });
+  assert.equal(elegirEvaluacionFlujo([delCaso], 'persona:p1', ''), null);
 });

@@ -2712,3 +2712,78 @@ body.pdi-derivacion-open {
   border: 1px solid color-mix(in srgb, var(--text-warning) 35%, transparent);
 }
 
+/* Riel de la evaluación en la tarjeta: pasos, no chip. */
+.kanban-card .eval-track {
+  --eval-color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.kanban-card .eval-track.is-draft { --eval-color: var(--text-muted); }
+.kanban-card .eval-track.is-sent { --eval-color: var(--text-warning); }
+.kanban-card .eval-track.is-approved { --eval-color: var(--text-success); }
+.kanban-card .eval-track.is-rejected { --eval-color: var(--text-danger); }
+
+.kanban-card .track-label {
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.kanban-card .track-steps {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.kanban-card .track-node {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  flex-shrink: 0;
+}
+
+.kanban-card .track-node.is-done {
+  background: var(--eval-color);
+  border-color: var(--eval-color);
+  opacity: 0.5;
+}
+
+.kanban-card .track-node.is-current {
+  background: var(--surface-1);
+  border: 2px solid var(--eval-color);
+}
+
+.kanban-card .track-line {
+  width: 13px;
+  height: 1px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.kanban-card .track-line.is-done {
+  background: var(--eval-color);
+  opacity: 0.5;
+}
+
+.kanban-card .track-state {
+  font-weight: 800;
+  color: var(--eval-color);
+  white-space: nowrap;
+}
+
+.kanban-card .track-score {
+  margin-left: auto;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+

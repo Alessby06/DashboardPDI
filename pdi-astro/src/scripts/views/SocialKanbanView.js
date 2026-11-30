@@ -289,6 +289,55 @@ export const SocialKanbanView = {
       .map((col) => Math.round(col.getBoundingClientRect().width));
   },
 
+  /**
+   * Riel de la evaluación en la tarjeta: tres pasos sin fondo ni borde.
+   * Sin evaluación · Borrador · Enviada · Aprobada (con puntaje) · Rechazada.
+   */
+  _htmlRielEvaluacion(caso) {
+    const flujo = caso?.evaluacionFlujo || null;
+    const estado = flujo?.estado || "sin";
+    const clases = {
+      borrador: "is-draft",
+      enviada: "is-sent",
+      aprobada: "is-approved",
+      rechazada: "is-rejected",
+    };
+    const etiquetas = {
+      borrador: "Borrador",
+      enviada: "Enviada",
+      aprobada: "Aprobada",
+      rechazada: "Rechazada",
+    };
+    const clase = clases[estado] || "is-none";
+    const etiqueta = etiquetas[estado] || "Sin evaluación";
+    const puntaje = estado === "aprobada" && flujo?.puntajeTotal != null
+      ? `<span class="track-score">${escapar(flujo.puntajeTotal)}/100</span>`
+      : "";
+
+    const nodo = (tipo) => tipo === "done"
+      ? '<span class="track-node is-done"></span>'
+      : tipo === "current"
+        ? '<span class="track-node is-current"></span>'
+        : '<span class="track-node"></span>';
+    const linea = (hecha) => `<span class="track-line${hecha ? " is-done" : ""}"></span>`;
+    const pasos = {
+      borrador: nodo("current") + linea(false) + nodo() + linea(false) + nodo(),
+      rechazada: nodo("current") + linea(false) + nodo() + linea(false) + nodo(),
+      enviada: nodo("done") + linea(true) + nodo("current") + linea(false) + nodo(),
+      aprobada: nodo("done") + linea(true) + nodo("done") + linea(true) + nodo("done"),
+    };
+    const aria = `Evaluación ${etiqueta}${estado === "aprobada" && flujo?.puntajeTotal != null
+      ? `, ${flujo.puntajeTotal} de 100`
+      : ""}`;
+
+    return `<div class="eval-track ${clase}" aria-label="${escapar(aria)}">
+      <span class="track-label">Evaluación</span>
+      <span class="track-steps" aria-hidden="true">${pasos[estado] || nodo() + linea(false) + nodo() + linea(false) + nodo()}</span>
+      <span class="track-state">${etiqueta}</span>
+      ${puntaje}
+    </div>`;
+  },
+
   renderKanban(casos, forzarAnimacion = false) {
     // El selector del simulador se llena con los codigos reales del padron;
     // las opciones fijas PDI-2026-XXX ya no correspondian a los datos.
@@ -442,6 +491,7 @@ export const SocialKanbanView = {
           ${c.sinExpediente ? `<span class="kanban-card-alerta" data-sin-expediente="1" title="La persona no tiene inscripción activa en el padrón">Sin expediente</span>` : ""}
           ${marcaEstado(escapar(c.urgencia), TONO_URGENCIA[c.urgencia] || 'idle')}
         </div>
+        ${this._htmlRielEvaluacion(c)}
         <div class="kanban-card-meta">
           <button type="button" ${attrsDe(`event.stopPropagation(); window.openExpedienteByCodigo('${escaparEnManejador(c.codigo)}')`)} class="kanban-card-code-link" title="Abrir expediente">
             ${escapar(c.codigo)}

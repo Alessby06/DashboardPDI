@@ -54,7 +54,7 @@ import { consultaCapacitacion } from './consultasVoluntario.js';
 import { conReintentos } from '../utils/reintento.js';
 import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
-import { elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
+import { elegirEvaluacionFlujo, elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
 import { mapearColaboradores } from '../models/ColaboradorModel.js';
 
 const URL = import.meta.env.PUBLIC_SURREAL_URL;
@@ -589,10 +589,15 @@ const SQL_LOTE_HIDRATACION = [
   'SELECT * FROM sede ORDER BY creado_el;',
   // 7 · archivo de retirados
   SQL_RETIRADOS,
-  // 8 · evaluaciones aprobadas: sin esto, cada hidratación reemplaza los casos
-  //     por copias sin evaluación y el puntaje aparece y desaparece.
-  `SELECT * FROM evaluacion_socioeconomica
-   WHERE activo = true AND estado = 'aprobada'
+  // 8 · evaluaciones activas: sin esto, cada hidratación reemplaza los casos
+  //     por copias sin evaluación y el puntaje aparece y desaparece. Se traen
+  //     todas las versiones para que el riel muestre borrador, enviada o
+  //     rechazada; el puntaje oficial sigue saliendo de la aprobada. Sin
+  //     `datos`: el formulario completo no hace falta para el tablero.
+  `SELECT id, persona_id, caso_id, estado, activo, fecha_evaluacion,
+     puntaje_total, clasificacion, exoneracion_sugerida, evaluador_nombre, periodo
+   FROM evaluacion_socioeconomica
+   WHERE activo = true
    ORDER BY fecha_evaluacion DESC;`,
 ].join('\n');
 
@@ -1255,7 +1260,11 @@ export async function fetchCasosSociales() {
   const [casos, solicitudes, evaluaciones, eventos, personasConExpediente] = await ejecutarLote([
     `SELECT *, ${F_CASO}.nombres AS p_nom, ${F_CASO}.apellidos AS p_ape, ${F_CASO}.codigo AS p_cod, ${F_CASO}.numero_documento AS p_dni, sede_id.nombre AS s_nom FROM caso_social WHERE activo = true ORDER BY creado_el DESC;`,
     'SELECT * FROM solicitud_caso WHERE activo = true ORDER BY fecha_solicitud DESC;',
-    'SELECT * FROM evaluacion_socioeconomica WHERE activo = true AND estado = \'aprobada\' ORDER BY fecha_evaluacion DESC;',
+    `SELECT id, persona_id, caso_id, estado, activo, fecha_evaluacion,
+       puntaje_total, clasificacion, exoneracion_sugerida, evaluador_nombre, periodo
+     FROM evaluacion_socioeconomica
+     WHERE activo = true
+     ORDER BY fecha_evaluacion DESC;`,
     'SELECT * FROM evento_caso ORDER BY fecha DESC;',
     'SELECT VALUE persona_id FROM inscripcion WHERE activo = true;',
   ].join('\n'));
@@ -1340,9 +1349,18 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
     // Nunca se toma la evaluación aprobada de otro caso de la misma persona.
     // Si cambia el origen o el significado de un campo del caso, sube
     // VERSION_DATOS en core/cache.js para invalidar copias viejas.
-    const evaluacion = evaluacionPublica(
-      elegirEvaluacionVigente(evaluacionesRaw, c[F_CASO], c.id),
-    );
+    const aprobada = elegirEvaluacionVigente(evaluacionesRaw, c[F_CASO], c.id);
+    const evaluacion = evaluacionPublica(aprobada);
+    // Riel de la tarjeta: si hay aprobada, esa manda (es el puntaje oficial);
+    // si no, la versión más reciente del caso, sea borrador, enviada o rechazada.
+    const flujo = aprobada || elegirEvaluacionFlujo(evaluacionesRaw, c[F_CASO], c.id);
+    const evaluacionFlujo = flujo
+      ? {
+          estado: flujo.estado || 'borrador',
+          puntajeTotal: flujo.puntaje_total != null ? Number(flujo.puntaje_total) : null,
+          fecha: isoFecha(flujo.fecha_evaluacion),
+        }
+      : null;
     const ambito = c.ambito || c.tipo_problematica || ficha.ambito || '';
 
     const historial = listaSol.map(s => ({
@@ -1409,6 +1427,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
       detalle: c.situacion_encontrada || '',
       sede: c.s_nom || '',
       evaluacion,
+      evaluacionFlujo,
       vulnerabilidadPuntaje: evaluacion?.puntajeTotal ?? null,
       puntajeOrigen: evaluacion ? 'evaluacion' : (c.puntaje_origen || ficha.puntajeOrigen || 'sin_evaluacion'),
       eventos: eventosPorCaso.get(String(c.id)) || [],

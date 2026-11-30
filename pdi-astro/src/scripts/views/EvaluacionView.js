@@ -1019,6 +1019,7 @@ export const EvaluacionView = {
       history.replaceState(null, '', url);
       await this._recargarHistorial();
       this.render();
+      document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
       ToastView.show('Evaluación guardada', 'El borrador quedó en la nube.', 'success');
       return true;
     } finally {
@@ -1094,6 +1095,7 @@ export const EvaluacionView = {
     this.soloLectura = false;
     await this._recargarHistorial();
     this.render();
+    document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
     ToastView.show('Nueva versión', 'Se creó un borrador con los datos actuales.', 'success');
   },
 

@@ -59,3 +59,33 @@ export function elegirEvaluacionVigente(evaluaciones = [], personaId = '', casoI
 
   return porCaso || soloPersona || null;
 }
+
+/**
+ * Evaluación más reciente del caso, en cualquier estado (borrador, enviada,
+ * aprobada o rechazada). Sirve para el riel de la tarjeta, no para el puntaje
+ * oficial: ese lo decide `elegirEvaluacionVigente`.
+ *
+ * Solo considera evaluaciones del caso; una evaluación de persona sin `caso_id`
+ * no representa el trabajo de este caso.
+ *
+ * @param {Array<object>} evaluaciones Evaluaciones crudas.
+ * @param {string} personaId Persona del caso.
+ * @param {string} casoId Caso que se está pintando.
+ * @returns {object|null} La más reciente del caso o null.
+ */
+export function elegirEvaluacionFlujo(evaluaciones = [], personaId = '', casoId = '') {
+  const persona = claveRegistro(personaId);
+  const caso = claveRegistro(casoId);
+  if (!persona || !caso) return null;
+
+  let reciente = null;
+  for (const evaluacion of evaluaciones || []) {
+    if (!evaluacion || evaluacion.activo === false) continue;
+    if (claveRegistro(evaluacion.persona_id) !== persona) continue;
+    if (claveRegistro(evaluacion.caso_id) !== caso) continue;
+    if (!reciente || instante(evaluacion.fecha_evaluacion) > instante(reciente.fecha_evaluacion)) {
+      reciente = evaluacion;
+    }
+  }
+  return reciente;
+}

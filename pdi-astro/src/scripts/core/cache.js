@@ -21,8 +21,9 @@ const PREFIJO_CACHE = "pdi_cache_v1:";
  * descartan una vez y la hidratación guarda las nuevas.
  *
  * v2: los casos incluyen la evaluación aprobada (`evaluacion`, `puntajeOrigen`).
+ * v3: los casos incluyen `evaluacionFlujo` (borrador, enviada, aprobada o rechazada).
  */
-export const VERSION_DATOS = 2;
+export const VERSION_DATOS = 3;
 
 const CLAVES = {
   login: "pdi_usuario_login",
