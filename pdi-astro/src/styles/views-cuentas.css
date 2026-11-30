@@ -6,33 +6,10 @@
 
 #view-cuentas {
   width: 100%;
-  max-width: 1160px;
-  margin: 0 auto;
-  gap: 16px;
 }
 
-.cuentas-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 4px;
-}
-
-.cuentas-title {
-  margin: 0;
-  font-size: clamp(18px, 4.5vw, 22px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-main);
-}
-
-.cuentas-sub {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--text-muted);
+#view-cuentas .view-header {
+  margin-bottom: 18px;
 }
 
 /* Barra de filtros */
@@ -41,49 +18,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 0;
+  margin-bottom: 14px;
 }
 
-.cuentas-search {
-  position: relative;
+.cuentas-toolbar .audit-search-wrap {
   flex: 1 1 280px;
   min-width: 220px;
-  display: flex;
-  align-items: center;
-}
-
-.cuentas-search-ico {
-  position: absolute;
-  left: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.cuentas-search input {
-  width: 100%;
-  height: 40px;
-  padding: 0 12px 0 36px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  color: var(--text-main);
-  font-size: 13.5px;
-  font-family: inherit;
-  transition: border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
-}
-
-.cuentas-search input:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.12);
-}
-
-.cuentas-search input:focus-visible {
-  outline: none;
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.14);
 }
 
 .cuentas-toolbar select,
@@ -99,11 +39,12 @@
 }
 
 .cuentas-toolbar .pdi-select-trigger {
-  height: 40px;
-  min-height: 40px;
+  height: 38px;
+  min-height: 38px;
   padding: 0 32px 0 12px;
   background: var(--surface-1);
-  font-size: 13.5px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  font-size: 13px;
   transition: border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
@@ -1106,11 +1047,12 @@
 
 /* Móvil: tarjetas aireadas y controles de al menos 44 px */
 @media (max-width: 768px) {
-  .cuentas-head {
+  #view-cuentas .view-header {
     align-items: stretch;
   }
 
-  .cuentas-head .btn-action.primary {
+  #view-cuentas .view-actions,
+  #view-cuentas .view-actions .btn-action.primary {
     width: 100%;
     min-height: 44px;
     justify-content: center;
@@ -1122,14 +1064,9 @@
     gap: 10px;
   }
 
-  .cuentas-search {
+  .cuentas-toolbar .audit-search-wrap {
     grid-column: 1 / -1;
     min-width: 0;
-  }
-
-  .cuentas-search input {
-    height: 44px;
-    font-size: 16px;
   }
 
   .cuentas-toolbar select,

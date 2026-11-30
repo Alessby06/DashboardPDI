@@ -6,30 +6,43 @@ import '../styles/views-cuentas.css';
 
 <AppLayout title="Cuentas del sistema" currentPage="cuentas">
   <section class="app-view active" id="view-cuentas">
-    <div class="cuentas-head">
-      <div>
-        <h1 class="cuentas-title">Cuentas del sistema</h1>
-        <p class="cuentas-sub">
+    <div class="view-header">
+      <div class="view-title-group">
+        <h1>Cuentas del sistema</h1>
+        <p>
           Gestiona el acceso del equipo operativo, roles y alcance territorial por sede.
         </p>
       </div>
-      <button class="btn-action primary" id="btnNuevaCuenta" type="button">
-        <Icon name="accion.agregar" size={16} />
-        Nueva Cuenta
-      </button>
+      <div class="view-actions">
+        <button class="btn-action primary" id="btnNuevaCuenta" type="button">
+          <Icon name="accion.agregar" size={15} />
+          <span>Nueva Cuenta</span>
+        </button>
+      </div>
     </div>
 
     <div class="cuentas-toolbar">
-      <label class="cuentas-search" for="cuentasBuscar">
-        <Icon name="accion.buscar" size={15} class="cuentas-search-ico" />
-        <span class="pdi-sr-only">Buscar cuentas</span>
+      <div class="audit-search-wrap">
+        <Icon name="accion.buscar" size={15} class="audit-search-icon" />
         <input
           id="cuentasBuscar"
-          type="search"
+          type="text"
+          class="audit-search-input"
           placeholder="Buscar por nombre, usuario, correo o sede..."
           autocomplete="off"
+          aria-label="Buscar cuentas"
         />
-      </label>
+        <button
+          type="button"
+          class="audit-search-clear"
+          id="btnCuentasSearchClear"
+          style="display:none;"
+          title="Limpiar búsqueda"
+          aria-label="Limpiar búsqueda"
+        >
+          <Icon name="accion.cerrar" size={12} />
+        </button>
+      </div>
 
       <select id="cuentasRol" aria-label="Filtrar por rol">
         <option value="">Todos los roles</option>

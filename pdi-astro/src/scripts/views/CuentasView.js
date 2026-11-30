@@ -1680,8 +1680,23 @@ function enlazarCamposPermisos() {
 
 function enlazarFiltrosYLote() {
   const buscar = porId('cuentasBuscar');
+  const btnLimpiarBuscar = porId('btnCuentasSearchClear');
+  const sincronizarLimpiarBuscar = () => {
+    if (!btnLimpiarBuscar || !buscar) return;
+    btnLimpiarBuscar.style.display = buscar.value.trim().length > 0 ? 'flex' : 'none';
+  };
+  sincronizarLimpiarBuscar();
   buscar?.addEventListener('input', () => {
     filtro.texto = buscar.value;
+    sincronizarLimpiarBuscar();
+    render();
+  });
+  btnLimpiarBuscar?.addEventListener('click', () => {
+    if (!buscar) return;
+    buscar.value = '';
+    filtro.texto = '';
+    sincronizarLimpiarBuscar();
+    buscar.focus({ preventScroll: true });
     render();
   });
 
