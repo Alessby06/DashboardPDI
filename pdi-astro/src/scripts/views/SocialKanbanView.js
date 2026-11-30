@@ -295,6 +295,9 @@ export const SocialKanbanView = {
    */
   _htmlRielEvaluacion(caso) {
     const flujo = caso?.evaluacionFlujo || null;
+    // Sin evaluación solo se muestra dentro de la columna de evaluación: en el
+    // resto de fases sería ruido repetido en casi todas las tarjetas.
+    if (!flujo && caso?.etapa !== "evaluacion") return "";
     const estado = flujo?.estado || "sin";
     const clases = {
       borrador: "is-draft",
