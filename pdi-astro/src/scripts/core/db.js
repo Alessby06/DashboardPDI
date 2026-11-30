@@ -3200,7 +3200,10 @@ export async function cambiarEtapaCaso(caso, etapaUiValor) {
     // la fila devuelta, una clave mal formada se reportaba como guardada y la
     // etapa volvia a la anterior al recargar (la base nunca cambio).
     const res = await ejecutar(
-      `UPDATE caso_social SET etapa = $etapa WHERE id = type::record('caso_social', $cid) RETURN AFTER;`,
+      `UPDATE caso_social SET
+        etapa = $etapa,
+        fecha_cierre = IF $etapa = 'resuelto' { time::now() } ELSE { fecha_cierre }
+        WHERE id = type::record('caso_social', $cid) RETURN AFTER;`,
       { cid, etapa: etapaNubeDe(etapaUiValor) },
     );
     if (!comoLista(res).length) {

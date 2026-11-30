@@ -16,7 +16,8 @@ import { TalleresBtfView } from './TalleresBtfView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
-import { fetchEvaluacionesPendientes } from '../core/db.js';
+import { fetchEvaluacionesPendientes, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
+import { moverFocoFueraDeModal } from '../utils/focoModal.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
  *  puede repetirse entre un caso cerrado y uno nuevo de la misma persona. */
@@ -94,6 +95,11 @@ export const SocialKanbanView = {
   _sortMenu: null,
   _activeCaso: null,
   _casoEvaluacion: null,
+  _casoInforme: null,
+  _focoInforme: null,
+  _infBound: false,
+  _atencionesInforme: null,
+  _evaluacionInforme: null,
   _casosCargados: false,
   _filteredCasos: [],
   _mobileActiveStage: "pendiente",
@@ -966,13 +972,17 @@ export const SocialKanbanView = {
             ${iconHtml("accion.volver", { size: 15 })}
             <span>Regresar a Evaluación</span>
           </button>
-          <button type="button" class="btn-action success" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('cerrado')`)}>
-            ${iconHtml("accion.confirmar", { size: 15 })}
-            <span>Cerrar Caso con Informe</span>
+          <button type="button" class="btn-action success" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
+            ${iconHtml("archivo.documento", { size: 15 })}
+            <span>${caso.informeSocial ? "Ver informe de cierre" : "Redactar informe de cierre"}</span>
           </button>
         `;
       } else if (caso.etapa === "cerrado") {
         dynamicBox.innerHTML = `
+          ${caso.informeSocial ? `<button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
+            ${iconHtml("archivo.documento", { size: 15 })}
+            <span>Ver informe de cierre</span>
+          </button>` : ""}
           <button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
             ${iconHtml("accion.actualizar", { size: 15 })}
             <span>Reabrir Caso</span>
@@ -1374,6 +1384,292 @@ export const SocialKanbanView = {
       return;
     }
     this.switchSocialTab('evaluacion', true, { caso, casoId: claveCaso(caso), eval: evalId, forzar: true });
+  },
+
+  /** Abre el informe social de cierre del caso activo. */
+  abrirInformeSocial() {
+    const caso = this._activeCaso;
+    const modal = document.getElementById("modalInformeSocial");
+    if (!caso || !modal) return;
+    this._casoInforme = caso;
+    this._focoInforme = document.activeElement;
+    this.closeModalDetalleCaso();
+
+    const inf = caso.informeSocial && typeof caso.informeSocial === "object"
+      ? caso.informeSocial
+      : {};
+    // Un informe guardado conserva la foto de atenciones y evaluación del
+    // momento del cierre; un informe nuevo usa lo que hay hoy en el caso.
+    this._atencionesInforme = Array.isArray(inf.atenciones)
+      ? inf.atenciones
+      : (Array.isArray(caso.eventos) ? caso.eventos : []);
+    const evalActual = caso.evaluacion
+      ? {
+          puntaje: caso.evaluacion.puntajeTotal,
+          clasificacion: caso.evaluacion.clasificacion || "",
+          exoneracion: caso.evaluacion.exoneracionSugerida || "",
+        }
+      : null;
+    this._evaluacionInforme = inf.evaluacion || evalActual;
+    const set = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt || "";
+    };
+
+    set("informeCasoMeta", [caso.ambito, caso.urgencia, caso.fechaDerivacion ? `Derivado ${caso.fechaDerivacion}` : ""].filter(Boolean).join(" · "));
+    set("informeCasoNombre", caso.usuario || "Caso social");
+    set("informeCasoCodigo", caso.codigo || "");
+    set("informeCasoSede", caso.sede || "");
+    set("informeMotivo", [caso.situacionEncontrada || caso.detalle || "Sin detalle registrado."]
+      .concat(caso.accionesPrevias ? [`Acciones previas: ${caso.accionesPrevias}`] : [])
+      .join("\n"));
+
+    const atenciones = this._atencionesInforme || [];
+    const listaAtenciones = document.getElementById("informeAtenciones");
+    if (listaAtenciones) {
+      listaAtenciones.innerHTML = atenciones.length
+        ? atenciones.map((ev) => `<div class="informe-atencion">
+            <b>${escapar(ev.tipo || "Atención")}</b>${ev.fecha ? ` · ${escapar(ev.fecha)}` : ""}${ev.responsable ? ` · ${escapar(ev.responsable)}` : ""}
+            <div>${escapar(ev.descripcion || "")}</div>
+          </div>`).join("")
+        : "Sin atenciones registradas.";
+    }
+
+    const evalCaso = this._evaluacionInforme;
+    set("informeEvaluacion", evalCaso
+      ? `${evalCaso.clasificacion || "Sin clasificar"} · ${evalCaso.puntaje ?? "-"}/100 · Exoneración ${evalCaso.exoneracion || "-"}`
+      : (caso.evaluacionFlujo
+        ? `Evaluación en estado ${caso.evaluacionFlujo.estado}. Todavía no hay puntaje oficial.`
+        : "Sin evaluación aprobada."));
+
+    const valores = {
+      infSintesis: inf.sintesis || "",
+      infAcciones: inf.acciones || "",
+      infRecomendaciones: inf.recomendaciones || "",
+      infConclusion: inf.conclusion || "",
+      infResponsable: inf.responsable || localStorage.getItem("pdi_usuario_nombre") || "Equipo PDI",
+      infFecha: inf.fecha || new Date().toISOString().slice(0, 10),
+    };
+    Object.entries(valores).forEach(([id, valor]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = valor;
+    });
+    const casoId = document.getElementById("informeCasoId");
+    if (casoId) casoId.value = caso._casoId || "";
+    const feedback = document.getElementById("informeFeedback");
+    if (feedback) feedback.textContent = "";
+
+    const rol = localStorage.getItem("pdi_active_role") || "social";
+    const puedeCerrar = rol === "coord" || rol === "admin";
+    const yaCerrado = caso.etapa === "cerrado";
+    const btnCerrar = document.getElementById("btnCerrarCasoInforme");
+    const btnEnviar = document.getElementById("btnEnviarInforme");
+    if (btnCerrar) btnCerrar.hidden = !puedeCerrar || yaCerrado;
+    if (btnEnviar) btnEnviar.hidden = puedeCerrar || yaCerrado;
+
+    if (!this._infBound) {
+      this._infBound = true;
+      document.getElementById("btnCerrarInformeSocial")?.addEventListener("click", () => this.cerrarInformeSocial());
+      document.getElementById("btnGuardarInforme")?.addEventListener("click", () => this.guardarInforme(false, false));
+      document.getElementById("btnCerrarCasoInforme")?.addEventListener("click", () => this.guardarInforme(true, false));
+      document.getElementById("btnEnviarInforme")?.addEventListener("click", () => this.guardarInforme(false, true));
+      document.getElementById("btnImprimirInforme")?.addEventListener("click", () => this.imprimirInformeSocial());
+    }
+
+    modal.classList.add("open");
+    modal.removeAttribute("inert");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("pdi-derivacion-open");
+    setTimeout(() => document.getElementById("infSintesis")?.focus(), 60);
+  },
+
+  cerrarInformeSocial(reabrir = true) {
+    const modal = document.getElementById("modalInformeSocial");
+    if (!modal) return;
+    const caso = this._casoInforme;
+    moverFocoFueraDeModal(document, modal, this._focoInforme);
+    this._focoInforme = null;
+    modal.classList.remove("open");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("pdi-derivacion-open");
+    if (reabrir && caso) this.openDetalleCaso(caso._casoId);
+  },
+
+  _leerInformeSocial() {
+    const valor = (id) => String(document.getElementById(id)?.value || "").trim();
+    const sintesis = valor("infSintesis");
+    const acciones = valor("infAcciones");
+    const conclusion = valor("infConclusion");
+    const responsable = valor("infResponsable");
+    const fecha = valor("infFecha");
+    const feedback = document.getElementById("informeFeedback");
+    const fallo = (mensaje, id) => {
+      if (feedback) feedback.textContent = mensaje;
+      document.getElementById(id)?.focus();
+      return null;
+    };
+    if (sintesis.length < 10) return fallo("La síntesis debe tener al menos 10 caracteres.", "infSintesis");
+    if (acciones.length < 10) return fallo("Describe las acciones y resultados (mínimo 10 caracteres).", "infAcciones");
+    if (conclusion.length < 10) return fallo("Escribe la conclusión del cierre (mínimo 10 caracteres).", "infConclusion");
+    if (!responsable) return fallo("Indica el responsable del informe.", "infResponsable");
+    if (!fecha) return fallo("Indica la fecha del informe.", "infFecha");
+
+    const caso = this._casoInforme;
+    return {
+      v: 1,
+      sintesis,
+      acciones,
+      recomendaciones: valor("infRecomendaciones"),
+      conclusion,
+      responsable,
+      fecha,
+      folio: caso?.folio || "",
+      codigo: caso?.codigo || "",
+      usuario: caso?.usuario || "",
+      sede: caso?.sede || "",
+      atenciones: (this._atencionesInforme || []).map((ev) => ({
+        tipo: ev.tipo || "Atención",
+        fecha: ev.fecha || "",
+        responsable: ev.responsable || "",
+        descripcion: ev.descripcion || "",
+      })),
+      evaluacion: this._evaluacionInforme || null,
+    };
+  },
+
+  async guardarInforme(cerrar = false, enviar = false) {
+    const caso = this._casoInforme;
+    const datos = this._leerInformeSocial();
+    if (!caso || !datos) return;
+    const rol = localStorage.getItem("pdi_active_role") || "social";
+    const puedeCerrar = rol === "coord" || rol === "admin";
+    const cierra = Boolean(cerrar && puedeCerrar && caso.etapa !== "cerrado");
+    const feedback = document.getElementById("informeFeedback");
+    if (feedback) feedback.textContent = "Guardando…";
+
+    const res = await guardarInformeSocialDB(caso._casoId, datos, {
+      cerrar: cierra,
+      autor: datos.responsable,
+    });
+    if (!res?.ok) {
+      if (feedback) feedback.textContent = res?.error || "No se pudo guardar el informe.";
+      return;
+    }
+
+    if (enviar && !puedeCerrar) {
+      await window.PDI?.SocialController?.solicitarCambio?.(caso._casoId, "cerrado", "Informe social de cierre");
+    }
+
+    this.cerrarInformeSocial(false);
+    document.dispatchEvent(new CustomEvent("pdi:datos-actualizados"));
+    window.PDI?.ToastView?.show?.(
+      cierra ? "Caso cerrado" : enviar ? "Informe enviado" : "Informe guardado",
+      cierra
+        ? "El informe y el cierre quedaron registrados."
+        : enviar
+          ? "Coordinación revisará el cierre del caso."
+          : "El informe quedó guardado en el caso.",
+      "success",
+    );
+  },
+
+  imprimirInformeSocial() {
+    const datos = this._leerInformeSocial();
+    if (!datos) return;
+    const html = this._htmlInformeSocial(datos, this._casoInforme);
+    const ventana = window.open("", "_blank", "width=900,height=760");
+    if (!ventana) {
+      window.PDI?.ToastView?.show?.("Ventana bloqueada", "Permite las ventanas emergentes para imprimir el informe.", "warning");
+      return;
+    }
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+  },
+
+  _htmlInformeSocial(datos, caso) {
+    const c = caso || {};
+    const atenciones = (datos.atenciones || []).length
+      ? datos.atenciones.map((ev) => `<tr>
+          <td>${escapar(ev.fecha || "-")}</td>
+          <td>${escapar(ev.tipo || "-")}</td>
+          <td>${escapar(ev.responsable || "-")}</td>
+          <td>${escapar(ev.descripcion || "")}</td>
+        </tr>`).join("")
+      : '<tr><td colspan="4">Sin atenciones registradas.</td></tr>';
+    const evaluacion = datos.evaluacion
+      ? `${escapar(datos.evaluacion.clasificacion || "Sin clasificar")} · ${escapar(datos.evaluacion.puntaje ?? "-")}/100 · Exoneración ${escapar(datos.evaluacion.exoneracion || "-")}`
+      : "Sin evaluación aprobada.";
+    const bloque = (titulo, texto) => `<h2>${titulo}</h2><div class="box">${escapar(texto || "—")}</div>`;
+
+    return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe social ${escapar(datos.folio || datos.codigo || "")}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #111; margin: 0; padding: 28px; font-size: 12px; }
+  .head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 14px; }
+  .head h1 { font-size: 18px; margin: 0 0 4px; }
+  .head p { margin: 0; color: #555; }
+  .meta { text-align: right; font-size: 11px; line-height: 1.5; }
+  .meta strong { display: block; font-size: 13px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; background: #eee; padding: 5px 8px; margin: 14px 0 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border: 1px solid #bbb; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { width: 24%; background: #f7f7f7; font-weight: 600; }
+  .box { border: 1px solid #bbb; padding: 8px; min-height: 38px; white-space: pre-wrap; line-height: 1.45; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 42px; }
+  .sign div { border-top: 1px solid #111; padding-top: 6px; text-align: center; font-size: 10px; color: #555; }
+  .foot { margin-top: 18px; font-size: 9px; color: #777; text-align: center; }
+  @media print { body { padding: 12mm; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Informe social de cierre</h1>
+      <p>Proyecto Infancia Saludable — Área Social Pastoral</p>
+    </div>
+    <div class="meta">
+      <strong>${escapar(datos.folio || datos.codigo || "")}</strong>
+      Fecha del informe: ${escapar(datos.fecha || "")}<br>
+      Sede: ${escapar(datos.sede || "")}
+    </div>
+  </div>
+
+  <h2>Datos del caso</h2>
+  <table>
+    <tr><th>Usuario</th><td>${escapar(datos.usuario || c.usuario || "")}</td><th>Código</th><td>${escapar(datos.codigo || c.codigo || "")}</td></tr>
+    <tr><th>Ámbito</th><td>${escapar(c.ambito || c.tipoProblematica || "")}</td><th>Urgencia</th><td>${escapar(c.urgencia || "")}</td></tr>
+    <tr><th>Derivado por</th><td>${escapar(c.quienDeriva?.nombre || "")}</td><th>Fecha de derivación</th><td>${escapar(c.fechaDerivacion || "")}</td></tr>
+  </table>
+
+  ${bloque("Motivo de la derivación", c.situacionEncontrada || c.detalle || "")}
+
+  <h2>Atenciones realizadas</h2>
+  <table>
+    <thead><tr><th>Fecha</th><th>Tipo</th><th>Responsable</th><th>Descripción</th></tr></thead>
+    <tbody>${atenciones}</tbody>
+  </table>
+
+  <h2>Evaluación socioeconómica</h2>
+  <div class="box">${evaluacion}</div>
+
+  ${bloque("Síntesis del caso", datos.sintesis)}
+  ${bloque("Acciones y resultados", datos.acciones)}
+  ${bloque("Recomendaciones", datos.recomendaciones)}
+  ${bloque("Conclusión y cierre", datos.conclusion)}
+
+  <div class="sign">
+    <div>${escapar(datos.responsable || "")}<br>Responsable del informe</div>
+    <div>Coordinación General<br>Área Social Pastoral</div>
+  </div>
+  <p class="foot">Documento generado por el Sistema PDI. El informe queda vinculado al caso y a su auditoría.</p>
+</body>
+</html>`;
   },
 
   _syncMobileStageSelector() {

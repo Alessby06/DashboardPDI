@@ -22,8 +22,9 @@ const PREFIJO_CACHE = "pdi_cache_v1:";
  *
  * v2: los casos incluyen la evaluación aprobada (`evaluacion`, `puntajeOrigen`).
  * v3: los casos incluyen `evaluacionFlujo` (borrador, enviada, aprobada o rechazada).
+ * v4: los casos incluyen `informeSocial` y `fechaCierre`.
  */
-export const VERSION_DATOS = 3;
+export const VERSION_DATOS = 4;
 
 const CLAVES = {
   login: "pdi_usuario_login",

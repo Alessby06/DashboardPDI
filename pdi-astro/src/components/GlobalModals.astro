@@ -1973,6 +1973,120 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
           </div>
         </div>
 
+  <!-- Drawer Informe social de cierre -->
+  <div class="modal-backdrop drawer" id="modalInformeSocial" role="dialog" aria-modal="true" aria-labelledby="informeTitulo" aria-hidden="true" inert>
+    <div class="modal-box drawer-box deriv-modal">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <div class="deriv-modal-title">
+          <div class="deriv-modal-icon">
+            <Icon name="archivo.documento" size={20} />
+          </div>
+          <div>
+            <h3 id="informeTitulo">Informe social de cierre</h3>
+            <p id="informeCasoMeta">Caso social</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCerrarInformeSocial" aria-label="Cerrar informe social">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+
+      <div class="deriv-body">
+        <input type="hidden" id="informeCasoId" value="" />
+
+        <div class="deriv-selected">
+          <div class="deriv-selected-head">
+            <div>
+              <strong id="informeCasoNombre">Caso social</strong>
+              <span id="informeCasoCodigo">—</span>
+            </div>
+            <span id="informeCasoSede">—</span>
+          </div>
+        </div>
+
+        <section class="deriv-step">
+          <div class="deriv-step-head">
+            <span class="deriv-step-num">1</span>
+            <div>
+              <h4>Antecedentes</h4>
+              <p>Se completa con la ficha de derivación y las atenciones registradas.</p>
+            </div>
+          </div>
+          <div class="informe-resumen">
+            <div class="informe-bloque">
+              <span>Motivo de la derivación</span>
+              <div id="informeMotivo">—</div>
+            </div>
+            <div class="informe-bloque">
+              <span>Atenciones realizadas</span>
+              <div id="informeAtenciones">—</div>
+            </div>
+            <div class="informe-bloque">
+              <span>Evaluación socioeconómica</span>
+              <div id="informeEvaluacion">—</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="deriv-step">
+          <div class="deriv-step-head">
+            <span class="deriv-step-num">2</span>
+            <div>
+              <h4>Informe</h4>
+              <p>Redacta la síntesis, las acciones y la conclusión del caso.</p>
+            </div>
+          </div>
+          <label class="deriv-full">Síntesis del caso
+            <textarea id="infSintesis" rows="3" minlength="10" required
+              placeholder="Situación familiar, factores de riesgo y hallazgos principales."></textarea>
+          </label>
+          <label class="deriv-full">Acciones y resultados
+            <textarea id="infAcciones" rows="3" minlength="10" required
+              placeholder="Atenciones, coordinaciones y cambios observados."></textarea>
+          </label>
+          <label class="deriv-full">Recomendaciones
+            <textarea id="infRecomendaciones" rows="2"
+              placeholder="Seguimiento, derivación o cierre sugerido."></textarea>
+          </label>
+          <label class="deriv-full">Conclusión y cierre
+            <textarea id="infConclusion" rows="2" minlength="10" required
+              placeholder="Motivo del cierre y estado final del caso."></textarea>
+          </label>
+        </section>
+
+        <section class="deriv-step">
+          <div class="deriv-step-head">
+            <span class="deriv-step-num">3</span>
+            <div>
+              <h4>Responsable</h4>
+              <p>Queda registrado en el informe y en la auditoría.</p>
+            </div>
+          </div>
+          <div class="deriv-grid">
+            <label>Responsable
+              <input type="text" id="infResponsable" maxlength="120" required />
+            </label>
+            <label>Fecha
+              <input type="date" id="infFecha" required />
+            </label>
+          </div>
+        </section>
+
+        <p class="deriv-feedback" id="informeFeedback" role="status"></p>
+      </div>
+
+      <div class="deriv-footer">
+        <div class="deriv-footer-actions">
+          <button type="button" class="btn-action btn-secondary" id="btnImprimirInforme">Imprimir</button>
+          <button type="button" class="btn-action btn-secondary" id="btnGuardarInforme">Guardar</button>
+          <button type="button" class="btn-action primary" id="btnEnviarInforme" hidden>Enviar a Coordinación</button>
+          <button type="button" class="btn-action primary" id="btnCerrarCasoInforme">Guardar y cerrar caso</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Drawer Ficha Técnica de Colaborador e Institución Aliada -->
   <div class="modal-backdrop drawer" id="modalColaborador" role="dialog" aria-modal="true" aria-labelledby="modalColabTitle" aria-hidden="true" inert>
     <div class="modal-box drawer-box">

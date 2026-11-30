@@ -20,6 +20,21 @@ export const SocialController = {
     const activeRole = localStorage.getItem("pdi_active_role") || "coord";
     const esCoordinacionOAdmin = activeRole === "coord" || activeRole === "admin";
 
+    // Cerrar exige informe social. La vía normal es el modal del informe; esto
+    // cubre el arrastre y cualquier llamada directa desde la interfaz.
+    if (nuevaEtapa === "cerrado") {
+      const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+      const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
+      if (caso && !caso.informeSocial) {
+        window.PDI?.ToastView?.show?.(
+          "Falta el informe de cierre",
+          "Redacta el informe social antes de cerrar el caso.",
+          "warning",
+        );
+        return;
+      }
+    }
+
     // Canalizar sin evaluación aprobada deja el caso sin puntaje oficial. Se
     // avisa a quien tiene el poder de moverlo; el pedido de Social se advierte
     // dentro del modal de solicitud.
