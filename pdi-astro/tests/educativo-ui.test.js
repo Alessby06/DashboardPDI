@@ -156,3 +156,37 @@ test('un deep link de instrumento abre la hoja en móvil', () => {
   assert.match(init, /Responsive\.esMovil\(\)/);
   assert.match(init, /if \(Responsive\.esMovil\(\)\)[\s\S]{0,120}abrirHojaA5\(sub\)/);
 });
+
+test('el modal del motivo FJ entra con fundido y sin teletransportar', () => {
+  const caja = css.slice(css.indexOf('.jornada-dialog .modal-box'), css.indexOf('.motivo-box'));
+  assert.match(caja, /transition:[\s\S]{0,120}opacity var\(--dur-panel\) var\(--ease-out\)/);
+  assert.match(caja, /transition:[\s\S]{0,200}scale var\(--dur-panel\) var\(--ease-out\)/);
+  assert.match(css, /\.jornada-dialog::backdrop[\s\S]{0,240}transition:[\s\S]{0,120}background-color/);
+  assert.match(css, /@starting-style[\s\S]{0,600}\.jornada-dialog\[open\] \.modal-box[\s\S]{0,120}scale:\s*0\.97/);
+});
+
+test('el aviso de conflicto remoto entra con puente', () => {
+  const avisos = css.slice(css.indexOf('.jornada-avisos'), css.indexOf('.jornada-aviso {'));
+  assert.match(avisos, /transition:[\s\S]{0,160}opacity var\(--dur-fast\)/);
+  assert.match(css, /@starting-style[\s\S]{0,800}\.jornada-avisos[\s\S]{0,120}translate: 0 -6px/);
+});
+
+test('las tarjetas de acción confirman la pulsación', () => {
+  assert.match(css, /\.educativo-check-card:active:not\(:has\(input:disabled\)\)[\s\S]{0,80}transform: scale\(0\.98\)/);
+  const tarjeta = css.slice(css.indexOf('.educativo-check-card {'), css.indexOf('.educativo-check-card:has(input:checked)'));
+  assert.match(tarjeta, /transition:[\s\S]{0,200}transform var\(--dur-fast\) var\(--ease-out\)/);
+});
+
+test('las nuevas entradas respetan movimiento reducido', () => {
+  const bloque = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(bloque, /\.jornada-dialog \.modal-box[\s\S]{0,120}scale: none/);
+  assert.match(bloque, /\.jornada-avisos[\s\S]{0,120}translate: none/);
+  assert.match(bloque, /\.educativo-check-card[\s\S]{0,180}transform: none/);
+});
+
+test('las animaciones usan los tokens del sistema', () => {
+  assert.doesNotMatch(css, /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
+  assert.doesNotMatch(css, /transition: color 260ms/);
+  const checkbox = css.slice(css.indexOf('.padron-item-checkbox'), css.indexOf('.padron-dropdown-item.selected .padron-item-checkbox'));
+  assert.doesNotMatch(checkbox, /outline-color|\btranslate\b|\bscale\b|\bfilter\b|box-shadow|\btransform\b/);
+});
