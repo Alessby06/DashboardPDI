@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/sync-csp-hashes.mjs --check",
+    "csp:sync": "astro build && node scripts/sync-csp-hashes.mjs --write",
+    "csp:check": "node scripts/sync-csp-hashes.mjs --check",
     "preview": "astro preview",
     "astro": "astro",
     "test": "node --test \"tests/**/*.test.js\"",
@@ -19,7 +21,9 @@
     "audit:visual": "playwright test --config=playwright.audit.config.js",
     "test:filtros": "node tests/filtros-smoke.mjs",
     "piloto": "node scripts/piloto-evaluacion.mjs",
-    "piloto:auditar": "node scripts/piloto-evaluacion.mjs --auditar"
+    "piloto:auditar": "node scripts/piloto-evaluacion.mjs --auditar",
+    "secreto:verificar": "node scripts/rotar-secreto.mjs --verificar",
+    "secreto:rotar": "node scripts/rotar-secreto.mjs --generar"
   },
   "dependencies": {
     "astro": "^7.3.5",
