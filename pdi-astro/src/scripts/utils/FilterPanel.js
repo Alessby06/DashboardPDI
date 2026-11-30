@@ -191,43 +191,11 @@ function actualizarInnerDropdownEstado(dropdown) {
 
 function actualizarRestablecer(panel) {
   const boton = panel.querySelector('[data-fil-restablecer]');
-  const btnInline = panel.querySelector('.padron-btn-reset-inline');
   const contador = panel.querySelector('.filter-active-count');
   const tieneFiltros = panel.querySelector('.has-active-filter') !== null;
   // Con contador, manda él; si no hay o está oculto, manda la presencia de filtros activos
   const activos = (contador && contador.style.display !== 'none' && contador.textContent.trim() !== '0') || tieneFiltros;
   if (boton) boton.hidden = !activos;
-  if (btnInline) {
-    btnInline.classList.toggle('is-active', activos);
-    btnInline.setAttribute('aria-disabled', activos ? 'false' : 'true');
-    btnInline.tabIndex = activos ? 0 : -1;
-  }
-}
-
-/**
- * El carril de filtros solo se anuncia como deslizante cuando de verdad le
- * sobran chips. En las vistas con dos o tres filtros no aparece degradado ni
- * barra: se quedan exactamente como estaban.
- */
-function medirCarril(panel) {
-  const carril = panel.querySelector('.audit-filters-chips');
-  if (!carril) return;
-  const desborda = carril.scrollWidth - carril.clientWidth > 2;
-  carril.classList.toggle('is-scrollable', desborda);
-  carril.classList.toggle('is-start', desborda && carril.scrollLeft > 2);
-  const alFinal =
-    desborda && carril.scrollLeft + carril.clientWidth >= carril.scrollWidth - 2;
-  carril.classList.toggle('is-end', alFinal);
-}
-
-/** El chip recorta el valor con puntos suspensivos; el title da el completo. */
-function titularChips(panel) {
-  panel
-    .querySelectorAll('.audit-filters-chips .padron-inner-dropdown-btn')
-    .forEach((btn) => {
-      const texto = btn.textContent.replace(/\s+/g, ' ').trim();
-      if (texto && btn.title !== texto) btn.title = texto;
-    });
 }
 
 function marcarOpcion(item) {
@@ -428,17 +396,10 @@ function posicionarPanel(panel) {
   const ancla = panel.closest('.audit-filter-panel-wrap') || boton;
   const r = ancla.getBoundingClientRect();
 
-  // El panel mide lo que su botón: se lee como su continuación y no como otra
-  // caja flotando encima. Se mide el botón, no el wrapper, porque en algunas
-  // barras el botón no ocupa toda la celda.
-  const anchoBoton = boton.getBoundingClientRect().width;
-  if (anchoBoton > 0) {
-    menu.style.width = `${Math.round(anchoBoton)}px`;
-    // Por debajo de 240 px el título y «Restablecer» ya no entran en la misma
-    // línea: la cabecera se apila. Se decide por el ancho real y no por el
-    // viewport, porque el botón depende de la barra de cada página.
-    menu.classList.toggle('is-angosto', anchoBoton < 240);
-  }
+  // El ancho lo fija la hoja de estilos: el panel es una rejilla de dos
+  // columnas, no una copia del boton. Se limpia cualquier ancho inline viejo.
+  menu.style.removeProperty('width');
+  menu.classList.remove('is-angosto');
 
   const { usarArriba, disponible } = decidirDireccion(ancla);
   menu.classList.toggle('is-above', usarArriba);
@@ -716,10 +677,8 @@ function prepararPanel(panel) {
     menu.setAttribute('aria-label', 'Filtros');
   }
   if (!menu.hasAttribute('tabindex')) menu.setAttribute('tabindex', '-1');
-  // Cerrado, el panel no participa del orden de tabulacion ni del arbol.
-  // Salvo en escritorio para paneles inline integrados en toolbar (modo PC).
-  const esInlineDesktop = window.innerWidth > CORTE_HOJA;
-  menu.inert = !panel.classList.contains('open') && !esInlineDesktop;
+  // Cerrado no participa del orden de tabulacion ni del arbol accesible.
+  menu.inert = !panel.classList.contains('open');
 
   prepararEtiquetas(panel);
   prepararOpciones(menu);
@@ -740,7 +699,7 @@ function prepararPanel(panel) {
     eraAbierto = abierto;
     disparador.setAttribute('aria-expanded', abierto ? 'true' : 'false');
     menu.setAttribute('aria-modal', abierto && window.innerWidth <= CORTE_HOJA ? 'true' : 'false');
-    menu.inert = !abierto && !esInlineDesktop;
+    menu.inert = !abierto;
 
     if (abierto) {
       clearTimeout(menu._cerrarTimer);
@@ -787,60 +746,23 @@ function prepararPanel(panel) {
     observarAncho.observe(disparador);
   }
 
-  // El carril de chips se mide al arrancar y cada vez que cambia su contenido
-  // o su ancho. Las vistas cuyos filtros caben no reciben .is-scrollable: no
-  // aparece ni barra ni degradado.
-  const carril = panel.querySelector('.audit-filters-chips');
-  if (carril) {
-    const remide = () => medirCarril(panel);
-    const enCuadro = () =>
-      requestAnimationFrame(() => {
-        titularChips(panel);
-        remide();
-      });
-    remide();
-    titularChips(panel);
-    if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(enCuadro).observe(carril);
-    }
-    // Aplicar un filtro reescribe el texto del chip sin cambiar el ancho del
-    // carril; este observador vuelve a medir y apaga el aviso al llegar al final.
-    new MutationObserver(enCuadro).observe(carril, {
-      childList: true,
-      subtree: true,
-      characterData: true,
+  // Tres conmutadores distintos abren una faceta (beneficiarios, filtros
+  // genericos, social). Cuando una gana .open se mide su menu y, si no cabe
+  // debajo, se abre hacia arriba. Un solo observador cubre los tres.
+  new MutationObserver((cambios) => {
+    cambios.forEach((cambio) => {
+      if (cambio.attributeName !== 'class') return;
+      const dd = cambio.target;
+      if (!dd.classList?.contains('padron-inner-dropdown')) return;
+      const yaEstaba = (cambio.oldValue || '').split(/\s+/).includes('open');
+      if (!yaEstaba && dd.classList.contains('open')) acomodarFaceta(dd);
     });
-    let pendienteScroll = 0;
-    carril.addEventListener(
-      'scroll',
-      () => {
-        if (pendienteScroll) return;
-        pendienteScroll = requestAnimationFrame(() => {
-          pendienteScroll = 0;
-          remide();
-        });
-      },
-      { passive: true }
-    );
-    if (document.fonts?.ready) document.fonts.ready.then(enCuadro);
-
-    // Tres conmutadores distintos abren una faceta (beneficiarios, filtros
-    // genericos, social). Cuando una gana .open se coloca, sin tocar cada uno.
-    new MutationObserver((cambios) => {
-      cambios.forEach((cambio) => {
-        if (cambio.attributeName !== 'class') return;
-        const dd = cambio.target;
-        if (!dd.classList?.contains('padron-inner-dropdown')) return;
-        const yaEstaba = (cambio.oldValue || '').split(/\s+/).includes('open');
-        if (!yaEstaba && dd.classList.contains('open')) acomodarFaceta(dd);
-      });
-    }).observe(carril, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-      attributeOldValue: true,
-    });
-  }
+  }).observe(menu, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class'],
+    attributeOldValue: true,
+  });
 
   // Lenis escucha la rueda en el contenedor de la vista y se tragaba el
   // scroll del panel. Al cortar la propagacion, la rueda desplaza el cuerpo

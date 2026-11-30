@@ -135,38 +135,31 @@
 }
 
 /* ===========================================================================
-   INLINE FILTER CHIPS & TOOLBAR DE 2 FILAS (MODO ESCRITORIO >= 769px)
+   POPOVER DE FILTROS EN ESCRITORIO (>= 769 px)
    ===========================================================================
-   En escritorio el popover de filtros se transforma en una barra de chips
-   horizontales limpios e interactivos (estilo Linear / GitHub) compartida por
-   todas las vistas con filtros del sistema PDI.
-   En móvil (<= 768px) se conserva el botón compacto y la hoja inferior táctil.
+   El disparador vuelve a la barra y el panel se abre anclado a el, con las
+   facetas en dos columnas. Solo los filtros aplicados quedan como chips.
+   La hoja movil (<= 768 px) no cambia.
    =========================================================================== */
 
 @media (min-width: 769px) {
-  /* 1. Barra de herramientas estándar: Jerarquía de 2 Filas
-        Fila 1: Buscador a la izquierda + Ordenar y Exportar a la derecha
-        Fila 2: Chips de filtros a todo lo ancho (1 / -1), sin saltos de línea */
+  /* 1. Barra de una fila: buscador flexible + ordenar + filtros + exportar. */
   #mainContent .table-toolbar,
   #mainContent .card > .audit-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-rows: auto auto;
-    gap: 12px 10px;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto;
+    gap: 10px;
     align-items: center;
   }
 
-  /* Buscador en Fila 1 (Izquierda, columna 1): fluido, sin tope rígido */
   #mainContent .table-toolbar .audit-search-wrap,
   #mainContent .card > .audit-toolbar .audit-search-wrap {
     grid-column: 1;
     grid-row: 1;
     width: 100%;
     max-width: none;
-    transition: box-shadow var(--dur-fast) var(--ease-smooth);
   }
 
-  /* Selector de orden en Fila 1 (Derecha, columna 2) */
   #mainContent .table-toolbar .padron-sort-wrap,
   #mainContent .table-toolbar .custom-dropdown:not(.audit-filters-dropdown),
   #mainContent .card > .audit-toolbar .padron-sort-wrap,
@@ -174,448 +167,228 @@
     grid-column: 2;
     grid-row: 1;
     width: auto;
-    white-space: nowrap;
     justify-self: end;
+    white-space: nowrap;
   }
 
-  /* Botón de exportación en Fila 1 (Extremo derecho, columna 3) */
+  #mainContent .table-toolbar .audit-filter-panel-wrap,
+  #mainContent .card > .audit-toolbar .audit-filter-panel-wrap {
+    grid-column: 3;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    justify-self: end;
+    margin-top: 0;
+  }
+
   #mainContent .table-toolbar .table-export-btn,
   #mainContent .table-toolbar .btn-audit-export-icon,
   #mainContent .card > .audit-toolbar .table-export-btn,
   #mainContent .card > .audit-toolbar .btn-audit-export-icon {
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
-    width: auto;
     justify-self: end;
   }
 
-  /* Filtros en Fila 2 (Abarca todo el ancho de la tarjeta: columnas 1 a 3) */
-  #mainContent .table-toolbar .audit-filter-panel-wrap,
-  #mainContent .card > .audit-toolbar .audit-filter-panel-wrap {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  /* 2. Disparador compacto con contador. */
+  #mainContent .table-toolbar .audit-filter-btn,
+  #mainContent .card > .audit-toolbar .audit-filter-btn {
+    display: inline-flex;
+    width: auto;
     min-width: 0;
-    width: 100%;
-    margin-top: 2px;
-    anchor-name: none;
-    overflow: visible;
+    justify-content: center;
   }
 
-  /* 2. Ocultar el botón disparador del popover en escritorio */
-  #mainContent .table-toolbar .audit-filter-panel-wrap .audit-filter-btn,
-  #mainContent .card > .audit-toolbar .audit-filter-panel-wrap .audit-filter-btn {
-    display: none;
+  #mainContent .table-toolbar .audit-filter-btn .filter-caret {
+    margin-left: 0;
   }
 
-  /* 3. El contenedor .audit-filters-menu en escritorio pasa de popover a barra inline */
-  #mainContent .audit-filter-panel-wrap .audit-filters-dropdown {
-    width: 100%;
-    position: static;
-    display: flex;
-    overflow: visible;
+  .audit-filter-btn.has-filters {
+    background: rgba(var(--brand-rgb), 0.12);
+    border-color: rgba(var(--brand-rgb), 0.36);
+    color: var(--text-brand);
   }
 
+  .audit-filter-btn .filter-active-count {
+    min-width: 18px;
+    height: 18px;
+    margin-left: 1px;
+    padding: 0 5px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--text-brand);
+    color: var(--surface-1);
+    font-size: 10.5px;
+    font-weight: 750;
+    line-height: 1;
+  }
+
+  .audit-filter-btn .filter-active-count::before {
+    content: none;
+  }
+
+  /* 3. Panel: el anclaje lo resuelve views-filters.css; aqui solo la forma. */
   #mainContent .audit-filter-panel-wrap .audit-filters-menu {
-    display: flex;
-    position: static;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    left: auto;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-    height: auto;
-    max-height: none;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 0;
-    margin: 0;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    clip-path: none;
-    position-anchor: none;
-    anchor-name: none;
-    z-index: 50;
+    width: 540px;
+    max-width: calc(100vw - 32px);
+    padding: 14px;
+    background: var(--surface-1);
+    border-color: var(--border-subtle);
+    border-radius: 14px;
     overflow: visible;
-    box-sizing: border-box;
-    transition: none;
-    pointer-events: auto;
+    gap: 12px;
   }
 
-  /* 4. Ocultar la cabecera de la hoja móvil */
   #mainContent .audit-filter-panel-wrap .audit-filters-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 37px;
+    padding: 0 0 10px;
+    margin: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  #mainContent .audit-filter-panel-wrap .audit-filters-header .audit-sheet-handle-row {
     display: none;
   }
 
-  /* 5. Fila horizontal de chips con espacio fluido.
-        Sin `transform` ni animación de entrada: un transform aquí convierte el
-        cuerpo en bloque contenedor de los `position:fixed` de dentro y los
-        desplegables volverían a quedar recortados por el carril. */
+  .audit-filters-header-title {
+    font-size: 12.5px;
+    font-weight: 750;
+  }
+
   #mainContent .audit-filter-panel-wrap .audit-filters-body {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
     padding: 0;
     margin: 0;
     overflow: visible;
-    box-shadow: none;
-    width: 100%;
     max-height: none;
-    clip-path: none;
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    animation: none;
-    transform: none;
+    box-shadow: none;
   }
 
-  /* Carril de campos: se queda con el ancho libre entre «Filtros:» y el botón
-     de restablecer, que ya no compiten por la misma fila. */
-  .audit-filters-scroll {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-  }
-
-  .audit-filters-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  /* Degradados de aviso: los enciende FilterPanel.js solo cuando el carril
-     desborda de verdad. El derecho se apaga al llegar al final y el izquierdo
-     aparece en cuanto se oculta el primer chip. */
-  .audit-filters-fade {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 36px;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--surface-1) 72%
-    );
-    transition: opacity var(--dur-fast) var(--ease-out);
-  }
-
-  .audit-filters-fade--start {
-    inset: 0 auto 0 0;
-    background: linear-gradient(
-      to left,
-      transparent,
-      var(--surface-1) 72%
-    );
-  }
-
-  .audit-filters-chips.is-scrollable ~ .audit-filters-fade--end {
-    opacity: 1;
-  }
-
-  .audit-filters-chips.is-scrollable.is-end ~ .audit-filters-fade--end {
-    opacity: 0;
-  }
-
-  .audit-filters-chips.is-start ~ .audit-filters-fade--start {
-    opacity: 1;
-  }
-
-  /* El carril desliza solo donde el anclaje CSS permite que el desplegable
-     escape del recorte. Sin ese soporte se conserva el carril con salto de
-     linea de siempre: mejor dos filas que un menú invisible. */
-  @supports (anchor-name: --x) and (position-anchor: --x) {
-    .audit-filters-chips {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overflow-y: hidden;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-bright) transparent;
-      /* Aire vertical para que el anillo de foco, el :active y la barra fina
-         de Windows no recorten el chip; el margen negativo devuelve la altura
-         exacta de la fila. */
-      padding: 5px 0;
-      margin: -5px 0;
-    }
-
-    .audit-filters-chips::-webkit-scrollbar {
-      height: 5px;
-    }
-
-    .audit-filters-chips::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .audit-filters-chips::-webkit-scrollbar-thumb {
-      background: var(--border-bright);
-      border-radius: var(--radius-full);
-    }
-
-    .audit-filters-chips > .audit-filter-field {
-      scroll-snap-align: start;
-    }
-
-    /* Un valor largo no ensancha el chip: el texto se corta con puntos
-       suspensivos y el completo queda en el title (lo pone FilterPanel.js). */
-    .audit-filter-panel-wrap .padron-inner-dropdown-btn {
-      max-width: 230px;
-    }
-
-    .audit-filters-chips .padron-inner-dropdown-btn > span:not(.padron-chip-prefix) {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* El menú de la faceta se pinta en coordenadas del viewport: así el scroll
-       del carril no lo recorta. Se ancla al chip que está abierto. */
-    .audit-filters-chips .padron-inner-dropdown.open {
-      anchor-name: --pdi-chip;
-    }
-
-    .audit-filters-chips .padron-inner-dropdown.open .padron-inner-dropdown-menu {
-      position: fixed;
-      position-anchor: --pdi-chip;
-      top: anchor(--pdi-chip bottom);
-      left: anchor(--pdi-chip left);
-      right: auto;
-      bottom: auto;
-      margin-top: 6px;
-    }
-
-    /* Los dos últimos chips abren hacia la izquierda para no salir del ancho
-       de la ventana. */
-    .audit-filters-chips
-      > .audit-filter-field:nth-last-of-type(-n + 2)
-      .padron-inner-dropdown-menu {
-      left: auto;
-      right: anchor(--pdi-chip right);
-      transform-origin: top right;
-    }
-
-    /* Sin hueco debajo, el menu se lee desde el borde superior del chip.
-       Lo marca Dropdown.js tras medir el alto real de la lista. */
-    .audit-filters-chips .padron-inner-dropdown.abre-arriba .padron-inner-dropdown-menu {
-      top: auto;
-      bottom: anchor(--pdi-chip top);
-      margin-top: 0;
-      margin-bottom: 6px;
-      transform-origin: bottom left;
-    }
-
-    .audit-filters-chips
-      > .audit-filter-field:nth-last-of-type(-n + 2)
-      .padron-inner-dropdown.abre-arriba .padron-inner-dropdown-menu {
-      transform-origin: bottom right;
-    }
-  }
-
-  /* Indicador textual "Filtros:" */
-  .padron-inline-filters-lead {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-dim);
-    margin-right: 4px;
-    user-select: none;
-  }
-
-  /* 6. Cada campo es un chip individual */
   .audit-filter-panel-wrap .audit-filter-field {
-    display: inline-flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 0;
   }
 
   .audit-filter-panel-wrap .audit-filter-field .audit-field-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  /* El campo de fechas nativas de Social necesita el ancho completo. Los
+     menus (edad, fecha especifica) flotan fuera de su celda y no la estiran. */
+  .audit-filter-panel-wrap .audit-filter-field:has(> div > input[type="date"]) {
+    grid-column: 1 / -1;
+  }
+
+  /* 4. Cada faceta se lee como un select, no como un chip. */
+  .audit-filter-panel-wrap .padron-inner-dropdown {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .audit-filter-panel-wrap .padron-inner-dropdown-btn {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    gap: 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    background: var(--surface-1);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .audit-filter-panel-wrap .padron-inner-dropdown-btn > span:not(.padron-chip-prefix) {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+
+  .audit-filter-panel-wrap .padron-chip-prefix {
     display: none;
   }
 
-  /* Prefijo visible en escritorio (ej: "Sede:", "Distrito:") */
-  .padron-chip-prefix {
-    font-weight: 600;
-    color: var(--text-dim);
-    margin-right: 4px;
-    display: inline-block;
-    transition: color var(--dur-fast) var(--ease-smooth);
-  }
-
-  /* 7. Botón Píldora del Chip y botones de acción (Variante Apple Spring Refinada) */
-  .padron-inner-dropdown-btn,
-  .padron-sort-btn {
-    transition: transform 180ms cubic-bezier(0.34, 1.25, 0.64, 1),
-      background-color 160ms ease-out,
-      border-color var(--dur-fast) var(--ease-smooth),
-      color var(--dur-fast) var(--ease-smooth);
-  }
-
-  .padron-inner-dropdown-btn {
-    height: 32px;
-    border-radius: var(--radius-full);
-    padding: 0 10px;
-    font-size: 12px;
-    font-weight: 500;
-    background: var(--surface-2);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-muted);
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-
-  /* Compresión táctil con rebote elástico Apple */
-  .padron-inner-dropdown-btn:active,
-  .padron-sort-btn:active {
-    transform: scale(0.965);
-    background-color: var(--surface-3);
-    transition: transform 70ms cubic-bezier(0.32, 0.72, 0, 1),
-      background-color 70ms ease-out;
-  }
-
-  /* Flecha caret con rotación elástica y desaceleración fluida */
-  .padron-inner-dropdown-btn .caret {
-    transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
-    display: inline-block;
-  }
-
-  .padron-inner-dropdown.open .padron-inner-dropdown-btn .caret {
-    transform: rotate(180deg);
-  }
-
-  /* Chip activo (con valor filtrado) */
-  .padron-inner-dropdown.has-active-filter .padron-inner-dropdown-btn {
-    background: rgba(var(--brand-rgb), 0.12);
-    border-color: var(--gt-green-border, rgba(var(--brand-rgb), 0.38));
-    color: var(--text-brand);
-    font-weight: 600;
-  }
-
-  .padron-inner-dropdown.has-active-filter .padron-chip-prefix {
-    color: var(--text-muted);
-    font-weight: 500;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .padron-inner-dropdown.has-active-filter .padron-inner-dropdown-btn:hover {
-      background: rgba(var(--brand-rgb), 0.18);
-      border-color: var(--gt-green);
-    }
-  }
-
-  /* 8. Desplegable flotante contextual que se despliega bajo el chip */
-  .padron-inner-dropdown {
-    position: relative;
-  }
-
-  .audit-filters-menu .padron-inner-dropdown-reveal,
-  .padron-inner-dropdown-reveal {
+  /* En escritorio el menu flota absoluto: el reveal no necesita crecer como
+     el acordeon movil. Sin esto, abrir una faceta empujaba la fila 6 px. */
+  .audit-filter-panel-wrap .audit-filters-menu .padron-inner-dropdown-reveal {
     display: block;
     overflow: visible;
     padding-top: 0;
+    min-height: 0;
     grid-template-rows: none;
     transition: none;
   }
 
-  .audit-filters-menu .padron-inner-dropdown.open .padron-inner-dropdown-reveal {
-    grid-template-rows: none;
+  #mainContent .audit-filter-panel-wrap
+    .audit-filters-menu
+    .padron-inner-dropdown.open
+    .padron-inner-dropdown-reveal {
     padding-top: 0;
+    grid-template-rows: none;
   }
 
-  .audit-filters-menu .padron-inner-dropdown-reveal > .padron-inner-dropdown-menu,
-  .audit-filters-menu .padron-inner-dropdown-menu,
-  .padron-inner-dropdown-menu {
+  .audit-filter-panel-wrap .padron-inner-dropdown.has-active-filter .padron-inner-dropdown-btn {
+    border-color: rgba(var(--brand-rgb), 0.34);
+    background: rgba(var(--brand-rgb), 0.07);
+    color: var(--text-brand);
+    font-weight: 650;
+  }
+
+  /* El clic de raton no deja el contorno oscuro del foco; el teclado si. */
+  .audit-filter-panel-wrap .padron-inner-dropdown-btn:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* El menu de la faceta vive dentro del panel: mismo ancho, sin recortes.
+     La hoja movil lo deja estatico para crecer en acordeon; en escritorio
+     vuelve a flotar bajo su control. */
+  .audit-filter-panel-wrap .audit-filters-menu .padron-inner-dropdown-menu {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 5px);
     left: 0;
     right: auto;
-    width: max-content;
-    min-width: 220px;
-    max-width: 340px;
-    max-height: 320px;
     z-index: 1000;
-    box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.06);
-    border: 1px solid color-mix(in srgb, var(--border-subtle) 80%, transparent);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--surface-2) 90%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.8);
-    backdrop-filter: blur(20px) saturate(1.8);
-    padding: 6px;
-    outline: none;
-    transform-origin: top left;
-    margin-top: 0;
-    opacity: 0;
-    transform: translateY(-6px);
-    pointer-events: none;
-    visibility: hidden;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 320px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    transition: opacity 140ms var(--ease-out),
-      transform 140ms var(--ease-out),
-      visibility 140ms allow-discrete;
+    margin-top: 0;
+    padding: 5px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    outline: none;
+    border-radius: 10px;
+    box-shadow: var(--shadow-overlay);
+    transform-origin: top left;
   }
 
-  /* Sin anclaje CSS el carril no recorta, así que el último menú se alinea a
-     la derecha del chip como siempre. Con anclaje lo resuelve la regla de los
-     dos últimos chips, que abre hacia la izquierda. */
-  @supports not ((anchor-name: --x) and (position-anchor: --x)) {
-    .audit-filters-body > .audit-filter-field:last-of-type .padron-inner-dropdown-menu,
-    .audit-filters-chips > .audit-filter-field:last-of-type .padron-inner-dropdown-menu {
-      left: auto;
-      right: 0;
-      transform-origin: top right;
-    }
-  }
-
-  .audit-filters-menu .padron-inner-dropdown:not(.open) .padron-inner-dropdown-menu,
-  .padron-inner-dropdown:not(.open) .padron-inner-dropdown-menu {
-    display: none;
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
-  }
-
-  .audit-filters-menu .padron-inner-dropdown.open .padron-inner-dropdown-menu,
-  .padron-inner-dropdown.open .padron-inner-dropdown-menu {
-    display: flex;
-    flex-direction: column;
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    overflow-y: auto;
-    transform: translateY(0);
-    transition: opacity 180ms ease-out,
-      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      visibility 200ms allow-discrete;
-
-    @starting-style {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-  }
-
-  /* Paneles de fecha específicos de auditoría en modo flotante PC */
-  .audit-filter-panel-wrap .audit-filter-field {
-    position: relative;
+  .audit-filter-panel-wrap .padron-inner-dropdown.abre-arriba .padron-inner-dropdown-menu {
+    top: auto;
+    bottom: calc(100% + 5px);
+    transform-origin: bottom left;
   }
 
   .audit-filters-menu .padron-inner-dropdown-menu > .audit-date-custom-panel {
@@ -632,98 +405,51 @@
     box-shadow: none;
   }
 
-  /* Contrapeso en Fila 2: Botón de restablecer interactivo para equilibrio visual */
-  .padron-filters-meta-end {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+  /* 5. Chips aplicados: la barra ya existe en las paginas; aqui se muestra. */
+  .padron-active-chips-bar.is-visible,
+  .audit-active-filters-bar.is-visible {
+    margin: 2px 0 12px;
+    padding: 0;
+    border-width: 0;
+    background: transparent;
+    gap: 8px;
   }
 
-  .padron-btn-reset-inline {
-    height: 30px;
-    padding: 0 12px;
+  .padron-active-chips-bar .padron-chip,
+  .padron-active-chips-bar .padron-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    height: 28px;
+    padding: 0 3px 0 10px;
+    background: rgba(var(--brand-rgb), 0.10);
+    border: 1px solid rgba(var(--brand-rgb), 0.30);
     border-radius: var(--radius-full);
-    border: 1px solid var(--border-subtle);
-    background: var(--surface-2);
-    color: var(--text-dim);
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: default;
-    pointer-events: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    opacity: 0.35;
-    transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1),
-      background-color 160ms ease-out,
-      border-color var(--dur-fast) var(--ease-smooth),
-      color var(--dur-fast) var(--ease-smooth),
-      opacity var(--dur-fast) var(--ease-smooth);
-  }
-
-  .padron-btn-reset-inline:active {
-    transform: scale(0.992, 0.955);
-    background-color: var(--surface-3);
-  }
-
-  .audit-filters-body:has(.has-active-filter) .padron-btn-reset-inline,
-  .padron-btn-reset-inline.is-active {
-    pointer-events: auto;
-    cursor: pointer;
-    background: rgba(var(--brand-rgb), 0.12);
-    border-color: var(--gt-green-border, rgba(var(--brand-rgb), 0.38));
     color: var(--text-brand);
-    opacity: 1;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 650;
+    box-shadow: none;
+  }
+
+  .padron-active-chips-bar .padron-chip-remove {
+    color: var(--text-brand);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .audit-filters-body:has(.has-active-filter) .padron-btn-reset-inline:hover,
-    .padron-btn-reset-inline.is-active:hover {
-      background: rgba(var(--brand-rgb), 0.18);
-      border-color: var(--gt-green);
+    .padron-active-chips-bar .padron-chip-remove:hover {
+      background: rgba(var(--brand-rgb), 0.12);
+      color: var(--text-brand);
     }
-  }
-
-  /* Ocultar barra de chips activos duplicada en desktop */
-  .padron-active-chips-bar,
-  .audit-active-filters-bar {
-    display: none;
   }
 }
 
 @media (max-width: 768px) {
-  /* En el telefono el carril no existe como caja: los campos vuelven a ser
-     hijos directos del cuerpo de la hoja y conservan su apilado con gap. */
-  .audit-filters-scroll,
-  .audit-filters-chips {
-    display: contents;
-  }
-  .audit-filters-fade {
-    display: none;
-  }
   .padron-chip-prefix {
-    display: none;
-  }
-  .padron-inline-filters-lead {
-    display: none;
-  }
-  .padron-filters-meta-end {
     display: none;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .padron-btn-reset-inline.is-active:hover,
-  .audit-filters-body:has(.has-active-filter) .padron-btn-reset-inline:hover {
-    background: var(--brand-surface-hover, rgba(13, 148, 136, 0.16));
-    border-color: var(--brand-border-strong, rgba(13, 148, 136, 0.5));
-    color: var(--brand-text, #0f766e);
-    opacity: 1;
-  }
-
   .padron-inner-dropdown-btn:hover {
     border-color: var(--border-medium);
     color: var(--text-main);

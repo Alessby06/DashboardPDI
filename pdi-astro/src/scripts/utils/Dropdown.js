@@ -16,17 +16,17 @@
 // ===========================================================================
 
 /**
- * El menu de una faceta se pinta fijo bajo el chip. Si la barra queda cerca
- * del borde inferior, el menu se saldria del viewport y no habria forma de
+ * El menu de una faceta se pinta bajo su boton. Si el panel queda cerca del
+ * borde inferior, el menu se saldria del viewport y no habria forma de
  * alcanzar sus ultimas opciones: se abre hacia arriba, o se limita su alto al
- * hueco real. Solo aplica al carril de escritorio; la hoja movil crece dentro.
+ * hueco real. Solo aplica al panel de escritorio; la hoja movil crece dentro.
  */
 export function acomodarFaceta(dropdown) {
   const menu = dropdown.querySelector('.padron-inner-dropdown-menu');
   if (!menu) return;
   dropdown.classList.remove('abre-arriba');
   menu.style.removeProperty('max-height');
-  if (!dropdown.closest('.audit-filters-chips') || window.innerWidth <= 768) return;
+  if (!dropdown.closest('.audit-filters-body') || window.innerWidth <= 768) return;
 
   const MARGEN = 8;
   const r = menu.getBoundingClientRect();

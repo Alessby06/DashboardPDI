@@ -85,35 +85,7 @@ const llamadaReset = reset ? parsearLlamada(reset) : null;
       </div>
 
       <div class="audit-filters-body">
-        <span class="padron-inline-filters-lead" aria-hidden="true">
-          <Icon name="accion.filtrar" size={13} />
-          <span>Filtros:</span>
-        </span>
-        <!-- Los campos viajan en su propio carril. En escritorio se desliza de
-             lado cuando no caben; en el telefono el carril desaparece del
-             layout (display:contents) y los campos vuelven a apilarse. -->
-        <div class="audit-filters-scroll">
-          <div class="audit-filters-chips">
-            <slot />
-          </div>
-          <span class="audit-filters-fade audit-filters-fade--end" aria-hidden="true"></span>
-          <span class="audit-filters-fade audit-filters-fade--start" aria-hidden="true"></span>
-        </div>
-        {reset && (
-          <div class="padron-filters-meta-end">
-            <button
-              type="button"
-              class="padron-btn-reset-inline"
-              data-pdi-call={llamadaReset?.nombre}
-              data-pdi-args={JSON.stringify(llamadaReset?.args ?? [])}
-              aria-label="Restablecer filtros"
-              title="Restablecer todos los filtros"
-            >
-              <Icon name="accion.cerrar" size={11} />
-              <span>Restablecer</span>
-            </button>
-          </div>
-        )}
+        <slot />
       </div>
     </div>
   </div>
