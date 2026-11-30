@@ -250,11 +250,14 @@
     display: none;
   }
 
-  /* 5. Fila horizontal de chips con espacio fluido */
+  /* 5. Fila horizontal de chips con espacio fluido.
+        Sin `transform` ni animación de entrada: un transform aquí convierte el
+        cuerpo en bloque contenedor de los `position:fixed` de dentro y los
+        desplegables volverían a quedar recortados por el carril. */
   #mainContent .audit-filter-panel-wrap .audit-filters-body {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 6px;
     padding: 0;
@@ -267,6 +270,156 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    animation: none;
+    transform: none;
+  }
+
+  /* Carril de campos: se queda con el ancho libre entre «Filtros:» y el botón
+     de restablecer, que ya no compiten por la misma fila. */
+  .audit-filters-scroll {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .audit-filters-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  /* Degradados de aviso: los enciende FilterPanel.js solo cuando el carril
+     desborda de verdad. El derecho se apaga al llegar al final y el izquierdo
+     aparece en cuanto se oculta el primer chip. */
+  .audit-filters-fade {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 36px;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--surface-1) 72%
+    );
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .audit-filters-fade--start {
+    inset: 0 auto 0 0;
+    background: linear-gradient(
+      to left,
+      transparent,
+      var(--surface-1) 72%
+    );
+  }
+
+  .audit-filters-chips.is-scrollable ~ .audit-filters-fade--end {
+    opacity: 1;
+  }
+
+  .audit-filters-chips.is-scrollable.is-end ~ .audit-filters-fade--end {
+    opacity: 0;
+  }
+
+  .audit-filters-chips.is-start ~ .audit-filters-fade--start {
+    opacity: 1;
+  }
+
+  /* El carril desliza solo donde el anclaje CSS permite que el desplegable
+     escape del recorte. Sin ese soporte se conserva el carril con salto de
+     linea de siempre: mejor dos filas que un menú invisible. */
+  @supports (anchor-name: --x) and (position-anchor: --x) {
+    .audit-filters-chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-bright) transparent;
+      /* Aire vertical para que el anillo de foco, el :active y la barra fina
+         de Windows no recorten el chip; el margen negativo devuelve la altura
+         exacta de la fila. */
+      padding: 5px 0;
+      margin: -5px 0;
+    }
+
+    .audit-filters-chips::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .audit-filters-chips::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .audit-filters-chips::-webkit-scrollbar-thumb {
+      background: var(--border-bright);
+      border-radius: var(--radius-full);
+    }
+
+    .audit-filters-chips > .audit-filter-field {
+      scroll-snap-align: start;
+    }
+
+    /* Un valor largo no ensancha el chip: el texto se corta con puntos
+       suspensivos y el completo queda en el title (lo pone FilterPanel.js). */
+    .audit-filter-panel-wrap .padron-inner-dropdown-btn {
+      max-width: 230px;
+    }
+
+    .audit-filters-chips .padron-inner-dropdown-btn > span:not(.padron-chip-prefix) {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* El menú de la faceta se pinta en coordenadas del viewport: así el scroll
+       del carril no lo recorta. Se ancla al chip que está abierto. */
+    .audit-filters-chips .padron-inner-dropdown.open {
+      anchor-name: --pdi-chip;
+    }
+
+    .audit-filters-chips .padron-inner-dropdown.open .padron-inner-dropdown-menu {
+      position: fixed;
+      position-anchor: --pdi-chip;
+      top: anchor(--pdi-chip bottom);
+      left: anchor(--pdi-chip left);
+      right: auto;
+      bottom: auto;
+      margin-top: 6px;
+    }
+
+    /* Los dos últimos chips abren hacia la izquierda para no salir del ancho
+       de la ventana. */
+    .audit-filters-chips
+      > .audit-filter-field:nth-last-of-type(-n + 2)
+      .padron-inner-dropdown-menu {
+      left: auto;
+      right: anchor(--pdi-chip right);
+      transform-origin: top right;
+    }
+
+    /* Sin hueco debajo, el menu se lee desde el borde superior del chip.
+       Lo marca Dropdown.js tras medir el alto real de la lista. */
+    .audit-filters-chips .padron-inner-dropdown.abre-arriba .padron-inner-dropdown-menu {
+      top: auto;
+      bottom: anchor(--pdi-chip top);
+      margin-top: 0;
+      margin-bottom: 6px;
+      transform-origin: bottom left;
+    }
+
+    .audit-filters-chips
+      > .audit-filter-field:nth-last-of-type(-n + 2)
+      .padron-inner-dropdown.abre-arriba .padron-inner-dropdown-menu {
+      transform-origin: bottom right;
+    }
   }
 
   /* Indicador textual "Filtros:" */
@@ -421,11 +574,16 @@
       visibility 140ms allow-discrete;
   }
 
-  /* Si el chip está hacia el final de la fila, alinear el menú a la derecha para no desbordar */
-  .audit-filters-body > .audit-filter-field:last-of-type .padron-inner-dropdown-menu {
-    left: auto;
-    right: 0;
-    transform-origin: top right;
+  /* Sin anclaje CSS el carril no recorta, así que el último menú se alinea a
+     la derecha del chip como siempre. Con anclaje lo resuelve la regla de los
+     dos últimos chips, que abre hacia la izquierda. */
+  @supports not ((anchor-name: --x) and (position-anchor: --x)) {
+    .audit-filters-body > .audit-filter-field:last-of-type .padron-inner-dropdown-menu,
+    .audit-filters-chips > .audit-filter-field:last-of-type .padron-inner-dropdown-menu {
+      left: auto;
+      right: 0;
+      transform-origin: top right;
+    }
   }
 
   .audit-filters-menu .padron-inner-dropdown:not(.open) .padron-inner-dropdown-menu,
@@ -537,6 +695,15 @@
 }
 
 @media (max-width: 768px) {
+  /* En el telefono el carril no existe como caja: los campos vuelven a ser
+     hijos directos del cuerpo de la hoja y conservan su apilado con gap. */
+  .audit-filters-scroll,
+  .audit-filters-chips {
+    display: contents;
+  }
+  .audit-filters-fade {
+    display: none;
+  }
   .padron-chip-prefix {
     display: none;
   }

@@ -15,6 +15,40 @@
 //  con la pagina en lugar de acumularse como en la SPA.
 // ===========================================================================
 
+/**
+ * El menu de una faceta se pinta fijo bajo el chip. Si la barra queda cerca
+ * del borde inferior, el menu se saldria del viewport y no habria forma de
+ * alcanzar sus ultimas opciones: se abre hacia arriba, o se limita su alto al
+ * hueco real. Solo aplica al carril de escritorio; la hoja movil crece dentro.
+ */
+export function acomodarFaceta(dropdown) {
+  const menu = dropdown.querySelector('.padron-inner-dropdown-menu');
+  if (!menu) return;
+  dropdown.classList.remove('abre-arriba');
+  menu.style.removeProperty('max-height');
+  if (!dropdown.closest('.audit-filters-chips') || window.innerWidth <= 768) return;
+
+  const MARGEN = 8;
+  const r = menu.getBoundingClientRect();
+  if (r.bottom <= window.innerHeight - MARGEN) return;
+
+  const boton = dropdown.querySelector('.padron-inner-dropdown-btn');
+  if (!boton) return;
+  const b = boton.getBoundingClientRect();
+  const abajo = window.innerHeight - b.bottom - MARGEN;
+  const arriba = b.top - MARGEN;
+
+  if (arriba > abajo) {
+    dropdown.classList.add('abre-arriba');
+    // Si incluso arriba no cabe, el menu se queda con scroll propio.
+    if (menu.getBoundingClientRect().top < MARGEN) {
+      menu.style.maxHeight = `${Math.max(140, arriba - 6)}px`;
+    }
+  } else {
+    menu.style.maxHeight = `${Math.max(140, abajo - 6)}px`;
+  }
+}
+
 export const Dropdown = {
   /**
    * Alterna un .custom-dropdown y cierra los hermanos, sin tocar los anidados:

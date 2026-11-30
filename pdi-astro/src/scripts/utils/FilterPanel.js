@@ -12,6 +12,8 @@
 //  navegacion sin duplicar atributos ni escuchadores.
 // ===========================================================================
 
+import { acomodarFaceta } from './Dropdown.js';
+
 const FOCALIZABLES = [
   'a[href]',
   'button:not([disabled])',
@@ -200,6 +202,32 @@ function actualizarRestablecer(panel) {
     btnInline.setAttribute('aria-disabled', activos ? 'false' : 'true');
     btnInline.tabIndex = activos ? 0 : -1;
   }
+}
+
+/**
+ * El carril de filtros solo se anuncia como deslizante cuando de verdad le
+ * sobran chips. En las vistas con dos o tres filtros no aparece degradado ni
+ * barra: se quedan exactamente como estaban.
+ */
+function medirCarril(panel) {
+  const carril = panel.querySelector('.audit-filters-chips');
+  if (!carril) return;
+  const desborda = carril.scrollWidth - carril.clientWidth > 2;
+  carril.classList.toggle('is-scrollable', desborda);
+  carril.classList.toggle('is-start', desborda && carril.scrollLeft > 2);
+  const alFinal =
+    desborda && carril.scrollLeft + carril.clientWidth >= carril.scrollWidth - 2;
+  carril.classList.toggle('is-end', alFinal);
+}
+
+/** El chip recorta el valor con puntos suspensivos; el title da el completo. */
+function titularChips(panel) {
+  panel
+    .querySelectorAll('.audit-filters-chips .padron-inner-dropdown-btn')
+    .forEach((btn) => {
+      const texto = btn.textContent.replace(/\s+/g, ' ').trim();
+      if (texto && btn.title !== texto) btn.title = texto;
+    });
 }
 
 function marcarOpcion(item) {
@@ -757,6 +785,61 @@ function prepararPanel(panel) {
       });
     });
     observarAncho.observe(disparador);
+  }
+
+  // El carril de chips se mide al arrancar y cada vez que cambia su contenido
+  // o su ancho. Las vistas cuyos filtros caben no reciben .is-scrollable: no
+  // aparece ni barra ni degradado.
+  const carril = panel.querySelector('.audit-filters-chips');
+  if (carril) {
+    const remide = () => medirCarril(panel);
+    const enCuadro = () =>
+      requestAnimationFrame(() => {
+        titularChips(panel);
+        remide();
+      });
+    remide();
+    titularChips(panel);
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(enCuadro).observe(carril);
+    }
+    // Aplicar un filtro reescribe el texto del chip sin cambiar el ancho del
+    // carril; este observador vuelve a medir y apaga el aviso al llegar al final.
+    new MutationObserver(enCuadro).observe(carril, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    let pendienteScroll = 0;
+    carril.addEventListener(
+      'scroll',
+      () => {
+        if (pendienteScroll) return;
+        pendienteScroll = requestAnimationFrame(() => {
+          pendienteScroll = 0;
+          remide();
+        });
+      },
+      { passive: true }
+    );
+    if (document.fonts?.ready) document.fonts.ready.then(enCuadro);
+
+    // Tres conmutadores distintos abren una faceta (beneficiarios, filtros
+    // genericos, social). Cuando una gana .open se coloca, sin tocar cada uno.
+    new MutationObserver((cambios) => {
+      cambios.forEach((cambio) => {
+        if (cambio.attributeName !== 'class') return;
+        const dd = cambio.target;
+        if (!dd.classList?.contains('padron-inner-dropdown')) return;
+        const yaEstaba = (cambio.oldValue || '').split(/\s+/).includes('open');
+        if (!yaEstaba && dd.classList.contains('open')) acomodarFaceta(dd);
+      });
+    }).observe(carril, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+    });
   }
 
   // Lenis escucha la rueda en el contenedor de la vista y se tragaba el
