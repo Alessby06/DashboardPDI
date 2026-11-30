@@ -62,42 +62,80 @@ const OPCIONES_ORDEN_CASITAS = [
               </div>
             </div>
 
-            <!-- Barra de Jornada: un día y una sede por pase. -->
-            <div class="jornada-bar" id="jornadaBar">
-              <div class="jornada-campo">
-                <label class="jornada-label" for="inputJornadaFecha">Día de la jornada</label>
-                <input type="date" id="inputJornadaFecha" class="jornada-input"
-                  data-pdi-on="change" data-pdi-h="h079">
+            <!-- Riel de apertura: día, casita y jornada en tres pasos visibles. -->
+            <div class="jornada-riel" id="jornadaRiel">
+              <div class="jornada-rail" id="jornadaRail" style="--rail: 0"
+                role="list" aria-label="Apertura de la jornada">
+                <div class="jornada-rail-line" aria-hidden="true">
+                  <span class="jornada-rail-fill" id="jornadaRailFill"></span>
+                </div>
+
+                <div class="jornada-estacion" data-hecho="true" role="listitem">
+                  <span class="jornada-estacion-num" aria-hidden="true">1</span>
+                  <label class="jornada-campo" for="inputJornadaFecha">
+                    <span class="jornada-label">Día</span>
+                    <input type="date" id="inputJornadaFecha" class="jornada-input"
+                      data-pdi-on="change" data-pdi-h="h079">
+                  </label>
+                </div>
+
+                <div class="jornada-estacion" id="jornadaPasoSede" data-hecho="false"
+                  role="listitem" aria-current="step">
+                  <span class="jornada-estacion-num" aria-hidden="true">2</span>
+                  <label class="jornada-campo" for="selectJornadaSede">
+                    <span class="jornada-label">Casita</span>
+                    <select id="selectJornadaSede" class="jornada-input"
+                      data-pdi-on="change" data-pdi-h="h080">
+                      <option value="">Elige una casita…</option>
+                      {OPCIONES_SEDE.map((sede) => (
+                        <option value={sede.valor}>{sede.etiqueta}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div class="jornada-estacion" id="jornadaPasoJornada" data-hecho="false" role="listitem">
+                  <span class="jornada-estacion-num" aria-hidden="true">3</span>
+                  <span class="jornada-label">Jornada</span>
+                  <div class="jornada-estado-bloque" id="jornadaEstadoBloque" data-estado="vacia"
+                    role="status" aria-live="polite">
+                    <p class="jornada-estado-linea">
+                      <span class="jornada-estado-punto" aria-hidden="true"></span>
+                      <span class="jornada-estado" id="jornadaEstadoGuardado">Sin jornada abierta</span>
+                    </p>
+                    <p class="jornada-estado-detalle" id="jornadaEstadoDetalle">Elige una casita para empezar</p>
+                  </div>
+                </div>
               </div>
 
-              <div class="jornada-campo jornada-campo-sede">
-                <label class="jornada-label" for="selectJornadaSede">Casita / Sede</label>
-                <select id="selectJornadaSede" class="jornada-input"
-                  data-pdi-on="change" data-pdi-h="h080">
-                  <option value="">Elige una sede…</option>
-                  {OPCIONES_SEDE.map((sede) => (
-                    <option value={sede.valor}>{sede.etiqueta}</option>
-                  ))}
-                </select>
-              </div>
+              <div class="jornada-pie">
+                <ul class="jornada-cuentas" aria-label="Resumen de la jornada">
+                  <li><span>Marcadas</span><strong id="jornadaMarcadas">0</strong></li>
+                  <li><span>Sin marcar</span><strong id="jornadaSinMarcar">0</strong></li>
+                  <li><span>Total</span><strong id="jornadaTotal">0</strong></li>
+                </ul>
 
-              <div class="jornada-resumen" id="jornadaResumen" aria-live="polite">
-                <span class="jornada-resumen-vacio">Sin sede seleccionada</span>
-              </div>
-
-              <div class="jornada-acciones">
-                <span class="jornada-estado" id="jornadaEstadoGuardado">Jornada sin iniciar</span>
-                <button type="button" class="btn-action" id="btnRecargarJornada"
-                  data-pdi-on="click" data-pdi-h="h081"
-                  title="Volver a leer la jornada desde SurrealDB">
-                  <Icon name="accion.actualizar" size={15} />
-                  <span>Recargar</span>
-                </button>
-                <button type="button" class="btn-action primary" id="btnGuardarJornada" disabled
-                  data-pdi-on="click" data-pdi-h="h082">
-                  <Icon name="accion.confirmar" size={15} />
-                  <span class="btn-label">Guardar jornada</span>
-                </button>
+                <div class="jornada-acciones" id="jornadaAcciones">
+                  <p class="jornada-accion-nota" id="jornadaAccionVacia">Aún sin asistencia</p>
+                  <p class="jornada-accion-nota" id="jornadaAccionSoloLectura" hidden>Solo lectura</p>
+                  <p class="jornada-accion-nota" id="jornadaAccionIdle" hidden>
+                    <Icon name="accion.confirmar" size={14} />
+                    <span>Sin cambios pendientes</span>
+                  </p>
+                  <button type="button" class="btn-action primary" id="btnGuardarJornada" hidden
+                    data-pdi-on="click" data-pdi-h="h082">
+                    <Icon name="accion.confirmar" size={15} />
+                    <span class="btn-label">Guardar cambios</span>
+                  </button>
+                  <p class="jornada-accion-nota" id="jornadaAccionCargando" hidden>Leyendo la asistencia</p>
+                  <button type="button" class="btn-action" id="btnReintentarJornada" hidden
+                    data-pdi-on="click" data-pdi-h="h082">Reintentar guardado</button>
+                  <p class="jornada-accion-nota" id="jornadaAccionGuardando" hidden>Guardando la jornada</p>
+                  <p class="jornada-accion-nota is-ok" id="jornadaAccionGuardado" hidden>
+                    <Icon name="accion.confirmar" size={14} />
+                    <span>Cambios guardados</span>
+                  </p>
+                </div>
               </div>
             </div>
 

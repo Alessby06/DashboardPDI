@@ -349,52 +349,106 @@
    los avisos viven entre ambos.
    =========================================================================== */
 
-.jornada-bar {
-  display: grid;
-  grid-template-columns: minmax(160px, 190px) minmax(210px, 270px) minmax(0, 1fr);
-  grid-template-areas:
-    "fecha sede acciones"
-    "resumen resumen resumen";
-  gap: 14px 16px;
-  align-items: end;
-  padding: 16px;
+.jornada-riel {
   margin-bottom: 14px;
+  padding: 18px 20px 16px;
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+}
+
+.jornada-rail {
+  --rail-gap: 24px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rail-gap);
+}
+
+.jornada-rail-line {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  right: calc((100% - 2 * var(--rail-gap)) / 3 - 16px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.jornada-rail-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--interactive);
+  transform: scaleX(var(--rail, 0));
+  transform-origin: left center;
+  transition: transform var(--dur-panel) var(--ease-in-out);
+}
+
+.jornada-estacion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.jornada-estacion-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background-color var(--dur-panel) var(--ease-out),
+    border-color var(--dur-panel) var(--ease-out),
+    color var(--dur-panel) var(--ease-out);
+}
+
+.jornada-estacion[data-hecho="true"] .jornada-estacion-num {
+  background: var(--interactive);
+  border-color: var(--interactive);
+  color: var(--on-interactive);
+}
+
+.jornada-estacion[aria-current="step"] .jornada-estacion-num {
+  outline: 3px solid var(--chart-blue-bg);
+  outline-offset: 2px;
 }
 
 .jornada-campo {
-  grid-area: fecha;
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
 }
 
-.jornada-campo-sede {
-  grid-area: sede;
-}
-
 .jornada-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
 
 .jornada-input {
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  font-size: 13px;
-  font-weight: 600;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-main);
   background: var(--surface-1);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-sm);
-  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -404,111 +458,137 @@
 }
 
 .jornada-input:focus-visible {
-  outline: none;
-  border-color: var(--gt-green);
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--border-bright, var(--rule-mid));
   box-shadow: none;
 }
 
-.jornada-resumen {
-  grid-area: resumen;
+.jornada-estado-bloque {
+  min-width: 0;
+}
+
+.jornada-estado-linea {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-  min-height: 36px;
+  gap: 7px;
+  margin: 0;
 }
 
-.jornada-resumen-vacio {
-  font-size: 12.5px;
+.jornada-estado-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.jornada-estado {
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-dim);
-}
-
-.jornada-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-full);
-  background: var(--surface-1);
-  font-size: 11.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
-}
-
-.jornada-chip strong {
   color: var(--text-main);
+}
+
+.jornada-estado-detalle {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.jornada-estado-bloque[data-estado="abierta"] .jornada-estado-punto,
+.jornada-estado-bloque[data-estado="guardado"] .jornada-estado-punto {
+  background: var(--text-brand);
+}
+
+.jornada-estado-bloque[data-estado="sucio"] .jornada-estado-punto {
+  background: var(--text-warning);
+}
+
+.jornada-estado-bloque[data-estado="cargando"] .jornada-estado-punto,
+.jornada-estado-bloque[data-estado="guardando"] .jornada-estado-punto {
+  background: var(--text-info);
+}
+
+.jornada-estado-bloque[data-estado="error"] .jornada-estado-punto {
+  background: var(--text-danger);
+}
+
+.jornada-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.jornada-cuentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
   font-size: 12.5px;
+}
+
+.jornada-cuentas li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.jornada-cuentas li + li {
+  padding-left: 16px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.jornada-cuentas strong {
+  color: var(--text-main);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.jornada-chip-punto {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--border-medium);
-}
-
-.jornada-chip.is-total .jornada-chip-punto { background: var(--text-dim); }
-.jornada-chip.is-p .jornada-chip-punto { background: var(--gt-green); }
-.jornada-chip.is-t .jornada-chip-punto { background: var(--text-warning); }
-.jornada-chip.is-fj .jornada-chip-punto { background: #f97316; }
-.jornada-chip.is-fi .jornada-chip-punto { background: var(--text-danger); }
-.jornada-chip.is-sin .jornada-chip-punto { background: var(--border-medium); }
-.jornada-chip.is-motivo { border-style: dashed; }
-
 .jornada-acciones {
-  grid-area: acciones;
-  justify-self: end;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: nowrap;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 44px;
 }
 
 .jornada-acciones .btn-action {
-  transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .jornada-acciones .btn-action:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-@media (max-width: 900px) {
-  .jornada-bar {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      "fecha sede"
-      "acciones acciones"
-      "resumen resumen";
-  }
-
-  .jornada-acciones {
-    justify-self: stretch;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
+.jornada-accion-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
-.jornada-estado {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--text-dim);
-  white-space: nowrap;
-  /* Pulso al cambiar de clase. Una transición no dispara en la
-     primera pintura, a diferencia de una animación sobre la clase final. */
-  transition: color var(--dur-panel) var(--ease-out);
+.jornada-accion-nota[hidden] {
+  display: none;
 }
 
-.jornada-estado.is-dirty { color: var(--text-warning); }
-.jornada-estado.is-ok { color: var(--text-brand); }
-.jornada-estado.is-saving,
-.jornada-estado.is-loading { color: var(--text-info); }
+.jornada-accion-nota.is-ok {
+  color: var(--text-brand);
+}
 
 .jornada-solo-lectura {
   margin: -4px 0 14px;
@@ -743,26 +823,25 @@
   border-radius: var(--radius-sm);
 }
 
-@media (max-width: 1100px) {
-  .jornada-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 768px) {
+  .jornada-rail {
+    grid-template-columns: 1fr;
+    gap: 18px;
   }
-  .jornada-resumen { grid-column: 1 / -1; }
-  .jornada-acciones { grid-column: 1 / -1; justify-content: flex-start; }
+  .jornada-rail-line { display: none; }
+  .jornada-estacion { padding-left: 42px; }
+  .jornada-estacion-num { position: absolute; top: 0; left: 0; }
+  .jornada-pie { align-items: flex-start; }
 }
 
 @media (max-width: 768px) {
-  .jornada-bar {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 12px;
-  }
-  .jornada-resumen { min-height: 0; }
-  .jornada-chip { font-size: 10.5px; padding: 3px 8px; }
+  .jornada-riel { padding: 16px; }
+  .jornada-pie { flex-direction: column; align-items: stretch; }
+  .jornada-acciones { justify-content: flex-start; }
+  .jornada-acciones .btn-action { flex: 1 1 auto; justify-content: center; }
   .jornada-aviso { flex-direction: column; }
   .jornada-aviso-acciones { width: 100%; }
   .jornada-aviso-acciones .btn-action { flex: 1 1 auto; justify-content: center; }
-  .jornada-acciones .btn-action { flex: 1 1 auto; justify-content: center; }
   .asist-motivo { max-width: 100%; white-space: normal; }
 }
 
@@ -1310,6 +1389,10 @@
 
   .jornada-acciones .btn-action:active:not(:disabled) {
     transform: none;
+  }
+
+  .jornada-rail-fill {
+    transition: none;
   }
 
   .jornada-dialog .modal-box {

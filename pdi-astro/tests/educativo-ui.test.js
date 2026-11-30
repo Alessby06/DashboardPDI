@@ -16,11 +16,11 @@ const css = leer('src/styles/views-educativo.css');
 
 const ESTILO_PRESENTACIONAL = /style=\\?(["'])[^"']*\b(?:color|background|padding|margin|text-align|font-size|border|display)\b/i;
 
-test('Recargar se deshabilita sin sede y no produce estado muerto', () => {
-  assert.match(casitas, /btnRecargar\.disabled\s*=\s*estado\.cargando\s*\|\|\s*estado\.guardando\s*\|\|\s*!estado\.sede/);
+test('la jornada sin sede no permite recargar ni produce estado muerto', () => {
+  assert.doesNotMatch(pagina, /btnRecargarJornada/);
   const inicio = casitas.indexOf('async recargarJornada()');
   assert.ok(inicio >= 0);
-  assert.match(casitas.slice(inicio, inicio + 260), /if\s*\(!this\._jornadaSede\)\s*return/);
+  assert.match(casitas.slice(inicio, inicio + 300), /if\s*\(!this\._jornadaSede\)\s*return/);
   assert.doesNotMatch(casitas.slice(inicio, inicio + 400), /mostrarToast/);
 });
 
@@ -189,4 +189,43 @@ test('las animaciones usan los tokens del sistema', () => {
   assert.doesNotMatch(css, /transition: color 260ms/);
   const checkbox = css.slice(css.indexOf('.padron-item-checkbox'), css.indexOf('.padron-dropdown-item.selected .padron-item-checkbox'));
   assert.doesNotMatch(checkbox, /outline-color|\btranslate\b|\bscale\b|\bfilter\b|box-shadow|\btransform\b/);
+});
+
+test('la jornada usa el riel y ya no tiene el botón Recargar', () => {
+  assert.match(pagina, /class="jornada-riel"/);
+  assert.match(pagina, /id="jornadaRail"/);
+  assert.match(pagina, /id="jornadaRailFill"/);
+  assert.match(pagina, /id="jornadaMarcadas"/);
+  assert.match(pagina, /id="jornadaSinMarcar"/);
+  assert.match(pagina, /id="jornadaTotal"/);
+  assert.match(pagina, /id="btnGuardarJornada"/);
+  assert.match(pagina, /id="btnReintentarJornada"/);
+  assert.doesNotMatch(pagina, /btnRecargarJornada/);
+  assert.doesNotMatch(pagina, /h081/);
+  assert.doesNotMatch(pagina, /jornadaResumen/);
+});
+
+test('la vista pinta estados, conteos y acciones del riel', () => {
+  assert.match(casitas, /_resumenJornada\(\)/);
+  assert.match(casitas, /rail\.style\.setProperty\("--rail"/);
+  assert.match(casitas, /bloque\.dataset\.estado/);
+  assert.match(casitas, /_guardadoReciente/);
+  assert.match(casitas, /_errorGuardado/);
+  assert.match(casitas, /_jornadaPendiente/);
+  assert.match(casitas, /jornadaAccionCargando/);
+  assert.match(casitas, /btnReintentarJornada/);
+});
+
+test('el riel anima en el compositor y respeta movimiento reducido', () => {
+  const fill = css.slice(css.indexOf('.jornada-rail-fill'), css.indexOf('.jornada-estacion {'));
+  assert.match(fill, /transform:\s*scaleX/);
+  assert.match(fill, /var\(--dur-panel\)/);
+  const bloque = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(bloque, /\.jornada-rail-fill[\s\S]{0,120}transition:\s*none/);
+});
+
+test('la barra anterior no deja CSS muerto', () => {
+  assert.doesNotMatch(css, /\.jornada-bar\b/);
+  assert.doesNotMatch(css, /\.jornada-resumen\b/);
+  assert.doesNotMatch(css, /\.jornada-chip\b/);
 });

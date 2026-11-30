@@ -61,7 +61,11 @@ export const CasitasView = {
   _jornadaSede: "",
   _jornadaInicializada: false,
   _jornadaCargando: false,
+  _jornadaPendiente: false,
   _guardando: false,
+  _guardadoReciente: false,
+  _errorGuardado: "",
+  _guardadoTimer: 0,
   _preguntando: false,
   _asistenciaDelegada: false,
   _currentPage: 1,
@@ -97,19 +101,39 @@ export const CasitasView = {
     return window.PDI?.CasitasController || null;
   },
 
-  /** Proyección única del estado de la jornada: la leen barra, resumen y recarga. */
+  /** Proyección única del estado de la jornada: la leen el riel, los conteos y la recarga. */
   _estadoJornada() {
     const ctrl = this._controlador();
+    const jornada = ctrl?.getJornada?.();
+    const iniciada = Boolean(
+      jornada &&
+      jornada.dia === this._jornadaDia &&
+      jornada.sede === this._jornadaSede,
+    );
     return {
       dia: this._jornadaDia,
       sede: this._jornadaSede,
       cargando: this._jornadaCargando,
       guardando: this._guardando,
+      guardado: this._guardadoReciente,
+      error: this._errorGuardado,
       sucio: Boolean(ctrl?.hayCambios?.()),
       cambios: ctrl?.numeroCambios?.() || 0,
-      iniciada: Boolean(ctrl?.esJornadaIniciada?.()),
+      iniciada,
       puedeEditar: Boolean(ctrl?.puedeEditar?.()),
     };
+  },
+
+  /** Conteos del pie: marcas registradas, pendientes y total de la casita. */
+  _resumenJornada() {
+    const estado = this._estadoJornada();
+    if (!estado.iniciada || estado.cargando) {
+      return { marcadas: 0, sinMarcar: 0, total: 0 };
+    }
+    const r = this._controlador()?.getResumen?.(this._idsJornada()) || {};
+    const total = Number(r.total) || 0;
+    const sinMarcar = Number(r.sinMarcar) || 0;
+    return { marcadas: Math.max(0, total - sinMarcar), sinMarcar, total };
   },
 
   _getEffectivePageSize() {
@@ -287,8 +311,15 @@ export const CasitasView = {
 
   async _cargarJornada() {
     const ctrl = this._controlador();
-    if (!ctrl || this._jornadaCargando) return;
+    if (!ctrl) return;
+    if (this._jornadaCargando) {
+      this._jornadaPendiente = true;
+      return;
+    }
 
+    this._guardadoReciente = false;
+    this._errorGuardado = "";
+    clearTimeout(this._guardadoTimer);
     this._jornadaCargando = true;
     this._sincronizarBarra();
     this.applyFilters();
@@ -296,6 +327,11 @@ export const CasitasView = {
     const ok = await ctrl.cargarJornada(this._jornadaDia, this._jornadaSede);
 
     this._jornadaCargando = false;
+    if (this._jornadaPendiente) {
+      this._jornadaPendiente = false;
+      this._cargarJornada();
+      return;
+    }
     if (ok) {
       this._persistirFiltros();
       this.renderJornada();
@@ -392,6 +428,9 @@ export const CasitasView = {
     if (!ctrl) return;
     const estado = this._estadoJornada();
     if (estado.cargando || estado.guardando) return;
+    this._guardadoReciente = false;
+    this._errorGuardado = "";
+    clearTimeout(this._guardadoTimer);
     this._jornadaCargando = true;
     this._sincronizarBarra();
     this.applyFilters();
@@ -404,11 +443,20 @@ export const CasitasView = {
     }
   },
 
-  /** Barra de jornada: valores, permisos, estado y botones. */
+  /** Riel de apertura: valores, permisos, estado, conteos y acción contextual. */
   _sincronizarBarra() {
     const estado = this._estadoJornada();
     const ctrl = this._controlador();
     const hoy = hoyLocal();
+    const cuentas = this._resumenJornada();
+    const setTxt = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = valor;
+    };
+    const setHidden = (id, oculto) => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = oculto;
+    };
 
     const inputFecha = document.getElementById("inputJornadaFecha");
     if (inputFecha) {
@@ -441,47 +489,112 @@ export const CasitasView = {
     if (tituloSede) {
       tituloSede.textContent = this._jornadaSede
         ? `Casita del Saber: ${etiquetaSede(this._jornadaSede)}`
-        : "Elige una sede para abrir la jornada";
+        : "Elige una casita para abrir la jornada";
     }
+
+    const sinJornada = Boolean(estado.sede) && !estado.iniciada && !estado.cargando && !estado.error;
+    let clave = "vacia";
+    let texto = "Sin jornada abierta";
+    let detalle = "Elige una casita para empezar";
+
+    if (estado.cargando) {
+      clave = "cargando";
+      texto = "Abriendo la jornada";
+      detalle = "Leyendo la asistencia";
+    } else if (estado.guardando) {
+      clave = "guardando";
+      texto = "Guardando la jornada";
+      detalle = "No cierres esta pestaña";
+    } else if (estado.error) {
+      clave = "error";
+      texto = "No se pudo guardar";
+      detalle = "Revisa la conexión y reintenta";
+    } else if (estado.guardado && !estado.sucio) {
+      clave = "guardado";
+      texto = "Jornada al día";
+      detalle = cuentas.total > 0
+        ? `${cuentas.marcadas} de ${cuentas.total} marcas registradas`
+        : "Sin usuarios en esta casita";
+    } else if (estado.sucio) {
+      clave = "sucio";
+      texto = `${estado.cambios} ${estado.cambios === 1 ? "cambio" : "cambios"} sin guardar`;
+      detalle = "Revisa y guarda al terminar";
+    } else if (estado.iniciada) {
+      clave = "abierta";
+      texto = "Jornada abierta";
+      detalle = cuentas.total === 0
+        ? "Sin usuarios de Casita en esta casita"
+        : (cuentas.marcadas > 0
+          ? `${cuentas.marcadas} de ${cuentas.total} marcas registradas`
+          : "Marca la asistencia");
+    } else if (sinJornada) {
+      clave = "error";
+      texto = "No se pudo abrir la jornada";
+      detalle = "Vuelve a elegir la casita";
+    }
+
+    const bloque = document.getElementById("jornadaEstadoBloque");
+    if (bloque) bloque.dataset.estado = clave;
+    setTxt("jornadaEstadoGuardado", texto);
+    setTxt("jornadaEstadoDetalle", detalle);
+
+    const rail = document.getElementById("jornadaRail");
+    if (rail) {
+      const progreso = !estado.sede ? 0 : (estado.iniciada && !estado.cargando ? 1 : 0.5);
+      rail.style.setProperty("--rail", String(progreso));
+    }
+
+    const pasoSede = document.getElementById("jornadaPasoSede");
+    if (pasoSede) {
+      pasoSede.dataset.hecho = String(Boolean(estado.sede));
+      if (estado.sede) pasoSede.removeAttribute("aria-current");
+      else pasoSede.setAttribute("aria-current", "step");
+    }
+
+    const pasoJornada = document.getElementById("jornadaPasoJornada");
+    if (pasoJornada) {
+      pasoJornada.dataset.hecho = String(estado.iniciada && !estado.cargando);
+      if (estado.sede) pasoJornada.setAttribute("aria-current", "step");
+      else pasoJornada.removeAttribute("aria-current");
+    }
+
+    const puedeEditar = estado.puedeEditar;
+    const mostrar = {
+      vacia: !estado.sede || sinJornada,
+      soloLectura: estado.iniciada && !puedeEditar && !estado.cargando,
+      cargando: Boolean(estado.sede) && estado.cargando,
+      guardando: Boolean(estado.sede) && estado.guardando,
+      error: Boolean(estado.sede) && Boolean(estado.error) && !estado.cargando && !estado.guardando,
+      guardado: Boolean(estado.sede) && estado.guardado && !estado.sucio && !estado.cargando && !estado.guardando && !estado.error,
+      sucio: Boolean(estado.sede) && estado.sucio && puedeEditar && !estado.cargando && !estado.guardando && !estado.guardado && !estado.error,
+      idle: estado.iniciada && puedeEditar && !estado.sucio && !estado.cargando && !estado.guardando && !estado.guardado && !estado.error,
+    };
+
+    setHidden("jornadaAccionVacia", !mostrar.vacia);
+    setHidden("jornadaAccionSoloLectura", !mostrar.soloLectura);
+    setHidden("jornadaAccionIdle", !mostrar.idle);
+    setHidden("btnGuardarJornada", !mostrar.sucio);
+    setHidden("jornadaAccionCargando", !mostrar.cargando);
+    setHidden("btnReintentarJornada", !mostrar.error);
+    setHidden("jornadaAccionGuardando", !mostrar.guardando);
+    setHidden("jornadaAccionGuardado", !mostrar.guardado);
 
     const btnGuardar = document.getElementById("btnGuardarJornada");
     if (btnGuardar) {
-      btnGuardar.disabled = estado.cargando || estado.guardando || !estado.puedeEditar || !estado.sucio;
+      btnGuardar.disabled = !mostrar.sucio;
       const label = btnGuardar.querySelector(".btn-label");
       if (label) {
-        label.textContent = estado.guardando
-          ? "Guardando…"
-          : (estado.sucio ? `Guardar jornada (${estado.cambios})` : "Guardar jornada");
+        label.textContent = estado.cambios === 1
+          ? "Guardar 1 cambio"
+          : `Guardar ${estado.cambios} cambios`;
       }
     }
 
-    const btnRecargar = document.getElementById("btnRecargarJornada");
-    if (btnRecargar) btnRecargar.disabled = estado.cargando || estado.guardando || !estado.sede;
-
-    const estadoEl = document.getElementById("jornadaEstadoGuardado");
-    if (estadoEl) {
-      let texto = "Jornada sin iniciar";
-      let clase = "jornada-estado";
-      if (estado.cargando) {
-        texto = "Cargando jornada…";
-        clase += " is-loading";
-      } else if (estado.guardando) {
-        texto = "Guardando…";
-        clase += " is-saving";
-      } else if (estado.sucio) {
-        texto = `${estado.cambios} cambio${estado.cambios === 1 ? "" : "s"} sin guardar`;
-        clase += " is-dirty";
-      } else if (estado.iniciada) {
-        texto = "Sin cambios pendientes";
-        clase += " is-ok";
-      }
-      estadoEl.textContent = texto;
-      estadoEl.className = clase;
-    }
+    setTxt("jornadaAccionVacia", sinJornada ? "Sin jornada abierta" : "Aún sin asistencia");
 
     const soloLectura = document.getElementById("jornadaSoloLectura");
     if (soloLectura) {
-      if (estado.iniciada && !estado.puedeEditar) {
+      if (estado.iniciada && !puedeEditar) {
         soloLectura.textContent = ctrl.motivoSoloLectura?.() || "Jornada de solo lectura.";
         soloLectura.hidden = false;
       } else {
@@ -495,42 +608,14 @@ export const CasitasView = {
   },
 
   _renderResumen() {
-    const contenedor = document.getElementById("jornadaResumen");
-    if (!contenedor) return;
-    const ctrl = this._controlador();
-    const estado = this._estadoJornada();
-
-    if (!estado.sede) {
-      contenedor.innerHTML = `<span class="jornada-resumen-vacio">Sin sede seleccionada</span>`;
-      return;
-    }
-    if (!estado.iniciada) {
-      contenedor.innerHTML = `<span class="jornada-resumen-vacio">Cargando la jornada…</span>`;
-      return;
-    }
-
-    const r = ctrl.getResumen(this._idsJornada());
-    const chips = [
-      { clave: "total", etiqueta: "Alumnos", valor: r.total, clase: "is-total" },
-      { clave: "P", etiqueta: "Presentes", valor: r.P, clase: "is-p" },
-      { clave: "T", etiqueta: "Tardanzas", valor: r.T, clase: "is-t" },
-      { clave: "FJ", etiqueta: "Faltas just.", valor: r.FJ, clase: "is-fj" },
-      { clave: "FI", etiqueta: "Faltas injust.", valor: r.FI, clase: "is-fi" },
-      { clave: "sin", etiqueta: "Sin marcar", valor: r.sinMarcar, clase: "is-sin" },
-    ];
-
-    contenedor.innerHTML = chips.map(chip => `
-      <span class="jornada-chip ${chip.clase}" title="${escapar(chip.etiqueta)}">
-        <span class="jornada-chip-punto"></span>
-        <span class="jornada-chip-label">${escapar(chip.etiqueta)}</span>
-        <strong>${chip.valor}</strong>
-      </span>
-    `).join("") + (r.FJ > 0
-      ? `<span class="jornada-chip is-motivo" title="Faltas justificadas con motivo escrito">
-           <span class="jornada-chip-label">Con motivo</span>
-           <strong>${r.conMotivo}/${r.FJ}</strong>
-         </span>`
-      : "");
+    const cuentas = this._resumenJornada();
+    const set = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(valor);
+    };
+    set("jornadaMarcadas", cuentas.marcadas);
+    set("jornadaSinMarcar", cuentas.sinMarcar);
+    set("jornadaTotal", cuentas.total);
   },
 
   /**
@@ -767,6 +852,9 @@ export const CasitasView = {
     const ctrl = this._controlador();
     if (!ctrl) return;
 
+    this._errorGuardado = "";
+    this._guardadoReciente = false;
+    clearTimeout(this._guardadoTimer);
     this._guardando = true;
     this._sincronizarBarra();
     this.applyFilters();
@@ -782,6 +870,12 @@ export const CasitasView = {
         `${n} marca${n === 1 ? "" : "s"} sincronizada${n === 1 ? "" : "s"} con SurrealDB.`,
         "success",
       );
+      this._guardadoReciente = true;
+      clearTimeout(this._guardadoTimer);
+      this._guardadoTimer = window.setTimeout(() => {
+        this._guardadoReciente = false;
+        this.renderJornada();
+      }, 2600);
       this.renderJornada();
       return;
     }
@@ -796,13 +890,13 @@ export const CasitasView = {
       return;
     }
 
+    this._errorGuardado = resultado.error || "Revisa la conexión e intenta de nuevo.";
     window.PDI?.ToastView?.show?.(
       "No se pudo guardar la jornada",
-      resultado.error || "Revisa la conexión e intenta de nuevo.",
+      this._errorGuardado,
       "danger",
     );
-    this._sincronizarBarra();
-    this.applyFilters();
+    this.renderJornada();
   },
 
   async sobrescribirJornada() {
@@ -817,6 +911,9 @@ export const CasitasView = {
     });
     if (!seguir) return;
 
+    this._errorGuardado = "";
+    this._guardadoReciente = false;
+    clearTimeout(this._guardadoTimer);
     this._guardando = true;
     this._sincronizarBarra();
     this.applyFilters();
@@ -825,15 +922,21 @@ export const CasitasView = {
 
     if (resultado.ok) {
       window.PDI?.ToastView?.show?.("Jornada sobrescrita", "Tus cambios quedaron guardados.", "success");
+      this._guardadoReciente = true;
+      clearTimeout(this._guardadoTimer);
+      this._guardadoTimer = window.setTimeout(() => {
+        this._guardadoReciente = false;
+        this.renderJornada();
+      }, 2600);
       this.renderJornada();
     } else {
+      this._errorGuardado = resultado.error || "Intenta de nuevo.";
       window.PDI?.ToastView?.show?.(
         "No se pudo sobrescribir",
-        resultado.error || "Intenta de nuevo.",
+        this._errorGuardado,
         "danger",
       );
-      this._sincronizarBarra();
-      this.applyFilters();
+      this.renderJornada();
     }
   },
 
