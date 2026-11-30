@@ -589,6 +589,11 @@ const SQL_LOTE_HIDRATACION = [
   'SELECT * FROM sede ORDER BY creado_el;',
   // 7 · archivo de retirados
   SQL_RETIRADOS,
+  // 8 · evaluaciones aprobadas: sin esto, cada hidratación reemplaza los casos
+  //     por copias sin evaluación y el puntaje aparece y desaparece.
+  `SELECT * FROM evaluacion_socioeconomica
+   WHERE activo = true AND estado = 'aprobada'
+   ORDER BY fecha_evaluacion DESC;`,
 ].join('\n');
 
 export async function hidratar(promedioSilencioso = false) {
@@ -622,7 +627,7 @@ export async function hidratar(promedioSilencioso = false) {
             return null;
           }),
       ]);
-      const [sedesRaw, personasRaw, casosRaw, solicitudesRaw, voluntariosRaw, asistenciaRaw, sedesTodasRaw, retiradosRaw] = lote;
+      const [sedesRaw, personasRaw, casosRaw, solicitudesRaw, voluntariosRaw, asistenciaRaw, sedesTodasRaw, retiradosRaw, evaluacionesRaw] = lote;
 
       const sedes = mapearSedes(sedesRaw);
       // El alcance por sede recorta después de mapear: los nombres de sede se
@@ -634,7 +639,7 @@ export async function hidratar(promedioSilencioso = false) {
       // La marca se calcula contra el padrón completo: un caso de otra sede
       // sigue teniendo expediente aunque el alcance de la cuenta lo recorte.
       const casos = marcarCasosHuerfanos(
-        filtrarCasos(mapearCasos(casosRaw, solicitudesRaw)),
+        filtrarCasos(mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw)),
         beneficiariosTodos,
       );
       const voluntarios = mapearVoluntarios(voluntariosRaw);
