@@ -12,6 +12,18 @@
 
 const PREFIJO_CACHE = "pdi_cache_v1:";
 
+/**
+ * Versión del contrato de datos derivados (snapshot clínico y cachés).
+ *
+ * Súbela cuando cambie el ORIGEN o el SIGNIFICADO de lo que se guarda: campos
+ * que pasan a venir de otra tabla, unidades distintas, datos que antes no se
+ * hidrataban. No hace falta por cambios de UI. Al subirla, las copias viejas se
+ * descartan una vez y la hidratación guarda las nuevas.
+ *
+ * v2: los casos incluyen la evaluación aprobada (`evaluacion`, `puntajeOrigen`).
+ */
+export const VERSION_DATOS = 2;
+
 const CLAVES = {
   login: "pdi_usuario_login",
   rol: "pdi_active_role",
@@ -107,7 +119,7 @@ export function guardarCache(clave, datos, opciones = {}) {
     const ttlMs = opciones.ttlMs || TTL[clave] || 30 * 60 * 1000;
     const maxBytes = opciones.maxBytes || 1_800_000;
     const texto = JSON.stringify({
-      v: 1,
+      v: VERSION_DATOS,
       usuario: login,
       alcance: alcanceActual(),
       ts: Date.now(),
@@ -128,7 +140,7 @@ export function leerCache(clave, opciones = {}) {
     if (!bruto) return null;
 
     const cache = JSON.parse(bruto);
-    if (!cache || cache.v !== 1) return null;
+    if (!cache || cache.v !== VERSION_DATOS) return null;
 
     const login = loginActual();
     const snapUsuario = String(cache.usuario || "").toLowerCase().trim();

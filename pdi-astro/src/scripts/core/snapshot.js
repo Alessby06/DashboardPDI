@@ -18,6 +18,7 @@
 
 import {
   PREFIJO_CACHE,
+  VERSION_DATOS,
   alcanceActual,
   guardarItemStorage,
   leerItemStorage,
@@ -39,7 +40,7 @@ export function guardarSnapshot(datos) {
     const login = loginActual();
     if (!datos) return;
     const texto = JSON.stringify({
-      v: 1,
+      v: VERSION_DATOS,
       usuario: login,
       alcance: alcanceActual(),
       ts: Date.now(),
@@ -59,7 +60,7 @@ export function leerSnapshot() {
     if (!bruto) return null;
 
     const snap = JSON.parse(bruto);
-    if (!snap || snap.v !== 1) return null;
+    if (!snap || snap.v !== VERSION_DATOS) return null;
 
     const login = loginActual();
     const snapUsuario = String(snap.usuario || "").toLowerCase().trim();

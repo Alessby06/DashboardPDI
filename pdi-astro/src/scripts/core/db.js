@@ -1338,6 +1338,8 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
     const ficha = leerFichaEmpaquetada(c.detalle_soporte_familiar);
     // La evaluación del caso manda; si no hay, se usa la de persona sin caso.
     // Nunca se toma la evaluación aprobada de otro caso de la misma persona.
+    // Si cambia el origen o el significado de un campo del caso, sube
+    // VERSION_DATOS en core/cache.js para invalidar copias viejas.
     const evaluacion = evaluacionPublica(
       elegirEvaluacionVigente(evaluacionesRaw, c[F_CASO], c.id),
     );

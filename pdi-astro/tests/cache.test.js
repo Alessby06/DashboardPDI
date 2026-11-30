@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   TTL,
+  VERSION_DATOS,
   guardarCache,
   leerCache,
   guardarCacheSesion,
@@ -35,6 +36,16 @@ beforeEach(() => {
 test('guarda y lee una copia con el alcance actual', () => {
   guardarCache('cuentas', [{ usuario: 'ana' }], { ttlMs: TTL.cuentas });
   assert.deepEqual(leerCache('cuentas', { ttlMs: TTL.cuentas }), [{ usuario: 'ana' }]);
+});
+
+test('una copia con la versión anterior del contrato se descarta', () => {
+  guardarCache('cuentas', [{ usuario: 'ana' }], { ttlMs: TTL.cuentas });
+  const clave = 'pdi_cache_v1:cuentas';
+  const crudo = JSON.parse(localStorage.getItem(clave));
+  crudo.v = VERSION_DATOS - 1;
+  localStorage.setItem(clave, JSON.stringify(crudo));
+
+  assert.equal(leerCache('cuentas', { ttlMs: TTL.cuentas }), null);
 });
 
 test('una sola copia: la escritura principal retira la duplicada de sesión', () => {
