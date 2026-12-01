@@ -1351,8 +1351,7 @@
    voluntariado. `audit-detail-btn` queda solo como gancho de pruebas. */
 .audit-detail-btn:focus-visible,
 .audit-kpi-chip:focus-visible,
-.audit-page-btn:focus-visible,
-.audit-drawer-close:focus-visible {
+.audit-page-btn:focus-visible {
   outline: 2px solid var(--text-brand);
   outline-offset: 2px;
 }
@@ -1507,58 +1506,15 @@
 }
 
 /* --- Panel de detalle ----------------------------------------------------- */
+/* El marco (velo, caja, asa, cabecera y cierre) es el compartido
+   `.modal-backdrop.drawer` + `.modal-box.drawer-box` de todas las fichas.
+   Aquí solo vive el contenido propio de un cambio. */
 
-.audit-drawer-shell {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.audit-drawer-shell.is-open {
-  visibility: visible;
-  pointer-events: auto;
-}
-
-.audit-drawer-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(27, 26, 23, 0.32);
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
-}
-
-.audit-drawer-shell.is-open .audit-drawer-backdrop {
-  opacity: 1;
-}
-
-.audit-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  width: min(440px, 100vw);
+.audit-drawer-head {
   display: flex;
   flex-direction: column;
-  background: var(--surface-1);
-  border-left: 1px solid var(--border-subtle);
-  box-shadow: -8px 0 28px rgba(27, 26, 23, 0.12);
-  transform: translateX(100%);
-  transition: transform var(--dur-panel) var(--ease-drawer);
-}
-
-.audit-drawer-shell.is-open .audit-drawer {
-  transform: translateX(0);
-}
-
-.audit-drawer-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 18px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 2px;
+  min-width: 0;
 }
 
 .audit-drawer-severity {
@@ -1580,45 +1536,13 @@
   color: var(--text-dim);
 }
 
-.audit-drawer-title {
-  margin: 4px 0 0;
-  font-size: 17px;
-  line-height: 1.3;
-  color: var(--text-main);
-}
-
 .audit-drawer-when {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 11.5px;
   color: var(--text-dim);
 }
 
-.audit-drawer-close {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-smooth);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .audit-drawer-close:hover {
-    background: var(--surface-2);
-    color: var(--text-main);
-  }
-}
-
 .audit-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1666,27 +1590,6 @@
   background: var(--surface-2);
   font-size: 12px;
   color: var(--text-dim);
-}
-
-.audit-drawer-footer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.audit-drawer-id-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.audit-drawer-id {
-  font-family: var(--mono-font);
-  font-size: 10.5px;
-  color: var(--text-muted);
-  word-break: break-all;
 }
 
 .audit-entity-link {
@@ -1753,20 +1656,4 @@
   background: var(--chip-green-bg);
   color: var(--text-brand);
   font-weight: 600;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .audit-drawer {
-    transform: none;
-    opacity: 0;
-    transition: opacity 160ms ease;
-  }
-
-  .audit-drawer-shell.is-open .audit-drawer {
-    opacity: 1;
-  }
-
-  .audit-drawer-backdrop {
-    transition: opacity 160ms ease;
-  }
 }

@@ -230,7 +230,6 @@ export const AuditView = {
     }
 
     document.getElementById('btnAuditDrawerClose')?.addEventListener('click', () => AuditoriaDrawer.cerrar());
-    document.querySelector('[data-audit-close]')?.addEventListener('click', () => AuditoriaDrawer.cerrar());
 
     document.getElementById('btnExportAuditCSV')?.addEventListener('click', () => void this.exportarCSV());
 

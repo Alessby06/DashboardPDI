@@ -74,14 +74,8 @@ function enfocables(panel) {
 }
 
 function alTeclear(ev) {
-  if (!abierto) return;
-  if (ev.key === 'Escape') {
-    ev.preventDefault();
-    AuditoriaDrawer.cerrar();
-    return;
-  }
-  if (ev.key !== 'Tab') return;
-  const panel = document.querySelector('#auditDrawer .audit-drawer');
+  if (!abierto || ev.key !== 'Tab') return;
+  const panel = document.querySelector('#auditDrawer .modal-box');
   if (!panel) return;
   const lista = enfocables(panel);
   if (!lista.length) return;
@@ -99,7 +93,7 @@ function alTeclear(ev) {
 export const AuditoriaDrawer = {
   abrir(evento, disparador = null) {
     const shell = el('auditDrawer');
-    const panel = shell?.querySelector('.audit-drawer');
+    const panel = shell?.querySelector('.modal-box');
     if (!shell || !panel || !evento) return;
 
     disparadorPrevio = disparador || document.activeElement;
@@ -127,21 +121,26 @@ export const AuditoriaDrawer = {
     if (el('auditDrawerSummary')) el('auditDrawerSummary').textContent = evento.resumen || 'Sin descripción adicional.';
     if (el('auditDrawerChanges')) el('auditDrawerChanges').innerHTML = pintarCambios(evento.cambios);
 
+    shell.removeAttribute('inert');
     shell.setAttribute('aria-hidden', 'false');
-    shell.classList.add('is-open');
+    shell.classList.add('open');
     abierto = true;
     document.removeEventListener('keydown', alTeclear, true);
     document.addEventListener('keydown', alTeclear, true);
 
     const cerrar = el('btnAuditDrawerClose');
-    if (cerrar) window.requestAnimationFrame(() => cerrar.focus());
+    window.requestAnimationFrame(() => {
+      if (cerrar && cerrar.offsetParent !== null) cerrar.focus();
+      else panel.focus();
+    });
   },
 
   cerrar() {
     const shell = el('auditDrawer');
     if (!shell) return;
     shell.setAttribute('aria-hidden', 'true');
-    shell.classList.remove('is-open');
+    shell.setAttribute('inert', '');
+    shell.classList.remove('open');
     abierto = false;
     document.removeEventListener('keydown', alTeclear, true);
     if (disparadorPrevio && typeof disparadorPrevio.focus === 'function') {
