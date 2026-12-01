@@ -53,6 +53,7 @@ async function cargarCasosCompletos() {
     CasoSocialModel.aplicarDatos(casos);
     SocialKanbanView.renderKanban(casos);
     SocialKanbanView._casosCargados = true;
+    void SocialKanbanView.actualizarBadgeAutorizaciones?.();
 
     // La bandeja de Coordinación mezcla evaluaciones y cambios de fase: se
     // repinta cuando llegan casos nuevos, sin depender de la pestaña inicial.

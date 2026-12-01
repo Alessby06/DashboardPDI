@@ -17,9 +17,16 @@ import { TalleresBtfView } from './TalleresBtfView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
-import { fetchEvaluaciones, fetchEvaluacionesPendientes, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
+import { fetchEvaluaciones, fetchEvaluacionesPendientes, fetchEvaluacionesResueltas, resolverEvaluacion, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
 import { moverFocoFueraDeModal } from '../utils/focoModal.js';
-import { montoMensual } from '../utils/EvaluacionSocioeconomica.js';
+import { calcularEvaluacion, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
+import {
+  FILTROS_AUTORIZACIONES,
+  TIPOS_AUTORIZACION,
+  filtrarAutorizaciones,
+  sedesAutorizaciones,
+  tipoTransicion,
+} from '../utils/filtrosAutorizaciones.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
  *  puede repetirse entre un caso cerrado y uno nuevo de la misma persona. */
@@ -199,6 +206,23 @@ export const SocialKanbanView = {
   },
 
   init() {
+    if (!this._authInit) {
+      this._authInit = true;
+      document.getElementById('btnAuthVolverTablero')?.addEventListener('click', () => this.switchSocialTab('kanban', true));
+      document.getElementById('btnAuthActualizar')?.addEventListener('click', () => { void this.renderVistaAutorizaciones(); });
+      document.getElementById('btnRevisionCerrar')?.addEventListener('click', () => this.cerrarRevisionEvaluacion());
+      document.getElementById('btnRevisionAprobar')?.addEventListener('click', () => { void this.resolverRevision('aprobada'); });
+      document.getElementById('btnRevisionRechazar')?.addEventListener('click', () => { void this.resolverRevision('rechazada'); });
+      const modalRevision = document.getElementById('modalRevisionEvaluacion');
+      modalRevision?.addEventListener('click', (e) => {
+        if (e.target === modalRevision) this.cerrarRevisionEvaluacion();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalRevision?.classList.contains('open')) {
+          this.cerrarRevisionEvaluacion();
+        }
+      });
+    }
     this.renderKanban();
   },
 
@@ -1495,19 +1519,7 @@ export const SocialKanbanView = {
 
   /** Abre una evaluación enviada desde la bandeja de Coordinación. */
   revisarEvaluacion(evalId, casoId) {
-    const norm = (v) => String(v || '').replace(/[⟨⟩]/g, '');
-    const caso = (CasoSocialModel.getAll?.() || []).find(
-      (c) => norm(claveCaso(c)) === norm(casoId),
-    ) || null;
-    if (!caso) {
-      window.PDI?.ToastView?.show?.(
-        'Caso no disponible',
-        'Vuelve a cargar la bandeja para sincronizar los casos.',
-        'warning',
-      );
-      return;
-    }
-    this.switchSocialTab('evaluacion', true, { caso, casoId: claveCaso(caso), eval: evalId, forzar: true });
+    void this.abrirRevisionEvaluacion(evalId, casoId);
   },
 
   /** Abre el informe social de cierre del caso activo. */
@@ -2040,192 +2052,657 @@ export const SocialKanbanView = {
   },
 
   /**
-   * Evaluaciones enviadas por Trabajo Social que esperan aprobación. Se pinta
-   * en la bandeja de Coordinación, arriba de las solicitudes de cambio de fase.
+   * Carga las filas de la bandeja: transiciones y evaluaciones, pendientes y
+   * resueltas. Las transiciones salen del modelo; las evaluaciones, de la nube.
    */
-  async _renderEvaluacionesPendientes() {
-    const contenedor = document.getElementById("containerEvaluacionesPendientes");
-    const tarjeta = document.getElementById("cardEvaluacionesPendientes");
-    const contador = document.getElementById("authEvalCount");
-    if (!contenedor || !tarjeta) return;
+  async _cargarAutorizaciones() {
+    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+    const solicitudes = model.getTodasLasSolicitudes?.() || [];
+    const filas = solicitudes.map((s) => this._authFilaSolicitud(s));
 
-    const token = (this._evalPendToken || 0) + 1;
-    this._evalPendToken = token;
-    let pendientes;
+    let evaluacionesPendientes = [];
     try {
-      pendientes = await fetchEvaluacionesPendientes();
+      evaluacionesPendientes = await fetchEvaluacionesPendientes();
     } catch {
-      if (token !== this._evalPendToken) return;
-      tarjeta.hidden = false;
-      if (contador) contador.textContent = "!";
-      contenedor.innerHTML = `<p style="font-size: 12.5px; color: var(--text-muted); margin: 8px 0;">
-        No se pudieron cargar las evaluaciones pendientes. Usa “Actualizar” para reintentar.
-      </p>`;
-      return;
-    }
-    if (token !== this._evalPendToken) return;
-
-    if (!pendientes.length) {
-      tarjeta.hidden = true;
-      contenedor.innerHTML = "";
-      if (contador) contador.textContent = "0";
-      return;
+      evaluacionesPendientes = [];
     }
 
-    tarjeta.hidden = false;
-    if (contador) contador.textContent = String(pendientes.length);
+    let evaluacionesResueltas = [];
+    try {
+      evaluacionesResueltas = await fetchEvaluacionesResueltas(50);
+    } catch (err) {
+      console.warn('[PDI] No se pudieron cargar las evaluaciones resueltas:', err?.message || err);
+      evaluacionesResueltas = [];
+    }
 
-    const norm = (v) => String(v || "").replace(/[⟨⟩]/g, "");
-    const casos = CasoSocialModel.getAll?.() || [];
-    const casoDe = (id) => casos.find((c) => norm(claveCaso(c)) === norm(id)) || null;
-    const puedeAprobar = (localStorage.getItem("pdi_active_role") || "social") === "coord";
+    return {
+      pendientes: [
+        ...filas.filter((f) => f.estado === 'pendiente'),
+        ...evaluacionesPendientes.map((ev) => this._authFilaEvaluacion(ev, true)),
+      ],
+      resueltas: [
+        ...filas.filter((f) => f.estado !== 'pendiente'),
+        ...evaluacionesResueltas.map((ev) => this._authFilaEvaluacion(ev, false)),
+      ],
+    };
+  },
 
-    contenedor.innerHTML = `
-      <div class="social-requests-grid">
-        ${pendientes.map((evaluacion, idx) => {
-          const caso = casoDe(evaluacion.casoId);
-          const folio = caso?.folio ? `Caso ${caso.folio}` : "";
-          const puntaje = evaluacion.puntajeTotal != null
-            ? `${evaluacion.puntajeTotal}/100`
-            : "Sin puntaje";
-          return `
-            <div class="social-request-card" style="--item-index: ${idx};">
-              <div class="social-request-card-header">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <strong style="font-size: 14.5px; color: var(--text-main);">
-                    ${escapar(evaluacion.usuario || "Sin nombre")}
-                  </strong>
-                  ${evaluacion.codigo ? `<span class="kanban-card-code-link">${escapar(evaluacion.codigo)}</span>` : ""}
-                  <span class="chip">${escapar(puntaje)}</span>
-                  ${folio ? `<span class="chip">${escapar(folio)}</span>` : ""}
-                </div>
-                <div style="font-size: 11.5px; color: var(--text-dim);">
-                  Enviada: <strong>${escapar(evaluacion.enviadoEl || evaluacion.fecha || "-")}</strong>
-                </div>
-              </div>
-              <div style="font-size: 12px; color: var(--text-muted); margin: 2px 0 8px;">
-                Evaluador: <strong style="color: var(--text-main);">${escapar(evaluacion.evaluador || "Equipo PDI")}</strong>
-                · ${escapar(evaluacion.clasificacion || "Sin clasificar")}
-              </div>
-              <div style="display: flex; justify-content: flex-end;">
-                <button type="button" class="btn-action primary"
-                  ${attrsDe(`window.PDI?.SocialKanbanView?.revisarEvaluacion(${escaparEnManejador(evaluacion._evalId)}, ${escaparEnManejador(evaluacion.casoId || "")})`)}>
-                  ${iconHtml("archivo.documento", { size: 14 })}
-                  <span>${puedeAprobar ? "Revisar evaluación" : "Ver evaluación"}</span>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("")}
+  _authDias(fecha) {
+    const f = String(fecha || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return 0;
+    const d = new Date(`${f}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return 0;
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  },
+
+  _authCasoDe(casoId) {
+    const id = String(casoId || '');
+    return (CasoSocialModel.getAll?.() || []).find(
+      (c) => String(c._casoId) === id || String(c.id) === id || String(c.codigo) === id,
+    ) || null;
+  },
+
+  _authFilaSolicitud(solicitud) {
+    const tipo = tipoTransicion(solicitud.etapaOrigen, solicitud.etapaDestino);
+    const estado = solicitud.estado || 'pendiente';
+    const fecha = solicitud.fechaSolicitud || '';
+    const fechaResolucion = solicitud.fechaResolucion || '';
+    return {
+      key: `sol:${solicitud.id}:${estado}`,
+      clase: 'sol',
+      tipo,
+      tipoLabel: TIPOS_AUTORIZACION.find((t) => t.v === tipo)?.l || 'Transición',
+      estado,
+      usuario: solicitud.usuario || 'Sin nombre',
+      codigo: solicitud.codigo || '',
+      sede: solicitud.sede || 'Sede General',
+      urgencia: solicitud.urgencia || 'Media',
+      origen: solicitud.etapaOrigen,
+      destino: solicitud.etapaDestino,
+      solicitante: solicitud.solicitadoPor || 'Equipo ASP',
+      cargo: solicitud.cargoSolicitante || '',
+      fecha,
+      fechaResolucion,
+      fechaOrden: estado === 'pendiente' ? fecha : (fechaResolucion || fecha),
+      motivo: solicitud.motivo || '',
+      comentario: solicitud.comentarioResolucion || '',
+      resueltoPor: solicitud.resueltoPor || '',
+      casoId: solicitud.casoId || '',
+      solicitudId: solicitud.id || '',
+      esInicio: tipo === 'inicio' && estado === 'pendiente',
+      dias: this._authDias(fecha),
+    };
+  },
+
+  _authFilaEvaluacion(evaluacion, pendiente) {
+    const caso = this._authCasoDe(evaluacion.casoId);
+    const fecha = evaluacion.enviadoEl || evaluacion.fecha || '';
+    const fechaResolucion = evaluacion.aprobadoEl || '';
+    return {
+      key: `eval:${evaluacion._evalId}`,
+      clase: 'eval',
+      tipo: 'evaluacion',
+      tipoLabel: 'Evaluación',
+      estado: pendiente ? 'pendiente' : (evaluacion.estado || 'aprobada'),
+      estadoEval: evaluacion.estado,
+      usuario: evaluacion.usuario || caso?.usuario || 'Sin nombre',
+      codigo: evaluacion.codigo || caso?.codigo || '',
+      sede: caso?.sede || 'Sede General',
+      urgencia: caso?.urgencia || 'Media',
+      origen: 'evaluacion',
+      destino: 'resolucion',
+      solicitante: evaluacion.evaluador || 'Equipo PDI',
+      cargo: '',
+      fecha,
+      fechaResolucion,
+      fechaOrden: pendiente ? fecha : (fechaResolucion || fecha),
+      motivo: evaluacion.clasificacion || '',
+      comentario: evaluacion.comentario || '',
+      resueltoPor: evaluacion.aprobadoPor || '',
+      casoId: evaluacion.casoId || caso?._casoId || '',
+      evalId: evaluacion._evalId,
+      evaluacion,
+      puntaje: evaluacion.puntajeTotal,
+      esInicio: false,
+      dias: this._authDias(fecha),
+    };
+  },
+
+  _authEstadoChip(fila) {
+    const esEvalPendiente = fila.tipo === 'evaluacion' && fila.estado === 'pendiente';
+    const mapa = {
+      pendiente: { l: esEvalPendiente ? 'Por revisar' : 'Pendiente', t: 'pendiente' },
+      aprobada: { l: 'Aprobada', t: 'aprobada' },
+      rechazada: { l: 'Rechazada', t: 'rechazada' },
+    };
+    const item = mapa[fila.estado] || mapa.pendiente;
+    return `<span class="auth-estado auth-estado--${item.t}">${item.l}</span>`;
+  },
+
+  _authTipoCorto(tipo) {
+    const mapa = {
+      inicio: 'Inicio',
+      canalizacion: 'Canalización',
+      cierre: 'Cierre',
+      retroceso: 'Retroceso',
+      evaluacion: 'Evaluación',
+    };
+    return mapa[tipo] || tipo;
+  },
+
+  _authMovimiento(fila) {
+    if (fila.tipo === 'evaluacion') {
+      return `<span class="auth-mov">Evaluación${fila.puntaje != null ? ` · ${escapar(fila.puntaje)}/100` : ''}</span>`;
+    }
+    const cortas = { pendiente: 'Pendiente', evaluacion: 'En Evaluación', canalizado: 'Canalizado', cerrado: 'Cerrado' };
+    const origen = cortas[fila.origen] || fila.origen;
+    const destino = cortas[fila.destino] || fila.destino;
+    const titulo = `${ETAPA_NOMBRES_OFICIALES[fila.origen] || fila.origen} → ${ETAPA_NOMBRES_OFICIALES[fila.destino] || fila.destino}`;
+    return `<span class="auth-fase" title="${escapar(titulo)}">${escapar(origen)}</span><span class="auth-arrow" aria-hidden="true">→</span><span class="auth-fase">${escapar(destino)}</span>`;
+  },
+
+  _authAcciones(fila) {
+    const ver = `<button type="button" class="auth-link" data-auth-ver="${escapar(fila.casoId)}">Ver caso</button>`;
+    if (fila.tipo === 'evaluacion') {
+      const label = fila.estado === 'pendiente' ? 'Revisar' : 'Ver evaluación';
+      const revisar = `<button type="button" class="auth-link auth-link--primary" data-auth-revisar="${escapar(fila.evalId)}" data-auth-caso="${escapar(fila.casoId)}">${label}</button>`;
+      return fila.estado === 'pendiente' ? `${revisar}${ver}` : revisar;
+    }
+    if (fila.estado === 'pendiente') {
+      return `<button type="button" class="auth-link auth-link--primary" data-auth-resolver="${escapar(fila.casoId)}">Resolver</button>${ver}`;
+    }
+    return ver;
+  },
+
+  _authFilaHtml(fila) {
+    const check = fila.esInicio
+      ? `<input type="checkbox" class="auth-check" data-auth-check="${escapar(fila.key)}" ${this._authSeleccion?.has(fila.key) ? 'checked' : ''} aria-label="Seleccionar inicio de ${escapar(fila.usuario)}">`
+      : '';
+    const solicitante = `${escapar(fila.solicitante)}${fila.cargo ? `<small>${escapar(fila.cargo)}</small>` : ''}`;
+    const fechaBase = fila.estado === 'pendiente' ? fila.fecha : (fila.fechaResolucion || fila.fecha);
+    const fecha = `${escapar(String(fechaBase || '').slice(0, 10) || '—')}${fila.estado === 'pendiente' && fila.dias ? `<small>${fila.dias} días</small>` : ''}`;
+    return `<tr class="auth-row auth-row--${fila.clase}" data-auth-key="${escapar(fila.key)}">
+      <td class="auth-cell-check">${check}</td>
+      <td><div class="auth-user"><strong>${escapar(fila.usuario)}</strong><span>${escapar(fila.codigo || 'Sin código')} · ${escapar(fila.sede)}</span></div></td>
+      <td><span class="auth-tipo auth-tipo--${fila.tipo}" title="${escapar(fila.tipoLabel)}">${escapar(this._authTipoCorto(fila.tipo))}</span></td>
+      <td>${this._authMovimiento(fila)}</td>
+      <td class="auth-solicitante">${solicitante}</td>
+      <td class="auth-fecha">${fecha}</td>
+      <td>${this._authEstadoChip(fila)}</td>
+      <td class="auth-actions">${this._authAcciones(fila)}</td>
+    </tr>`;
+  },
+
+  _authCardHtml(fila) {
+    const check = fila.esInicio
+      ? `<label class="auth-mobile-check"><input type="checkbox" class="auth-check" data-auth-check="${escapar(fila.key)}" ${this._authSeleccion?.has(fila.key) ? 'checked' : ''}> <span>Seleccionar</span></label>`
+      : '';
+    const fechaBase = fila.estado === 'pendiente' ? fila.fecha : (fila.fechaResolucion || fila.fecha);
+    return `<article class="auth-mobile-card auth-mobile-card--${fila.clase}">
+      <header>
+        <div class="auth-user"><strong>${escapar(fila.usuario)}</strong><span>${escapar(fila.codigo || 'Sin código')} · ${escapar(fila.sede)}</span></div>
+        ${this._authEstadoChip(fila)}
+      </header>
+      <div class="auth-mobile-meta">
+        <span class="auth-tipo auth-tipo--${fila.tipo}">${escapar(this._authTipoCorto(fila.tipo))}</span>
+        ${this._authMovimiento(fila)}
       </div>
-    `;
+      <div class="auth-mobile-datos">
+        <span>${escapar(fila.solicitante)}${fila.cargo ? ` · ${escapar(fila.cargo)}` : ''}</span>
+        <span>${escapar(String(fechaBase || '').slice(0, 10) || '—')}${fila.estado === 'pendiente' && fila.dias ? ` · ${fila.dias} días` : ''}</span>
+      </div>
+      <div class="auth-mobile-actions">${check}${this._authAcciones(fila)}</div>
+    </article>`;
+  },
+
+  _authShellHtml() {
+    const f = this._authFiltros;
+    const resueltas = this._authVista === 'resueltas';
+    const sedes = sedesAutorizaciones([...this._authPendientes, ...this._authResueltas]);
+    const opciones = (lista, valor) => lista.map((o) => {
+      const v = typeof o === 'string' ? o : o.v;
+      const l = typeof o === 'string' ? o : o.l;
+      return `<option value="${escapar(v)}"${String(valor) === String(v) ? ' selected' : ''}>${escapar(l)}</option>`;
+    }).join('');
+
+    return `<div class="auth-toolbar">
+      <div class="auth-segment" role="tablist" aria-label="Estado de las autorizaciones">
+        <button type="button" class="auth-seg-btn${resueltas ? '' : ' active'}" data-auth-vista="pendientes" role="tab" aria-selected="${!resueltas}">
+          Pendientes <span>${this._authPendientes.length}</span>
+        </button>
+        <button type="button" class="auth-seg-btn${resueltas ? ' active' : ''}" data-auth-vista="resueltas" role="tab" aria-selected="${resueltas}">
+          Resueltas <span>${this._authResueltas.length}</span>
+        </button>
+      </div>
+      <div class="auth-filters">
+        <label class="auth-search">
+          <span class="sr-only">Buscar autorización</span>
+          <input type="search" id="authBuscar" placeholder="Buscar caso, usuario o código…" value="${escapar(f.q)}" autocomplete="off">
+        </label>
+        <label>Tipo<select id="authTipo">${opciones(TIPOS_AUTORIZACION, f.tipo)}</select></label>
+        <label>Sede<select id="authSede">${opciones([{ v: 'all', l: 'Todas' }, ...sedes.map((s) => ({ v: s, l: s }))], f.sede)}</select></label>
+        <label>Urgencia<select id="authUrgencia">${opciones([{ v: 'all', l: 'Todas' }, { v: 'Alta', l: 'Alta' }, { v: 'Media', l: 'Media' }, { v: 'Baja', l: 'Baja' }], f.urgencia)}</select></label>
+        <label>Antigüedad<select id="authAntiguedad"${resueltas ? ' disabled title="Solo aplica a pendientes"' : ''}>${opciones([{ v: 'all', l: 'Todas' }, { v: '3', l: 'Más de 3 días' }, { v: '7', l: 'Más de 7 días' }], f.antiguedad)}</select></label>
+        <label>Orden<select id="authOrden">${opciones([{ v: 'antiguo', l: 'Más antiguas' }, { v: 'reciente', l: 'Más recientes' }, { v: 'urgencia', l: 'Urgencia (Alta primero)' }, { v: 'nombre', l: 'Nombre (A-Z)' }], f.orden)}</select></label>
+      </div>
+    </div>
+    <div id="authBody"></div>`;
+  },
+
+  _leerAuthFiltros() {
+    for (const [id, clave] of [
+      ['authBuscar', 'q'],
+      ['authTipo', 'tipo'],
+      ['authSede', 'sede'],
+      ['authUrgencia', 'urgencia'],
+      ['authAntiguedad', 'antiguedad'],
+      ['authOrden', 'orden'],
+    ]) {
+      const el = document.getElementById(id);
+      if (el) this._authFiltros[clave] = el.value;
+    }
+  },
+
+  _bindAuthBandeja(root) {
+    if (root.dataset.authActionsBound !== '1') {
+      root.dataset.authActionsBound = '1';
+
+    root.addEventListener('click', async (e) => {
+      const segmento = e.target.closest('[data-auth-vista]');
+      if (segmento) {
+        const vista = segmento.dataset.authVista;
+        if (vista !== this._authVista) {
+          this._authVista = vista;
+          this._authFiltros.orden = vista === 'resueltas' ? 'reciente' : 'antiguo';
+          const orden = document.getElementById('authOrden');
+          if (orden) orden.value = this._authFiltros.orden;
+          root.querySelectorAll('[data-auth-vista]').forEach((btn) => {
+            const activo = btn.dataset.authVista === vista;
+            btn.classList.toggle('active', activo);
+            btn.setAttribute('aria-selected', String(activo));
+          });
+          const antiguedad = document.getElementById('authAntiguedad');
+          if (antiguedad) {
+            antiguedad.disabled = vista === 'resueltas';
+            antiguedad.title = vista === 'resueltas' ? 'Solo aplica a pendientes' : '';
+          }
+          this._renderAuthBody();
+        }
+        return;
+      }
+
+      const resolver = e.target.closest('[data-auth-resolver]');
+      if (resolver) {
+        this.abrirModalResolverSolicitud(resolver.dataset.authResolver);
+        return;
+      }
+
+      const revisar = e.target.closest('[data-auth-revisar]');
+      if (revisar) {
+        await this.abrirRevisionEvaluacion(revisar.dataset.authRevisar, revisar.dataset.authCaso);
+        return;
+      }
+
+      const ver = e.target.closest('[data-auth-ver]');
+      if (ver) {
+        this.openDetalleCaso(ver.dataset.authVer);
+        return;
+      }
+
+      if (e.target.closest('[data-auth-bulk-aprobar]')) {
+        await this._authAprobarSeleccion();
+        return;
+      }
+
+      if (e.target.closest('[data-auth-bulk-limpiar]')) {
+        this._authSeleccion.clear();
+        this._renderAuthBody();
+      }
+    });
+
+    root.addEventListener('change', (e) => {
+      if (e.target.matches('[data-auth-check-all]')) {
+        const inicios = (this._authVisibles || []).filter((f) => f.esInicio);
+        if (e.target.checked) inicios.forEach((f) => this._authSeleccion.add(f.key));
+        else inicios.forEach((f) => this._authSeleccion.delete(f.key));
+        this._renderAuthBody();
+        return;
+      }
+      if (e.target.matches('[data-auth-check]')) {
+        const key = e.target.dataset.authCheck;
+        if (e.target.checked) this._authSeleccion.add(key);
+        else this._authSeleccion.delete(key);
+        this._renderAuthBody();
+      }
+    });
+    }
+
+    for (const id of ['authBuscar', 'authTipo', 'authSede', 'authUrgencia', 'authAntiguedad', 'authOrden']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.addEventListener('input', () => {
+        this._leerAuthFiltros();
+        this._renderAuthBody();
+      });
+      el.addEventListener('change', () => {
+        this._leerAuthFiltros();
+        this._renderAuthBody();
+      });
+    }
+  },
+
+  _renderAuthBody() {
+    const body = document.getElementById('authBody');
+    if (!body) return;
+    const resueltas = this._authVista === 'resueltas';
+    const base = resueltas ? this._authResueltas : this._authPendientes;
+    const filas = filtrarAutorizaciones(base, this._authFiltros, { resueltas });
+    this._authVisibles = filas;
+
+    const seleccionados = resueltas ? 0 : filas.filter((f) => f.esInicio && this._authSeleccion.has(f.key)).length;
+    const totalSeleccion = resueltas ? 0 : this._authSeleccion.size;
+    const hayFiltros = Boolean(
+      String(this._authFiltros.q || '').trim()
+      || this._authFiltros.tipo !== 'all'
+      || this._authFiltros.sede !== 'all'
+      || this._authFiltros.urgencia !== 'all'
+      || (!resueltas && this._authFiltros.antiguedad !== 'all'),
+    );
+
+    if (!filas.length) {
+      body.innerHTML = `<div class="auth-empty">
+        ${iconHtml("estado.ok", { size: 26 })}
+        <strong>${hayFiltros ? 'Sin coincidencias' : resueltas ? 'Todavía no hay resoluciones' : 'No hay autorizaciones pendientes'}</strong>
+        <p>${hayFiltros ? 'Prueba con otro texto o limpia los filtros.' : resueltas ? 'Las decisiones de Coordinación aparecerán aquí.' : 'Cuando Trabajo Social solicite un pase o envíe una evaluación, aparecerá en esta bandeja.'}</p>
+      </div>`;
+      return;
+    }
+
+    const bulk = !resueltas && totalSeleccion
+      ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
+          <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
+          <div class="auth-bulk-actions">
+            <button type="button" class="btn-action primary auth-bulk-btn" data-auth-bulk-aprobar>Aprobar seleccionadas</button>
+            <button type="button" class="btn-action auth-bulk-btn" data-auth-bulk-limpiar>Limpiar</button>
+          </div>
+        </div>`
+      : "";
+    const conteo = `${filas.length} ${resueltas ? 'resueltas' : 'pendientes'}${filas.length !== base.length ? ` de ${base.length}` : ''}`;
+    const todosInicios = filas.filter((f) => f.esInicio);
+    const checkTodos = todosInicios.length
+      ? `<input type="checkbox" data-auth-check-all ${todosInicios.every((f) => this._authSeleccion.has(f.key)) ? 'checked' : ''} aria-label="Seleccionar todos los inicios">`
+      : "";
+
+    body.innerHTML = `${bulk}
+      <p class="auth-count">${conteo}</p>
+      <div class="auth-table-wrap">
+        <table class="auth-table">
+          <colgroup>
+            <col style="width: 3%">
+            <col style="width: 19%">
+            <col style="width: 11%">
+            <col style="width: 19%">
+            <col style="width: 14%">
+            <col style="width: 9%">
+            <col style="width: 8%">
+            <col style="width: 17%">
+          </colgroup>
+          <thead><tr>
+            <th class="auth-cell-check">${checkTodos}</th>
+            <th>Caso / usuario</th>
+            <th>Tipo</th>
+            <th>Movimiento</th>
+            <th>Solicitante</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th class="auth-th-actions">Acciones</th>
+          </tr></thead>
+          <tbody>${filas.map((f) => this._authFilaHtml(f)).join('')}</tbody>
+        </table>
+      </div>
+      <div class="auth-mobile-list">${filas.map((f) => this._authCardHtml(f)).join('')}</div>`;
+
+    const checkAll = body.querySelector('[data-auth-check-all]');
+    if (checkAll && todosInicios.length) {
+      const marcados = todosInicios.filter((f) => this._authSeleccion.has(f.key)).length;
+      checkAll.indeterminate = marcados > 0 && marcados < todosInicios.length;
+    }
+    if (seleccionados > 0) {
+      const barra = body.querySelector('.auth-bulk');
+      barra?.setAttribute('data-seleccion', String(seleccionados));
+    }
+  },
+
+  async _authAprobarSeleccion() {
+    const filas = this._authPendientes.filter((f) => f.esInicio && this._authSeleccion.has(f.key));
+    if (!filas.length) return;
+    const seguir = await confirmar({
+      titulo: 'Aprobar inicios de evaluación',
+      mensaje: `Vas a aprobar ${filas.length} ${filas.length === 1 ? 'solicitud' : 'solicitudes'} de inicio. ${filas.length === 1 ? 'La tarjeta pasará' : 'Las tarjetas pasarán'} a En Evaluación.`,
+      confirmar: 'Aprobar',
+      cancelar: 'Volver',
+    });
+    if (!seguir) return;
+    const ids = filas.map((f) => f.casoId).filter(Boolean);
+    const controller = window.PDI?.SocialController;
+    await controller?.resolverIniciosMasivo?.(ids);
+    this._authSeleccion.clear();
+    this.renderVistaAutorizaciones();
+    void this.actualizarBadgeAutorizaciones();
   },
 
   /**
-   * Renderiza la subvista completa de Bandeja de Autorizaciones para Coordinación General.
+   * Renderiza la bandeja de autorizaciones: tabla, filtros y aprobación masiva.
    */
-  renderVistaAutorizaciones() {
-    const container = document.getElementById("containerListaAutorizacionesPendientes");
-    if (!container) return;
+  async renderVistaAutorizaciones() {
+    const root = document.getElementById('authBandeja');
+    if (!root) return;
 
-    const rol = localStorage.getItem("pdi_active_role") || "coord";
-    if (rol !== "coord" && rol !== "admin") {
-      this.switchSocialTab("kanban", true);
+    const rol = localStorage.getItem('pdi_active_role') || 'coord';
+    if (rol !== 'coord' && rol !== 'admin') {
+      this.switchSocialTab('kanban', true);
       return;
     }
 
-    // Las evaluaciones enviadas y los cambios de fase comparten bandeja.
-    void this._renderEvaluacionesPendientes();
+    this._authFiltros = this._authFiltros || { ...FILTROS_AUTORIZACIONES };
+    this._authVista = this._authVista || 'pendientes';
+    this._authSeleccion = this._authSeleccion || new Set();
 
-    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-    const pendientes = model.getCasosConSolicitudPendiente ? model.getCasosConSolicitudPendiente() : [];
+    const token = (this._authToken || 0) + 1;
+    this._authToken = token;
+    root.innerHTML = '<p class="auth-loading">Cargando autorizaciones…</p>';
 
-    if (pendientes.length === 0) {
-      container.innerHTML = `
-        <div style="text-align: center; padding: 48px 20px; color: var(--text-dim);">
-          <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--status-success-bg); color: var(--status-success); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">
-            ${iconHtml("accion.confirmar", { size: 28 })}
-          </div>
-          <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">Sin solicitudes de transición pendientes</h4>
-          <p style="font-size: 13px; color: var(--text-muted); max-width: 440px; margin: 0 auto;">
-            No hay cambios de fase esperando aprobación de Coordinación General.
-          </p>
-        </div>
-      `;
-      return;
-    }
+    const { pendientes, resueltas } = await this._cargarAutorizaciones();
+    if (token !== this._authToken) return;
 
-    this._activarCascada(container);
-    container.innerHTML = `
-      <div class="social-requests-grid">
-        ${pendientes.map((caso, idx) => {
-          const sol = caso.solicitudCambio || {};
-          return `
-            <div class="social-request-card" id="authCard-${escaparEnManejador(claveCaso(caso))}" style="--item-index: ${idx};">
-              <div class="social-request-card-header">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <strong style="font-size: 14.5px; color: var(--text-main); cursor: pointer;"
-                    ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(claveCaso(caso))})`)}
-                    title="Clic para ver expediente completo">
-                    ${escapar(caso.usuario)}
-                  </strong>
-                  <span class="kanban-card-code-link" style="cursor: pointer;"
-                    ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(claveCaso(caso))})`)}>
-                    ${escapar(caso.codigo)}
-                  </span>
-                  ${marcaEstado(escapar(caso.urgencia || 'Media'), TONO_URGENCIA[caso.urgencia] || 'idle')}
-                  <span class="chip">
-                    ${iconHtml("lugar.ubicacion", { size: 11 })}
-                    ${escapar(caso.sede || 'Sede General')}
-                  </span>
-                </div>
-                <div style="font-size: 11.5px; color: var(--text-dim);">
-                  Solicitado: <strong>${escapar(sol.fechaSolicitud || '-')}</strong>
-                </div>
-              </div>
+    this._authPendientes = pendientes;
+    this._authResueltas = resueltas;
+    this._authSeleccion.clear();
+    const total = document.getElementById('authTotalCount');
+    if (total) total.textContent = `${pendientes.length} pendientes`;
 
-                <!-- Flujo de Transición -->
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0;">
-                <div class="auth-transition-flow">
-                  <span class="auth-phase-tag from">${escapar(ETAPA_NOMBRES_OFICIALES[sol.etapaOrigen] || sol.etapaOrigen)}</span>
-                  <span style="color: var(--text-dim);">&rarr;</span>
-                  <span class="auth-phase-tag to">${escapar(ETAPA_NOMBRES_OFICIALES[sol.etapaDestino] || sol.etapaDestino)}</span>
-                </div>
-                <div style="font-size: 12px; color: var(--text-muted);">
-                  Solicitante: <strong style="color: var(--text-main);">${escapar(sol.solicitadoPor || 'Operador ASP')}</strong> 
-                  <span style="font-size: 11px; color: var(--text-dim);">(${escapar(sol.cargoSolicitante || 'Trabajadora Social')})</span>
-                </div>
-              </div>
-
-              <!-- Motivo de la solicitud -->
-              <div class="auth-justification-box">
-                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-warning); margin-bottom: 3px; letter-spacing: 0.3px;">
-                  Sustento y Justificación Operativa:
-                </div>
-                <div style="font-size: 12.5px; line-height: 1.4; color: var(--text-main);">
-                  &ldquo;${escapar(sol.motivo || 'Sin justificación detallada')}&rdquo;
-                </div>
-              </div>
-
-              <!-- Botones de Acción de Coordinación -->
-              <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
-                <button type="button" class="btn-action" style="font-size: 12px; padding: 6px 12px;"
-                  ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(claveCaso(caso))})`)}>
-                  ${iconHtml("accion.ver", { size: 13 })}
-                  <span>Ver Ficha</span>
-                </button>
-                <button type="button" class="btn-action primary" style="font-size: 12px; padding: 6px 16px; font-weight: 700;"
-                  ${attrsDe(`window.PDI?.SocialKanbanView?.abrirModalResolverSolicitud(${escaparEnManejador(claveCaso(caso))})`)}>
-                  ${iconHtml("estado.ok", { size: 14 })}
-                  <span>Revisar y Resolver</span>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
+    root.innerHTML = this._authShellHtml();
+    this._bindAuthBandeja(root);
+    this._renderAuthBody();
+    void this.actualizarBadgeAutorizaciones(pendientes.length);
   },
+
+  /** Actualiza el contador del sidebar con las autorizaciones pendientes. */
+  async actualizarBadgeAutorizaciones(total = null) {
+    const badge = document.querySelector('[data-autorizaciones-badge]');
+    if (!badge) return;
+    const rol = localStorage.getItem('pdi_active_role') || 'coord';
+    if (rol !== 'coord' && rol !== 'admin') {
+      badge.hidden = true;
+      return;
+    }
+    let n = Number(total);
+    if (!Number.isFinite(n)) {
+      const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+      const transiciones = model.getCasosConSolicitudPendiente?.().length || 0;
+      let evaluaciones = 0;
+      try {
+        evaluaciones = (await fetchEvaluacionesPendientes()).length;
+      } catch {
+        evaluaciones = 0;
+      }
+      n = transiciones + evaluaciones;
+    }
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = n === 0;
+    badge.setAttribute('aria-label', `${n} autorizaciones pendientes`);
+  },
+
+  _authPersonaDe(evaluacion, caso) {
+    const lista = window.PDI?.BeneficiarioModel?.getAll?.() || [];
+    const persona = lista.find((b) => (
+      (evaluacion?.personaId && String(b._personaId) === String(evaluacion.personaId))
+      || (evaluacion?.codigo && String(b.codigo).toLowerCase() === String(evaluacion.codigo).toLowerCase())
+      || (caso?._personaId && String(b._personaId) === String(caso._personaId))
+    ));
+    if (persona) return persona;
+    return {
+      nombres: evaluacion?.usuario || caso?.usuario || 'Sin nombre',
+      apellidos: '',
+      codigo: evaluacion?.codigo || caso?.codigo || '',
+      dni: '',
+      edad: '',
+      sede: caso?.sede || '',
+      direccion: caso?.snapshot?.usuario?.direccion || '',
+      referencia: caso?.snapshot?.usuario?.referencia || '',
+    };
+  },
+
+  /** Abre la evaluación en lectura dentro de la bandeja, con la decisión. */
+  async abrirRevisionEvaluacion(evalId, casoId) {
+    const fila = [...(this._authPendientes || []), ...(this._authResueltas || [])]
+      .find((f) => f.tipo === 'evaluacion' && String(f.evalId) === String(evalId));
+    const caso = this._authCasoDe(casoId || fila?.casoId);
+    let evaluacion = fila?.evaluacion || null;
+
+    if (!evaluacion || !evaluacion.datos || !Object.keys(evaluacion.datos).length) {
+      try {
+        const personaId = evaluacion?.personaId || caso?._personaId || '';
+        const todas = await fetchEvaluaciones(personaId);
+        evaluacion = todas.find((e) => String(e._evalId) === String(evalId)) || evaluacion;
+      } catch {
+        evaluacion = null;
+      }
+    }
+    if (!evaluacion) {
+      window.PDI?.ToastView?.show?.('No se pudo cargar', 'Vuelve a actualizar la bandeja e inténtalo de nuevo.', 'warning');
+      return;
+    }
+
+    const persona = this._authPersonaDe(evaluacion, caso);
+    const calculo = calcularEvaluacion(evaluacion.datos || {});
+    const temp = {
+      datos: evaluacion.datos || {},
+      persona,
+      caso: caso || { folio: evaluacion.casoId || '', codigo: evaluacion.codigo || '', sede: '' },
+      calculo,
+      estado: evaluacion.estado,
+      evaluaciones: [evaluacion],
+      evalId: evaluacion._evalId,
+    };
+    let html = '';
+    try {
+      const { EvaluacionView } = await import('./EvaluacionView.js');
+      html = EvaluacionView._htmlEvaluacion.call(temp);
+    } catch {
+      window.PDI?.ToastView?.show?.('No se pudo cargar', 'El instrumento no está disponible.', 'warning');
+      return;
+    }
+
+    const modal = document.getElementById('modalRevisionEvaluacion');
+    if (!modal) return;
+    const setTxt = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = valor || '—';
+    };
+    setTxt('revisionEvalUsuario', evaluacion.usuario || caso?.usuario);
+    setTxt('revisionEvalCodigo', [evaluacion.codigo, caso?.folio].filter(Boolean).join(' · '));
+    setTxt('revisionEvalPuntaje', evaluacion.puntajeTotal != null ? `${evaluacion.puntajeTotal}/100` : 'Sin puntaje');
+    const estadoLegible = {
+      borrador: 'Borrador',
+      enviada: 'En revisión',
+      aprobada: 'Aprobada',
+      rechazada: 'Rechazada',
+    }[evaluacion.estado] || evaluacion.estado;
+    setTxt('revisionEvalEstado', estadoLegible);
+    setTxt('revisionEvalMeta', [evaluacion.evaluador, evaluacion.enviadoEl || evaluacion.fecha].filter(Boolean).join(' · '));
+
+    const frame = document.getElementById('revisionEvalFrame');
+    if (frame) {
+      frame.srcdoc = html;
+      frame.onload = () => {
+        try {
+          frame.style.height = `${frame.contentDocument.documentElement.scrollHeight}px`;
+        } catch { /* sin acceso al documento */ }
+      };
+    }
+
+    const comentario = document.getElementById('revisionEvalComentario');
+    if (comentario) comentario.value = '';
+    const rol = localStorage.getItem('pdi_active_role') || 'social';
+    const puede = rol === 'coord' && evaluacion.estado === 'enviada';
+    const aprobar = document.getElementById('btnRevisionAprobar');
+    const rechazar = document.getElementById('btnRevisionRechazar');
+    if (aprobar) aprobar.hidden = !puede;
+    if (rechazar) rechazar.hidden = !puede;
+    const decisionBox = modal.querySelector('.revision-eval-decision');
+    if (decisionBox) decisionBox.hidden = !puede;
+    const nota = document.getElementById('revisionEvalNota');
+    if (nota) {
+      nota.textContent = puede
+        ? 'Revisa el instrumento y decide.'
+        : evaluacion.estado === 'enviada'
+          ? 'Solo Coordinación puede aprobar o rechazar esta evaluación.'
+          : 'Esta evaluación ya fue resuelta.';
+    }
+
+    this._revision = { evalId: evaluacion._evalId, casoId: evaluacion.casoId || caso?._casoId || '', estado: evaluacion.estado };
+    modal.classList.add('open');
+    modal.removeAttribute('inert');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => (puede ? comentario : document.getElementById('btnRevisionCerrar'))?.focus?.(), 80);
+  },
+
+  cerrarRevisionEvaluacion() {
+    const modal = document.getElementById('modalRevisionEvaluacion');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('inert', '');
+    this._revision = null;
+  },
+
+  async resolverRevision(decision) {
+    const revision = this._revision;
+    if (!revision) return;
+    const rol = localStorage.getItem('pdi_active_role') || 'social';
+    if (rol !== 'coord') {
+      window.PDI?.ToastView?.show?.('Solo Coordinación', 'Solo Coordinación puede aprobar o rechazar la evaluación.', 'warning');
+      return;
+    }
+    const comentario = document.getElementById('revisionEvalComentario')?.value || '';
+    const nombre = localStorage.getItem('pdi_usuario_nombre') || 'Coordinación';
+    const res = await resolverEvaluacion(revision.evalId, decision, comentario, nombre);
+    if (!res?.ok) {
+      window.PDI?.ToastView?.show?.('No se pudo resolver', res?.error || 'Inténtalo de nuevo.', 'warning');
+      return;
+    }
+    this.cerrarRevisionEvaluacion();
+    window.PDI?.ToastView?.show?.(
+      decision === 'aprobada' ? 'Evaluación aprobada' : 'Evaluación rechazada',
+      decision === 'aprobada' ? 'El caso conserva la evaluación aprobada.' : 'Trabajo Social puede corregirla.',
+      'success',
+    );
+    document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
+    await this.renderVistaAutorizaciones();
+    void this.actualizarBadgeAutorizaciones();
+  },
+
 
   /**
    * Renderiza la subvista completa del Historial y Estado de Solicitudes (visible exclusivamente para rol social).

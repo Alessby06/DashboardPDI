@@ -1314,6 +1314,50 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   </div>
 
   <!-- ==========================================
+       MODAL: REVISIÓN DE EVALUACIÓN EN LA BANDEJA
+       ========================================== -->
+  <div class="modal-backdrop drawer" id="modalRevisionEvaluacion" inert aria-hidden="true">
+    <div class="modal-box drawer-box revision-eval-box">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <div class="revision-eval-head">
+          <div class="revision-eval-icon"><Icon name="archivo.documento" size={20} /></div>
+          <div>
+            <h3>Revisión de evaluación</h3>
+            <p id="revisionEvalUsuario">Sin usuario</p>
+            <p id="revisionEvalMeta" class="revision-eval-sub">Sin evaluador</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnRevisionCerrar" aria-label="Cerrar revisión de evaluación">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+
+      <div class="revision-eval-meta">
+        <span id="revisionEvalCodigo"></span>
+        <span class="revision-eval-score" id="revisionEvalPuntaje"></span>
+        <span id="revisionEvalEstado"></span>
+      </div>
+
+      <div class="modal-body revision-eval-body">
+        <iframe id="revisionEvalFrame" class="revision-eval-frame" title="Evaluación socioeconómica"></iframe>
+      </div>
+
+      <div class="modal-footer revision-eval-footer">
+        <p class="revision-eval-nota" id="revisionEvalNota"></p>
+        <div class="revision-eval-decision">
+          <textarea id="revisionEvalComentario" rows="2" maxlength="500"
+            placeholder="Comentario de la decisión (opcional)" aria-label="Comentario de la decisión"></textarea>
+          <div class="revision-eval-actions">
+            <button type="button" class="btn-action btn-secondary" id="btnRevisionRechazar" hidden>Rechazar</button>
+            <button type="button" class="btn-action primary" id="btnRevisionAprobar" hidden>Aprobar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
        MODAL: RESOLVER AUTORIZACIÓN (APROBAR / RECHAZAR POR COORDINACIÓN)
        ========================================== -->
   <div class="modal-backdrop drawer" id="modalResolverSolicitudCambio">

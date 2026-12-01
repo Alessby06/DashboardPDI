@@ -153,13 +153,14 @@ export const SocialController = {
       view.renderKanban(model.getAll());
       view.renderVistaAutorizaciones?.();
       view.renderVistaMisSolicitudes?.();
+      void view.actualizarBadgeAutorizaciones?.();
     }
   },
 
   /**
    * Resuelve una solicitud de cambio: Aprobada o Rechazada por Coordinación.
    */
-  resolverSolicitud(id, decision, comentario = "") {
+  resolverSolicitud(id, decision, comentario = "", opciones = {}) {
     const activeRole = localStorage.getItem("pdi_active_role") || "coord";
     if (activeRole !== "coord" && activeRole !== "admin") {
       window.PDI?.ToastView?.show?.(
@@ -167,7 +168,7 @@ export const SocialController = {
         "Solo Coordinación General o Administración TI pueden resolver solicitudes de fase.",
         "warning",
       );
-      return;
+      return null;
     }
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
     const userName = localStorage.getItem("pdi_usuario_nombre") || "Coordinación General";
@@ -177,7 +178,7 @@ export const SocialController = {
       nombre: userName,
       cargo: cargo
     });
-    if (!resultado) return;
+    if (!resultado) return null;
 
     const { caso, solicitud, aprobada } = resultado;
     const audit = window.PDI?.AuditModel || AuditModel;
@@ -198,7 +199,7 @@ export const SocialController = {
     }
 
     const toast = window.PDI?.ToastView || ToastView;
-    if (toast) {
+    if (toast && !opciones.diferirToast) {
       if (aprobada) {
         toast.show(
           "Solicitud Aprobada",
@@ -215,12 +216,41 @@ export const SocialController = {
     }
 
     const view = window.PDI?.SocialKanbanView || SocialKanbanView;
-    if (view) {
+    if (view && !opciones.diferirRender) {
       AnimationEngine.marcarCambio(caso._casoId || caso.id);
       view.renderKanban(model.getAll());
       view.renderVistaAutorizaciones?.();
       view.renderVistaMisSolicitudes?.();
+      void view.actualizarBadgeAutorizaciones?.();
     }
+    return resultado;
+  },
+
+  /** Aprueba en lote solo solicitudes de inicio de evaluación. */
+  async resolverIniciosMasivo(ids = []) {
+    const lista = Array.isArray(ids) ? ids.filter(Boolean) : [];
+    let aprobadas = 0;
+    for (const id of lista) {
+      const resultado = await this.resolverSolicitud(id, "aprobada", "Aprobación masiva de inicios de evaluación", {
+        diferirRender: true,
+        diferirToast: true,
+      });
+      if (resultado?.aprobada) aprobadas += 1;
+    }
+
+    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+    const view = window.PDI?.SocialKanbanView || SocialKanbanView;
+    if (view) {
+      view.renderKanban?.(model.getAll());
+      view.renderVistaAutorizaciones?.();
+      void view.actualizarBadgeAutorizaciones?.();
+    }
+    ToastView.show(
+      aprobadas === lista.length ? "Inicios aprobados" : "Aprobación parcial",
+      `${aprobadas} de ${lista.length} casos pasaron a En Evaluación.`,
+      aprobadas ? "success" : "warning",
+    );
+    return { ok: aprobadas === lista.length, aprobadas, total: lista.length };
   },
 
 

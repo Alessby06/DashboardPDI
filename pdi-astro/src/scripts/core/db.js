@@ -2990,6 +2990,23 @@ export async function fetchEvaluacionesPendientes() {
   return filas.map(mapearEvaluacion);
 }
 
+/** Evaluaciones ya resueltas, para el historial de la bandeja. */
+export async function fetchEvaluacionesResueltas(limite = 50) {
+  const n = Math.max(1, Math.min(200, Number(limite) || 50));
+  const filas = comoLista(await ejecutar(
+    `SELECT id, persona_id, caso_id, periodo, version, estado, puntaje_total,
+       clasificacion, exoneracion_sugerida, evaluador_nombre, fecha_evaluacion,
+       enviado_el, aprobado_el, aprobado_por, comentario_resolucion, activo,
+       persona_id.nombres AS p_nom, persona_id.apellidos AS p_ape,
+       persona_id.codigo AS p_cod
+     FROM evaluacion_socioeconomica
+     WHERE estado IN ['aprobada', 'rechazada'] AND activo = true
+     ORDER BY aprobado_el DESC
+     LIMIT ${n};`,
+  ));
+  return filas.map(mapearEvaluacion);
+}
+
 export async function crearEvaluacionSocioeconomica(ui = {}) {
   const pid = claveRegistro(ui.personaId || ui.persona?._personaId || '');
   if (!pid) {

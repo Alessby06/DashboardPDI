@@ -116,6 +116,9 @@ const navItems = [
           >
             <Icon name={ICONO_DE_NAV[item.icon]} />
             <span>{item.label}</span>
+            {item.page === 'social-autorizaciones' && (
+              <span class="nav-badge" data-autorizaciones-badge hidden>0</span>
+            )}
             {item.page === 'cuentas' && (
               <span class="nav-dot" data-rec-dot hidden aria-hidden="true"></span>
             )}
@@ -146,6 +149,25 @@ const navItems = [
     flex: 0 0 7px;
     border-radius: 50%;
     background: var(--gt-yellow);
+  }
+
+  /* Contador de autorizaciones pendientes en la entrada de ASP. */
+  .nav-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: auto;
+    padding: 0 5px;
+    border-radius: 9px;
+    border: 1px solid var(--gt-yellow-border);
+    background: var(--gt-yellow-bg);
+    color: var(--text-warning);
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    flex: 0 0 auto;
   }
 
     @media (hover: hover) and (pointer: fine) {
