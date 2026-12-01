@@ -19,7 +19,7 @@ const ORDENES = {
   severidad: 'ORDER BY severidad ASC, timestamp DESC',
 };
 
-const TAMANOS = [10, 25, 50];
+const TAMANOS = [10, 20, 30, 40, 50];
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 function parametro(params, nombre) {
@@ -85,7 +85,7 @@ export function construirConsultaBitacora(params, { excluir = null } = {}) {
   }
 
   const pedido = Number(p.get('tam'));
-  const tam = TAMANOS.includes(pedido) ? pedido : (pedido > 50 ? 50 : 25);
+  const tam = TAMANOS.includes(pedido) ? pedido : (pedido > 50 ? 50 : 20);
   const paginaPedida = Number(p.get('pagina'));
   const pagina = Number.isFinite(paginaPedida) && paginaPedida >= 1 ? Math.trunc(paginaPedida) : 1;
   const ordenPedido = parametro(p, 'orden');

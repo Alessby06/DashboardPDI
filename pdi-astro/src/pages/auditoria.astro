@@ -215,8 +215,10 @@ const OPCIONES_ORDEN = [
             <label for="selectAuditPageSize" class="audit-pagination-label">Mostrar:</label>
             <select class="audit-density-select padron-density-select" id="selectAuditPageSize">
               <option value="10">10 por página</option>
-              <option value="25" selected>25 por página</option>
-              <option value="50">50 por página</option>
+              <option value="20" selected>20 por página</option>
+              <option value="30">30 por página</option>
+              <option value="40">40 por página</option>
+              <option value="50">50 por página (Máx)</option>
             </select>
           </div>
         </div>
@@ -225,8 +227,7 @@ const OPCIONES_ORDEN = [
             <Icon name="accion.volver" size={14} />
             <span>Anterior</span>
           </button>
-          <div class="audit-page-numbers" id="auditPageNumbers"></div>
-          <span class="pdi-sr-only" id="auditCurrentPageNum">Página 1</span>
+          <span class="audit-page-indicator" id="auditCurrentPageNum">Página 1</span>
           <button type="button" class="btn-page" id="btnAuditPageNext">
             <span>Siguiente</span>
             <Icon name="accion.abrir" size={14} />

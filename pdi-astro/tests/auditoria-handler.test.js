@@ -114,12 +114,12 @@ test('el POST escribe la bitácora y responde 200', async () => {
 test('el GET devuelve eventos, total y facets', async () => {
   const restaurar = montarFetch();
   try {
-    const res = await handleAuditoria(peticion('GET', null, 'coord', '?tam=25&pagina=1'), ENV);
+    const res = await handleAuditoria(peticion('GET', null, 'coord', '?tam=20&pagina=1'), ENV);
     assert.equal(res.status, 200);
     const datos = await res.json();
     assert.equal(datos.ok, true);
     assert.equal(datos.total, 0);
-    assert.equal(datos.tam, 25);
+    assert.equal(datos.tam, 20);
     assert.ok(datos.facets && typeof datos.facets === 'object');
   } finally {
     restaurar();

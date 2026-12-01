@@ -27,7 +27,7 @@ import { AuditoriaDrawer } from './AuditoriaDrawer.js';
 // ===========================================================================
 
 const ORDENES = ['reciente', 'antigua', 'autor', 'modulo', 'severidad'];
-const TAMANOS = [10, 25, 50];
+const TAMANOS = [10, 20, 30, 40, 50];
 const PERIODOS = ['all', 'today', 'week', 'month', 'custom'];
 
 // El contenedor móvil y la tabla se alternan por CSS. El callback se registra
@@ -45,7 +45,7 @@ function estadoInicial() {
     hasta: '',
     orden: 'reciente',
     pagina: 1,
-    tam: 25,
+    tam: 20,
   };
 }
 
@@ -65,7 +65,7 @@ function leerEstado() {
   const pagina = Number(params.get('pagina'));
   estado.pagina = Number.isFinite(pagina) && pagina >= 1 ? Math.trunc(pagina) : 1;
   const tam = Number(params.get('tam'));
-  estado.tam = TAMANOS.includes(tam) ? tam : 25;
+  estado.tam = TAMANOS.includes(tam) ? tam : 20;
   return estado;
 }
 
@@ -184,11 +184,6 @@ export const AuditView = {
 
     document.getElementById('btnAuditPagePrev')?.addEventListener('click', () => this.irAPagina(this._estado.pagina - 1));
     document.getElementById('btnAuditPageNext')?.addEventListener('click', () => this.irAPagina(this._estado.pagina + 1));
-
-    document.getElementById('auditPageNumbers')?.addEventListener('click', (ev) => {
-      const boton = ev.target.closest('[data-pagina]');
-      if (boton) this.irAPagina(Number(boton.dataset.pagina));
-    });
 
     // Severidad: los chips son el único control de esa faceta.
     document.querySelector('.audit-summary-bar')?.addEventListener('click', (ev) => {
@@ -713,22 +708,6 @@ export const AuditView = {
     const next = document.getElementById('btnAuditPageNext');
     if (prev) prev.disabled = pagina <= 1;
     if (next) next.disabled = pagina >= totalPaginas;
-
-    const numeros = document.getElementById('auditPageNumbers');
-    if (numeros) {
-      const paginas = new Set([1, totalPaginas, pagina, pagina - 1, pagina + 1]);
-      const validas = [...paginas].filter((n) => n >= 1 && n <= totalPaginas).sort((a, b) => a - b);
-      const piezas = [];
-      let anterior = 0;
-      for (const n of validas) {
-        if (anterior && n - anterior > 1) piezas.push('<span class="audit-page-gap" aria-hidden="true">…</span>');
-        piezas.push(`<button type="button" class="audit-page-btn${n === pagina ? ' is-current' : ''}"
-          data-pagina="${n}" aria-current="${n === pagina ? 'page' : 'false'}"
-          aria-label="Página ${n}">${n}</button>`);
-        anterior = n;
-      }
-      numeros.innerHTML = piezas.join('');
-    }
 
     const actual = document.getElementById('auditCurrentPageNum');
     if (actual) actual.textContent = `Página ${pagina} de ${totalPaginas}`;

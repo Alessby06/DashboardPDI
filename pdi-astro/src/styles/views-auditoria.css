@@ -1350,8 +1350,7 @@
 /* El ojo usa el mismo .row-action de 30 px que padrón, salud, educativo y
    voluntariado. `audit-detail-btn` queda solo como gancho de pruebas. */
 .audit-detail-btn:focus-visible,
-.audit-kpi-chip:focus-visible,
-.audit-page-btn:focus-visible {
+.audit-kpi-chip:focus-visible {
   outline: 2px solid var(--text-brand);
   outline-offset: 2px;
 }
@@ -1419,39 +1418,6 @@
 
 .audit-pagination-label {
   font-size: 12px;
-  color: var(--text-dim);
-}
-
-.audit-page-numbers {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.audit-page-btn {
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast) var(--ease-smooth),
-    color var(--dur-fast) var(--ease-smooth);
-}
-
-.audit-page-btn[aria-current="page"] {
-  background: var(--surface-2);
-  border-color: var(--border-subtle);
-  color: var(--text-main);
-}
-
-.audit-page-gap {
-  padding: 0 2px;
   color: var(--text-dim);
 }
 

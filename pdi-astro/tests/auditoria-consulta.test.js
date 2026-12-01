@@ -19,6 +19,7 @@ test('tam y pagina se acotan', () => {
   assert.equal(c.tam, 50);
   assert.equal(c.pagina, 1);
   assert.equal(c.offset, 0);
+  assert.equal(construirConsultaBitacora(new URLSearchParams('')).tam, 20);
 });
 
 test('los filtros se combinan y las comillas no rompen el SQL', () => {
