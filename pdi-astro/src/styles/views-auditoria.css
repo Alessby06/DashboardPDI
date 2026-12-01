@@ -1347,37 +1347,8 @@
   text-align: center;
 }
 
-/* El ojo es un botón de 40 px con borde y fondo, como el resto de acciones
-   de fila del sistema; antes era un icono suelto que no se leía como botón. */
-.audit-detail-btn {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-main);
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast) var(--ease-smooth),
-    border-color var(--dur-fast) var(--ease-smooth),
-    transform var(--dur-press) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .audit-detail-btn:hover {
-    background: var(--surface-3);
-    border-color: var(--text-dim);
-  }
-}
-
-.audit-detail-btn:active {
-  transform: scale(0.97);
-}
-
+/* El ojo usa el mismo .row-action de 30 px que padrón, salud, educativo y
+   voluntariado. `audit-detail-btn` queda solo como gancho de pruebas. */
 .audit-detail-btn:focus-visible,
 .audit-kpi-chip:focus-visible,
 .audit-page-btn:focus-visible,

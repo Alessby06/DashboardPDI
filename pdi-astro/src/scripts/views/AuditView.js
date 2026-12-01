@@ -641,10 +641,12 @@ export const AuditView = {
         <td class="audit-sede">${escapar(this._sede(evento))}</td>
         <td class="audit-fecha">${fecha}</td>
         <td class="audit-col-accion">
-          <button type="button" class="audit-detail-btn" data-audit-id="${id}"
-            aria-label="Ver detalle del cambio: ${escapar(evento.titulo)}" title="Ver detalle">
-            ${iconHtml('accion.ver', { size: 16 })}
-          </button>
+          <div class="row-actions">
+            <button type="button" class="row-action audit-detail-btn" data-audit-id="${id}"
+              aria-label="Ver detalle del cambio: ${escapar(evento.titulo)}" title="Ver detalle">
+              ${iconHtml('accion.ver', { size: 15 })}
+            </button>
+          </div>
         </td>
       </tr>
     `;
