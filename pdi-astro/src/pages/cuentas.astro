@@ -157,16 +157,7 @@ const OPCIONES_ORDEN_CUENTAS = [
 
       <div class="cuentas-lista-wrap" id="cuentasListaWrap">
         <div class="cuentas-lista-head" id="cuentasListaHead" hidden>
-          <div class="cuentas-col-head cuentas-col-head--check">
-            <label class="cuenta-check" title="Seleccionar visibles en esta página">
-              <input
-                type="checkbox"
-                id="chkCuentasSeleccionarPagina"
-                aria-label="Seleccionar cuentas visibles en esta página"
-              />
-            </label>
-            <span>Cuenta</span>
-          </div>
+          <span class="cuentas-col-head">Cuenta</span>
           <span class="cuentas-col-head">Rol</span>
           <span class="cuentas-col-head">Sedes asignadas</span>
           <span class="cuentas-col-head cuentas-col-head--end">Estado y acciones</span>
@@ -203,40 +194,6 @@ const OPCIONES_ORDEN_CUENTAS = [
             <Icon name="accion.abrir" size={14} />
           </button>
         </div>
-      </div>
-    </div>
-
-    <div class="cuentas-lote-bar" id="cuentasLoteBar" role="region" aria-label="Revisión y acciones en lote" hidden>
-      <div class="cuentas-lote-info">
-        <Icon name="estado.alerta" size={16} />
-        <span id="cuentasLoteTexto">0 cuentas seleccionadas</span>
-      </div>
-      <div class="cuentas-lote-acciones">
-        <button type="button" class="btn-action" id="btnLoteMarcarPruebas" hidden>
-          Seleccionar cuentas de prueba
-        </button>
-        <button type="button" class="btn-action" id="btnLoteSeleccionarPagina" hidden>
-          Seleccionar visibles
-        </button>
-        <button type="button" class="btn-action" id="btnLoteLimpiar" hidden>
-          Deseleccionar
-        </button>
-        <button type="button" class="btn-action" id="btnLoteSalirRevision" hidden>
-          Salir de revisión
-        </button>
-        <button type="button" class="btn-action" id="btnLoteSedes" hidden>
-          Asignar sedes
-        </button>
-        <button type="button" class="btn-action" id="btnLoteReactivar" hidden>
-          Reactivar
-        </button>
-        <button type="button" class="btn-action" id="btnLoteDesactivar" hidden>
-          Desactivar
-        </button>
-        <button type="button" class="btn-action cuentas-btn-lote-danger" id="btnLoteEliminar" hidden>
-          <Icon name="accion.eliminar" size={15} />
-          <span id="btnLoteEliminarTexto">Eliminar</span>
-        </button>
       </div>
     </div>
   </section>

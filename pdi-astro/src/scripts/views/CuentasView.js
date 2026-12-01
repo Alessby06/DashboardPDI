@@ -66,18 +66,6 @@ const PICKER_PERMISOS = {
   hintBase: 'Ley N.° 29733: limita el alcance a las sedes que atiende esta persona, salvo autorización global.',
 };
 
-const PICKER_LOTE_SEDES = {
-  rolId: null,
-  gridId: 'loteSedesLista',
-  globalId: 'loteSedesGlobal',
-  toggleBtnId: 'btnLoteMarcarTodas',
-  resumenId: 'loteSedesResumen',
-  hintId: 'loteSedesHint',
-  errorId: 'loteSedesError',
-  campoSelector: '[data-campo="loteSedes"]',
-  hintBase: 'Ley N.° 29733: reemplaza las sedes de las cuentas operativas seleccionadas. Administración y Trabajo social conservan alcance global.',
-};
-
 const SELECTOR_ENFOCABLES = [
   'button:not([disabled])',
   'input:not([disabled]):not([type="hidden"])',
@@ -111,8 +99,6 @@ let solicitudesRecuperacion = [];
 let cargandoSedes = false;
 let menuCuentaId = '';
 let menuOrigenTrigger = null;
-
-const seleccionadas = new Set();
 
 function porId(id) {
   return document.getElementById(id);
@@ -603,9 +589,6 @@ async function cargarSedes({ forzar = false } = {}) {
   if (porId('cuentasPermisosModal')?.classList.contains('open')) {
     pintarSedesEnGrid('permSedesLista', leerSeleccionSedes(PICKER_PERMISOS).sedesSeleccionadas);
   }
-  if (porId('cuentasLoteSedesModal')?.classList.contains('open')) {
-    pintarSedesEnGrid('loteSedesLista', leerSeleccionSedes(PICKER_LOTE_SEDES).sedesSeleccionadas);
-  }
 
   try {
     const lista = await fetchSedes();
@@ -625,13 +608,9 @@ async function cargarSedes({ forzar = false } = {}) {
     pintarSedesEnGrid('permSedesLista', marcadas);
     sincronizarPickerSedes(PICKER_PERMISOS);
   }
-  if (porId('cuentasLoteSedesModal')?.classList.contains('open')) {
-    pintarSedesEnGrid('loteSedesLista', leerSeleccionSedes(PICKER_LOTE_SEDES).sedesSeleccionadas);
-    sincronizarPickerSedes(PICKER_LOTE_SEDES);
-  }
 }
 
-// --- Render de listado, filtros, paginación y lote -----------------------
+// --- Render de listado, filtros y paginación ----------------------------
 
 function sedesColumnaHtml(cuenta) {
   if (esRolAlcanceGlobal(cuenta.rol)) {
@@ -653,13 +632,11 @@ function sedesColumnaHtml(cuenta) {
 
 function filaHtml(cuenta) {
   const esYo = Boolean(actualId && cuenta.id === actualId);
-  const marcada = seleccionadas.has(cuenta.id);
   const enRevision = filtro.estado === 'sospechosas';
   const det = enRevision ? clasificarCuentaBasura(cuenta) : null;
 
   const clases = ['cuenta-fila'];
   if (!cuenta.activo) clases.push('is-desactivada');
-  if (marcada) clases.push('is-seleccionada');
 
   const meta = [`@${escapar(cuenta.usuario)}`];
   if (cuenta.correo) meta.push(escapar(cuenta.correo));
@@ -676,9 +653,6 @@ function filaHtml(cuenta) {
   return `
     <div class="${clases.join(' ')}" role="listitem" data-id="${escapar(cuenta.id)}">
       <div class="cuenta-ident">
-        <label class="cuenta-check" aria-label="Seleccionar a ${escapar(cuenta.nombre)}">
-          <input type="checkbox" data-seleccionar="${escapar(cuenta.id)}"${marcada ? ' checked' : ''}${esYo ? ' disabled' : ''} />
-        </label>
         <span class="cuenta-avatar" aria-hidden="true">${escapar(inicialesDe(cuenta.nombre))}</span>
         <div class="cuenta-ident-texto">
           <div class="cuenta-nombre-linea">
@@ -723,114 +697,6 @@ function filaHtml(cuenta) {
         </div>
       </div>
     </div>`;
-}
-
-function sincronizarCheckPagina() {
-  const chkMaster = porId('chkCuentasSeleccionarPagina');
-  const lista = porId('cuentasLista');
-  if (!chkMaster || !lista) return;
-  const habilitados = Array.from(lista.querySelectorAll('input[data-seleccionar]:not(:disabled)'));
-  if (!habilitados.length) {
-    chkMaster.checked = false;
-    chkMaster.indeterminate = false;
-    chkMaster.disabled = true;
-    return;
-  }
-  chkMaster.disabled = false;
-  const marcados = habilitados.filter((el) => el.checked).length;
-  chkMaster.checked = marcados === habilitados.length;
-  chkMaster.indeterminate = marcados > 0 && marcados < habilitados.length;
-}
-
-function sincronizarChecks() {
-  const lista = porId('cuentasLista');
-  if (!lista) return;
-  lista.querySelectorAll('input[data-seleccionar]').forEach((input) => {
-    const id = input.getAttribute('data-seleccionar') || '';
-    input.checked = !input.disabled && seleccionadas.has(id);
-    input.closest('.cuenta-fila')?.classList.toggle('is-seleccionada', input.checked);
-  });
-  sincronizarCheckPagina();
-}
-
-function cuentasSeleccionadasValidas() {
-  const porIdCuenta = new Map(cuentas.map((c) => [c.id, c]));
-  const lista = [];
-  for (const id of [...seleccionadas]) {
-    const cuenta = porIdCuenta.get(id);
-    if (!cuenta || (actualId && cuenta.id === actualId)) {
-      seleccionadas.delete(id);
-    } else {
-      lista.push(cuenta);
-    }
-  }
-  return lista;
-}
-
-function renderLoteBar(paginaItems = []) {
-  const bar = porId('cuentasLoteBar');
-  const texto = porId('cuentasLoteTexto');
-  const btnMarcarPruebas = porId('btnLoteMarcarPruebas');
-  const btnSeleccionarPagina = porId('btnLoteSeleccionarPagina');
-  const btnLimpiar = porId('btnLoteLimpiar');
-  const btnSalirRevision = porId('btnLoteSalirRevision');
-  const btnSedes = porId('btnLoteSedes');
-  const btnReactivar = porId('btnLoteReactivar');
-  const btnDesactivar = porId('btnLoteDesactivar');
-  const btnEliminar = porId('btnLoteEliminar');
-  const btnEliminarTexto = porId('btnLoteEliminarTexto');
-  if (!bar || !texto) return;
-
-  const elegidas = cuentasSeleccionadasValidas();
-  const detectadas = cuentasDetectadas();
-  const enRevision = filtro.estado === 'sospechosas';
-  const haySeleccion = elegidas.length > 0;
-
-  if (!haySeleccion && !enRevision) {
-    bar.hidden = true;
-    return;
-  }
-
-  bar.hidden = false;
-
-  if (haySeleccion) {
-    const sufijo = elegidas.length === 1 ? 'cuenta seleccionada' : 'cuentas seleccionadas';
-    texto.textContent = `${elegidas.length} ${sufijo}`;
-  } else {
-    texto.textContent = detectadas.length
-      ? `${detectadas.length} cuenta(s) en revisión de prueba`
-      : 'No hay cuentas de prueba detectadas';
-  }
-
-  const seleccionablesPagina = paginaItems.filter((c) => !actualId || c.id !== actualId);
-  const faltanPagina = seleccionablesPagina.some((c) => !seleccionadas.has(c.id));
-
-  if (btnMarcarPruebas) {
-    const faltan = detectadas.some((c) => !seleccionadas.has(c.id));
-    btnMarcarPruebas.hidden = !enRevision || !detectadas.length || !faltan;
-    btnMarcarPruebas.textContent = `Seleccionar detectadas (${detectadas.length})`;
-  }
-  if (btnSeleccionarPagina) {
-    btnSeleccionarPagina.hidden = !haySeleccion || !faltanPagina;
-  }
-  if (btnLimpiar) btnLimpiar.hidden = !haySeleccion;
-  if (btnSalirRevision) btnSalirRevision.hidden = !enRevision;
-
-  if (btnSedes) {
-    const hayOperativas = elegidas.some((c) => !esRolAlcanceGlobal(c.rol));
-    btnSedes.hidden = !haySeleccion || !hayOperativas;
-  }
-  if (btnReactivar) {
-    btnReactivar.hidden = !elegidas.some((c) => !c.activo);
-  }
-  if (btnDesactivar) {
-    btnDesactivar.hidden = !elegidas.some((c) => c.activo);
-  }
-  if (btnEliminar && btnEliminarTexto) {
-    const eliminables = elegidas.filter(puedeEliminar);
-    btnEliminar.hidden = !eliminables.length;
-    btnEliminarTexto.textContent = `Eliminar (${eliminables.length})`;
-  }
 }
 
 function renderAvisoRevision() {
@@ -1036,7 +902,6 @@ function render({ destacar = false } = {}) {
   const fin = Math.min(inicio + tamanoPagina, total);
   const visibles = filtradas.slice(inicio, fin);
 
-  renderLoteBar(visibles);
   renderPaginacion(total, inicio, fin, paginaActual, totalPaginas);
 
   if (!visibles.length) {
@@ -1055,7 +920,6 @@ function render({ destacar = false } = {}) {
            <p class="cuentas-vacio-sub">Crea la primera cuenta con el botón «Nueva cuenta».</p>`;
       vacio.hidden = false;
     }
-    sincronizarCheckPagina();
     return;
   }
 
@@ -1067,7 +931,6 @@ function render({ destacar = false } = {}) {
   if (head) head.hidden = false;
 
   lista.innerHTML = visibles.map(filaHtml).join('');
-  sincronizarCheckPagina();
   if (destacar) AnimationEngine.destacarCambio(lista);
 }
 
@@ -1811,7 +1674,6 @@ async function eliminarCuenta(cuenta, origen = null) {
       aviso('No se pudo eliminar', datos.error || 'Intenta de nuevo.', 'danger');
       return;
     }
-    seleccionadas.delete(cuenta.id);
     aviso('Cuenta eliminada', `${cuenta.nombre} (@${cuenta.usuario})`);
     await cargar();
     if (filtro.estado === 'sospechosas' && !cuentasDetectadas().length) {
@@ -1820,187 +1682,6 @@ async function eliminarCuenta(cuenta, origen = null) {
     enfocarFilaCercana(indicePrevio);
   } catch (err) {
     aviso('No se pudo eliminar', err?.message || 'Intenta de nuevo.', 'danger');
-  }
-}
-
-async function eliminarSeleccionadas(origen = null) {
-  const porIdCuenta = new Map(cuentas.map((c) => [c.id, c]));
-  const objetivoLista = [...seleccionadas]
-    .map((id) => porIdCuenta.get(id))
-    .filter((c) => c && puedeEliminar(c));
-
-  if (!objetivoLista.length) {
-    seleccionadas.clear();
-    renderLoteBar();
-    return;
-  }
-
-  const muestra = objetivoLista.slice(0, 5).map((c) => `@${c.usuario}`).join(', ');
-  const extra = objetivoLista.length > 5 ? ` y ${objetivoLista.length - 5} más` : '';
-  const confirmado = await confirmar({
-    titulo: 'Eliminar cuentas seleccionadas',
-    mensaje: `Se eliminarán definitivamente ${objetivoLista.length} cuenta(s): ${muestra}${extra}. Esta acción no se puede deshacer.`,
-    confirmar: `Eliminar ${objetivoLista.length} cuenta(s)`,
-    peligro: true,
-    origen,
-  });
-  if (!confirmado) return;
-
-  if (origen) origen.disabled = true;
-  try {
-    const { res, datos } = await pedir('/api/cuenta/admin', {
-      method: 'POST',
-      body: JSON.stringify({ accion: 'eliminar_lote', ids: objetivoLista.map((c) => c.id) }),
-    });
-    if (!res.ok || !datos.ok) {
-      aviso('No se pudieron eliminar', datos.error || 'Intenta de nuevo.', 'danger');
-      return;
-    }
-    for (const c of objetivoLista) seleccionadas.delete(c.id);
-    const total = Array.isArray(datos.eliminadas) ? datos.eliminadas.length : objetivoLista.length;
-    aviso('Cuentas eliminadas', `Se eliminaron ${total} cuenta(s).`);
-    await cargar();
-    if (filtro.estado === 'sospechosas' && !cuentasDetectadas().length) {
-      restablecerFiltroEstado();
-    }
-    enfocarFilaCercana(0);
-  } catch (err) {
-    aviso('No se pudieron eliminar', err?.message || 'Intenta de nuevo.', 'danger');
-  } finally {
-    if (origen && document.contains(origen)) origen.disabled = false;
-  }
-}
-
-async function cambiarEstadoLote(activo, origen = null) {
-  const elegidas = cuentasSeleccionadasValidas().filter((c) => c.activo !== activo);
-  if (!elegidas.length) return;
-
-  if (!activo) {
-    const adminsRestantes = cuentas.filter(
-      (c) => c.rol === 'admin' && c.activo && !elegidas.some((e) => e.id === c.id),
-    );
-    if (!adminsRestantes.length) {
-      aviso('No se puede desactivar', 'Debe quedar al menos una cuenta de administración activa.', 'warning');
-      return;
-    }
-  }
-
-  const muestra = elegidas.slice(0, 5).map((c) => `@${c.usuario}`).join(', ');
-  const extra = elegidas.length > 5 ? ` y ${elegidas.length - 5} más` : '';
-  const confirmado = await confirmar({
-    titulo: activo ? 'Reactivar cuentas seleccionadas' : 'Desactivar cuentas seleccionadas',
-    mensaje: activo
-      ? `Se reactivarán ${elegidas.length} cuenta(s): ${muestra}${extra}.`
-      : `Se desactivarán ${elegidas.length} cuenta(s) y se cerrarán sus sesiones abiertas: ${muestra}${extra}.`,
-    confirmar: activo ? `Reactivar ${elegidas.length}` : `Desactivar ${elegidas.length}`,
-    peligro: !activo,
-    origen,
-  });
-  if (!confirmado) return;
-
-  if (origen) origen.disabled = true;
-  try {
-    const { res, datos } = await pedir('/api/cuenta/admin', {
-      method: 'POST',
-      body: JSON.stringify({ accion: 'estado_lote', ids: elegidas.map((c) => c.id), activo }),
-    });
-    if (!res.ok || !datos.ok) {
-      aviso('No se pudieron actualizar', datos.error || 'Intenta de nuevo.', 'danger');
-      return;
-    }
-    const total = Array.isArray(datos.actualizadas) ? datos.actualizadas.length : elegidas.length;
-    seleccionadas.clear();
-    aviso(
-      activo ? 'Cuentas reactivadas' : 'Cuentas desactivadas',
-      `Se actualizaron ${total} cuenta(s).`,
-    );
-    await cargar({ destacar: true });
-  } catch (err) {
-    aviso('No se pudieron actualizar', err?.message || 'Intenta de nuevo.', 'danger');
-  } finally {
-    if (origen && document.contains(origen)) origen.disabled = false;
-  }
-}
-
-function abrirLoteSedes(origen = null) {
-  const operativas = cuentasSeleccionadasValidas().filter((c) => !esRolAlcanceGlobal(c.rol));
-  if (!operativas.length) {
-    aviso('Sin cuentas operativas', 'Administración y Trabajo social ya tienen acceso global.', 'info');
-    return;
-  }
-  const sub = porId('loteSedesModalSub');
-  if (sub) {
-    const totalElegidas = cuentasSeleccionadasValidas().length;
-    const omitidas = totalElegidas - operativas.length;
-    sub.textContent = omitidas > 0
-      ? `Se actualizarán ${operativas.length} cuenta(s) operativa(s); ${omitidas} con rol global no requieren sedes.`
-      : `Se reemplazarán las sedes asignadas de ${operativas.length} cuenta(s) seleccionada(s).`;
-  }
-  mostrarAlertaGeneral('loteSedesFormError', '');
-  mostrarErrorBloque(PICKER_LOTE_SEDES, '');
-  const globalEl = porId('loteSedesGlobal');
-  if (globalEl) globalEl.checked = false;
-  pintarSedesEnGrid('loteSedesLista', []);
-  sincronizarPickerSedes(PICKER_LOTE_SEDES);
-  abrirModal('cuentasLoteSedesModal', origen);
-}
-
-async function guardarLoteSedes(evento) {
-  evento.preventDefault();
-  const operativas = cuentasSeleccionadasValidas().filter((c) => !esRolAlcanceGlobal(c.rol));
-  if (!operativas.length) {
-    cerrarModal('cuentasLoteSedesModal');
-    return;
-  }
-
-  mostrarAlertaGeneral('loteSedesFormError', '');
-  mostrarErrorBloque(PICKER_LOTE_SEDES, '');
-
-  const seleccion = leerSeleccionSedes(PICKER_LOTE_SEDES);
-  const validacion = validarPermisosCuenta({
-    rol: 'facilitadora',
-    sedes: seleccion.sedesSeleccionadas,
-    accesoGlobal: seleccion.accesoGlobal,
-    sedesDisponiblesCount: sedes.length,
-  });
-
-  if (!validacion.ok) {
-    mostrarErrorBloque(PICKER_LOTE_SEDES, validacion.error || 'Selecciona al menos una sede.');
-    return;
-  }
-
-  const boton = porId('btnGuardarLoteSedes');
-  const original = boton?.textContent || '';
-  if (boton) {
-    boton.disabled = true;
-    boton.textContent = 'Aplicando…';
-  }
-
-  try {
-    const { res, datos } = await pedir('/api/cuenta/admin', {
-      method: 'POST',
-      body: JSON.stringify({
-        accion: 'sedes_lote',
-        ids: operativas.map((c) => c.id),
-        sedes: validacion.sedes,
-      }),
-    });
-    if (!res.ok || !datos.ok) {
-      mostrarAlertaGeneral('loteSedesFormError', datos.error || 'No se pudieron actualizar las sedes.');
-      return;
-    }
-    cerrarModal('cuentasLoteSedesModal');
-    seleccionadas.clear();
-    const total = Array.isArray(datos.actualizadas) ? datos.actualizadas.length : operativas.length;
-    aviso('Sedes actualizadas', `Se aplicó el alcance territorial a ${total} cuenta(s).`);
-    await cargar({ destacar: true });
-  } catch (err) {
-    mostrarAlertaGeneral('loteSedesFormError', err?.message || 'No se pudieron actualizar las sedes.');
-  } finally {
-    if (boton) {
-      boton.disabled = false;
-      boton.textContent = original || 'Aplicar sedes';
-    }
   }
 }
 
@@ -2145,37 +1826,6 @@ function alHacerClic(evento) {
   }
 }
 
-function alCambiar(evento) {
-  const chkMaster = evento.target.closest?.('#chkCuentasSeleccionarPagina');
-  if (chkMaster) {
-    const lista = porId('cuentasLista');
-    if (!lista) return;
-    const marcar = chkMaster.checked;
-    lista.querySelectorAll('input[data-seleccionar]:not(:disabled)').forEach((input) => {
-      const id = input.getAttribute('data-seleccionar') || '';
-      if (!id) return;
-      if (marcar) seleccionadas.add(id);
-      else seleccionadas.delete(id);
-    });
-    sincronizarChecks();
-    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
-    return;
-  }
-
-  const check = evento.target.closest?.('#cuentasLista input[data-seleccionar]');
-  if (!check) return;
-  const id = check.getAttribute('data-seleccionar') || '';
-  const cuenta = cuentas.find((c) => c.id === id);
-  if (!cuenta || (actualId && cuenta.id === actualId)) {
-    check.checked = false;
-    return;
-  }
-  if (check.checked) seleccionadas.add(id);
-  else seleccionadas.delete(id);
-  sincronizarChecks();
-  renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
-}
-
 function alTeclear(evento) {
   const menu = porId('cuentaMenuFlotante');
   if (menu && !menu.hidden && manejarTecladoMenuFila(evento, menu)) return;
@@ -2245,14 +1895,7 @@ function enlazarCamposEditar() {
   porId('editTelefono')?.addEventListener('input', () => limpiarErrorCampo('editTelefono', 'editTelefonoError'));
 }
 
-function enlazarCamposLoteSedes() {
-  porId('loteSedesForm')?.addEventListener('submit', guardarLoteSedes);
-  porId('loteSedesLista')?.addEventListener('change', () => sincronizarPickerSedes(PICKER_LOTE_SEDES));
-  porId('loteSedesGlobal')?.addEventListener('change', () => sincronizarPickerSedes(PICKER_LOTE_SEDES));
-  porId('btnLoteMarcarTodas')?.addEventListener('click', () => alternarTodasSedes(PICKER_LOTE_SEDES));
-}
-
-function enlazarFiltrosYLote() {
+function enlazarFiltros() {
   const buscar = porId('cuentasBuscar');
   const btnLimpiarBuscar = porId('btnCuentasSearchClear');
   const sincronizarLimpiarBuscar = () => {
@@ -2302,54 +1945,12 @@ function enlazarFiltrosYLote() {
     paginaActual += 1;
     render();
   });
-
-  porId('btnLoteMarcarPruebas')?.addEventListener('click', () => {
-    for (const c of cuentasDetectadas()) seleccionadas.add(c.id);
-    sincronizarChecks();
-    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
-  });
-
-  porId('btnLoteSeleccionarPagina')?.addEventListener('click', () => {
-    const paginaItems = obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina);
-    for (const c of paginaItems) {
-      if (!actualId || c.id !== actualId) seleccionadas.add(c.id);
-    }
-    sincronizarChecks();
-    renderLoteBar(paginaItems);
-  });
-
-  porId('btnLoteLimpiar')?.addEventListener('click', () => {
-    seleccionadas.clear();
-    sincronizarChecks();
-    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
-  });
-
-  porId('btnLoteSalirRevision')?.addEventListener('click', () => {
-    restablecerFiltroEstado('');
-  });
-
-  porId('btnLoteSedes')?.addEventListener('click', (evento) => {
-    abrirLoteSedes(evento.currentTarget);
-  });
-
-  porId('btnLoteReactivar')?.addEventListener('click', (evento) => {
-    cambiarEstadoLote(true, evento.currentTarget);
-  });
-
-  porId('btnLoteDesactivar')?.addEventListener('click', (evento) => {
-    cambiarEstadoLote(false, evento.currentTarget);
-  });
-
-  porId('btnLoteEliminar')?.addEventListener('click', (evento) => {
-    eliminarSeleccionadas(evento.currentTarget);
-  });
 }
 
 function enlazar() {
   if (!documentoEnlazado) {
     documentoEnlazado = true;
     document.addEventListener('click', alHacerClic);
-    document.addEventListener('change', alCambiar);
     document.addEventListener('keydown', alTeclear);
     window.addEventListener('resize', () => cerrarMenuFila({ devolverFoco: false }));
     window.addEventListener('scroll', () => cerrarMenuFila({ devolverFoco: false }), true);
@@ -2390,8 +1991,7 @@ function enlazar() {
   enlazarCamposCrear();
   enlazarCamposPermisos();
   enlazarCamposEditar();
-  enlazarCamposLoteSedes();
-  enlazarFiltrosYLote();
+  enlazarFiltros();
 }
 
 function fechaSolicitud(valor) {

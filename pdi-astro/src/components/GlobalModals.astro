@@ -2624,67 +2624,6 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     </div>
   </div>
 
-  <!-- Drawer: Asignar sedes en lote -->
-  <div
-    class="modal-backdrop drawer"
-    id="cuentasLoteSedesModal"
-    data-cuentas-modal
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="loteSedesModalTitulo"
-    aria-hidden="true"
-    inert
-  >
-    <div class="modal-box drawer-box drawer-narrow">
-      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
-      <div class="modal-header">
-        <h2 id="loteSedesModalTitulo">Asignar sedes en lote</h2>
-        <button
-          type="button"
-          class="btn-close-modal"
-          data-cerrar="cuentasLoteSedesModal"
-          aria-label="Cerrar"
-        >
-          <Icon name="accion.cerrar" size={18} />
-        </button>
-      </div>
-      <form id="loteSedesForm" class="cuentas-drawer-form" novalidate>
-        <div class="modal-body">
-          <p class="cuentas-modal-nota" id="loteSedesModalSub"></p>
-
-          <div class="cuentas-field" data-campo="loteSedes">
-            <div class="cuentas-sedes-head">
-              <label id="loteSedesLabel">Sedes asignadas</label>
-              <div class="cuentas-sedes-meta">
-                <span class="cuentas-sedes-count" id="loteSedesResumen">0 seleccionadas</span>
-                <button type="button" class="cuentas-sedes-toggle" id="btnLoteMarcarTodas">
-                  Marcar todas
-                </button>
-              </div>
-            </div>
-            <div class="cuentas-sedes-grid" id="loteSedesLista" role="group" aria-labelledby="loteSedesLabel"></div>
-            <label class="cuentas-sede-global" id="loteSedesGlobalWrap" for="loteSedesGlobal">
-              <input type="checkbox" id="loteSedesGlobal" />
-              <span>Acceso a todas las sedes (incluye sedes futuras)</span>
-            </label>
-            <small id="loteSedesHint">
-              Ley N.° 29733: reemplaza las sedes de las cuentas operativas seleccionadas. Administración y Trabajo social conservan alcance global.
-            </small>
-            <p class="cuentas-field-error" id="loteSedesError" hidden></p>
-          </div>
-
-          <div class="cuentas-form-error" id="loteSedesFormError" role="alert" hidden></div>
-        </div>
-        <div class="modal-footer modal-caso-footer">
-          <button type="button" class="btn-action" data-cerrar="cuentasLoteSedesModal">Cancelar</button>
-          <button type="submit" class="btn-action primary" id="btnGuardarLoteSedes">
-            Aplicar sedes
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Drawer: Contraseña temporal -->
   <div
     class="modal-backdrop drawer"

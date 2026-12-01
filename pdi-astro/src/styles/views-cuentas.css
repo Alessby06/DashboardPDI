@@ -1,7 +1,7 @@
 /* ==========================================================================
    VISTAS: CUENTAS DEL SISTEMA
-   Tokens del sistema de diseño (variables.css), 4 columnas claras en escritorio,
-   barra de lote inferior fija y drawers/bottom-sheets compartidos en móvil.
+   Tokens del sistema de diseño (variables.css), 4 columnas claras en escritorio
+   y drawers/bottom-sheets compartidos en móvil.
    ========================================================================== */
 
 #view-cuentas {
@@ -51,6 +51,123 @@
   margin-bottom: 14px;
 }
 
+/* Asegura que el menú Ordenar despliegue con la misma física de Padrón */
+#cardCuentasSistema .padron-sort-menu {
+  z-index: 200;
+  min-width: 240px;
+  padding: 6px;
+  gap: 2px;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    display var(--dur-fast) allow-discrete;
+}
+
+#cardCuentasSistema .padron-sort-wrap .padron-sort-dropdown.open .padron-sort-menu {
+  display: flex;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--dur-norm) var(--ease-out),
+    transform var(--dur-norm) var(--ease-out),
+    display var(--dur-norm) allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Evita que clip-path del popover de filtros corte submenús en paneles cortos */
+#dropdownCuentasFilterPanel.open .audit-filters-menu:has(.padron-inner-dropdown.open) {
+  clip-path: none;
+}
+
+/* Opciones de facetas idénticas al resto del sistema */
+#dropdownCuentasFilterPanel .padron-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+#dropdownCuentasFilterPanel .padron-dropdown-item.zero-facet {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+#dropdownCuentasFilterPanel .padron-dropdown-item.selected {
+  background: rgba(var(--brand-rgb), 0.1);
+  color: var(--text-brand);
+  font-weight: 600;
+}
+
+#dropdownCuentasFilterPanel .padron-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+#dropdownCuentasFilterPanel .padron-item-checkbox {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--border-medium);
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  transition: background-color var(--dur-fast) var(--ease-smooth),
+    border-color var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth);
+}
+
+#dropdownCuentasFilterPanel .padron-dropdown-item.selected .padron-item-checkbox {
+  background: var(--brand-fill);
+  border-color: var(--brand-fill);
+  color: var(--on-brand);
+}
+
+#dropdownCuentasFilterPanel .padron-item-checkbox svg {
+  display: none;
+}
+
+#dropdownCuentasFilterPanel .padron-dropdown-item.selected .padron-item-checkbox svg {
+  display: block;
+}
+
+#dropdownCuentasFilterPanel .padron-item-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#dropdownCuentasFilterPanel .padron-item-count {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 700;
+  font-family: var(--mono-font);
+  margin-left: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #dropdownCuentasFilterPanel .padron-dropdown-item:hover:not(.zero-facet) {
+    background: var(--surface-hover);
+  }
+}
+
 .cuentas-active-chips-list {
   display: flex;
   align-items: center;
@@ -95,12 +212,6 @@
   color: var(--text-muted);
 }
 
-.cuentas-col-head--check {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .cuentas-col-head--end {
   text-align: right;
 }
@@ -127,10 +238,6 @@
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
-.cuenta-fila.is-seleccionada {
-  background: color-mix(in srgb, var(--brand-primary) 5%, var(--surface-1));
-}
-
 .cuenta-fila.is-desactivada .cuenta-avatar,
 .cuenta-fila.is-desactivada .cuenta-ident-texto {
   opacity: 0.68;
@@ -142,22 +249,6 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-
-.cuenta-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.cuenta-check input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--brand-fill);
-  cursor: pointer;
 }
 
 .cuenta-avatar {
@@ -445,73 +536,6 @@
   margin: 0;
   max-width: 44ch;
   line-height: 1.5;
-}
-
-/* Barra de acciones en lote anclada al pie */
-.cuentas-lote-bar {
-  position: sticky;
-  bottom: 16px;
-  z-index: 40;
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--status-warning-border);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-overlay);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity var(--dur-norm) var(--ease-spring),
-    transform var(--dur-norm) var(--ease-spring),
-    display var(--dur-norm) allow-discrete;
-}
-
-.cuentas-lote-bar[hidden] {
-  display: none;
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
-    display var(--dur-fast) allow-discrete;
-}
-
-@starting-style {
-  .cuentas-lote-bar:not([hidden]) {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-.cuentas-lote-info {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.cuentas-lote-info svg {
-  color: var(--text-warning);
-  flex-shrink: 0;
-}
-
-.cuentas-lote-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.cuentas-btn-lote-danger {
-  border-color: var(--gt-red-border);
-  background: var(--gt-red-bg);
-  color: var(--text-danger);
-  font-weight: 600;
 }
 
 /* Drawers / Modales compartidos */
@@ -888,10 +912,6 @@
   .cuentas-sede-item:not(:has(input:disabled)):hover {
     border-color: var(--border-focus);
   }
-
-  .cuentas-btn-lote-danger:hover {
-    filter: brightness(0.97);
-  }
 }
 
 /* Tablet y pantallas medianas: ajuste de columnas sin desbordar */
@@ -980,21 +1000,6 @@
     min-width: 44px;
     height: 44px;
     padding: 0;
-  }
-
-  .cuentas-lote-bar {
-    bottom: 10px;
-    padding: 12px 14px;
-  }
-
-  .cuentas-lote-acciones {
-    width: 100%;
-  }
-
-  .cuentas-lote-acciones .btn-action {
-    flex: 1 1 auto;
-    min-height: 44px;
-    justify-content: center;
   }
 
   .cuentas-row-2,
