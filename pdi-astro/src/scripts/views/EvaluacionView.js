@@ -12,7 +12,7 @@ import {
   enviarEvaluacion,
   resolverEvaluacion,
 } from '../core/db.js';
-import { calcularEvaluacion } from '../utils/EvaluacionSocioeconomica.js';
+import { calcularEvaluacion, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { ToastView } from './ToastView.js';
@@ -54,6 +54,13 @@ const FRECUENCIAS = [
   { v: 'quincenal', l: 'Quincenal' },
   { v: 'mensual', l: 'Mensual' },
 ];
+
+const ETIQUETA_ESTADO = {
+  borrador: 'Borrador',
+  enviada: 'Enviada a coordinación',
+  aprobada: 'Aprobada',
+  rechazada: 'Rechazada',
+};
 
 const SEGURO = [
   { v: 'SIS', l: 'SIS' },
@@ -584,6 +591,7 @@ export const EvaluacionView = {
     document.getElementById('evalNext')?.addEventListener('click', () => this.irPaso(this.paso + 1));
     document.getElementById('evalSave')?.addEventListener('click', () => this.guardar());
     document.getElementById('evalSend')?.addEventListener('click', () => this.enviar());
+    document.getElementById('evalImprimir')?.addEventListener('click', () => this.imprimir());
     document.getElementById('evalSteps')?.addEventListener('click', (e) => {
       const boton = e.target.closest('[data-step]');
       if (boton) this.irPaso(Number(boton.dataset.step));
@@ -856,7 +864,7 @@ export const EvaluacionView = {
       this.persona?.codigo,
       this.persona?.sede,
       this.caso?.folio ? `Caso ${this.caso.folio}` : '',
-      this.estado ? `Estado: ${this.estado}` : '',
+      this.estado ? `Estado: ${ETIQUETA_ESTADO[this.estado] || this.estado}` : '',
     ].filter(Boolean).join(' · ');
     document.getElementById('evalMeta').textContent = meta || 'Selecciona un caso para comenzar.';
     const volver = document.getElementById('evalVolver');
@@ -1160,6 +1168,299 @@ export const EvaluacionView = {
     // La vista acaba de aprobar: se omite el aviso de "sin evaluación".
     controller.moverCaso(casoId, 'canalizado', { omitirAviso: true });
     window.PDI?.SocialKanbanView?.volverDeEvaluacion?.();
+  },
+
+  /** Imprime la evaluación actual en A4. */
+  imprimir() {
+    if (!this.persona) {
+      ToastView.show('Sin usuario', 'Abre un caso para imprimir la evaluación.', 'warning');
+      return;
+    }
+    const html = this._htmlEvaluacion();
+    const ventana = window.open('', '_blank', 'width=900,height=760');
+    if (!ventana) {
+      ToastView.show('Ventana bloqueada', 'Permite las ventanas emergentes para imprimir la evaluación.', 'warning');
+      return;
+    }
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+    // El documento ya está completo (todo el CSS es inline): se abre el diálogo.
+    // Si el navegador lo bloquea, la vista previa queda abierta para Ctrl+P.
+    ventana.focus?.();
+    setTimeout(() => {
+      try { ventana.print(); } catch { /* sin diálogo: queda la vista previa */ }
+    }, 250);
+  },
+
+  _htmlEvaluacion() {
+    const d = this.datos || datosIniciales();
+    const p = this.persona || {};
+    const caso = this.caso || {};
+    const cab = d.cabecera || {};
+    const calc = this.calculo || calcularEvaluacion(d);
+    const v = (valor) => (valor === '' || valor == null ? '—' : escapar(valor));
+    const mapa = (tabla, valor) => v(tabla?.[valor] ?? valor);
+    const et = (lista, valor) => {
+      const item = (lista || []).find((o) => (typeof o === 'string' ? o === valor : o.v === valor));
+      return item ? (typeof item === 'string' ? item : item.l) : (valor || '—');
+    };
+    const etq = (lista, valores) => (Array.isArray(valores) && valores.length
+      ? valores.map((x) => et(lista, x)).join(', ')
+      : '—');
+    const bruto = (item) => (item && typeof item === 'object' ? item.monto : item);
+    const monto = (item) => {
+      const n = montoMensual(item);
+      return n ? `S/ ${Math.round(n).toLocaleString('es-PE')}` : '—';
+    };
+    const fila = (label, valor) => `<tr><th>${escapar(label)}</th><td>${v(valor)}</td></tr>`;
+    const seccion = (titulo, contenido) => `<section class="sec"><h2>${escapar(titulo)}</h2>${contenido}</section>`;
+
+    const TIPO_VIV = {
+      independiente: 'Independiente (casa, departamento)',
+      compartida: 'Multifamiliar (servicios compartidos)',
+      alojado: 'Multifamiliar (alojado)',
+    };
+    const TENENCIA = {
+      familiar: 'De algún familiar', alquilada: 'Alquilada', propia: 'Propia',
+      guardiania: 'Guardianía', terreno: 'Terreno en trámite',
+    };
+    const PISO = {
+      vinilicos: 'Vinílicos o similares', losetas: 'Losetas / terrazos', madera: 'Madera (parquet)',
+      cemento: 'Cemento pulido', tierra: 'Tierra afirmada', 'falso-piso': 'Falso piso',
+    };
+    const PARED = {
+      'ladrillo-sin-tarrajeo': 'Ladrillo sin tarrajear', 'ladrillo-acabado': 'Ladrillo concreto acabado',
+      piedra: 'Piedra o sillar', adobe: 'Adobe', 'madera-prefabricada': 'Madera prefabricada',
+      'madera-provisional': 'Madera provisional', estera: 'Estera / plástico',
+    };
+    const TECHO = {
+      concreto: 'Concreto armado', estera: 'Estera / plástico', calamina: 'Calamina',
+      cana: 'Caña con torta de barro',
+    };
+    const AGUA = {
+      'red-dentro': 'Red pública dentro de la vivienda', 'red-fuera': 'Red pública fuera de la vivienda',
+      pilon: 'Pilón de uso público', cisterna: 'Camión cisterna',
+    };
+    const DESAGUE = {
+      'red-dentro': 'Red pública dentro de la vivienda', 'red-fuera': 'Red pública fuera de la vivienda',
+      pozo: 'Pozo ciego / letrina', 'no-tiene': 'No tiene',
+    };
+    const BANDA = { '1-3': '1 a 3 cosas', '4-6': '4 a 6 cosas', '7-9': '7 a 9 cosas', '10+': 'Más de 10 cosas' };
+    const INGRESOS = {
+      padre: 'Padre', madre: 'Madre', hermanos: 'Hermanos', pareja: 'Pareja',
+      otrosMiembros: 'Otros miembros', otros: 'Otros',
+    };
+    const EGRESOS = {
+      alimentacion: 'Alimentación', alquiler: 'Alquiler de vivienda', luz: 'Luz', gas: 'Gas',
+      agua: 'Agua', telefono: 'Teléfono / celular', internet: 'Cable / internet',
+      pension: 'Pensión de estudios', pasajes: 'Pasajes', salud: 'Consulta / medicina',
+      deudas: 'Deudas', otros: 'Otros',
+    };
+
+    const padres = d.padres || {};
+    const filaPadre = (label, clave) => `<tr><th>${escapar(label)}</th>
+      <td>${v(padres.madre?.[clave])}</td><td>${v(padres.padre?.[clave])}</td></tr>`;
+    const tablaPadres = `<table>
+      <thead><tr><th></th><th>Madre / adolescente madre</th><th>Padre</th></tr></thead>
+      <tbody>
+        ${filaPadre('Nombres', 'nombres')}
+        ${filaPadre('Apellidos', 'apellidos')}
+        ${filaPadre('DNI', 'dni')}
+        ${filaPadre('Teléfono', 'telefono')}
+        ${filaPadre('Fecha de nacimiento', 'fechaNacimiento')}
+        ${filaPadre('Edad', 'edad')}
+        ${filaPadre('Estado civil', 'estadoCivil')}
+        <tr><th>Nivel de instrucción</th><td>${v(et(INSTRUCCION, padres.madre?.instruccion))}</td><td>${v(et(INSTRUCCION, padres.padre?.instruccion))}</td></tr>
+        <tr><th>Ocupación</th><td>${v(et(OCUPACION, padres.madre?.ocupacion))}</td><td>${v(et(OCUPACION, padres.padre?.ocupacion))}</td></tr>
+        <tr><th>Tiempo de servicio</th><td>${v(et(TIEMPO, padres.madre?.tiempoServicio))}</td><td>${v(et(TIEMPO, padres.padre?.tiempoServicio))}</td></tr>
+        ${filaPadre('Centro laboral / estudios', 'centroLaboral')}
+        ${filaPadre('Horario', 'horario')}
+        <tr><th>Seguro</th><td>${v(et(SEGURO, padres.madre?.seguro))}</td><td>${v(et(SEGURO, padres.padre?.seguro))}</td></tr>
+      </tbody>
+    </table>`;
+
+    const composicion = Array.isArray(d.composicion) ? d.composicion : [];
+    const tablaComposicion = composicion.length
+      ? `<table><thead><tr>
+          <th>Parentesco</th><th>Nombres</th><th>DNI</th><th>Edad</th>
+          <th>Instrucción</th><th>Ocupación</th><th>Tiempo</th><th>Seguro</th>
+        </tr></thead><tbody>
+          ${composicion.map((m) => `<tr>
+            <td>${v(m.parentesco)}</td><td>${v(m.nombres)}</td><td>${v(m.dni)}</td><td>${v(m.edad)}</td>
+            <td>${v(et(INSTRUCCION, m.instruccion))}</td><td>${v(et(OCUPACION, m.ocupacion))}</td>
+            <td>${v(et(TIEMPO, m.tiempoServicio))}</td><td>${v(et(SEGURO, m.seguro))}</td>
+          </tr>`).join('')}
+        </tbody></table>`
+      : '<p class="vacio">Sin miembros registrados.</p>';
+
+    const economia = d.economia || {};
+    const ingresos = Object.entries(economia.ingresos || {});
+    const egresos = Object.entries(economia.egresos || {});
+    const totalIngresos = ingresos.reduce((t, [, item]) => t + montoMensual(item), 0);
+    const totalEgresos = egresos.reduce((t, [, item]) => t + montoMensual(item), 0);
+    const tablaIngresos = `<table><thead><tr><th>Fuente</th><th>Monto (S/)</th><th>Frecuencia</th><th>Mensual</th></tr></thead><tbody>
+      ${ingresos.map(([clave, item]) => `<tr>
+        <td>${v(INGRESOS[clave] || clave)}</td><td>${v(bruto(item))}</td>
+        <td>${v(et(FRECUENCIAS, item?.frecuencia || 'mensual'))}</td><td>${monto(item)}</td>
+      </tr>`).join('')}
+      <tr><th colspan="3">Total mensual</th><td>${monto(totalIngresos)}</td></tr>
+    </tbody></table>`;
+    const tablaEgresos = `<table><thead><tr><th>Egreso</th><th>Monto (S/)</th><th>Frecuencia</th><th>Mensual</th></tr></thead><tbody>
+      ${egresos.map(([clave, item]) => `<tr>
+        <td>${v(EGRESOS[clave] || clave)}</td><td>${v(bruto(item))}</td>
+        <td>${v(et(FRECUENCIAS, item?.frecuencia || 'mensual'))}</td><td>${monto(item)}</td>
+      </tr>`).join('')}
+      <tr><th colspan="3">Total mensual</th><td>${monto(totalEgresos)}</td></tr>
+    </tbody></table>`;
+    const dependientes = Number(economia.dependientes) || 0;
+    const perCapita = totalIngresos / Math.max(1, dependientes);
+
+    const viv = d.vivienda || {};
+    const tablaVivienda = `<table>
+      ${fila('Tipo', mapa(TIPO_VIV, viv.tipo))}
+      ${fila('Tenencia', mapa(TENENCIA, viv.tenencia))}
+      ${fila('N° de ambientes', viv.ambientes)}
+      ${fila('Personas en la vivienda', viv.personas)}
+      ${fila('Material del piso', mapa(PISO, viv.piso))}
+      ${fila('Material de paredes', mapa(PARED, viv.pared))}
+      ${fila('Material de techos', mapa(TECHO, viv.techo))}
+      ${fila('Abastecimiento de agua', mapa(AGUA, viv.agua))}
+      ${fila('Servicio higiénico', mapa(DESAGUE, viv.desague))}
+      ${fila('Equipamiento', mapa(BANDA, viv.equipamiento))}
+      ${fila('Electricidad', viv.electricidad === false ? 'No' : 'Sí')}
+    </table>
+    <p class="linea"><b>Equipos:</b> ${v(etq(EQUIPOS, viv.equipos))}</p>
+    <p class="linea"><b>Bienes y propiedades:</b> ${v(etq(BIENES, viv.bienes))}</p>`;
+
+    const salud = d.salud || {};
+    const miembrosSalud = Array.isArray(salud.miembros) ? salud.miembros : [];
+    const tablaSalud = `<p class="linea"><b>Enfermedad crónica o discapacidad:</b> ${salud.enfermedadCronica ? 'Sí' : 'No'}</p>
+      ${miembrosSalud.length
+        ? `<table><thead><tr><th>Parentesco</th><th>Tipo</th><th>Hospital / institución</th><th>Año</th></tr></thead><tbody>
+            ${miembrosSalud.map((m) => `<tr><td>${v(m.parentesco)}</td><td>${v(et(TIPOS_SALUD, m.tipo))}</td><td>${v(m.hospital)}</td><td>${v(m.anio)}</td></tr>`).join('')}
+          </tbody></table>`
+        : '<p class="vacio">Sin miembros registrados.</p>'}
+      <p class="linea"><b>Ayudas que recibe:</b> ${v(etq(AYUDAS, salud.ayudas))}</p>`;
+
+    const obs = d.observaciones || {};
+    const tablaObservaciones = `<table>
+      ${fila('Tipo de familia', et(TIPO_FAMILIA, obs.tipoFamilia))}
+      ${fila('Riesgos', etq(RIESGOS, obs.riesgos))}
+      ${fila('Problemática familiar', etq(PROBLEMAS_FAMILIARES, obs.problematicaFamiliar))}
+      ${fila('Problemática educativa', etq(PROBLEMAS_EDUCATIVOS, obs.problematicaEducativa))}
+    </table>
+    <p class="linea"><b>Observaciones:</b> ${v(obs.notas)}</p>`;
+
+    const cierre = `<table>
+      ${fila('Identificación con el proyecto', et(IDENTIFICACION, obs.identificacion))}
+    </table>
+    <p class="linea"><b>Otros datos relevantes:</b> ${v(d.otros)}</p>`;
+
+    const dimensiones = calc.dimensiones || [];
+    const puntaje = String(calc.puntaje).replace('.', ',');
+    const tablaResumen = `<table><thead><tr><th>Dimensión</th><th>Puntaje</th><th>Peso</th><th>Aporte</th></tr></thead><tbody>
+      ${dimensiones.map((dim) => `<tr>
+        <td>${v(dim.etiqueta)}</td><td>${v(dim.puntaje)}</td>
+        <td>${Math.round(Number(dim.peso || 0) * 100)}%</td><td>${v(dim.aporte)}</td>
+      </tr>`).join('')}
+    </tbody></table>`;
+
+    const evaluador = this.evaluaciones?.find((e) => String(e._evalId) === String(this.evalId))?.evaluador
+      || localStorage.getItem('pdi_usuario_nombre') || 'Equipo PDI';
+    const usuario = [p.nombres, p.apellidos].filter(Boolean).join(' ');
+
+    return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Evaluación socioeconómica ${escapar(p.codigo || '')}</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #111; margin: 0; font-size: 9.5px; line-height: 1.35; }
+  .head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 7px; }
+  .head h1 { font-size: 16px; margin: 0 0 2px; }
+  .head p { margin: 0; color: #555; }
+  .folio { text-align: right; font-size: 9px; line-height: 1.5; white-space: nowrap; }
+  .folio strong { display: block; font-size: 11px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; margin: 8px 0 0; }
+  .meta div { border-bottom: 1px solid #ddd; padding-bottom: 2px; }
+  .meta b { display: block; font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #666; }
+  .sec { margin-top: 9px; break-inside: avoid; }
+  h2 { font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; background: #eee; padding: 3px 6px; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #bbb; padding: 2px 5px; text-align: left; vertical-align: top; }
+  th { background: #f7f7f7; font-weight: 600; }
+  .sec table th { width: 24%; }
+  .sec table thead th { width: auto; white-space: nowrap; }
+  .linea { margin: 4px 0 0; }
+  .vacio { margin: 2px 0; color: #777; }
+  .resumen { display: grid; grid-template-columns: 200px 1fr; gap: 10px; align-items: start; }
+  .score { border: 1px solid #999; padding: 8px; text-align: center; }
+  .score strong { display: block; font-size: 22px; line-height: 1.1; }
+  .score span { display: block; font-size: 9px; color: #555; }
+  .score .lbl { font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #666; }
+  .foot { margin-top: 12px; border-top: 1px solid #999; padding-top: 4px; font-size: 8px; color: #777; display: flex; justify-content: space-between; gap: 12px; }
+  @media screen { body { padding: 16px; max-width: 820px; margin: 0 auto; } }
+  @media print { body { padding: 0; } .sec { break-inside: avoid; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Evaluación socioeconómica</h1>
+      <p>Programa Infancia Saludable · Área Social Pastoral · ${v(cab.proyecto || 'Infancia Saludable')}</p>
+    </div>
+    <div class="folio">
+      <strong>${v(caso.folio || '')}</strong>
+      ${v(cab.fecha)}<br>
+      ${v(p.sede || caso.sede || '')}
+    </div>
+  </div>
+
+  <div class="meta">
+    <div><b>Usuario</b>${v(usuario)}</div>
+    <div><b>Código</b>${v(p.codigo || '')}</div>
+    <div><b>DNI / CE</b>${v(p.dni || '')}</div>
+    <div><b>Edad</b>${v(p.edad || '')}</div>
+    <div><b>Dirección</b>${v(cab.direccion || p.direccion || '')}</div>
+    <div><b>Referencia</b>${v(cab.referencia || p.referencia || '')}</div>
+    <div><b>Caso</b>${v(caso.folio || '')}</div>
+    <div><b>Estado</b>${v(ETIQUETA_ESTADO[this.estado] || this.estado || '')}</div>
+  </div>
+
+  ${seccion('1. Padres', tablaPadres)}
+  ${seccion('2. Composición familiar', tablaComposicion)}
+  ${seccion('3. Situación económica', `
+    <p class="linea"><b>Ingresos</b></p>${tablaIngresos}
+    <p class="linea"><b>Egresos</b></p>${tablaEgresos}
+    <p class="linea"><b>Personas dependientes:</b> ${v(dependientes || '—')} · <b>Ingreso per cápita:</b> ${monto(perCapita)}</p>
+  `)}
+  ${seccion('4. Vivienda', tablaVivienda)}
+  ${seccion('5. Salud', tablaSalud)}
+  ${seccion('6. Observaciones', tablaObservaciones)}
+  ${seccion('7. Cierre', cierre)}
+
+  <section class="sec">
+    <h2>Resumen</h2>
+    <div class="resumen">
+      <div class="score">
+        <span class="lbl">Puntaje</span>
+        <strong>${v(puntaje)}</strong>
+        <span>${v(calc.clasificacion)}</span>
+        <span>Exoneración sugerida: ${v(calc.exoneracionSugerida)}</span>
+      </div>
+      <div>${tablaResumen}</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>Evaluador: ${v(evaluador)}</span>
+    <span>Documento generado por el Sistema PDI</span>
+  </div>
+</body>
+</html>`;
   },
 
   async nuevaVersion() {

@@ -140,6 +140,34 @@
   cursor: pointer;
 }
 
+.eval-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.eval-head-tools .eval-back {
+  margin-top: 0;
+}
+
+.eval-print-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .eval-print-btn {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+}
+
+#view-evaluacion[data-sin-evaluacion="true"] .eval-print-btn {
+  display: none;
+}
+
 .eval-back:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;

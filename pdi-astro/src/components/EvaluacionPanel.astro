@@ -20,7 +20,10 @@ import Icon from './Icon.astro';
           <span class="eval-eyebrow">Área Social Pastoral</span>
           <h1 id="evalUsuario">Evaluación socioeconómica</h1>
           <p id="evalMeta">Selecciona un caso social para comenzar.</p>
-          <button type="button" class="eval-back" id="evalVolver">← Volver al tablero</button>
+          <div class="eval-head-tools">
+            <button type="button" class="eval-back" id="evalVolver">← Volver al tablero</button>
+            <button type="button" class="btn-action btn-secondary eval-print-btn" id="evalImprimir">Imprimir evaluación</button>
+          </div>
         </div>
         <div class="eval-score" id="evalScore" aria-live="polite">
           <span class="eval-score-label">Puntaje</span>
