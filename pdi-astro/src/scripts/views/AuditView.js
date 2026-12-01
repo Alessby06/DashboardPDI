@@ -11,6 +11,7 @@ import {
   formatearFechaAbsoluta,
   formatearFechaRelativa,
   iniciales,
+  sedeDe,
 } from '../utils/auditoriaFormato.js';
 import { AuditoriaDrawer } from './AuditoriaDrawer.js';
 
@@ -690,9 +691,7 @@ export const AuditView = {
    * dejar un guion que parece un dato faltante.
    */
   _sede(evento) {
-    if (evento.sede) return evento.sede;
-    if (evento.modulo === 'Cuentas y Acceso') return 'Global';
-    return 'Sin sede';
+    return sedeDe(evento);
   },
 
   _pintarPaginacion() {

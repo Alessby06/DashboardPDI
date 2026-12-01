@@ -1510,26 +1510,62 @@
    `.modal-backdrop.drawer` + `.modal-box.drawer-box` de todas las fichas.
    Aquí solo vive el contenido propio de un cambio. */
 
+#auditDrawer .modal-header {
+  padding: 18px 20px 16px;
+  align-items: center;
+}
+
+#auditDrawer .modal-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
 .audit-drawer-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
   min-width: 0;
 }
 
 .audit-drawer-severity {
-  display: inline-block;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
+  line-height: 1.5;
 }
 
-.audit-drawer-severity.sev-sensible {
-  color: var(--text-danger);
+.audit-drawer-severity::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.audit-drawer-severity.sev-rutinario {
+  border-color: var(--chart-blue-border);
+  background: var(--chart-blue-bg);
+  color: var(--chart-blue-ink);
 }
 
 .audit-drawer-severity.sev-relevante {
-  color: var(--text-warning);
+  border-color: var(--chart-butter-border);
+  background: var(--chart-butter-bg);
+  color: var(--chart-butter-ink);
+}
+
+.audit-drawer-severity.sev-sensible {
+  border-color: var(--chart-blush-border);
+  background: var(--chart-blush-bg);
+  color: var(--chart-blush-ink);
 }
 
 .audit-drawer-severity.sev-sinclasificar {
@@ -1542,44 +1578,62 @@
   color: var(--text-dim);
 }
 
-.audit-drawer-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+#auditDrawer .audit-drawer-body {
+  padding: 0;
 }
 
-.audit-drawer-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* Ficha técnica: los metadatos en tabla, no en tarjetas sueltas. */
+.audit-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.audit-meta-table th,
+.audit-meta-table td {
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.audit-meta-table th {
+  width: 132px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.audit-meta-table td {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.audit-meta-table tr:last-child th,
+.audit-meta-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.audit-drawer-block {
+  padding: 16px 20px 22px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .audit-drawer-label {
-  margin: 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-muted);
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
 }
 
-.audit-drawer-author,
-.audit-drawer-entity,
 .audit-drawer-summary {
   margin: 0;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text-main);
 }
 
 .audit-drawer-muted {
   color: var(--text-dim);
-}
-
-.audit-drawer-entity-id {
-  margin: 0;
-  font-family: var(--mono-font);
-  font-size: 11px;
-  color: var(--text-dim);
-  word-break: break-all;
 }
 
 .audit-drawer-empty {
@@ -1597,13 +1651,13 @@
   border: none;
   background: none;
   color: var(--text-brand);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
 
-/* --- Tabla de cambios ----------------------------------------------------- */
+/* --- Tabla de cambios (tres columnas, valores monoespaciados) ------------- */
 
 .audit-diff-table-inner {
   width: 100%;
@@ -1611,49 +1665,50 @@
   font-size: 12px;
 }
 
-.audit-diff-table-inner th {
-  padding: 7px 10px;
-  font-size: 10.5px;
-  font-weight: 600;
+.audit-diff-tecnica {
+  table-layout: fixed;
+}
+
+.audit-diff-tecnica col:nth-child(1) { width: 30%; }
+.audit-diff-tecnica col:nth-child(2) { width: 35%; }
+.audit-diff-tecnica col:nth-child(3) { width: 35%; }
+
+.audit-diff-tecnica th {
+  padding: 7px 8px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 700;
   color: var(--text-dim);
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.audit-diff-table-inner td {
-  padding: 8px 10px;
+.audit-diff-tecnica td {
+  padding: 8px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
   vertical-align: top;
-}
-
-.audit-diff-table-inner tr:last-child td {
-  border-bottom: none;
-}
-
-.diff-td-field {
-  font-weight: 600;
-  color: var(--text-main);
   word-break: break-word;
 }
 
-.diff-pill {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
-  font-size: 12px;
-  line-height: 1.35;
-  word-break: break-word;
+.audit-diff-tecnica tr:last-child td {
+  border-bottom: 0;
 }
 
-.diff-pill-prev {
-  background: var(--chip-red-bg);
-  color: var(--text-danger);
+.diff-campo {
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.diff-antes {
+  font-family: var(--mono-font);
+  color: var(--text-dim);
   text-decoration: line-through;
 }
 
-.diff-pill-curr {
-  background: var(--chip-green-bg);
-  color: var(--text-brand);
-  font-weight: 600;
+.diff-despues {
+  font-family: var(--mono-font);
+  font-weight: 700;
+  color: var(--text-main);
 }

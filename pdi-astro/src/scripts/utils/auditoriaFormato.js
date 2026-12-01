@@ -28,6 +28,25 @@ const TIPOS_REGISTRO = {
   sede: 'Sede',
 };
 
+const ETIQUETA_ROL = {
+  coord: 'Coordinación',
+  admin: 'Administración',
+  social: 'Trabajo social',
+  facilitadora: 'Facilitadora',
+  promotora: 'Promotora',
+};
+
+const ETIQUETA_CAMPO = {
+  nombre: 'Nombre',
+  correo: 'Correo',
+  telefono: 'Teléfono',
+  usuario: 'Usuario',
+  rol: 'Rol',
+  sedes: 'Sedes',
+  activo: 'Estado',
+  foto: 'Foto',
+};
+
 /** Un id técnico (`caso_social:⟨…⟩`) no se muestra como si fuera un nombre. */
 export function etiquetaRegistro(valor) {
   const texto = String(valor || '').trim();
@@ -73,9 +92,20 @@ export function iniciales(nombre) {
 }
 
 function normalizarCambios(diff) {
-  if (Array.isArray(diff)) return diff.length ? diff : null;
+  if (Array.isArray(diff)) {
+    return diff.length
+      ? diff.map((c) => ({ ...c, etiqueta: ETIQUETA_CAMPO[c?.campo] || c?.etiqueta || c?.campo || '' }))
+      : null;
+  }
   if (diff && typeof diff === 'object') return [diff];
   return null;
+}
+
+/** Sede visible y genérica para cualquier tipo de evento. */
+export function sedeDe(evento) {
+  if (evento?.sede) return evento.sede;
+  if (evento?.modulo === 'Cuentas y Acceso') return 'Global';
+  return 'Sin sede';
 }
 
 /** Fila cruda de la API → evento de la vista. */
@@ -92,12 +122,13 @@ export function mapearBitacora(raw) {
       cuando: formatearFechaAbsoluta(b?.timestamp),
       titulo: String(b?.titulo || b?.accion || 'Evento del sistema'),
       resumen: String(b?.subtitulo || b?.detalle || ''),
+      detalle: String(b?.detalle || ''),
       modulo: String(b?.modulo || 'General'),
       severidad,
       autor: {
         nombre: String(b?.usuario_nombre || 'Sistema'),
         usuario: String(b?.autor_usuario || ''),
-        rol: String(b?.rol || ''),
+        rol: ETIQUETA_ROL[String(b?.rol || '').toLowerCase()] || String(b?.rol || ''),
       },
       entidad: {
         tipo: String(b?.entidad_tipo || ''),

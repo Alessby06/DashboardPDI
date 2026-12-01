@@ -43,6 +43,18 @@ test('la sede «Central» heredada no se muestra como si fuera real', () => {
   assert.equal(e.sede, '');
 });
 
+test('el detalle narrativo no repite el resumen y los campos se etiquetan', () => {
+  const [e] = mapearBitacora([{
+    subtitulo: 'Teléfono: 922 → 929',
+    detalle: 'Cambio de contraseña del perfil.',
+    rol: 'admin',
+    diff: [{ campo: 'telefono', antes: '922', despues: '929' }],
+  }]);
+  assert.equal(e.detalle, 'Cambio de contraseña del perfil.');
+  assert.equal(e.cambios[0].etiqueta, 'Teléfono');
+  assert.equal(e.autor.rol, 'Administración');
+});
+
 test('un diff de un objeto suelto se envuelve', () => {
   const [e] = mapearBitacora([{ diff: { campo: 'rol', antes: '', despues: 'admin' } }]);
   assert.deepEqual(e.cambios, [{ campo: 'rol', antes: '', despues: 'admin' }]);

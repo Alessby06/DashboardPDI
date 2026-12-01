@@ -253,23 +253,33 @@ const OPCIONES_ORDEN = [
         </header>
 
         <div class="modal-body audit-drawer-body">
-          <section class="audit-drawer-section">
-            <h4 class="audit-drawer-label">Autor</h4>
-            <p class="audit-drawer-author" id="auditDrawerAuthor"></p>
-          </section>
+          <table class="audit-meta-table">
+            <tbody>
+              <tr>
+                <th scope="row">Autor</th>
+                <td id="auditDrawerAuthor"></td>
+              </tr>
+              <tr>
+                <th scope="row">Registro</th>
+                <td id="auditDrawerRegistro"></td>
+              </tr>
+              <tr>
+                <th scope="row">Módulo</th>
+                <td id="auditDrawerModulo"></td>
+              </tr>
+              <tr>
+                <th scope="row">Sede</th>
+                <td id="auditDrawerSede"></td>
+              </tr>
+            </tbody>
+          </table>
 
-          <section class="audit-drawer-section">
-            <h4 class="audit-drawer-label">Registro afectado</h4>
-            <p class="audit-drawer-entity" id="auditDrawerEntity"></p>
-            <p class="audit-drawer-entity-id" id="auditDrawerEntityId"></p>
-          </section>
-
-          <section class="audit-drawer-section">
+          <section class="audit-drawer-block">
             <h4 class="audit-drawer-label">Qué ocurrió</h4>
             <p class="audit-drawer-summary" id="auditDrawerSummary"></p>
           </section>
 
-          <section class="audit-drawer-section">
+          <section class="audit-drawer-block">
             <h4 class="audit-drawer-label">Cambios</h4>
             <div id="auditDrawerChanges"></div>
           </section>

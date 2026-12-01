@@ -2,6 +2,7 @@ import { escapar } from '../utils/HtmlHelper.js';
 import {
   ETIQUETA_SEVERIDAD,
   formatearFechaAbsoluta,
+  sedeDe,
 } from '../utils/auditoriaFormato.js';
 
 // ===========================================================================
@@ -41,12 +42,31 @@ function pintarEntidad(evento) {
   return escapar(etiqueta);
 }
 
+const TIPO_ENTIDAD = {
+  cuenta: 'Cuenta',
+  beneficiario: 'Usuario',
+  colaborador: 'Colaborador',
+  voluntario: 'Voluntario',
+  sede: 'Sede',
+  sistema: '',
+};
+
+function pintarRegistro(evento) {
+  const etiqueta = pintarEntidad(evento);
+  const tipo = TIPO_ENTIDAD[evento.entidad.tipo] || '';
+  const sufijo = tipo && tipo !== evento.entidad.etiqueta
+    ? ` <span class="audit-drawer-muted">· ${escapar(tipo)}</span>`
+    : '';
+  return `${etiqueta}${sufijo}`;
+}
+
 function pintarCambios(cambios) {
   if (!Array.isArray(cambios) || !cambios.length) {
     return '<p class="audit-drawer-empty">Sin cambios de valores en este evento.</p>';
   }
   return `
-    <table class="audit-diff-table-inner">
+    <table class="audit-diff-table-inner audit-diff-tecnica">
+      <colgroup><col><col><col></colgroup>
       <thead>
         <tr>
           <th scope="col">Campo</th>
@@ -57,9 +77,9 @@ function pintarCambios(cambios) {
       <tbody>
         ${cambios.map((cambio) => `
           <tr>
-            <td class="diff-td-field">${escapar(cambio.etiqueta || cambio.campo || 'Campo')}</td>
-            <td><span class="diff-pill diff-pill-prev">${escapar(cambio.antes === '' ? '(vacío)' : cambio.antes)}</span></td>
-            <td><span class="diff-pill diff-pill-curr">${escapar(cambio.despues === '' ? '(vacío)' : cambio.despues)}</span></td>
+            <td class="diff-campo">${escapar(cambio.etiqueta || cambio.campo || 'Campo')}</td>
+            <td class="diff-antes">${escapar(cambio.antes === '' ? '(vacío)' : cambio.antes)}</td>
+            <td class="diff-despues">${escapar(cambio.despues === '' ? '(vacío)' : cambio.despues)}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -110,15 +130,13 @@ export const AuditoriaDrawer = {
       el('auditDrawerWhen').textContent = `${formatearFechaAbsoluta(evento.iso)} · Lima`;
     }
     if (el('auditDrawerAuthor')) el('auditDrawerAuthor').innerHTML = pintarAutor(evento);
-    if (el('auditDrawerEntity')) el('auditDrawerEntity').innerHTML = pintarEntidad(evento);
-    if (el('auditDrawerEntityId')) {
-      // Un id de registro no es una etiqueta: no se muestra como si lo fuera.
-      const id = evento.entidad.id || '';
-      el('auditDrawerEntityId').textContent = id && !id.includes(':') && id !== evento.entidad.etiqueta
-        ? `Registro: ${id}`
-        : '';
-    }
-    if (el('auditDrawerSummary')) el('auditDrawerSummary').textContent = evento.resumen || 'Sin descripción adicional.';
+    if (el('auditDrawerRegistro')) el('auditDrawerRegistro').innerHTML = pintarRegistro(evento);
+    if (el('auditDrawerModulo')) el('auditDrawerModulo').textContent = evento.modulo;
+    if (el('auditDrawerSede')) el('auditDrawerSede').textContent = sedeDe(evento);
+    const narrativa = evento.detalle && evento.detalle !== evento.resumen
+      ? evento.detalle
+      : evento.resumen;
+    if (el('auditDrawerSummary')) el('auditDrawerSummary').textContent = narrativa || 'Sin descripción adicional.';
     if (el('auditDrawerChanges')) el('auditDrawerChanges').innerHTML = pintarCambios(evento.cambios);
 
     shell.removeAttribute('inert');
