@@ -13,13 +13,15 @@ import { clasificarCuentaBasura } from '../utils/cuentasBasura.js';
 import {
   esRolAlcanceGlobal,
   validarFormularioCrearCuenta,
+  validarFormularioEditarCuenta,
   validarPermisosCuenta,
 } from '../utils/cuentasValidacion.js';
 import { fetchSedes } from '../core/db.js';
 import { SedeModel } from '../models/SedeModel.js';
 import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
 import { confirmar } from '../ui/confirmacion.js';
-import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
+import { confirmarDescarga } from '../ui/descargaToast.js';
+import { initSortMenu } from '../ui/SortMenu.js';
 
 // La lista de cuentas se cachea aparte del snapshot; su TTL vive en cache.js.
 
@@ -30,6 +32,15 @@ const ROLES = {
   coord: 'Coordinación',
   admin: 'Administración',
 };
+
+const ESTADOS_FILTRO = {
+  activas: 'Solo activas',
+  inactivas: 'Solo desactivadas',
+  'clave-pendiente': 'Clave temporal pendiente',
+  sospechosas: 'Cuentas de prueba o revisión',
+};
+
+const SEDE_GLOBAL_VALOR = '__global__';
 
 const PICKER_CREATE = {
   rolId: 'ctaRol',
@@ -55,6 +66,18 @@ const PICKER_PERMISOS = {
   hintBase: 'Ley N.° 29733: limita el alcance a las sedes que atiende esta persona, salvo autorización global.',
 };
 
+const PICKER_LOTE_SEDES = {
+  rolId: null,
+  gridId: 'loteSedesLista',
+  globalId: 'loteSedesGlobal',
+  toggleBtnId: 'btnLoteMarcarTodas',
+  resumenId: 'loteSedesResumen',
+  hintId: 'loteSedesHint',
+  errorId: 'loteSedesError',
+  campoSelector: '[data-campo="loteSedes"]',
+  hintBase: 'Ley N.° 29733: reemplaza las sedes de las cuentas operativas seleccionadas. Administración y Trabajo social conservan alcance global.',
+};
+
 const SELECTOR_ENFOCABLES = [
   'button:not([disabled])',
   'input:not([disabled]):not([type="hidden"])',
@@ -67,11 +90,17 @@ const SELECTOR_ENFOCABLES = [
 let cuentas = [];
 let sedes = [];
 let actualId = '';
-let filtro = { texto: '', rol: '', estado: '' };
+let filtro = { texto: '', roles: new Set(), sedes: new Set(), estado: '' };
+let ordenActual = 'nombre-asc';
+let paginaActual = 1;
+let tamanoPagina = 20;
 let documentoEnlazado = false;
 let cuerpoEnlazado = null;
 let usuarioTocado = false;
 let cuentaPermisosId = '';
+let cuentaEditarId = '';
+let sortMenuCtrl = null;
+let busquedaTimer = 0;
 let focoAntesDeModal = null;
 let focoModalRespaldoId = '';
 let copiarClaveTemporal = '';
@@ -326,18 +355,68 @@ function cuentasDetectadas() {
   );
 }
 
-function coincide(cuenta) {
+function tieneAccesoGlobal(cuenta) {
+  if (!cuenta) return false;
+  if (esRolAlcanceGlobal(cuenta.rol)) return true;
+  return normalizarListaSedes(cuenta.sedes).length === 0;
+}
+
+function coincide(cuenta, { omitir = '' } = {}) {
   const texto = filtro.texto.trim().toLowerCase();
   if (texto) {
     const nombresSedes = (Array.isArray(cuenta.sedes) ? cuenta.sedes : []).map(nombreSede).join(' ');
-    const heno = `${cuenta.nombre} ${cuenta.usuario} ${cuenta.correo || ''} ${nombresSedes}`.toLowerCase();
+    const heno = `${cuenta.nombre} ${cuenta.usuario} ${cuenta.correo || ''} ${cuenta.telefono || ''} ${nombresSedes}`.toLowerCase();
     if (!heno.includes(texto)) return false;
   }
-  if (filtro.rol && cuenta.rol !== filtro.rol) return false;
-  if (filtro.estado === 'activas' && !cuenta.activo) return false;
-  if (filtro.estado === 'inactivas' && cuenta.activo) return false;
-  if (filtro.estado === 'sospechosas' && !clasificarCuentaBasura(cuenta)) return false;
+
+  if (omitir !== 'rol' && filtro.roles.size > 0 && !filtro.roles.has(cuenta.rol)) {
+    return false;
+  }
+
+  if (omitir !== 'sede' && filtro.sedes.size > 0) {
+    const global = tieneAccesoGlobal(cuenta);
+    const sedesCuenta = normalizarListaSedes(cuenta.sedes);
+    const coincideGlobal = filtro.sedes.has(SEDE_GLOBAL_VALOR) && global;
+    const coincideSede = !global && sedesCuenta.some((id) => filtro.sedes.has(id));
+    if (!coincideGlobal && !coincideSede) return false;
+  }
+
+  if (omitir !== 'estado' && filtro.estado) {
+    if (filtro.estado === 'activas' && !cuenta.activo) return false;
+    if (filtro.estado === 'inactivas' && cuenta.activo) return false;
+    if (filtro.estado === 'clave-pendiente' && !cuenta.debeCambiarClave) return false;
+    if (filtro.estado === 'sospechosas' && !clasificarCuentaBasura(cuenta)) return false;
+  }
+
   return true;
+}
+
+function marcaTemporal(valor) {
+  if (!valor) return 0;
+  const ms = new Date(valor).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function ordenarCuentas(lista) {
+  const copia = [...lista];
+  const coll = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { sensitivity: 'base' });
+  copia.sort((a, b) => {
+    if (ordenActual === 'nombre-desc') return coll(b.nombre, a.nombre);
+    if (ordenActual === 'rol-asc') {
+      const r = coll(ROLES[a.rol] || a.rol, ROLES[b.rol] || b.rol);
+      return r !== 0 ? r : coll(a.nombre, b.nombre);
+    }
+    if (ordenActual === 'creado-desc') {
+      const d = marcaTemporal(b.creadoEl) - marcaTemporal(a.creadoEl);
+      return d !== 0 ? d : coll(a.nombre, b.nombre);
+    }
+    if (ordenActual === 'actualizado-desc') {
+      const d = marcaTemporal(b.actualizadoEl || b.creadoEl) - marcaTemporal(a.actualizadoEl || a.creadoEl);
+      return d !== 0 ? d : coll(a.nombre, b.nombre);
+    }
+    return coll(a.nombre, b.nombre);
+  });
+  return copia;
 }
 
 // --- Picker unificado de sedes ---------------------------------------------
@@ -389,8 +468,8 @@ function sincronizarPickerSedes(picker) {
   const hintEl = porId(picker.hintId);
   if (!caja) return;
 
-  const rol = porId(picker.rolId)?.value || 'facilitadora';
-  const rolGlobal = esRolAlcanceGlobal(rol);
+  const rol = picker.rolId ? (porId(picker.rolId)?.value || 'facilitadora') : 'facilitadora';
+  const rolGlobal = picker.rolId ? esRolAlcanceGlobal(rol) : false;
   const casillas = Array.from(caja.querySelectorAll('input[type="checkbox"]'));
 
   if (globalEl) {
@@ -453,6 +532,45 @@ function alternarTodasSedes(picker) {
   sincronizarPickerSedes(picker);
 }
 
+function poblarFacetSedes() {
+  const menu = porId('menuCuentasSede');
+  if (!menu || !sedes.length) return;
+
+  const opciones = [
+    { valor: SEDE_GLOBAL_VALOR, etiqueta: 'Acceso global (todas)' },
+    ...sedes.map((s) => ({
+      valor: s._rawId,
+      etiqueta: s.distrito ? `${s.nombre} (${s.distrito})` : s.nombre,
+    })),
+  ];
+
+  const itemHtml = (valor, etiqueta, countId, seleccionada) => {
+    const argsJson = JSON.stringify([valor]).replace(/"/g, '&quot;');
+    return `
+      <div
+        class="padron-dropdown-item${seleccionada ? ' selected' : ''}"
+        data-value="${escapar(valor)}"
+        data-pdi-call="toggleCuentasSede"
+        data-pdi-args="${argsJson}"
+      >
+        <div class="padron-item-left">
+          <span class="padron-item-checkbox">${iconHtml('accion.confirmar', { size: 10 })}</span>
+          <span class="padron-item-label">${escapar(etiqueta)}</span>
+        </div>
+        <span class="padron-item-count" id="${escapar(countId)}">(0)</span>
+      </div>`;
+  };
+
+  menu.innerHTML = [
+    itemHtml('all', 'Todas las sedes', 'countFacetCuentasSede-all', filtro.sedes.size === 0),
+    ...opciones.map((op) =>
+      itemHtml(op.valor, op.etiqueta, `countFacetCuentasSede-${op.valor}`, filtro.sedes.has(op.valor)),
+    ),
+  ].join('');
+
+  window.PDI?.FilterPanel?.mejorar?.();
+}
+
 async function cargarSedes({ forzar = false } = {}) {
   if (!sedes.length) {
     const enMemoria = SedeModel?.getAll?.() || [];
@@ -462,6 +580,7 @@ async function cargarSedes({ forzar = false } = {}) {
   }
 
   if (sedes.length && !forzar) {
+    poblarFacetSedes();
     pintarSedesEnGrid('ctaSedes', []);
     sincronizarPickerSedes(PICKER_CREATE);
     fetchSedes()
@@ -469,9 +588,11 @@ async function cargarSedes({ forzar = false } = {}) {
         const nuevas = Array.isArray(lista) ? lista : [];
         if (!nuevas.length) return;
         sedes = nuevas;
+        poblarFacetSedes();
         const marcadas = leerSeleccionSedes(PICKER_CREATE).sedesSeleccionadas;
         pintarSedesEnGrid('ctaSedes', marcadas);
         sincronizarPickerSedes(PICKER_CREATE);
+        render();
       })
       .catch(() => { /* conserva caché en memoria */ });
     return;
@@ -481,6 +602,9 @@ async function cargarSedes({ forzar = false } = {}) {
   pintarSedesEnGrid('ctaSedes', leerSeleccionSedes(PICKER_CREATE).sedesSeleccionadas);
   if (porId('cuentasPermisosModal')?.classList.contains('open')) {
     pintarSedesEnGrid('permSedesLista', leerSeleccionSedes(PICKER_PERMISOS).sedesSeleccionadas);
+  }
+  if (porId('cuentasLoteSedesModal')?.classList.contains('open')) {
+    pintarSedesEnGrid('loteSedesLista', leerSeleccionSedes(PICKER_LOTE_SEDES).sedesSeleccionadas);
   }
 
   try {
@@ -492,6 +616,7 @@ async function cargarSedes({ forzar = false } = {}) {
     cargandoSedes = false;
   }
 
+  poblarFacetSedes();
   pintarSedesEnGrid('ctaSedes', leerSeleccionSedes(PICKER_CREATE).sedesSeleccionadas);
   sincronizarPickerSedes(PICKER_CREATE);
   if (porId('cuentasPermisosModal')?.classList.contains('open')) {
@@ -500,43 +625,48 @@ async function cargarSedes({ forzar = false } = {}) {
     pintarSedesEnGrid('permSedesLista', marcadas);
     sincronizarPickerSedes(PICKER_PERMISOS);
   }
+  if (porId('cuentasLoteSedesModal')?.classList.contains('open')) {
+    pintarSedesEnGrid('loteSedesLista', leerSeleccionSedes(PICKER_LOTE_SEDES).sedesSeleccionadas);
+    sincronizarPickerSedes(PICKER_LOTE_SEDES);
+  }
 }
 
-// --- Render de listado, resumen y lote -------------------------------------
+// --- Render de listado, filtros, paginación y lote -----------------------
 
 function sedesColumnaHtml(cuenta) {
   if (esRolAlcanceGlobal(cuenta.rol)) {
-    return '<span class="chip cuenta-sede-chip cuenta-sede-chip--global">Todas las sedes</span>';
+    return '<span class="cuenta-sedes-texto is-global">Todas las sedes</span>';
   }
   const sedesCuenta = normalizarListaSedes(cuenta.sedes);
   if (!sedesCuenta.length) {
-    return '<span class="chip cuenta-sede-chip cuenta-sede-chip--global">Todas las sedes (global)</span>';
+    return '<span class="cuenta-sedes-texto is-global">Todas las sedes (global)</span>';
   }
-  const visibles = sedesCuenta.slice(0, 2);
   const nombres = sedesCuenta.map(nombreSede);
-  const chips = visibles.map(
-    (id) => `<span class="chip cuenta-sede-chip">${escapar(nombreSede(id))}</span>`,
-  );
-  if (sedesCuenta.length > 2) {
-    chips.push(
-      `<span class="chip cuenta-sede-chip cuenta-sede-chip--extra" title="${escapar(nombres.join(', '))}">+${sedesCuenta.length - 2} más</span>`,
-    );
+  const visibles = nombres.slice(0, 2).join(', ');
+  if (nombres.length <= 2) {
+    return `<span class="cuenta-sedes-texto" title="${escapar(nombres.join(', '))}">${escapar(visibles)}</span>`;
   }
-  return chips.join('');
+  return `
+    <span class="cuenta-sedes-texto" title="${escapar(nombres.join(', '))}">${escapar(visibles)}</span>
+    <span class="cuenta-sedes-extra" title="${escapar(nombres.join(', '))}">+${nombres.length - 2} más</span>`;
 }
 
 function filaHtml(cuenta) {
   const esYo = Boolean(actualId && cuenta.id === actualId);
-  const eliminable = puedeEliminar(cuenta);
   const marcada = seleccionadas.has(cuenta.id);
-  const enModoLote = filtro.estado === 'sospechosas' || seleccionadas.size > 0;
-  const det = enModoLote ? clasificarCuentaBasura(cuenta) : null;
+  const enRevision = filtro.estado === 'sospechosas';
+  const det = enRevision ? clasificarCuentaBasura(cuenta) : null;
 
   const clases = ['cuenta-fila'];
   if (!cuenta.activo) clases.push('is-desactivada');
   if (marcada) clases.push('is-seleccionada');
 
-  const contacto = cuenta.correo ? ` · ${escapar(cuenta.correo)}` : '';
+  const meta = [`@${escapar(cuenta.usuario)}`];
+  if (cuenta.correo) meta.push(escapar(cuenta.correo));
+  if (cuenta.telefono) meta.push(escapar(cuenta.telefono));
+  if (cuenta.debeCambiarClave) meta.push('Clave pendiente');
+  if (cuenta.totpActivo) meta.push('2FA');
+
   const estadoTexto = cuenta.activo ? 'Activa' : 'Desactivada';
   const estadoMarcaClase = cuenta.activo ? 'status-mark--ok' : 'status-mark--idle';
   const estadoClase = cuenta.activo
@@ -546,27 +676,23 @@ function filaHtml(cuenta) {
   return `
     <div class="${clases.join(' ')}" role="listitem" data-id="${escapar(cuenta.id)}">
       <div class="cuenta-ident">
-        ${
-          enModoLote
-            ? `<label class="cuenta-check" aria-label="Seleccionar a ${escapar(cuenta.nombre)}">
-                <input type="checkbox" data-seleccionar="${escapar(cuenta.id)}"${marcada ? ' checked' : ''}${eliminable ? '' : ' disabled'} />
-              </label>`
-            : ''
-        }
+        <label class="cuenta-check" aria-label="Seleccionar a ${escapar(cuenta.nombre)}">
+          <input type="checkbox" data-seleccionar="${escapar(cuenta.id)}"${marcada ? ' checked' : ''}${esYo ? ' disabled' : ''} />
+        </label>
         <span class="cuenta-avatar" aria-hidden="true">${escapar(inicialesDe(cuenta.nombre))}</span>
         <div class="cuenta-ident-texto">
           <div class="cuenta-nombre-linea">
             <span class="cuenta-nombre">${escapar(cuenta.nombre)}</span>
-            ${esYo ? '<span class="chip cuenta-yo-chip">Tú</span>' : ''}
+            ${esYo ? '<span class="cuenta-yo-tag">(Tú)</span>' : ''}
           </div>
-          <span class="cuenta-sub">@${escapar(cuenta.usuario)}${contacto}</span>
-          ${det ? `<span class="cuenta-motivo-chip" title="${escapar(det.motivo)}">${escapar(det.etiqueta)}: ${escapar(det.motivo)}</span>` : ''}
+          <span class="cuenta-sub">${meta.join(' · ')}</span>
+          ${det ? `<span class="cuenta-motivo-nota" title="${escapar(det.motivo)}">${escapar(det.etiqueta)}: ${escapar(det.motivo)}</span>` : ''}
         </div>
       </div>
 
       <div class="cuenta-rol-col">
         <span class="cuenta-celda-label">Rol</span>
-        <span class="chip cuenta-rol-chip">${escapar(ROLES[cuenta.rol] || cuenta.rol)}</span>
+        <span class="cuenta-rol-texto">${escapar(ROLES[cuenta.rol] || cuenta.rol)}</span>
       </div>
 
       <div class="cuenta-sedes-col">
@@ -599,6 +725,23 @@ function filaHtml(cuenta) {
     </div>`;
 }
 
+function sincronizarCheckPagina() {
+  const chkMaster = porId('chkCuentasSeleccionarPagina');
+  const lista = porId('cuentasLista');
+  if (!chkMaster || !lista) return;
+  const habilitados = Array.from(lista.querySelectorAll('input[data-seleccionar]:not(:disabled)'));
+  if (!habilitados.length) {
+    chkMaster.checked = false;
+    chkMaster.indeterminate = false;
+    chkMaster.disabled = true;
+    return;
+  }
+  chkMaster.disabled = false;
+  const marcados = habilitados.filter((el) => el.checked).length;
+  chkMaster.checked = marcados === habilitados.length;
+  chkMaster.indeterminate = marcados > 0 && marcados < habilitados.length;
+}
+
 function sincronizarChecks() {
   const lista = porId('cuentasLista');
   if (!lista) return;
@@ -607,27 +750,41 @@ function sincronizarChecks() {
     input.checked = !input.disabled && seleccionadas.has(id);
     input.closest('.cuenta-fila')?.classList.toggle('is-seleccionada', input.checked);
   });
+  sincronizarCheckPagina();
 }
 
-function renderLoteBar() {
+function cuentasSeleccionadasValidas() {
+  const porIdCuenta = new Map(cuentas.map((c) => [c.id, c]));
+  const lista = [];
+  for (const id of [...seleccionadas]) {
+    const cuenta = porIdCuenta.get(id);
+    if (!cuenta || (actualId && cuenta.id === actualId)) {
+      seleccionadas.delete(id);
+    } else {
+      lista.push(cuenta);
+    }
+  }
+  return lista;
+}
+
+function renderLoteBar(paginaItems = []) {
   const bar = porId('cuentasLoteBar');
   const texto = porId('cuentasLoteTexto');
   const btnMarcarPruebas = porId('btnLoteMarcarPruebas');
+  const btnSeleccionarPagina = porId('btnLoteSeleccionarPagina');
   const btnLimpiar = porId('btnLoteLimpiar');
   const btnSalirRevision = porId('btnLoteSalirRevision');
+  const btnSedes = porId('btnLoteSedes');
+  const btnReactivar = porId('btnLoteReactivar');
+  const btnDesactivar = porId('btnLoteDesactivar');
   const btnEliminar = porId('btnLoteEliminar');
   const btnEliminarTexto = porId('btnLoteEliminarTexto');
   if (!bar || !texto) return;
 
-  const porIdCuenta = new Map(cuentas.map((c) => [c.id, c]));
-  for (const id of [...seleccionadas]) {
-    const cuenta = porIdCuenta.get(id);
-    if (!cuenta || !puedeEliminar(cuenta)) seleccionadas.delete(id);
-  }
-
+  const elegidas = cuentasSeleccionadasValidas();
   const detectadas = cuentasDetectadas();
   const enRevision = filtro.estado === 'sospechosas';
-  const haySeleccion = seleccionadas.size > 0;
+  const haySeleccion = elegidas.length > 0;
 
   if (!haySeleccion && !enRevision) {
     bar.hidden = true;
@@ -637,147 +794,225 @@ function renderLoteBar() {
   bar.hidden = false;
 
   if (haySeleccion) {
-    const sufijo = seleccionadas.size === 1 ? 'cuenta seleccionada' : 'cuentas seleccionadas';
-    texto.textContent = `${seleccionadas.size} ${sufijo} para eliminar`;
+    const sufijo = elegidas.length === 1 ? 'cuenta seleccionada' : 'cuentas seleccionadas';
+    texto.textContent = `${elegidas.length} ${sufijo}`;
   } else {
     texto.textContent = detectadas.length
       ? `${detectadas.length} cuenta(s) en revisión de prueba`
       : 'No hay cuentas de prueba detectadas';
   }
 
+  const seleccionablesPagina = paginaItems.filter((c) => !actualId || c.id !== actualId);
+  const faltanPagina = seleccionablesPagina.some((c) => !seleccionadas.has(c.id));
+
   if (btnMarcarPruebas) {
     const faltan = detectadas.some((c) => !seleccionadas.has(c.id));
     btnMarcarPruebas.hidden = !enRevision || !detectadas.length || !faltan;
     btnMarcarPruebas.textContent = `Seleccionar detectadas (${detectadas.length})`;
   }
+  if (btnSeleccionarPagina) {
+    btnSeleccionarPagina.hidden = !haySeleccion || !faltanPagina;
+  }
   if (btnLimpiar) btnLimpiar.hidden = !haySeleccion;
   if (btnSalirRevision) btnSalirRevision.hidden = !enRevision;
+
+  if (btnSedes) {
+    const hayOperativas = elegidas.some((c) => !esRolAlcanceGlobal(c.rol));
+    btnSedes.hidden = !haySeleccion || !hayOperativas;
+  }
+  if (btnReactivar) {
+    btnReactivar.hidden = !elegidas.some((c) => !c.activo);
+  }
+  if (btnDesactivar) {
+    btnDesactivar.hidden = !elegidas.some((c) => c.activo);
+  }
   if (btnEliminar && btnEliminarTexto) {
-    btnEliminar.hidden = !haySeleccion;
-    btnEliminarTexto.textContent = `Eliminar seleccionadas (${seleccionadas.size})`;
+    const eliminables = elegidas.filter(puedeEliminar);
+    btnEliminar.hidden = !eliminables.length;
+    btnEliminarTexto.textContent = `Eliminar (${eliminables.length})`;
   }
 }
 
-function renderResumen() {
-  const resumen = porId('cuentasResumen');
-  if (!resumen) return;
-
-  const totalEl = porId('kpiCuentasTotal');
-  const activasEl = porId('kpiCuentasActivas');
-  const desactEl = porId('kpiCuentasDesactivadas');
-  const chipPruebas = porId('kpiChipPruebas');
-  const pruebasEl = porId('kpiCuentasPruebas');
-  const labelPruebas = porId('kpiLabelPruebas');
+function renderAvisoRevision() {
+  const avisoBox = porId('cuentasAvisoRevision');
+  const avisoTexto = porId('cuentasAvisoRevisionTexto');
   const btnRevisar = porId('btnRevisarPruebas');
+  if (!avisoBox || !avisoTexto || !btnRevisar) return;
 
-  if (!cuentas.length) {
-    if (totalEl) totalEl.textContent = '0';
-    if (activasEl) activasEl.textContent = '0';
-    if (desactEl) desactEl.textContent = '0';
-    if (chipPruebas) chipPruebas.style.display = 'none';
-    return;
-  }
-
-  const activas = cuentas.filter((c) => c.activo).length;
-  const desactivadas = cuentas.length - activas;
   const detectadas = cuentasDetectadas().length;
   const enRevision = filtro.estado === 'sospechosas';
-
-  if (totalEl && activasEl && desactEl) {
-    totalEl.textContent = String(cuentas.length);
-    activasEl.textContent = String(activas);
-    desactEl.textContent = String(desactivadas);
-
-    if (chipPruebas) {
-      if (enRevision) {
-        chipPruebas.style.display = 'inline-flex';
-        if (labelPruebas) labelPruebas.textContent = 'En revisión';
-        if (pruebasEl) pruebasEl.textContent = String(detectadas);
-        if (btnRevisar) {
-          btnRevisar.textContent = 'Salir de revisión';
-          btnRevisar.title = 'Mostrar todas las cuentas';
-        }
-      } else if (detectadas > 0) {
-        chipPruebas.style.display = 'inline-flex';
-        if (labelPruebas) labelPruebas.textContent = detectadas === 1 ? 'Cuenta de prueba' : 'Cuentas de prueba';
-        if (pruebasEl) pruebasEl.textContent = String(detectadas);
-        if (btnRevisar) {
-          btnRevisar.textContent = 'Revisar';
-          btnRevisar.title = 'Filtrar cuentas de prueba';
-        }
-      } else {
-        chipPruebas.style.display = 'none';
-      }
-    }
+  if (!detectadas && !enRevision) {
+    avisoBox.hidden = true;
     return;
   }
 
-  let chipPruebasHtml = '';
+  avisoBox.hidden = false;
   if (enRevision) {
-    chipPruebasHtml = `
-      <div class="audit-kpi-chip" id="kpiChipPruebas">
-        <div class="audit-kpi-icon-box sensibles">
-          ${iconHtml('estado.alerta', { size: 14 })}
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label" id="kpiLabelPruebas">En revisión</span>
-          <strong class="audit-kpi-value text-sensibles" id="kpiCuentasPruebas">${detectadas}</strong>
-        </div>
-        <button type="button" class="cuentas-resumen-link" id="btnRevisarPruebas" title="Mostrar todas las cuentas">
-          Salir de revisión
-        </button>
-      </div>`;
-  } else if (detectadas > 0) {
-    chipPruebasHtml = `
-      <div class="audit-kpi-chip" id="kpiChipPruebas">
-        <div class="audit-kpi-icon-box sensibles">
-          ${iconHtml('estado.alerta', { size: 14 })}
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label" id="kpiLabelPruebas">${detectadas === 1 ? 'Cuenta de prueba' : 'Cuentas de prueba'}</span>
-          <strong class="audit-kpi-value text-sensibles" id="kpiCuentasPruebas">${detectadas}</strong>
-        </div>
-        <button type="button" class="cuentas-resumen-link" id="btnRevisarPruebas" title="Filtrar cuentas de prueba">
-          Revisar
-        </button>
-      </div>`;
+    avisoTexto.textContent = `Mostrando ${detectadas} cuenta(s) en revisión o de prueba.`;
+    btnRevisar.textContent = 'Salir de revisión';
+  } else {
+    avisoTexto.textContent = `Se detectaron ${detectadas} cuenta(s) de prueba o revisión.`;
+    btnRevisar.textContent = 'Revisar';
   }
-
-  resumen.innerHTML = `
-    <div class="audit-kpi-chip">
-      <div class="audit-kpi-icon-box total">
-        ${iconHtml('persona.grupo', { size: 14 })}
-      </div>
-      <div class="audit-kpi-info">
-        <span class="audit-kpi-label">Total Cuentas</span>
-        <strong class="audit-kpi-value" id="kpiCuentasTotal">${cuentas.length}</strong>
-      </div>
-    </div>
-
-    <div class="audit-kpi-chip">
-      <div class="audit-kpi-icon-box activas">
-        ${iconHtml('estado.ok', { size: 14 })}
-      </div>
-      <div class="audit-kpi-info">
-        <span class="audit-kpi-label">Activas</span>
-        <strong class="audit-kpi-value text-activas" id="kpiCuentasActivas">${activas}</strong>
-      </div>
-    </div>
-
-    <div class="audit-kpi-chip">
-      <div class="audit-kpi-icon-box desactivadas">
-        ${iconHtml('seguridad.candado', { size: 14 })}
-      </div>
-      <div class="audit-kpi-info">
-        <span class="audit-kpi-label">Desactivadas</span>
-        <strong class="audit-kpi-value text-desactivadas" id="kpiCuentasDesactivadas">${desactivadas}</strong>
-      </div>
-    </div>
-
-    ${chipPruebasHtml}`;
 }
 
-function render() {
+function setFacetBadge(id, count) {
+  const el = porId(id);
+  if (!el) return;
+  el.textContent = `(${count})`;
+  el.classList.toggle('is-zero', count === 0);
+  const item = el.closest('.padron-dropdown-item');
+  if (item && item.dataset.value !== 'all') {
+    item.classList.toggle('zero-facet', count === 0);
+  }
+}
+
+function sincronizarFacetasUI() {
+  const syncGrupo = (dropdownId, labelId, seleccionados, etiquetaTodos, mapaNombres) => {
+    const dd = porId(dropdownId);
+    const lbl = porId(labelId);
+    if (!dd) return;
+    dd.querySelectorAll('.padron-dropdown-item').forEach((item) => {
+      const val = item.dataset.value;
+      const activo = val === 'all' ? seleccionados.size === 0 : seleccionados.has(val);
+      item.classList.toggle('selected', activo);
+    });
+    if (lbl) {
+      if (seleccionados.size === 0) lbl.textContent = etiquetaTodos;
+      else if (seleccionados.size === 1) {
+        const unico = [...seleccionados][0];
+        lbl.textContent = mapaNombres(unico);
+      } else {
+        lbl.textContent = `${seleccionados.size} seleccionados`;
+      }
+    }
+    dd.classList.toggle('has-active-filter', seleccionados.size > 0);
+  };
+
+  syncGrupo('dropdownCuentasRol', 'labelCuentasRolSelect', filtro.roles, 'Todos los roles', (v) => ROLES[v] || v);
+  syncGrupo(
+    'dropdownCuentasSede',
+    'labelCuentasSedeSelect',
+    filtro.sedes,
+    'Todas las sedes',
+    (v) => (v === SEDE_GLOBAL_VALOR ? 'Acceso global' : nombreSede(v)),
+  );
+
+  const estadoSet = filtro.estado ? new Set([filtro.estado]) : new Set();
+  syncGrupo('dropdownCuentasEstado', 'labelCuentasEstadoSelect', estadoSet, 'Todos los estados', (v) => ESTADOS_FILTRO[v] || v);
+}
+
+function actualizarFacetas() {
+  const baseRol = cuentas.filter((c) => coincide(c, { omitir: 'rol' }));
+  setFacetBadge('countFacetCuentasRol-all', baseRol.length);
+  for (const rol of Object.keys(ROLES)) {
+    setFacetBadge(`countFacetCuentasRol-${rol}`, baseRol.filter((c) => c.rol === rol).length);
+  }
+
+  const baseSede = cuentas.filter((c) => coincide(c, { omitir: 'sede' }));
+  setFacetBadge('countFacetCuentasSede-all', baseSede.length);
+  setFacetBadge(
+    `countFacetCuentasSede-${SEDE_GLOBAL_VALOR}`,
+    baseSede.filter((c) => tieneAccesoGlobal(c)).length,
+  );
+  for (const sede of sedes) {
+    setFacetBadge(
+      `countFacetCuentasSede-${sede._rawId}`,
+      baseSede.filter((c) => !tieneAccesoGlobal(c) && normalizarListaSedes(c.sedes).includes(sede._rawId)).length,
+    );
+  }
+
+  const baseEstado = cuentas.filter((c) => coincide(c, { omitir: 'estado' }));
+  setFacetBadge('countFacetCuentasEstado-all', baseEstado.length);
+  setFacetBadge('countFacetCuentasEstado-activas', baseEstado.filter((c) => c.activo).length);
+  setFacetBadge('countFacetCuentasEstado-inactivas', baseEstado.filter((c) => !c.activo).length);
+  setFacetBadge('countFacetCuentasEstado-clave-pendiente', baseEstado.filter((c) => c.debeCambiarClave).length);
+  setFacetBadge('countFacetCuentasEstado-sospechosas', baseEstado.filter((c) => Boolean(clasificarCuentaBasura(c))).length);
+}
+
+function renderChipsActivos() {
+  const bar = porId('cuentasActiveChipsBar');
+  const list = porId('cuentasActiveChipsList');
+  const contador = porId('cuentasActiveFiltersCount');
+  const trigger = porId('btnDropdownCuentasFilterPanel');
+
+  const chips = [];
+  for (const rol of filtro.roles) {
+    chips.push({ tipo: 'rol', valor: rol, label: `Rol: ${ROLES[rol] || rol}` });
+  }
+  for (const sedeId of filtro.sedes) {
+    const nom = sedeId === SEDE_GLOBAL_VALOR ? 'Acceso global' : nombreSede(sedeId);
+    chips.push({ tipo: 'sede', valor: sedeId, label: `Sede: ${nom}` });
+  }
+  if (filtro.estado) {
+    chips.push({ tipo: 'estado', valor: filtro.estado, label: `Estado: ${ESTADOS_FILTRO[filtro.estado] || filtro.estado}` });
+  }
+
+  const total = chips.length;
+  if (contador) {
+    contador.textContent = String(total);
+    contador.style.display = total > 0 ? 'inline-flex' : 'none';
+  }
+  if (trigger) {
+    trigger.classList.toggle('has-filters', total > 0);
+  }
+  if (bar && list) {
+    if (!total) {
+      bar.classList.remove('is-visible');
+      list.innerHTML = '';
+      return;
+    }
+    bar.classList.add('is-visible');
+    list.innerHTML = chips
+      .map(
+        (c) => `
+        <span class="padron-chip">
+          <span>${escapar(c.label)}</span>
+          <button
+            type="button"
+            class="padron-chip-remove"
+            data-chip-tipo="${escapar(c.tipo)}"
+            data-chip-valor="${escapar(c.valor)}"
+            aria-label="Quitar filtro ${escapar(c.label)}"
+          >
+            ${iconHtml('accion.cerrar', { size: 10 })}
+          </button>
+        </span>`,
+      )
+      .join('');
+  }
+}
+
+function renderPaginacion(total, inicio, fin, pag, totalPaginas, doc = document) {
+  const bar = doc.getElementById('cuentasPaginationBar');
+  const info = doc.getElementById('cuentasPaginationInfo');
+  const num = doc.getElementById('cuentasCurrentPageNum');
+  const prev = doc.getElementById('btnCuentasPagePrev');
+  const next = doc.getElementById('btnCuentasPageNext');
+  if (!bar) return;
+
+  if (!total) {
+    bar.hidden = true;
+    return;
+  }
+
+  bar.hidden = false;
+  if (info) {
+    info.setAttribute('data-total-registros', String(total));
+    info.textContent = `Mostrando ${inicio + 1}–${fin} de ${total} ${total === 1 ? 'cuenta' : 'cuentas'}`;
+  }
+  if (num) {
+    num.textContent = `Página ${pag} de ${totalPaginas}`;
+  }
+  if (prev) prev.disabled = pag <= 1;
+  if (next) next.disabled = pag >= totalPaginas;
+}
+
+function obtenerFiltradasYOrdenadas() {
+  return ordenarCuentas(cuentas.filter((c) => coincide(c)));
+}
+
+function render({ destacar = false } = {}) {
   const lista = porId('cuentasLista');
   const head = porId('cuentasListaHead');
   const vacio = porId('cuentasVacio');
@@ -786,17 +1021,32 @@ function render() {
 
   cerrarMenuFila({ devolverFoco: false });
 
-  const visibles = cuentas.filter(coincide);
-  renderResumen();
-  renderLoteBar();
+  sincronizarFacetasUI();
+  actualizarFacetas();
+  renderChipsActivos();
+  renderAvisoRevision();
+
+  const filtradas = obtenerFiltradasYOrdenadas();
+  const total = filtradas.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / tamanoPagina));
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  if (paginaActual < 1) paginaActual = 1;
+
+  const inicio = (paginaActual - 1) * tamanoPagina;
+  const fin = Math.min(inicio + tamanoPagina, total);
+  const visibles = filtradas.slice(inicio, fin);
+
+  renderLoteBar(visibles);
+  renderPaginacion(total, inicio, fin, paginaActual, totalPaginas);
 
   if (!visibles.length) {
-    const flip = prepararTarjetas(lista);
     lista.innerHTML = '';
     if (head) head.hidden = true;
     if (wrap) wrap.setAttribute('data-vacio', 'true');
     if (vacio) {
-      const hayFiltro = Boolean(filtro.texto.trim() || filtro.rol || filtro.estado);
+      const hayFiltro = Boolean(
+        filtro.texto.trim() || filtro.roles.size > 0 || filtro.sedes.size > 0 || filtro.estado,
+      );
       vacio.innerHTML = cuentas.length
         ? `<p class="cuentas-vacio-titulo">Ninguna cuenta coincide con los filtros</p>
            <p class="cuentas-vacio-sub">Ajusta la búsqueda o limpia el filtro actual para ver todo el equipo.</p>
@@ -805,7 +1055,7 @@ function render() {
            <p class="cuentas-vacio-sub">Crea la primera cuenta con el botón «Nueva cuenta».</p>`;
       vacio.hidden = false;
     }
-    if (flip) animarTarjetas(lista, flip);
+    sincronizarCheckPagina();
     return;
   }
 
@@ -816,20 +1066,19 @@ function render() {
   if (wrap) wrap.removeAttribute('data-vacio');
   if (head) head.hidden = false;
 
-  const flip = prepararTarjetas(lista);
   lista.innerHTML = visibles.map(filaHtml).join('');
-  if (flip) animarTarjetas(lista, flip);
-  AnimationEngine.destacarCambio(lista);
+  sincronizarCheckPagina();
+  if (destacar) AnimationEngine.destacarCambio(lista);
 }
 
-async function cargar() {
+async function cargar({ destacar = false } = {}) {
   const res = await pedir('/api/cuenta/admin', { method: 'GET' });
   if (!res.res.ok || !res.datos.ok) {
     throw new Error(res.datos.error || 'No se pudieron cargar las cuentas.');
   }
   actualId = String(res.datos.actualId || '');
   cuentas = Array.isArray(res.datos.cuentas) ? res.datos.cuentas : [];
-  render();
+  render({ destacar });
   guardarCache('cuentas', cuentas, { ttlMs: TTL.cuentas });
 }
 
@@ -864,6 +1113,7 @@ function posicionarMenuFlotante(menu, trigger) {
     Math.min(trigRect.right - menuRect.width, window.innerWidth - menuRect.width - 12),
   );
 
+  menu.style.setProperty('--cuentas-menu-origin', abrirArriba ? 'bottom right' : 'top right');
   menu.style.top = `${Math.round(top)}px`;
   menu.style.left = `${Math.round(left)}px`;
 }
@@ -901,6 +1151,10 @@ function abrirMenuFila(cuenta, trigger) {
   const menu = obtenerMenuFlotante();
   menu.setAttribute('aria-label', `Acciones para ${cuenta.nombre}`);
   menu.innerHTML = `
+    <button type="button" class="cuenta-menu-item" role="menuitem" data-menu-accion="editar">
+      ${iconHtml('accion.editar', { size: 15 })}
+      <span>Editar datos</span>
+    </button>
     <button type="button" class="cuenta-menu-item" role="menuitem" data-menu-accion="clave">
       ${iconHtml('seguridad.candado', { size: 15 })}
       <span>Reiniciar contraseña</span>
@@ -1179,7 +1433,7 @@ async function crearCuenta(evento) {
     if (respaldoId) focoModalRespaldoId = respaldoId;
     aviso('Cuenta creada', `${creada?.nombre || payload.nombre} ya puede ingresar.`);
     AnimationEngine.marcarCambio(creada?.id);
-    await cargar();
+    await cargar({ destacar: true });
   } catch (err) {
     mostrarAlertaGeneral('ctaError', err?.message || 'No se pudo crear la cuenta.');
   } finally {
@@ -1336,13 +1590,120 @@ async function guardarPermisos(evento) {
       cambioRol ? `${cuenta.nombre} deberá volver a ingresar.` : cuenta.nombre,
     );
     AnimationEngine.marcarCambio(cuenta.id);
-    await cargar();
+    await cargar({ destacar: true });
   } catch (err) {
     mostrarAlertaGeneral('permError', err?.message || 'No se pudieron guardar los permisos.');
   } finally {
     if (boton) {
       boton.disabled = false;
       boton.textContent = original || 'Guardar cambios';
+    }
+  }
+}
+
+function abrirEditarDatos(cuenta, origen = null) {
+  cuentaEditarId = cuenta.id;
+  const sub = porId('editCuentaModalSub');
+  if (sub) sub.textContent = `Actualiza los datos de identificación y contacto de ${cuenta.nombre} (@${cuenta.usuario}).`;
+
+  limpiarErrorCampo('editNombre', 'editNombreError');
+  limpiarErrorCampo('editUsuario', 'editUsuarioError');
+  limpiarErrorCampo('editCorreo', 'editCorreoError');
+  limpiarErrorCampo('editTelefono', 'editTelefonoError');
+  mostrarAlertaGeneral('editCuentaError', '');
+
+  if (porId('editNombre')) porId('editNombre').value = cuenta.nombre || '';
+  if (porId('editUsuario')) porId('editUsuario').value = cuenta.usuario || '';
+  if (porId('editCorreo')) porId('editCorreo').value = cuenta.correo || '';
+  if (porId('editTelefono')) porId('editTelefono').value = cuenta.telefono || '';
+
+  abrirModal('cuentasEditarModal', origen, cuenta.id);
+}
+
+async function guardarEditarDatos(evento) {
+  evento.preventDefault();
+  const cuenta = cuentas.find((c) => c.id === cuentaEditarId);
+  if (!cuenta) return;
+
+  mostrarAlertaGeneral('editCuentaError', '');
+  limpiarErrorCampo('editNombre', 'editNombreError');
+  limpiarErrorCampo('editUsuario', 'editUsuarioError');
+  limpiarErrorCampo('editCorreo', 'editCorreoError');
+  limpiarErrorCampo('editTelefono', 'editTelefonoError');
+
+  const validacion = validarFormularioEditarCuenta({
+    nombre: porId('editNombre')?.value,
+    usuario: porId('editUsuario')?.value,
+    correo: porId('editCorreo')?.value,
+    telefono: porId('editTelefono')?.value,
+  });
+
+  if (!validacion.ok) {
+    const { errores } = validacion;
+    if (errores.nombre) marcarErrorCampo('editNombre', 'editNombreError', errores.nombre);
+    if (errores.usuario) marcarErrorCampo('editUsuario', 'editUsuarioError', errores.usuario);
+    if (errores.correo) marcarErrorCampo('editCorreo', 'editCorreoError', errores.correo);
+    if (errores.telefono) marcarErrorCampo('editTelefono', 'editTelefonoError', errores.telefono);
+    const primero = ['nombre', 'usuario', 'correo', 'telefono'].find((k) => errores[k]);
+    if (primero) porId(`edit${primero.charAt(0).toUpperCase()}${primero.slice(1)}`)?.focus();
+    return;
+  }
+
+  const { datos: payload } = validacion;
+  const sinCambios =
+    (cuenta.nombre || '') === payload.nombre &&
+    (cuenta.usuario || '') === payload.usuario &&
+    (cuenta.correo || '') === payload.correo &&
+    (cuenta.telefono || '') === payload.telefono;
+
+  if (sinCambios) {
+    cerrarModal('cuentasEditarModal');
+    return;
+  }
+
+  const boton = porId('btnGuardarEditarCuenta');
+  const original = boton?.textContent || '';
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
+  }
+
+  try {
+    const { res, datos } = await pedir('/api/cuenta/admin', {
+      method: 'POST',
+      body: JSON.stringify({ accion: 'editar', id: cuenta.id, ...payload }),
+    });
+    if (!res.ok || !datos.ok) {
+      const msg = datos.error || 'No se pudieron guardar los datos.';
+      const lower = msg.toLowerCase();
+      if (lower.includes('usuario')) {
+        marcarErrorCampo('editUsuario', 'editUsuarioError', msg);
+        porId('editUsuario')?.focus();
+      } else if (lower.includes('correo')) {
+        marcarErrorCampo('editCorreo', 'editCorreoError', msg);
+        porId('editCorreo')?.focus();
+      } else if (lower.includes('teléfono') || lower.includes('telefono')) {
+        marcarErrorCampo('editTelefono', 'editTelefonoError', msg);
+        porId('editTelefono')?.focus();
+      } else if (lower.includes('nombre')) {
+        marcarErrorCampo('editNombre', 'editNombreError', msg);
+        porId('editNombre')?.focus();
+      } else {
+        mostrarAlertaGeneral('editCuentaError', msg);
+      }
+      return;
+    }
+
+    cerrarModal('cuentasEditarModal');
+    aviso('Datos actualizados', `${payload.nombre} (@${payload.usuario})`);
+    AnimationEngine.marcarCambio(cuenta.id);
+    await cargar({ destacar: true });
+  } catch (err) {
+    mostrarAlertaGeneral('editCuentaError', err?.message || 'No se pudieron guardar los datos.');
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = original || 'Guardar datos';
     }
   }
 }
@@ -1370,7 +1731,7 @@ async function cambiarEstado(cuenta, origen = null) {
   }
   aviso(desactivar ? 'Cuenta desactivada' : 'Cuenta reactivada', cuenta.nombre);
   AnimationEngine.marcarCambio(cuenta.id);
-  await cargar();
+  await cargar({ destacar: true });
 }
 
 async function reiniciarClave(cuenta, origen = null, solicitudId = null) {
@@ -1510,33 +1871,202 @@ async function eliminarSeleccionadas(origen = null) {
   }
 }
 
-function restablecerFiltroEstado(valor = '') {
-  const select = porId('cuentasEstado');
-  if (select) {
-    select.value = valor;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  } else {
-    filtro.estado = valor;
-    render();
+async function cambiarEstadoLote(activo, origen = null) {
+  const elegidas = cuentasSeleccionadasValidas().filter((c) => c.activo !== activo);
+  if (!elegidas.length) return;
+
+  if (!activo) {
+    const adminsRestantes = cuentas.filter(
+      (c) => c.rol === 'admin' && c.activo && !elegidas.some((e) => e.id === c.id),
+    );
+    if (!adminsRestantes.length) {
+      aviso('No se puede desactivar', 'Debe quedar al menos una cuenta de administración activa.', 'warning');
+      return;
+    }
+  }
+
+  const muestra = elegidas.slice(0, 5).map((c) => `@${c.usuario}`).join(', ');
+  const extra = elegidas.length > 5 ? ` y ${elegidas.length - 5} más` : '';
+  const confirmado = await confirmar({
+    titulo: activo ? 'Reactivar cuentas seleccionadas' : 'Desactivar cuentas seleccionadas',
+    mensaje: activo
+      ? `Se reactivarán ${elegidas.length} cuenta(s): ${muestra}${extra}.`
+      : `Se desactivarán ${elegidas.length} cuenta(s) y se cerrarán sus sesiones abiertas: ${muestra}${extra}.`,
+    confirmar: activo ? `Reactivar ${elegidas.length}` : `Desactivar ${elegidas.length}`,
+    peligro: !activo,
+    origen,
+  });
+  if (!confirmado) return;
+
+  if (origen) origen.disabled = true;
+  try {
+    const { res, datos } = await pedir('/api/cuenta/admin', {
+      method: 'POST',
+      body: JSON.stringify({ accion: 'estado_lote', ids: elegidas.map((c) => c.id), activo }),
+    });
+    if (!res.ok || !datos.ok) {
+      aviso('No se pudieron actualizar', datos.error || 'Intenta de nuevo.', 'danger');
+      return;
+    }
+    const total = Array.isArray(datos.actualizadas) ? datos.actualizadas.length : elegidas.length;
+    seleccionadas.clear();
+    aviso(
+      activo ? 'Cuentas reactivadas' : 'Cuentas desactivadas',
+      `Se actualizaron ${total} cuenta(s).`,
+    );
+    await cargar({ destacar: true });
+  } catch (err) {
+    aviso('No se pudieron actualizar', err?.message || 'Intenta de nuevo.', 'danger');
+  } finally {
+    if (origen && document.contains(origen)) origen.disabled = false;
   }
 }
 
+function abrirLoteSedes(origen = null) {
+  const operativas = cuentasSeleccionadasValidas().filter((c) => !esRolAlcanceGlobal(c.rol));
+  if (!operativas.length) {
+    aviso('Sin cuentas operativas', 'Administración y Trabajo social ya tienen acceso global.', 'info');
+    return;
+  }
+  const sub = porId('loteSedesModalSub');
+  if (sub) {
+    const totalElegidas = cuentasSeleccionadasValidas().length;
+    const omitidas = totalElegidas - operativas.length;
+    sub.textContent = omitidas > 0
+      ? `Se actualizarán ${operativas.length} cuenta(s) operativa(s); ${omitidas} con rol global no requieren sedes.`
+      : `Se reemplazarán las sedes asignadas de ${operativas.length} cuenta(s) seleccionada(s).`;
+  }
+  mostrarAlertaGeneral('loteSedesFormError', '');
+  mostrarErrorBloque(PICKER_LOTE_SEDES, '');
+  const globalEl = porId('loteSedesGlobal');
+  if (globalEl) globalEl.checked = false;
+  pintarSedesEnGrid('loteSedesLista', []);
+  sincronizarPickerSedes(PICKER_LOTE_SEDES);
+  abrirModal('cuentasLoteSedesModal', origen);
+}
+
+async function guardarLoteSedes(evento) {
+  evento.preventDefault();
+  const operativas = cuentasSeleccionadasValidas().filter((c) => !esRolAlcanceGlobal(c.rol));
+  if (!operativas.length) {
+    cerrarModal('cuentasLoteSedesModal');
+    return;
+  }
+
+  mostrarAlertaGeneral('loteSedesFormError', '');
+  mostrarErrorBloque(PICKER_LOTE_SEDES, '');
+
+  const seleccion = leerSeleccionSedes(PICKER_LOTE_SEDES);
+  const validacion = validarPermisosCuenta({
+    rol: 'facilitadora',
+    sedes: seleccion.sedesSeleccionadas,
+    accesoGlobal: seleccion.accesoGlobal,
+    sedesDisponiblesCount: sedes.length,
+  });
+
+  if (!validacion.ok) {
+    mostrarErrorBloque(PICKER_LOTE_SEDES, validacion.error || 'Selecciona al menos una sede.');
+    return;
+  }
+
+  const boton = porId('btnGuardarLoteSedes');
+  const original = boton?.textContent || '';
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = 'Aplicando…';
+  }
+
+  try {
+    const { res, datos } = await pedir('/api/cuenta/admin', {
+      method: 'POST',
+      body: JSON.stringify({
+        accion: 'sedes_lote',
+        ids: operativas.map((c) => c.id),
+        sedes: validacion.sedes,
+      }),
+    });
+    if (!res.ok || !datos.ok) {
+      mostrarAlertaGeneral('loteSedesFormError', datos.error || 'No se pudieron actualizar las sedes.');
+      return;
+    }
+    cerrarModal('cuentasLoteSedesModal');
+    seleccionadas.clear();
+    const total = Array.isArray(datos.actualizadas) ? datos.actualizadas.length : operativas.length;
+    aviso('Sedes actualizadas', `Se aplicó el alcance territorial a ${total} cuenta(s).`);
+    await cargar({ destacar: true });
+  } catch (err) {
+    mostrarAlertaGeneral('loteSedesFormError', err?.message || 'No se pudieron actualizar las sedes.');
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = original || 'Aplicar sedes';
+    }
+  }
+}
+
+function restablecerFiltroEstado(valor = '') {
+  filtro.estado = valor;
+  paginaActual = 1;
+  render();
+}
+
 function limpiarTodosLosFiltros() {
-  filtro = { texto: '', rol: '', estado: '' };
+  filtro = { texto: '', roles: new Set(), sedes: new Set(), estado: '' };
+  paginaActual = 1;
   const buscar = porId('cuentasBuscar');
   if (buscar) buscar.value = '';
-  const rol = porId('cuentasRol');
-  if (rol) {
-    rol.value = '';
-    rol.dispatchEvent(new Event('change', { bubbles: false }));
-  }
-  const estado = porId('cuentasEstado');
-  if (estado) {
-    estado.value = '';
-    estado.dispatchEvent(new Event('change', { bubbles: false }));
-  }
+  const btnClear = porId('btnCuentasSearchClear');
+  if (btnClear) btnClear.style.display = 'none';
   render();
   buscar?.focus({ preventScroll: true });
+}
+
+function exportarCsv() {
+  const lista = obtenerFiltradasYOrdenadas();
+  if (!lista.length) {
+    aviso('Sin registros', 'No hay cuentas en la vista actual para exportar.', 'warning');
+    return;
+  }
+
+  const celda = (valor) => {
+    let texto = String(valor ?? '');
+    if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+    return `"${texto.replace(/"/g, '""')}"`;
+  };
+
+  confirmarDescarga({
+    titulo: 'Exportar listado de cuentas',
+    mensaje: `Se descargará un archivo CSV con ${lista.length} ${lista.length === 1 ? 'cuenta' : 'cuentas'} (sin contraseñas ni secretos).`,
+    onConfirm: () => {
+      const encabezados = ['Nombre', 'Usuario', 'Rol', 'Sedes', 'Estado', 'Correo', 'Teléfono', 'Clave pendiente', '2FA'];
+      const filas = lista.map((c) => {
+        const sedesTexto = esRolAlcanceGlobal(c.rol) || !normalizarListaSedes(c.sedes).length
+          ? 'Todas las sedes'
+          : normalizarListaSedes(c.sedes).map(nombreSede).join('; ');
+        return [
+          c.nombre,
+          `@${c.usuario}`,
+          ROLES[c.rol] || c.rol,
+          sedesTexto,
+          c.activo ? 'Activa' : 'Desactivada',
+          c.correo || '',
+          c.telefono || '',
+          c.debeCambiarClave ? 'Sí' : 'No',
+          c.totpActivo ? 'Activo' : 'No',
+        ].map(celda).join(',');
+      });
+      const csv = '\uFEFF' + [encabezados.map(celda).join(','), ...filas].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cuentas-pdi-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    },
+  });
 }
 
 // --- Delegación de eventos -------------------------------------------------
@@ -1566,7 +2096,8 @@ function alHacerClic(evento) {
     ) || filaTrigger;
     cerrarMenuFila({ devolverFoco: false });
     if (!cuenta) return;
-    if (accion === 'clave') reiniciarClave(cuenta, respaldo);
+    if (accion === 'editar') abrirEditarDatos(cuenta, respaldo);
+    else if (accion === 'clave') reiniciarClave(cuenta, respaldo);
     else if (accion === 'estado') cambiarEstado(cuenta, respaldo);
     else if (accion === 'eliminar') eliminarCuenta(cuenta, respaldo);
     return;
@@ -1586,7 +2117,19 @@ function alHacerClic(evento) {
     return;
   }
 
-  if (objetivo.closest('#btnLimpiarFiltros')) {
+  const quitarChip = objetivo.closest('.padron-chip-remove[data-chip-tipo]');
+  if (quitarChip) {
+    const tipo = quitarChip.getAttribute('data-chip-tipo');
+    const valor = quitarChip.getAttribute('data-chip-valor');
+    if (tipo === 'rol') filtro.roles.delete(valor);
+    else if (tipo === 'sede') filtro.sedes.delete(valor);
+    else if (tipo === 'estado') filtro.estado = '';
+    paginaActual = 1;
+    render();
+    return;
+  }
+
+  if (objetivo.closest('#btnLimpiarFiltros') || objetivo.closest('#btnLimpiarFiltrosChips')) {
     limpiarTodosLosFiltros();
     return;
   }
@@ -1603,18 +2146,34 @@ function alHacerClic(evento) {
 }
 
 function alCambiar(evento) {
+  const chkMaster = evento.target.closest?.('#chkCuentasSeleccionarPagina');
+  if (chkMaster) {
+    const lista = porId('cuentasLista');
+    if (!lista) return;
+    const marcar = chkMaster.checked;
+    lista.querySelectorAll('input[data-seleccionar]:not(:disabled)').forEach((input) => {
+      const id = input.getAttribute('data-seleccionar') || '';
+      if (!id) return;
+      if (marcar) seleccionadas.add(id);
+      else seleccionadas.delete(id);
+    });
+    sincronizarChecks();
+    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
+    return;
+  }
+
   const check = evento.target.closest?.('#cuentasLista input[data-seleccionar]');
   if (!check) return;
   const id = check.getAttribute('data-seleccionar') || '';
   const cuenta = cuentas.find((c) => c.id === id);
-  if (!cuenta || !puedeEliminar(cuenta)) {
+  if (!cuenta || (actualId && cuenta.id === actualId)) {
     check.checked = false;
     return;
   }
   if (check.checked) seleccionadas.add(id);
   else seleccionadas.delete(id);
   sincronizarChecks();
-  renderLoteBar();
+  renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
 }
 
 function alTeclear(evento) {
@@ -1678,6 +2237,21 @@ function enlazarCamposPermisos() {
   porId('btnPermMarcarTodas')?.addEventListener('click', () => alternarTodasSedes(PICKER_PERMISOS));
 }
 
+function enlazarCamposEditar() {
+  porId('editCuentaForm')?.addEventListener('submit', guardarEditarDatos);
+  porId('editNombre')?.addEventListener('input', () => limpiarErrorCampo('editNombre', 'editNombreError'));
+  porId('editUsuario')?.addEventListener('input', () => limpiarErrorCampo('editUsuario', 'editUsuarioError'));
+  porId('editCorreo')?.addEventListener('input', () => limpiarErrorCampo('editCorreo', 'editCorreoError'));
+  porId('editTelefono')?.addEventListener('input', () => limpiarErrorCampo('editTelefono', 'editTelefonoError'));
+}
+
+function enlazarCamposLoteSedes() {
+  porId('loteSedesForm')?.addEventListener('submit', guardarLoteSedes);
+  porId('loteSedesLista')?.addEventListener('change', () => sincronizarPickerSedes(PICKER_LOTE_SEDES));
+  porId('loteSedesGlobal')?.addEventListener('change', () => sincronizarPickerSedes(PICKER_LOTE_SEDES));
+  porId('btnLoteMarcarTodas')?.addEventListener('click', () => alternarTodasSedes(PICKER_LOTE_SEDES));
+}
+
 function enlazarFiltrosYLote() {
   const buscar = porId('cuentasBuscar');
   const btnLimpiarBuscar = porId('btnCuentasSearchClear');
@@ -1689,43 +2263,81 @@ function enlazarFiltrosYLote() {
   buscar?.addEventListener('input', () => {
     filtro.texto = buscar.value;
     sincronizarLimpiarBuscar();
-    render();
+    paginaActual = 1;
+    clearTimeout(busquedaTimer);
+    busquedaTimer = setTimeout(() => {
+      render();
+    }, 120);
   });
   btnLimpiarBuscar?.addEventListener('click', () => {
+    clearTimeout(busquedaTimer);
     if (!buscar) return;
     buscar.value = '';
     filtro.texto = '';
+    paginaActual = 1;
     sincronizarLimpiarBuscar();
     buscar.focus({ preventScroll: true });
     render();
   });
 
-  const rol = porId('cuentasRol');
-  rol?.addEventListener('change', () => {
-    filtro.rol = rol.value;
+  porId('btnExportCuentasCSV')?.addEventListener('click', exportarCsv);
+
+  porId('selectCuentasPageSize')?.addEventListener('change', (evento) => {
+    const nuevo = Number(evento.target.value) || 20;
+    tamanoPagina = Math.max(10, Math.min(50, nuevo));
+    paginaActual = 1;
     render();
   });
 
-  const estado = porId('cuentasEstado');
-  estado?.addEventListener('change', () => {
-    filtro.estado = estado.value;
+  porId('btnCuentasPagePrev')?.addEventListener('click', () => {
+    if (paginaActual <= 1) return;
+    paginaActual -= 1;
+    render();
+  });
+
+  porId('btnCuentasPageNext')?.addEventListener('click', () => {
+    const total = obtenerFiltradasYOrdenadas().length;
+    const totalPaginas = Math.max(1, Math.ceil(total / tamanoPagina));
+    if (paginaActual >= totalPaginas) return;
+    paginaActual += 1;
     render();
   });
 
   porId('btnLoteMarcarPruebas')?.addEventListener('click', () => {
     for (const c of cuentasDetectadas()) seleccionadas.add(c.id);
     sincronizarChecks();
-    renderLoteBar();
+    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
+  });
+
+  porId('btnLoteSeleccionarPagina')?.addEventListener('click', () => {
+    const paginaItems = obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina);
+    for (const c of paginaItems) {
+      if (!actualId || c.id !== actualId) seleccionadas.add(c.id);
+    }
+    sincronizarChecks();
+    renderLoteBar(paginaItems);
   });
 
   porId('btnLoteLimpiar')?.addEventListener('click', () => {
     seleccionadas.clear();
     sincronizarChecks();
-    renderLoteBar();
+    renderLoteBar(obtenerFiltradasYOrdenadas().slice((paginaActual - 1) * tamanoPagina, paginaActual * tamanoPagina));
   });
 
   porId('btnLoteSalirRevision')?.addEventListener('click', () => {
     restablecerFiltroEstado('');
+  });
+
+  porId('btnLoteSedes')?.addEventListener('click', (evento) => {
+    abrirLoteSedes(evento.currentTarget);
+  });
+
+  porId('btnLoteReactivar')?.addEventListener('click', (evento) => {
+    cambiarEstadoLote(true, evento.currentTarget);
+  });
+
+  porId('btnLoteDesactivar')?.addEventListener('click', (evento) => {
+    cambiarEstadoLote(false, evento.currentTarget);
   });
 
   porId('btnLoteEliminar')?.addEventListener('click', (evento) => {
@@ -1742,6 +2354,17 @@ function enlazar() {
     window.addEventListener('resize', () => cerrarMenuFila({ devolverFoco: false }));
     window.addEventListener('scroll', () => cerrarMenuFila({ devolverFoco: false }), true);
   }
+
+  sortMenuCtrl = initSortMenu({
+    id: 'CuentasSort',
+    onSelect: (valor) => {
+      ordenActual = valor || 'nombre-asc';
+      paginaActual = 1;
+      sortMenuCtrl?.sync(ordenActual);
+      render();
+    },
+  });
+  sortMenuCtrl?.sync(ordenActual);
 
   if (cuerpoEnlazado === document.body) return;
   cuerpoEnlazado = document.body;
@@ -1766,6 +2389,8 @@ function enlazar() {
 
   enlazarCamposCrear();
   enlazarCamposPermisos();
+  enlazarCamposEditar();
+  enlazarCamposLoteSedes();
   enlazarFiltrosYLote();
 }
 
@@ -1784,8 +2409,8 @@ function fechaSolicitud(valor) {
 
 function montarRecuperacion() {
   if (porId('cuentasRecuperacion')) return;
-  const wrap = porId('cuentasListaWrap');
-  if (!wrap || !wrap.parentElement) return;
+  const ancla = porId('cardCuentasSistema') || porId('cuentasListaWrap');
+  if (!ancla || !ancla.parentElement) return;
   const seccion = document.createElement('section');
   seccion.id = 'cuentasRecuperacion';
   seccion.className = 'cuentas-recuperacion';
@@ -1800,7 +2425,7 @@ function montarRecuperacion() {
       <button type="button" class="btn-action" id="btnRecActualizar">Actualizar</button>
     </div>
     <div class="cuentas-rec-lista" id="cuentasRecLista"></div>`;
-  wrap.parentElement.insertBefore(seccion, wrap);
+  ancla.parentElement.insertBefore(seccion, ancla);
 
   porId('btnRecActualizar')?.addEventListener('click', () => cargarRecuperacion());
   porId('cuentasRecLista')?.addEventListener('click', (evento) => {
@@ -1999,33 +2624,40 @@ function preSwap(doc, url) {
 
   if (!cuentas.length) return false;
 
-  const visibles = cuentas.filter(coincide);
+  const filtradas = obtenerFiltradasYOrdenadas();
+  const total = filtradas.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / tamanoPagina));
+  const pag = Math.min(Math.max(1, paginaActual), totalPaginas);
+  const inicio = (pag - 1) * tamanoPagina;
+  const fin = Math.min(inicio + tamanoPagina, total);
+  const visibles = filtradas.slice(inicio, fin);
+
   const head = doc.getElementById('cuentasListaHead');
   const vacio = doc.getElementById('cuentasVacio');
   const wrap = doc.getElementById('cuentasListaWrap');
-  const resumen = doc.getElementById('cuentasResumen');
 
   if (vacio) {
     vacio.hidden = true;
     vacio.innerHTML = '';
   }
   if (wrap) wrap.removeAttribute('data-vacio');
-  if (head) head.hidden = false;
+  if (head) head.hidden = !visibles.length;
 
-  if (resumen) {
-    const total = cuentas.length;
-    const activas = cuentas.filter((c) => c.activo).length;
-    const desactivadas = total - activas;
-    const elTotal = doc.getElementById('kpiCuentasTotal');
-    const elActivas = doc.getElementById('kpiCuentasActivas');
-    const elDesact = doc.getElementById('kpiCuentasDesactivadas');
-    if (elTotal) elTotal.textContent = String(total);
-    if (elActivas) elActivas.textContent = String(activas);
-    if (elDesact) elDesact.textContent = String(desactivadas);
-  }
-
+  renderPaginacion(total, inicio, fin, pag, totalPaginas, doc);
   lista.innerHTML = visibles.map(filaHtml).join('');
   return true;
+}
+
+function toggleMultiFiltro(conjunto, valor) {
+  if (valor === 'all') {
+    conjunto.clear();
+  } else if (conjunto.has(valor)) {
+    conjunto.delete(valor);
+  } else {
+    conjunto.add(valor);
+  }
+  paginaActual = 1;
+  render();
 }
 
 export const CuentasView = { iniciar, cargar, preSwap };
@@ -2033,4 +2665,13 @@ export const CuentasView = { iniciar, cargar, preSwap };
 if (typeof window !== 'undefined') {
   window.PDI = window.PDI || {};
   window.PDI.CuentasView = CuentasView;
+  window.toggleCuentasRol = (valor) => toggleMultiFiltro(filtro.roles, valor);
+  window.toggleCuentasSede = (valor) => toggleMultiFiltro(filtro.sedes, valor);
+  window.selectCuentasEstado = (valor) => {
+    const val = valor === 'all' ? '' : valor;
+    filtro.estado = filtro.estado === val ? '' : val;
+    paginaActual = 1;
+    render();
+  };
+  window.resetCuentasFilters = () => limpiarTodosLosFiltros();
 }

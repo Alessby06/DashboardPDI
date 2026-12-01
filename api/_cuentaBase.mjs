@@ -7,11 +7,13 @@
 //
 //  Modelo de seguridad:
 //    - La contraseña se guarda como hash Argon2id generado por SurrealDB.
-//    - Ese hash se cifra con AES-256-GCM usando un secreto derivado de la
-//      contraseña del servidor de base de datos, que nunca llega al navegador.
-//      OJO: el navegador comparte hoy el usuario de base con los datos
-//      clínicos; por eso puede leer y escribir `cuenta` aunque la tabla esté
-//      en PERMISSIONS NONE. Aislar `cuenta` en otra base es el paso pendiente.
+//    - Ese hash se cifra con AES-256-GCM usando un secreto derivado de
+//      CUENTAS_SECRETO, que solo vive en el servidor.
+//    - La tabla `cuenta` está en otra base (pdi_auth_ns/pdi_cuentas) y el
+//      usuario del navegador (`pdi_web`) no puede autenticarse contra ella:
+//      comprobado, el signin responde 401. El aislamiento de la tabla depende
+//      de que pdi_web siga sin acceso a ese namespace; si algún día se le da,
+//      el hash cifrado deja de estar fuera del alcance del cliente.
 //    - La sesión es una cookie HttpOnly firmada con HMAC-SHA256, de 8 horas
 //      deslizantes. El navegador no puede leerla ni modificarla.
 //    - La recuperación es una clave temporal generada desde administración.
@@ -1492,15 +1494,20 @@ async function objetivoDe(cfg, id) {
   return cuentaPorId(cfg, texto);
 }
 
-const MAX_ELIMINAR_LOTE = 100;
+const MAX_LOTE_CUENTAS = 100;
 
 /**
- * Valida las reglas de seguridad antes de eliminar una o varias cuentas.
- * Impide eliminarse a sí mismo o dejar el sistema sin cuentas `admin` activas.
+ * Normaliza y valida un lote de IDs de cuentas contra el listado existente.
  */
-export function validarEliminacionCuentas(todas, idsObjetivo, actorId) {
+function validarLoteCuentas(todas, idsObjetivo, actorId, {
+  verbo = 'procesar',
+  protegerPropia = false,
+  mensajePropia = 'No puedes modificar tu propia cuenta.',
+  protegerUltimoAdmin = false,
+  mensajeUltimoAdmin = 'Debe quedar al menos una cuenta de administración activa.',
+} = {}) {
   if (!Array.isArray(idsObjetivo) || !idsObjetivo.length) {
-    return { ok: false, status: 400, error: 'Selecciona al menos una cuenta para eliminar.', objetivos: [] };
+    return { ok: false, status: 400, error: `Selecciona al menos una cuenta para ${verbo}.`, objetivos: [] };
   }
 
   const unicos = [];
@@ -1518,10 +1525,10 @@ export function validarEliminacionCuentas(todas, idsObjetivo, actorId) {
   }
 
   if (!unicos.length) {
-    return { ok: false, status: 400, error: 'Selecciona al menos una cuenta para eliminar.', objetivos: [] };
+    return { ok: false, status: 400, error: `Selecciona al menos una cuenta para ${verbo}.`, objetivos: [] };
   }
-  if (unicos.length > MAX_ELIMINAR_LOTE) {
-    return { ok: false, status: 400, error: `Solo puedes eliminar hasta ${MAX_ELIMINAR_LOTE} cuentas por lote.`, objetivos: [] };
+  if (unicos.length > MAX_LOTE_CUENTAS) {
+    return { ok: false, status: 400, error: `Solo puedes ${verbo} hasta ${MAX_LOTE_CUENTAS} cuentas por lote.`, objetivos: [] };
   }
 
   const lista = Array.isArray(todas) ? todas : [];
@@ -1531,19 +1538,45 @@ export function validarEliminacionCuentas(todas, idsObjetivo, actorId) {
     return { ok: false, status: 404, error: 'La cuenta indicada no existe.', objetivos: [] };
   }
 
-  const eliminarSet = new Set(objetivos.map((o) => String(o.id)));
-  if (actorId && eliminarSet.has(String(actorId))) {
-    return { ok: false, status: 400, error: 'No puedes eliminar tu propia cuenta.', objetivos: [] };
+  const loteSet = new Set(objetivos.map((o) => String(o.id)));
+  if (protegerPropia && actorId && loteSet.has(String(actorId))) {
+    return { ok: false, status: 400, error: mensajePropia, objetivos: [] };
   }
 
-  const adminsRestantes = lista.filter(
-    (c) => c.rol === 'admin' && c.activo !== false && !eliminarSet.has(String(c.id)),
-  );
-  if (!adminsRestantes.length) {
-    return { ok: false, status: 400, error: 'Debe quedar al menos una cuenta de administración activa.', objetivos: [] };
+  if (protegerUltimoAdmin) {
+    const adminsRestantes = lista.filter(
+      (c) => c.rol === 'admin' && c.activo !== false && !loteSet.has(String(c.id)),
+    );
+    if (!adminsRestantes.length) {
+      return { ok: false, status: 400, error: mensajeUltimoAdmin, objetivos: [] };
+    }
   }
 
   return { ok: true, status: 200, error: '', objetivos };
+}
+
+/**
+ * Valida las reglas de seguridad antes de eliminar una o varias cuentas.
+ * Impide eliminarse a sí mismo o dejar el sistema sin cuentas `admin` activas.
+ */
+export function validarEliminacionCuentas(todas, idsObjetivo, actorId) {
+  return validarLoteCuentas(todas, idsObjetivo, actorId, {
+    verbo: 'eliminar',
+    protegerPropia: true,
+    mensajePropia: 'No puedes eliminar tu propia cuenta.',
+    protegerUltimoAdmin: true,
+    mensajeUltimoAdmin: 'Debe quedar al menos una cuenta de administración activa.',
+  });
+}
+
+export function validarCambioEstadoLote(todas, idsObjetivo, actorId, activo) {
+  return validarLoteCuentas(todas, idsObjetivo, actorId, {
+    verbo: activo ? 'reactivar' : 'desactivar',
+    protegerPropia: !activo,
+    mensajePropia: 'No puedes desactivar tu propia cuenta.',
+    protegerUltimoAdmin: !activo,
+    mensajeUltimoAdmin: 'Debe quedar al menos una cuenta de administración activa.',
+  });
 }
 
 async function ejecutarEliminacion(cfg, actor, idsCrudos, ip, { esLote = false } = {}) {
@@ -1712,17 +1745,146 @@ async function admin(request, cfg) {
     return json({ ok: true, cuenta: publica(creada), claveTemporal }, 201);
   }
 
-  // --- Eliminación (individual o en lote) ----------------------------------
+  // --- Eliminación y acciones en lote --------------------------------------
   if (accion === 'eliminar') {
     return await ejecutarEliminacion(cfg, actual.cuenta, [entrada.id], ip, { esLote: false });
   }
   if (accion === 'eliminar_lote') {
     return await ejecutarEliminacion(cfg, actual.cuenta, entrada.ids, ip, { esLote: true });
   }
+  if (accion === 'estado_lote') {
+    const activo = entrada.activo === true || entrada.activo === 'true';
+    const todas = await consulta(cfg, 'SELECT id, usuario, nombre, rol, activo FROM cuenta;');
+    const validacion = validarCambioEstadoLote(todas, entrada.ids, actual.cuenta.id, activo);
+    if (!validacion.ok) {
+      const error = validacion.status === 404 ? 'Ninguna de las cuentas indicadas existe.' : validacion.error;
+      return json({ ok: false, error }, validacion.status);
+    }
+
+    const cambiables = validacion.objetivos.filter((o) => (o.activo !== false) !== activo);
+    if (cambiables.length) {
+      const sentencias = cambiables
+        .map((o) => (activo
+          ? `UPDATE ${idRegistro(o.id)} SET activo = true;`
+          : `UPDATE ${idRegistro(o.id)} SET activo = false, session_version += 1;`))
+        .join('\n');
+      await consulta(cfg, sentencias);
+
+      const muestra = cambiables.slice(0, 10).map((o) => o.usuario).join(', ');
+      const extra = cambiables.length > 10 ? ` y ${cambiables.length - 10} más` : '';
+      await auditar(
+        cfg,
+        actual.cuenta,
+        activo ? 'Cuentas reactivadas' : 'Cuentas desactivadas',
+        `${activo ? 'Reactivación' : 'Baja'} en lote de ${cambiables.length} cuenta(s): ${muestra}${extra}.`,
+        [{ campo: 'activo', antes: activo ? 'no' : 'sí', despues: activo ? 'sí' : 'no' }],
+        ip,
+        ENTIDAD_CUENTAS,
+        String(cambiables[0].id),
+      );
+    }
+    return json({ ok: true, actualizadas: cambiables.map((o) => String(o.id)) });
+  }
+  if (accion === 'sedes_lote') {
+    const sedes = normalizarSedes(entrada.sedes);
+    if (!sedes) return json({ ok: false, error: 'La lista de sedes no es válida.' }, 400);
+    const todas = await consulta(cfg, 'SELECT id, usuario, nombre, rol, activo, sedes FROM cuenta;');
+    const validacion = validarLoteCuentas(todas, entrada.ids, actual.cuenta.id, { verbo: 'actualizar' });
+    if (!validacion.ok) {
+      const error = validacion.status === 404 ? 'Ninguna de las cuentas indicadas existe.' : validacion.error;
+      return json({ ok: false, error }, validacion.status);
+    }
+
+    const elegibles = validacion.objetivos.filter((o) => o.rol !== 'admin' && o.rol !== 'social');
+    if (!elegibles.length) {
+      return json({
+        ok: false,
+        error: 'Las cuentas de Administración y Trabajo social ya tienen acceso global automático.',
+      }, 400);
+    }
+
+    const sentencias = elegibles
+      .map((o) => `UPDATE ${idRegistro(o.id)} SET sedes = ${litLista(sedes)};`)
+      .join('\n');
+    await consulta(cfg, sentencias);
+
+    const muestra = elegibles.slice(0, 10).map((o) => o.usuario).join(', ');
+    const extra = elegibles.length > 10 ? ` y ${elegibles.length - 10} más` : '';
+    await auditar(
+      cfg,
+      actual.cuenta,
+      'Cuentas: sedes actualizadas',
+      `Actualización de sedes en lote para ${elegibles.length} cuenta(s): ${muestra}${extra}.`,
+      [{ campo: 'sedes', antes: '', despues: sedes.join(', ') }],
+      ip,
+      ENTIDAD_CUENTAS,
+      String(elegibles[0].id),
+    );
+    return json({
+      ok: true,
+      actualizadas: elegibles.map((o) => String(o.id)),
+      omitidas: validacion.objetivos.length - elegibles.length,
+    });
+  }
 
   // Las demás acciones siempre actúan sobre una cuenta concreta.
   const objetivo = await objetivoDe(cfg, entrada.id);
   if (!objetivo) return json({ ok: false, error: 'La cuenta indicada no existe.' }, 404);
+
+  // --- Edición de datos básicos -------------------------------------------
+  if (accion === 'editar') {
+    const nombre = validarNombre(entrada.nombre);
+    if (!nombre.ok) return json({ ok: false, error: nombre.error }, 400);
+    const usuario = validarUsuario(entrada.usuario);
+    if (!usuario.ok) return json({ ok: false, error: usuario.error }, 400);
+    const correo = validarCorreo(entrada.correo);
+    if (!correo.ok) return json({ ok: false, error: correo.error }, 400);
+    const telefono = validarTelefono(entrada.telefono);
+    if (!telefono.ok) return json({ ok: false, error: telefono.error }, 400);
+
+    if (usuario.usuario !== objetivo.usuario) {
+      const ocupado = await cuentaPorUsuario(cfg, usuario.usuario);
+      if (ocupado && String(ocupado.id) !== String(objetivo.id)) {
+        return json({ ok: false, error: 'Ese nombre de usuario ya existe.' }, 409);
+      }
+    }
+
+    const diff = [];
+    if ((objetivo.nombre || '') !== nombre.nombre) diff.push({ campo: 'nombre', antes: objetivo.nombre || '', despues: nombre.nombre });
+    if ((objetivo.usuario || '') !== usuario.usuario) diff.push({ campo: 'usuario', antes: objetivo.usuario || '', despues: usuario.usuario });
+    if ((objetivo.correo || '') !== correo.correo) diff.push({ campo: 'correo', antes: objetivo.correo || '', despues: correo.correo });
+    if ((objetivo.telefono || '') !== telefono.telefono) diff.push({ campo: 'telefono', antes: objetivo.telefono || '', despues: telefono.telefono });
+
+    if (!diff.length) {
+      return json({ ok: true, cuenta: publica(objetivo) });
+    }
+
+    await consulta(cfg, `UPDATE ${idRegistro(objetivo.id)} SET
+      nombre = ${lit(nombre.nombre)},
+      usuario = ${lit(usuario.usuario)},
+      correo = ${lit(correo.correo)},
+      telefono = ${lit(telefono.telefono)};`);
+
+    await auditar(
+      cfg,
+      actual.cuenta,
+      'Cuenta: datos actualizados',
+      `Actualización de datos de ${usuario.usuario}.`,
+      diff,
+      ip,
+      ENTIDAD_CUENTAS,
+      objetivo.id,
+    );
+
+    const fresca = (await cuentaPorId(cfg, String(objetivo.id))) || {
+      ...objetivo,
+      nombre: nombre.nombre,
+      usuario: usuario.usuario,
+      correo: correo.correo,
+      telefono: telefono.telefono,
+    };
+    return json({ ok: true, cuenta: publica(fresca) });
+  }
 
   // --- Cambio de rol -------------------------------------------------------
   if (accion === 'rol') {

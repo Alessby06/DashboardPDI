@@ -14,6 +14,7 @@ import {
   generarSecretoTotp,
   verificarTotp,
   validarEliminacionCuentas,
+  validarCambioEstadoLote,
   normalizarLimiteAuditoria,
   COLUMNAS_CUENTA_LISTA,
 } from '../../api/_cuentaBase.mjs';
@@ -21,6 +22,7 @@ import { clasificarCuentaBasura, esCuentaBasura } from '../src/scripts/utils/cue
 import {
   esRolAlcanceGlobal,
   validarFormularioCrearCuenta,
+  validarFormularioEditarCuenta,
   validarPermisosCuenta,
 } from '../src/scripts/utils/cuentasValidacion.js';
 
@@ -207,6 +209,47 @@ test('validarEliminacionCuentas protege la cuenta propia y al último admin acti
 
   const demasiadas = Array.from({ length: 101 }, (_, i) => `cuenta:c${i}`);
   assert.equal(validarEliminacionCuentas(todas, demasiadas, 'cuenta:adm1').status, 400);
+});
+
+test('validarCambioEstadoLote protege cuenta propia y último admin al desactivar, permite reactivar', () => {
+  const todas = [
+    { id: 'cuenta:adm1', usuario: 'admin', rol: 'admin', activo: true },
+    { id: 'cuenta:adm2', usuario: 'admin2', rol: 'admin', activo: true },
+    { id: 'cuenta:pro1', usuario: 'promo1', rol: 'promotora', activo: false },
+  ];
+
+  assert.equal(validarCambioEstadoLote(todas, ['cuenta:adm1'], 'cuenta:adm1', false).status, 400);
+  assert.equal(validarCambioEstadoLote(todas, ['cuenta:adm1', 'cuenta:adm2'], 'cuenta:otro', false).status, 400);
+  assert.equal(validarCambioEstadoLote(todas, ['cuenta:adm2'], 'cuenta:adm1', false).ok, true);
+  assert.equal(validarCambioEstadoLote(todas, ['cuenta:pro1'], 'cuenta:adm1', true).ok, true);
+});
+
+test('validarFormularioEditarCuenta normaliza y valida datos sin exigir rol ni sedes', () => {
+  const invalido = validarFormularioEditarCuenta({
+    nombre: 'X',
+    usuario: 'in valido',
+    correo: 'mal@dominio.net',
+    telefono: '1234',
+  });
+  assert.equal(invalido.ok, false);
+  assert.ok(invalido.errores.nombre);
+  assert.ok(invalido.errores.usuario);
+  assert.ok(invalido.errores.correo);
+  assert.ok(invalido.errores.telefono);
+
+  const valido = validarFormularioEditarCuenta({
+    nombre: '  Lucía Paredes  ',
+    usuario: 'Lucia.Paredes',
+    correo: 'LUCIA@PDI.ORG.PE',
+    telefono: '987-123-456',
+  });
+  assert.equal(valido.ok, true);
+  assert.deepEqual(valido.datos, {
+    nombre: 'Lucía Paredes',
+    usuario: 'lucia.paredes',
+    correo: 'lucia@pdi.org.pe',
+    telefono: '987123456',
+  });
 });
 
 // --- Reglas cliente de validación y alcance territorial (Ley N.° 29733) ---

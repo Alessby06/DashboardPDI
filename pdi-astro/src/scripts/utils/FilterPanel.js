@@ -113,6 +113,7 @@ function limpiarFiltrosDePagina() {
     voluntariados: () => window.resetVoluntariosFilters?.(),
     social: () => window.PDI?.SocialKanbanView?.clearFilters?.(),
     sedes: () => window.PDI?.SedesView?.resetFilters?.(),
+    cuentas: () => window.resetCuentasFilters?.(),
   };
   const fn = mapa[pagina];
   return typeof fn === 'function' ? fn() : null;
@@ -162,7 +163,7 @@ function contarResultados() {
   if (hayTabla) return filas;
 
   const tarjetas = main.querySelectorAll(
-    '.mobile-card-item, .kanban-card, .social-kanban-card, .sedes-master-item, .audit-user-card, .casita-card'
+    '.mobile-card-item, .kanban-card, .social-kanban-card, .sedes-master-item, .audit-user-card, .casita-card, .cuenta-fila'
   );
   if (tarjetas.length) {
     return Array.from(tarjetas).filter((el) => el.offsetParent !== null).length;

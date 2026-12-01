@@ -71,24 +71,10 @@ export function validarPermisosCuenta({
   };
 }
 
-/**
- * Valida los campos del formulario de creación de cuenta antes de enviar al servidor.
- * @param {{
- *   nombre?: string,
- *   usuario?: string,
- *   rol?: string,
- *   correo?: string,
- *   telefono?: string,
- *   sedes?: string[],
- *   accesoGlobal?: boolean,
- *   sedesDisponiblesCount?: number,
- * }} entrada
- */
-export function validarFormularioCrearCuenta(entrada = {}) {
+function validarCamposBasicosCuenta(entrada = {}) {
   const errores = {};
   const nombre = String(entrada.nombre || '').trim();
   const usuario = String(entrada.usuario || '').trim().toLowerCase();
-  const rol = String(entrada.rol || 'facilitadora').trim();
   const correo = String(entrada.correo || '').trim().toLowerCase();
   const telefonoCrudo = String(entrada.telefono || '').trim();
   const telefono = normalizarTelefonoCliente(telefonoCrudo);
@@ -111,6 +97,26 @@ export function validarFormularioCrearCuenta(entrada = {}) {
       : 'Ingresa un celular peruano de 9 dígitos que empiece con 9.';
   }
 
+  return { errores, datos: { nombre, usuario, correo, telefono } };
+}
+
+/**
+ * Valida los campos del formulario de creación de cuenta antes de enviar al servidor.
+ * @param {{
+ *   nombre?: string,
+ *   usuario?: string,
+ *   rol?: string,
+ *   correo?: string,
+ *   telefono?: string,
+ *   sedes?: string[],
+ *   accesoGlobal?: boolean,
+ *   sedesDisponiblesCount?: number,
+ * }} entrada
+ */
+export function validarFormularioCrearCuenta(entrada = {}) {
+  const { errores, datos } = validarCamposBasicosCuenta(entrada);
+  const rol = String(entrada.rol || 'facilitadora').trim();
+
   const permisos = validarPermisosCuenta({
     rol,
     sedes: entrada.sedes,
@@ -129,12 +135,20 @@ export function validarFormularioCrearCuenta(entrada = {}) {
     ok: true,
     errores: {},
     datos: {
-      nombre,
-      usuario,
+      ...datos,
       rol,
-      correo,
-      telefono,
       sedes: permisos.sedes,
     },
   };
+}
+
+/**
+ * Valida los campos editables de una cuenta existente (nombre, usuario, correo, teléfono).
+ */
+export function validarFormularioEditarCuenta(entrada = {}) {
+  const { errores, datos } = validarCamposBasicosCuenta(entrada);
+  if (Object.keys(errores).length > 0) {
+    return { ok: false, errores };
+  }
+  return { ok: true, errores: {}, datos };
 }

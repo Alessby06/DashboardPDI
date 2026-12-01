@@ -2517,6 +2517,174 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     </div>
   </div>
 
+  <!-- Drawer: Editar datos básicos de cuenta -->
+  <div
+    class="modal-backdrop drawer"
+    id="cuentasEditarModal"
+    data-cuentas-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editCuentaModalTitulo"
+    aria-hidden="true"
+    inert
+  >
+    <div class="modal-box drawer-box drawer-narrow">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <h2 id="editCuentaModalTitulo">Editar datos de la cuenta</h2>
+        <button
+          type="button"
+          class="btn-close-modal"
+          data-cerrar="cuentasEditarModal"
+          aria-label="Cerrar"
+        >
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+      <form id="editCuentaForm" class="cuentas-drawer-form" novalidate>
+        <div class="modal-body">
+          <p class="cuentas-modal-nota" id="editCuentaModalSub"></p>
+
+          <div class="cuentas-field" data-campo="editNombre">
+            <label for="editNombre">Nombre completo <span class="req">*</span></label>
+            <input
+              id="editNombre"
+              name="nombre"
+              type="text"
+              required
+              minlength="2"
+              maxlength="80"
+              autocomplete="off"
+              aria-describedby="editNombreError"
+            />
+            <p class="cuentas-field-error" id="editNombreError" hidden></p>
+          </div>
+
+          <div class="cuentas-field" data-campo="editUsuario">
+            <label for="editUsuario">Usuario de acceso <span class="req">*</span></label>
+            <input
+              id="editUsuario"
+              name="usuario"
+              type="text"
+              required
+              minlength="3"
+              maxlength="32"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-describedby="editUsuarioHint editUsuarioError"
+            />
+            <small id="editUsuarioHint">Minúsculas, números, punto o guion (3–32 caracteres).</small>
+            <p class="cuentas-field-error" id="editUsuarioError" hidden></p>
+          </div>
+
+          <div class="cuentas-row-2">
+            <div class="cuentas-field" data-campo="editCorreo">
+              <label for="editCorreo">Correo institucional</label>
+              <input
+                id="editCorreo"
+                name="correo"
+                type="email"
+                maxlength="120"
+                autocomplete="off"
+                placeholder="nombre@pdi.org.pe"
+                aria-describedby="editCorreoHint editCorreoError"
+              />
+              <small id="editCorreoHint">Opcional. Dominios .com, .org o .pe.</small>
+              <p class="cuentas-field-error" id="editCorreoError" hidden></p>
+            </div>
+
+            <div class="cuentas-field" data-campo="editTelefono">
+              <label for="editTelefono">Teléfono móvil</label>
+              <input
+                id="editTelefono"
+                name="telefono"
+                type="tel"
+                data-tipo="celular"
+                inputmode="numeric"
+                maxlength="9"
+                autocomplete="off"
+                placeholder="987654321"
+                aria-describedby="editTelefonoHint editTelefonoError"
+              />
+              <small id="editTelefonoHint">Opcional. 9 dígitos sin +51.</small>
+              <p class="cuentas-field-error" id="editTelefonoError" hidden></p>
+            </div>
+          </div>
+
+          <div class="cuentas-form-error" id="editCuentaError" role="alert" hidden></div>
+        </div>
+        <div class="modal-footer modal-caso-footer">
+          <button type="button" class="btn-action" data-cerrar="cuentasEditarModal">Cancelar</button>
+          <button type="submit" class="btn-action primary" id="btnGuardarEditarCuenta">
+            Guardar datos
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer: Asignar sedes en lote -->
+  <div
+    class="modal-backdrop drawer"
+    id="cuentasLoteSedesModal"
+    data-cuentas-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loteSedesModalTitulo"
+    aria-hidden="true"
+    inert
+  >
+    <div class="modal-box drawer-box drawer-narrow">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <h2 id="loteSedesModalTitulo">Asignar sedes en lote</h2>
+        <button
+          type="button"
+          class="btn-close-modal"
+          data-cerrar="cuentasLoteSedesModal"
+          aria-label="Cerrar"
+        >
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+      <form id="loteSedesForm" class="cuentas-drawer-form" novalidate>
+        <div class="modal-body">
+          <p class="cuentas-modal-nota" id="loteSedesModalSub"></p>
+
+          <div class="cuentas-field" data-campo="loteSedes">
+            <div class="cuentas-sedes-head">
+              <label id="loteSedesLabel">Sedes asignadas</label>
+              <div class="cuentas-sedes-meta">
+                <span class="cuentas-sedes-count" id="loteSedesResumen">0 seleccionadas</span>
+                <button type="button" class="cuentas-sedes-toggle" id="btnLoteMarcarTodas">
+                  Marcar todas
+                </button>
+              </div>
+            </div>
+            <div class="cuentas-sedes-grid" id="loteSedesLista" role="group" aria-labelledby="loteSedesLabel"></div>
+            <label class="cuentas-sede-global" id="loteSedesGlobalWrap" for="loteSedesGlobal">
+              <input type="checkbox" id="loteSedesGlobal" />
+              <span>Acceso a todas las sedes (incluye sedes futuras)</span>
+            </label>
+            <small id="loteSedesHint">
+              Ley N.° 29733: reemplaza las sedes de las cuentas operativas seleccionadas. Administración y Trabajo social conservan alcance global.
+            </small>
+            <p class="cuentas-field-error" id="loteSedesError" hidden></p>
+          </div>
+
+          <div class="cuentas-form-error" id="loteSedesFormError" role="alert" hidden></div>
+        </div>
+        <div class="modal-footer modal-caso-footer">
+          <button type="button" class="btn-action" data-cerrar="cuentasLoteSedesModal">Cancelar</button>
+          <button type="submit" class="btn-action primary" id="btnGuardarLoteSedes">
+            Aplicar sedes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Drawer: Contraseña temporal -->
   <div
     class="modal-backdrop drawer"

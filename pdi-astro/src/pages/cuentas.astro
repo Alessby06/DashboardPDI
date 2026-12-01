@@ -1,7 +1,40 @@
 ---
 import AppLayout from '../layouts/AppLayout.astro';
+import FilterPanel from '../components/FilterPanel.astro';
+import FilterField from '../components/FilterField.astro';
+import SortMenu from '../components/SortMenu.astro';
 import Icon from '../components/Icon.astro';
+import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
+import '../styles/views-export-icon.css';
 import '../styles/views-cuentas.css';
+
+const OPCIONES_ROL = [
+  { valor: 'facilitadora', etiqueta: 'Facilitadora' },
+  { valor: 'promotora', etiqueta: 'Promotora' },
+  { valor: 'social', etiqueta: 'Trabajo social' },
+  { valor: 'coord', etiqueta: 'Coordinación' },
+  { valor: 'admin', etiqueta: 'Administración' },
+];
+
+const OPCIONES_SEDE_INICIAL = SEDES_OPERATIVAS.map((sede) => ({
+  valor: `sede:${sede.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`,
+  etiqueta: sede.etiqueta,
+}));
+
+const OPCIONES_ESTADO = [
+  { valor: 'activas', etiqueta: 'Solo activas' },
+  { valor: 'inactivas', etiqueta: 'Solo desactivadas' },
+  { valor: 'clave-pendiente', etiqueta: 'Clave temporal pendiente' },
+  { valor: 'sospechosas', etiqueta: 'Cuentas de prueba o revisión' },
+];
+
+const OPCIONES_ORDEN_CUENTAS = [
+  { valor: 'nombre-asc', etiqueta: 'Nombre (A–Z)' },
+  { valor: 'nombre-desc', etiqueta: 'Nombre (Z–A)' },
+  { valor: 'rol-asc', etiqueta: 'Rol (A–Z)' },
+  { valor: 'creado-desc', etiqueta: 'Creación (reciente)' },
+  { valor: 'actualizado-desc', etiqueta: 'Modificación (reciente)' },
+];
 ---
 
 <AppLayout title="Cuentas del sistema" currentPage="cuentas">
@@ -21,112 +54,169 @@ import '../styles/views-cuentas.css';
       </div>
     </div>
 
-    <div class="cuentas-toolbar">
-      <div class="audit-search-wrap">
-        <Icon name="accion.buscar" size={15} class="audit-search-icon" />
-        <input
-          id="cuentasBuscar"
-          type="text"
-          class="audit-search-input"
-          placeholder="Buscar por nombre, usuario, correo o sede..."
-          autocomplete="off"
-          aria-label="Buscar cuentas"
-        />
+    <div class="cuentas-aviso-revision" id="cuentasAvisoRevision" hidden>
+      <span id="cuentasAvisoRevisionTexto"></span>
+      <button type="button" class="btn-text-subtle" id="btnRevisarPruebas">Revisar</button>
+    </div>
+
+    <div class="card" id="cardCuentasSistema">
+      <div class="audit-toolbar table-toolbar">
+        <div class="audit-search-wrap">
+          <Icon name="accion.buscar" size={15} class="audit-search-icon" />
+          <input
+            id="cuentasBuscar"
+            type="text"
+            class="audit-search-input"
+            placeholder="Buscar por nombre, usuario, correo o sede..."
+            autocomplete="off"
+            aria-label="Buscar cuentas"
+          />
+          <button
+            type="button"
+            class="audit-search-clear"
+            id="btnCuentasSearchClear"
+            style="display:none;"
+            title="Limpiar búsqueda"
+            aria-label="Limpiar búsqueda"
+          >
+            <Icon name="accion.cerrar" size={12} />
+          </button>
+        </div>
+
+        <SortMenu id="CuentasSort" options={OPCIONES_ORDEN_CUENTAS} selected="nombre-asc" />
+
+        <FilterPanel
+          id="dropdownCuentasFilterPanel"
+          buttonId="btnDropdownCuentasFilterPanel"
+          menuId="menuCuentasFilterPanel"
+          countId="cuentasActiveFiltersCount"
+          title="Filtros de Cuentas"
+          reset="window.resetCuentasFilters ? window.resetCuentasFilters() : null"
+        >
+          <FilterField
+            id="dropdownCuentasRol"
+            menuId="menuCuentasRol"
+            labelId="labelCuentasRolSelect"
+            label="Rol en el sistema"
+            prefix="Rol:"
+            labelTodos="Todos los roles"
+            todosEtiqueta="Todos los roles"
+            opciones={OPCIONES_ROL}
+            tipo="multi"
+            onSelect="window.toggleCuentasRol"
+            countPrefix="countFacetCuentasRol"
+          />
+
+          <FilterField
+            id="dropdownCuentasSede"
+            menuId="menuCuentasSede"
+            labelId="labelCuentasSedeSelect"
+            label="Sede asignada"
+            prefix="Sede:"
+            labelTodos="Todas las sedes"
+            todosEtiqueta="Todas las sedes"
+            opciones={OPCIONES_SEDE_INICIAL}
+            tipo="multi"
+            onSelect="window.toggleCuentasSede"
+            countPrefix="countFacetCuentasSede"
+          />
+
+          <FilterField
+            id="dropdownCuentasEstado"
+            menuId="menuCuentasEstado"
+            labelId="labelCuentasEstadoSelect"
+            label="Estado y acceso"
+            prefix="Estado:"
+            labelTodos="Todos los estados"
+            todosEtiqueta="Todos los estados"
+            opciones={OPCIONES_ESTADO}
+            tipo="single"
+            onSelect="window.selectCuentasEstado"
+            countPrefix="countFacetCuentasEstado"
+          />
+        </FilterPanel>
+
         <button
           type="button"
-          class="audit-search-clear"
-          id="btnCuentasSearchClear"
-          style="display:none;"
-          title="Limpiar búsqueda"
-          aria-label="Limpiar búsqueda"
+          class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion"
+          id="btnExportCuentasCSV"
+          aria-label="Exportar listado de cuentas filtrado"
+          title="Exportar listado de cuentas filtrado (CSV)"
         >
-          <Icon name="accion.cerrar" size={12} />
+          <Icon name="accion.descargar" size={18} />
         </button>
       </div>
 
-      <select id="cuentasRol" aria-label="Filtrar por rol">
-        <option value="">Todos los roles</option>
-        <option value="admin">Administración</option>
-        <option value="coord">Coordinación</option>
-        <option value="social">Trabajo social</option>
-        <option value="facilitadora">Facilitadoras</option>
-        <option value="promotora">Promotoras</option>
-      </select>
-
-      <select id="cuentasEstado" aria-label="Filtrar por estado">
-        <option value="">Todos los estados</option>
-        <option value="activas">Solo activas</option>
-        <option value="inactivas">Solo desactivadas</option>
-        <option value="sospechosas">Cuentas de prueba o revisión</option>
-      </select>
-    </div>
-
-    <div class="audit-summary-bar" id="cuentasResumen" aria-live="polite">
-      <div class="audit-kpi-chip">
-        <div class="audit-kpi-icon-box total">
-          <Icon name="persona.grupo" size={14} />
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label">Total Cuentas</span>
-          <strong class="audit-kpi-value" id="kpiCuentasTotal">0</strong>
-        </div>
-      </div>
-
-      <div class="audit-kpi-chip">
-        <div class="audit-kpi-icon-box activas">
-          <Icon name="estado.ok" size={14} />
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label">Activas</span>
-          <strong class="audit-kpi-value text-activas" id="kpiCuentasActivas">0</strong>
-        </div>
-      </div>
-
-      <div class="audit-kpi-chip">
-        <div class="audit-kpi-icon-box desactivadas">
-          <Icon name="seguridad.candado" size={14} />
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label">Desactivadas</span>
-          <strong class="audit-kpi-value text-desactivadas" id="kpiCuentasDesactivadas">0</strong>
-        </div>
-      </div>
-
-      <div class="audit-kpi-chip" id="kpiChipPruebas" style="display: none;">
-        <div class="audit-kpi-icon-box sensibles">
-          <Icon name="estado.alerta" size={14} />
-        </div>
-        <div class="audit-kpi-info">
-          <span class="audit-kpi-label" id="kpiLabelPruebas">Cuentas de prueba</span>
-          <strong class="audit-kpi-value text-sensibles" id="kpiCuentasPruebas">0</strong>
-        </div>
-        <button type="button" class="cuentas-resumen-link" id="btnRevisarPruebas" title="Revisar cuentas de prueba">
-          Revisar
+      <div class="padron-active-chips-bar" id="cuentasActiveChipsBar">
+        <span class="padron-active-chips-label">Filtros aplicados:</span>
+        <div id="cuentasActiveChipsList" class="cuentas-active-chips-list"></div>
+        <button type="button" class="btn-text-subtle cuentas-clear-chips-btn" id="btnLimpiarFiltrosChips">
+          Limpiar filtros
         </button>
       </div>
-    </div>
 
-    <div class="cuentas-lista-wrap" id="cuentasListaWrap">
-      <div class="cuentas-lista-head" id="cuentasListaHead" hidden>
-        <span class="cuentas-col-head">Cuenta</span>
-        <span class="cuentas-col-head">Rol</span>
-        <span class="cuentas-col-head">Sedes asignadas</span>
-        <span class="cuentas-col-head cuentas-col-head--end">Estado y acciones</span>
+      <div class="cuentas-lista-wrap" id="cuentasListaWrap">
+        <div class="cuentas-lista-head" id="cuentasListaHead" hidden>
+          <div class="cuentas-col-head cuentas-col-head--check">
+            <label class="cuenta-check" title="Seleccionar visibles en esta página">
+              <input
+                type="checkbox"
+                id="chkCuentasSeleccionarPagina"
+                aria-label="Seleccionar cuentas visibles en esta página"
+              />
+            </label>
+            <span>Cuenta</span>
+          </div>
+          <span class="cuentas-col-head">Rol</span>
+          <span class="cuentas-col-head">Sedes asignadas</span>
+          <span class="cuentas-col-head cuentas-col-head--end">Estado y acciones</span>
+        </div>
+
+        <div class="cuentas-lista" id="cuentasLista" role="list" aria-live="polite"></div>
+
+        <div class="cuentas-vacio" id="cuentasVacio" role="status" hidden></div>
       </div>
 
-      <div class="cuentas-lista" id="cuentasLista" role="list" aria-live="polite"></div>
-
-      <div class="cuentas-vacio" id="cuentasVacio" role="status" hidden></div>
+      <div class="padron-pagination-bar" id="cuentasPaginationBar" hidden>
+        <div class="padron-pagination-left">
+          <span id="cuentasPaginationInfo" class="cuentas-pagination-info">
+            Mostrando cuentas…
+          </span>
+          <div class="padron-density-wrapper">
+            <span class="cuentas-density-label">Mostrar:</span>
+            <select class="audit-density-select padron-density-select" id="selectCuentasPageSize" aria-label="Cuentas por página">
+              <option value="15">15 por página</option>
+              <option value="20" selected>20 por página</option>
+              <option value="30">30 por página</option>
+              <option value="50">50 por página</option>
+            </select>
+          </div>
+        </div>
+        <div class="padron-pagination-right">
+          <button type="button" class="btn-page" id="btnCuentasPagePrev">
+            <Icon name="accion.volver" size={14} />
+            <span>Anterior</span>
+          </button>
+          <span class="audit-page-indicator" id="cuentasCurrentPageNum">Página 1</span>
+          <button type="button" class="btn-page" id="btnCuentasPageNext">
+            <span>Siguiente</span>
+            <Icon name="accion.abrir" size={14} />
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="cuentas-lote-bar" id="cuentasLoteBar" role="region" aria-label="Revisión y acciones en lote" hidden>
       <div class="cuentas-lote-info">
-        <Icon name="estado.alerta" size={18} />
+        <Icon name="estado.alerta" size={16} />
         <span id="cuentasLoteTexto">0 cuentas seleccionadas</span>
       </div>
       <div class="cuentas-lote-acciones">
-        <button type="button" class="btn-action" id="btnLoteMarcarPruebas">
+        <button type="button" class="btn-action" id="btnLoteMarcarPruebas" hidden>
           Seleccionar cuentas de prueba
+        </button>
+        <button type="button" class="btn-action" id="btnLoteSeleccionarPagina" hidden>
+          Seleccionar visibles
         </button>
         <button type="button" class="btn-action" id="btnLoteLimpiar" hidden>
           Deseleccionar
@@ -134,9 +224,18 @@ import '../styles/views-cuentas.css';
         <button type="button" class="btn-action" id="btnLoteSalirRevision" hidden>
           Salir de revisión
         </button>
+        <button type="button" class="btn-action" id="btnLoteSedes" hidden>
+          Asignar sedes
+        </button>
+        <button type="button" class="btn-action" id="btnLoteReactivar" hidden>
+          Reactivar
+        </button>
+        <button type="button" class="btn-action" id="btnLoteDesactivar" hidden>
+          Desactivar
+        </button>
         <button type="button" class="btn-action cuentas-btn-lote-danger" id="btnLoteEliminar" hidden>
           <Icon name="accion.eliminar" size={15} />
-          <span id="btnLoteEliminarTexto">Eliminar seleccionadas</span>
+          <span id="btnLoteEliminarTexto">Eliminar</span>
         </button>
       </div>
     </div>
