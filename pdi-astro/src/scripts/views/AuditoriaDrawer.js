@@ -161,12 +161,20 @@ export const AuditoriaDrawer = {
     shell.classList.remove('open');
     abierto = false;
     document.removeEventListener('keydown', alTeclear, true);
-    if (disparadorPrevio && typeof disparadorPrevio.focus === 'function') {
+    // Al cambiar de vista el disparador ya no existe: devolverle el foco
+    // dejaría el foco en un nodo suelto y el teclado sin destino.
+    if (disparadorPrevio?.isConnected && typeof disparadorPrevio.focus === 'function') {
       disparadorPrevio.focus();
     }
     disparadorPrevio = null;
   },
 };
+
+// El panel vive en los modales globales, que persisten entre páginas: si se
+// navega con él abierto, el velo seguiría tapando la vista nueva.
+document.addEventListener('astro:before-swap', () => {
+  if (abierto) AuditoriaDrawer.cerrar();
+});
 
 // Delegación del enlace al expediente: el panel se rellena con HTML, así que
 // un listener fijo evita volver a engancharlo en cada apertura.

@@ -2767,6 +2767,61 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   <!-- Modal Oficial Ficha A1 Imprimible (2026) -->
   <ModalFichaA1Oficial />
 
+  <!-- Panel de detalle de auditoría. Vive aquí, fuera de #mainContent: dentro,
+       el transform de Lenis lo convertía en un fixed relativo al contenido y
+       el fondo se movía al abrirlo. -->
+  <div id="auditDrawer" class="modal-backdrop drawer" aria-hidden="true" inert>
+    <div class="modal-box drawer-box drawer-read" role="dialog" aria-modal="true"
+      aria-labelledby="auditDrawerTitle" tabindex="-1"
+      style="display:flex; flex-direction:column; overflow:hidden;">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <header class="modal-header">
+        <div class="audit-drawer-head">
+          <span class="audit-drawer-severity" id="auditDrawerSeverity"></span>
+          <h3 id="auditDrawerTitle">Detalle del cambio</h3>
+          <p class="audit-drawer-when" id="auditDrawerWhen"></p>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnAuditDrawerClose"
+          aria-label="Cerrar detalle">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </header>
+
+      <div class="modal-body audit-drawer-body">
+        <table class="audit-meta-table">
+          <tbody>
+            <tr>
+              <th scope="row">Autor</th>
+              <td id="auditDrawerAuthor"></td>
+            </tr>
+            <tr>
+              <th scope="row">Registro</th>
+              <td id="auditDrawerRegistro"></td>
+            </tr>
+            <tr>
+              <th scope="row">Módulo</th>
+              <td id="auditDrawerModulo"></td>
+            </tr>
+            <tr>
+              <th scope="row">Sede</th>
+              <td id="auditDrawerSede"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <section class="audit-drawer-block">
+          <h4 class="audit-drawer-label">Qué ocurrió</h4>
+          <p class="audit-drawer-summary" id="auditDrawerSummary"></p>
+        </section>
+
+        <section class="audit-drawer-block">
+          <h4 class="audit-drawer-label">Cambios</h4>
+          <div id="auditDrawerChanges"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
 <style>
   /* Encabezado del Modal */
   .ficha-borrador-wrap {

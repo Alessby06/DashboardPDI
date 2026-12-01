@@ -238,7 +238,11 @@ export const AuditView = {
       });
     }
 
-    document.getElementById('btnAuditDrawerClose')?.addEventListener('click', () => AuditoriaDrawer.cerrar());
+    const cerrarDrawer = document.getElementById('btnAuditDrawerClose');
+    if (cerrarDrawer && cerrarDrawer.dataset.auditCerrar !== '1') {
+      cerrarDrawer.dataset.auditCerrar = '1';
+      cerrarDrawer.addEventListener('click', () => AuditoriaDrawer.cerrar());
+    }
 
     document.getElementById('btnExportAuditCSV')?.addEventListener('click', () => void this.exportarCSV());
 
