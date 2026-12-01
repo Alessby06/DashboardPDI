@@ -48,6 +48,13 @@ const TIEMPO = [
   { v: 'formal-largo', l: 'Formal 4 años o más' },
 ];
 
+const FRECUENCIAS = [
+  { v: 'diario', l: 'Diario' },
+  { v: 'semanal', l: 'Semanal' },
+  { v: 'quincenal', l: 'Quincenal' },
+  { v: 'mensual', l: 'Mensual' },
+];
+
 const SEGURO = [
   { v: 'SIS', l: 'SIS' },
   { v: 'EsSalud', l: 'EsSalud' },
@@ -85,6 +92,21 @@ const BIENES = [
   { v: 'moto', l: 'Moto' },
   { v: 'triciclo', l: 'Triciclo / carrito' },
   { v: 'ninguno', l: 'Ninguno' },
+];
+
+const EQUIPOS = [
+  { v: 'sonido', l: 'Equipo de sonido' },
+  { v: 'congeladora', l: 'Congeladora' },
+  { v: 'televisor', l: 'Televisor' },
+  { v: 'cocina-gas', l: 'Cocina de gas' },
+  { v: 'dvd', l: 'DVD' },
+  { v: 'refrigeradora', l: 'Refrigeradora' },
+  { v: 'celular', l: 'Celular / teléfono' },
+  { v: 'microondas', l: 'Horno microondas' },
+  { v: 'computadora', l: 'Computadora' },
+  { v: 'lavadora', l: 'Lavadora' },
+  { v: 'otro', l: 'Otro' },
+  { v: 'ninguno', l: 'No tiene' },
 ];
 
 const IDENTIFICACION = [
@@ -193,15 +215,24 @@ function datosIniciales() {
         otros: { monto: '', frecuencia: 'mensual' },
       },
       egresos: {
-        alimentacion: '', alquiler: '', luz: '', gas: '', agua: '',
-        telefono: '', internet: '', pension: '', pasajes: '', salud: '',
-        deudas: '', otros: '',
+        alimentacion: { monto: '', frecuencia: 'mensual' },
+        alquiler: { monto: '', frecuencia: 'mensual' },
+        luz: { monto: '', frecuencia: 'mensual' },
+        gas: { monto: '', frecuencia: 'mensual' },
+        agua: { monto: '', frecuencia: 'mensual' },
+        telefono: { monto: '', frecuencia: 'mensual' },
+        internet: { monto: '', frecuencia: 'mensual' },
+        pension: { monto: '', frecuencia: 'mensual' },
+        pasajes: { monto: '', frecuencia: 'mensual' },
+        salud: { monto: '', frecuencia: 'mensual' },
+        deudas: { monto: '', frecuencia: 'mensual' },
+        otros: { monto: '', frecuencia: 'mensual' },
       },
       dependientes: '',
     },
     vivienda: {
       tipo: '', ambientes: '', personas: '', tenencia: '', piso: '', pared: '',
-      techo: '', agua: '', desague: '', equipamiento: '', bienes: [], electricidad: true,
+      techo: '', agua: '', desague: '', equipamiento: '', equipos: [], bienes: [], electricidad: true,
     },
     salud: { enfermedadCronica: false, miembros: [], ayudas: [] },
     observaciones: {
@@ -223,7 +254,11 @@ function fusionar(base, datos) {
       ...base.economia,
       ...(d.economia || {}),
       ingresos: { ...base.economia.ingresos, ...(d.economia?.ingresos || {}) },
-      egresos: { ...base.economia.egresos, ...(d.economia?.egresos || {}) },
+      egresos: Object.fromEntries(Object.entries(base.economia.egresos).map(([clave, porDefecto]) => {
+        const guardado = d.economia?.egresos?.[clave];
+        if (guardado && typeof guardado === 'object') return [clave, { ...porDefecto, ...guardado }];
+        return [clave, { ...porDefecto, monto: guardado ?? porDefecto.monto }];
+      })),
     },
     vivienda: { ...base.vivienda, ...(d.vivienda || {}) },
     salud: { ...base.salud, ...(d.salud || {}) },
@@ -317,14 +352,23 @@ const SECCIONES = [
           <strong>${label}</strong>
           <div class="eval-grid">
             ${numero('Monto (S/)', `economia.ingresos.${clave}.monto`, item.monto)}
-            ${select('Frecuencia', `economia.ingresos.${clave}.frecuencia`, item.frecuencia || 'mensual', [
-              { v: 'diario', l: 'Diario' }, { v: 'semanal', l: 'Semanal' },
-              { v: 'quincenal', l: 'Quincenal' }, { v: 'mensual', l: 'Mensual' },
-            ])}
+            ${select('Frecuencia', `economia.ingresos.${clave}.frecuencia`, item.frecuencia || 'mensual', FRECUENCIAS)}
           </div>
         </div>`;
       };
-      const egreso = (clave, label) => numero(label, `economia.egresos.${clave}`, e.egresos?.[clave]);
+      const egreso = (clave, label) => {
+        const item = e.egresos?.[clave];
+        const monto = item && typeof item === 'object' ? item.monto : (item ?? '');
+        const frecuencia = item?.frecuencia || 'mensual';
+        return `<div class="eval-egreso">
+          <span>${escapar(label)}</span>
+          <input type="number" min="0" step="any" data-path="economia.egresos.${clave}.monto"
+            value="${attr(monto)}" aria-label="${escapar(label)}: monto">
+          <select data-path="economia.egresos.${clave}.frecuencia" aria-label="${escapar(label)}: frecuencia">
+            ${FRECUENCIAS.map(f => `<option value="${f.v}"${f.v === frecuencia ? ' selected' : ''}>${f.l}</option>`).join('')}
+          </select>
+        </div>`;
+      };
       return `<div class="eval-section-block">
         <h4>Ingresos líquidos</h4>
         <div class="eval-grid">
@@ -337,8 +381,11 @@ const SECCIONES = [
         </div>
       </div>
       <div class="eval-section-block">
-        <h4>Egresos mensuales (S/)</h4>
-        <div class="eval-grid eval-grid--3">
+        <h4>Egresos del hogar</h4>
+        <div class="eval-egresos">
+          <div class="eval-egreso eval-egreso-head">
+            <span>Egreso</span><span>Monto (S/)</span><span>Frecuencia</span>
+          </div>
           ${egreso('alimentacion', 'Alimentación')}
           ${egreso('alquiler', 'Alquiler de vivienda')}
           ${egreso('luz', 'Luz')}
@@ -420,6 +467,11 @@ const SECCIONES = [
             { v: '7-9', l: '7 a 9 cosas' },
             { v: '10+', l: 'Más de 10 cosas' },
           ])}
+        </div>
+        <div class="eval-field eval-field--full">
+          <span class="eval-label">Equipos del hogar</span>
+          ${checkGroup('vivienda.equipos', v.equipos, EQUIPOS)}
+          <p class="eval-empty">Marca los equipos; la banda de equipamiento se sugiere automáticamente.</p>
         </div>
         <div class="eval-field eval-field--full">
           <span class="eval-label">Bienes y propiedades</span>
@@ -878,8 +930,20 @@ export const EvaluacionView = {
     } else {
       setPath(this.datos, path, el.value);
     }
+    if (path === 'vivienda.equipos') this._sugerirEquipamiento();
     this._dirty = true;
     this.recalcular();
+  },
+
+  /** Ajusta la banda de equipamiento al conteo de equipos marcados. */
+  _sugerirEquipamiento() {
+    const equipos = Array.isArray(this.datos.vivienda?.equipos) ? this.datos.vivienda.equipos : [];
+    const sinNinguno = equipos.filter((equipo) => equipo !== 'ninguno');
+    const cantidad = sinNinguno.length || (equipos.includes('ninguno') ? 1 : 0);
+    const banda = cantidad === 0 ? '' : cantidad <= 3 ? '1-3' : cantidad <= 6 ? '4-6' : cantidad <= 9 ? '7-9' : '10+';
+    this.datos.vivienda.equipamiento = banda;
+    const select = document.querySelector('#evalStepBody [data-path="vivienda.equipamiento"]');
+    if (select) select.value = banda;
   },
 
   recalcular() {

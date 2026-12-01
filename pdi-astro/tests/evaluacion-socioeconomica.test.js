@@ -12,6 +12,7 @@ import {
   puntajeOcupacion,
   puntajeSeguro,
   puntajeIngresoPerCapita,
+  montoMensual,
 } from '../src/scripts/utils/EvaluacionSocioeconomica.js';
 
 test('los pesos F/J suman 1,00', () => {
@@ -46,6 +47,13 @@ test('el tiempo de servicio de los padres alimenta la dimensión tiempo', () => 
   });
   const tiempo = r.dimensiones.find((d) => d.clave === 'tiempo')?.puntaje;
   assert.equal(tiempo, 40);
+});
+
+test('el monto mensual normaliza la frecuencia', () => {
+  assert.equal(montoMensual(100), 100);
+  assert.equal(montoMensual({ monto: 100, frecuencia: 'semanal' }), 433);
+  assert.equal(montoMensual({ monto: 100, frecuencia: 'quincenal' }), 200);
+  assert.equal(montoMensual({ monto: 100, frecuencia: 'mensual' }), 100);
 });
 
 test('una familia en vulnerabilidad extrema obtiene 100 %', () => {

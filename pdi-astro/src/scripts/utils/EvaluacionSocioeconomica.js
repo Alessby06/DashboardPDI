@@ -284,7 +284,7 @@ function esPadreOMadre(parentesco) {
   return /madre|padre|padrastro|madrastra/i.test(String(parentesco || ''));
 }
 
-function ingresoMensual(item) {
+export function montoMensual(item) {
   if (!item) return 0;
   if (typeof item === 'number') return num(item);
   const monto = num(item.monto, 0);
@@ -348,12 +348,12 @@ function calcularDimensiones(datos = {}) {
   const tiempos = adultos.filter(a => a.tiempoServicio).map(a => puntajeTiempo(a.tiempoServicio, esPadreOMadre(a.parentesco)));
   const seguros = adultos.filter(a => a.seguro).map(a => puntajeSeguro(a.seguro));
 
-  const ingresos = Object.values(datos?.economia?.ingresos || {}).reduce((t, i) => t + ingresoMensual(i), 0);
-  const egresos = Object.values(datos?.economia?.egresos || {}).reduce((t, e) => t + num(e, 0), 0);
+  const ingresos = Object.values(datos?.economia?.ingresos || {}).reduce((t, i) => t + montoMensual(i), 0);
+  const egresos = Object.values(datos?.economia?.egresos || {}).reduce((t, e) => t + montoMensual(e), 0);
   const hayEconomia = Object.values(datos?.economia?.ingresos || {})
     .some(i => i && i.monto !== '' && i.monto != null && Number(i.monto) > 0)
     || Object.values(datos?.economia?.egresos || {})
-      .some(e => e !== '' && e != null && Number(e) > 0);
+      .some(e => montoMensual(e) > 0);
   const personasHogar = Math.max(
     1,
     num(datos?.economia?.dependientes, 0) || num(datos?.vivienda?.personas, 1),

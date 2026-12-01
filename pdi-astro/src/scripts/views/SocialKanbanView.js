@@ -18,6 +18,7 @@ import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
 import { fetchEvaluaciones, fetchEvaluacionesPendientes, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
 import { moverFocoFueraDeModal } from '../utils/focoModal.js';
+import { montoMensual } from '../utils/EvaluacionSocioeconomica.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
  *  puede repetirse entre un caso cerrado y uno nuevo de la misma persona. */
@@ -1546,15 +1547,8 @@ export const SocialKanbanView = {
   /** Resumen legible de la economía del hogar a partir de los datos de la evaluación. */
   _resumenEconomia(datos) {
     const economia = datos?.economia || {};
-    const factor = { diario: 30, semanal: 4.33, quincenal: 2, mensual: 1 };
-    const ingresos = Object.values(economia.ingresos || {}).reduce((total, item) => {
-      const monto = Number(item?.monto) || 0;
-      return total + monto * (factor[item?.frecuencia] || 1);
-    }, 0);
-    const egresos = Object.values(economia.egresos || {}).reduce(
-      (total, valor) => total + (Number(valor) || 0),
-      0,
-    );
+    const ingresos = Object.values(economia.ingresos || {}).reduce((total, item) => total + montoMensual(item), 0);
+    const egresos = Object.values(economia.egresos || {}).reduce((total, valor) => total + montoMensual(valor), 0);
     const dependientes = Number(economia.dependientes) || 0;
     const perCapita = dependientes > 0 ? ingresos / dependientes : ingresos;
     const fmt = (n) => `S/ ${Math.round(n).toLocaleString("es-PE")}`;
