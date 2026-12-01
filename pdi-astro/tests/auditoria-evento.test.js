@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  resolverEvento,
+  normalizarCambios,
+  sqlInsertarEvento,
+  normalizarSeveridadHistorica,
+} from '../../api/_auditoriaEvento.mjs';
+
+test('un código del catálogo fija etiqueta, módulo y severidad', () => {
+  assert.deepEqual(resolverEvento('perfil.clave'), {
+    codigo: 'perfil.clave',
+    etiqueta: 'Contraseña actualizada',
+    modulo: 'Cuentas y Acceso',
+    severidad: 'relevante',
+    conocido: true,
+  });
+});
+
+test('un código desconocido no se disfraza de rutinario', () => {
+  const r = resolverEvento('Acción inventada', { modulo: 'Padrón de Usuarios' });
+  assert.equal(r.conocido, false);
+  assert.equal(r.severidad, 'sin_clasificar');
+  assert.equal(r.modulo, 'Padrón de Usuarios');
+});
+
+test('un módulo fuera del enum cae a General', () => {
+  assert.equal(resolverEvento('evento.inventado', { modulo: 'inventado' }).modulo, 'General');
+});
+
+test('el texto legacy de los llamadores existentes se traduce', () => {
+  assert.equal(resolverEvento('Cuenta creada').codigo, 'cuenta.alta');
+  assert.equal(resolverEvento('Cuentas desactivadas').codigo, 'cuenta.estado');
+  assert.equal(resolverEvento('Cuenta: contraseña reiniciada').codigo, 'cuenta.clave');
+});
+
+test('un diff sin cambios reales se descarta entero', () => {
+  assert.equal(normalizarCambios([
+    { campo: 'sedes', antes: '', despues: '' },
+    { campo: 'rol', antes: 'admin', despues: 'admin' },
+  ]), null);
+});
+
+test('un diff real se conserva con etiqueta y texto', () => {
+  assert.deepEqual(normalizarCambios([
+    { campo: 'rol', etiqueta: 'Rol', antes: '', despues: 'admin' },
+  ]), [{ campo: 'rol', etiqueta: 'Rol', antes: '', despues: 'admin' }]);
+});
+
+test('el SQL no escribe IP y guarda la etiqueta humana', () => {
+  const sql = sqlInsertarEvento({
+    eventoId: '11111111-1111-1111-1111-111111111111',
+    autor: { id: 'cuenta:abc', nombre: 'Piero', usuario: 'piero', rol: 'admin' },
+    accionCodigo: 'cuenta.alta',
+    titulo: 'Alta de cuenta',
+    entidad: { tipo: 'cuenta', id: 'cuenta:xyz', etiqueta: 'pierosicos06' },
+    modulo: 'Cuentas y Acceso',
+    submodulo: null,
+    severidad: 'relevante',
+    resumen: 'Alta con rol admin',
+    detalle: '',
+    cambios: null,
+    sede: null,
+  });
+  assert.doesNotMatch(sql, /ip_origen/);
+  assert.match(sql, /entidad_etiqueta: "pierosicos06"/);
+  assert.match(sql, /autor_usuario: "piero"/);
+  assert.match(sql, /timestamp: time::now\(\)/);
+  assert.match(sql, /diff: NONE/);
+});
+
+test('la severidad histórica se normaliza', () => {
+  assert.equal(normalizarSeveridadHistorica('Crítico/Legal'), 'critico');
+  assert.equal(normalizarSeveridadHistorica('Importante'), 'relevante');
+  assert.equal(normalizarSeveridadHistorica('Sensible'), 'relevante');
+  assert.equal(normalizarSeveridadHistorica('Rutinario'), 'rutinario');
+  assert.equal(normalizarSeveridadHistorica('critico'), 'critico');
+  assert.equal(normalizarSeveridadHistorica(''), 'sin_clasificar');
+});
