@@ -1951,6 +1951,9 @@ export const ExpedienteView = {
             : ""),
         status: "Auditado",
         diff: diffEdicion,
+        sede: [b.sede, b.distrito].filter(Boolean).join(' · '),
+        entidad_tipo: 'beneficiario',
+        entidad_etiqueta: b.codigo,
       });
     }
 
@@ -2057,6 +2060,9 @@ export const ExpedienteView = {
         entity: b.codigo,
         detail: `Se quito la fotografia del usuario ${b.nombres} ${b.apellidos} en el expediente`,
         status: "Auditado",
+        sede: [b.sede, b.distrito].filter(Boolean).join(' · '),
+        entidad_tipo: 'beneficiario',
+        entidad_etiqueta: b.codigo,
       });
     }
 
@@ -2110,6 +2116,9 @@ export const ExpedienteView = {
         entity: b.codigo,
         detail: `Desactivación del usuario ${b.nombres} ${b.apellidos} autorizada por rol directivo; queda Inactivo y puede reactivarse`,
         status: "Ejecutado",
+        sede: [b.sede, b.distrito].filter(Boolean).join(' · '),
+        entidad_tipo: 'beneficiario',
+        entidad_etiqueta: b.codigo,
       });
     }
 
@@ -2210,6 +2219,9 @@ export const ExpedienteView = {
         entity: b.codigo,
         detail: `Reactivación del usuario ${b.nombres} ${b.apellidos} en la sede ${b.sede || "sin sede"}; vuelve como Activo. Motivo: ${motivo}. Motivo de la baja: ${b.motivoBaja || "no registrado"}`,
         status: "Ejecutado",
+        sede: [b.sede, b.distrito].filter(Boolean).join(' · '),
+        entidad_tipo: 'beneficiario',
+        entidad_etiqueta: b.codigo,
       });
     }
 

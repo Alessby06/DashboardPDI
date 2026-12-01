@@ -42,7 +42,7 @@
 | `entidad_etiqueta` | `option<string>` | «pierosicos06», «PDI-0042», «Sede Comas» |
 | `entidad_tipo` | `option<string>` | `cuenta`, `beneficiario`, `colaborador`, `sede`, `sistema` |
 | `autor_usuario` | `option<string>` | Login del autor (`pierosicos06`), estable frente a cambios de nombre |
-| `severidad` | `option<string>` | `rutinario` \| `relevante` \| `critico` \| `sin_clasificar` |
+| `severidad` | `option<string>` | `rutinario` \| `relevante` \| `sensible` \| `sin_clasificar` |
 | `sede_nombre` | `option<string>` | Solo si el evento conoce la sede. Sin valor, no se escribe «Central» |
 | `ip_origen` | `option<string>` | **No se escribe en eventos nuevos.** Se conserva para históricos |
 | `diff` | `option<array<object>>` | Solo cambios reales; en altas es `NONE` |
@@ -54,39 +54,39 @@
 | Código | Etiqueta | Módulo | Severidad |
 | --- | --- | --- | --- |
 | `cuenta.alta` | Alta de cuenta | Cuentas y Acceso | relevante |
-| `cuenta.baja` | Baja de cuenta | Cuentas y Acceso | critico |
-| `cuenta.usuario` | Cambio de usuario | Cuentas y Acceso | critico |
-| `cuenta.rol` | Cambio de rol | Cuentas y Acceso | critico |
+| `cuenta.baja` | Baja de cuenta | Cuentas y Acceso | relevante |
+| `cuenta.usuario` | Cambio de usuario | Cuentas y Acceso | relevante |
+| `cuenta.rol` | Cambio de rol | Cuentas y Acceso | relevante |
 | `cuenta.sedes` | Cambio de sedes | Cuentas y Acceso | relevante |
-| `cuenta.estado` | Activación / desactivación | Cuentas y Acceso | critico |
+| `cuenta.estado` | Activación / desactivación | Cuentas y Acceso | relevante |
 | `cuenta.datos` | Datos de cuenta actualizados | Cuentas y Acceso | relevante |
-| `cuenta.clave` | Contraseña reiniciada | Cuentas y Acceso | critico |
-| `cuenta.recuperacion_resuelta` | Recuperación resuelta | Cuentas y Acceso | critico |
+| `cuenta.clave` | Contraseña reiniciada | Cuentas y Acceso | relevante |
+| `cuenta.recuperacion_resuelta` | Recuperación resuelta | Cuentas y Acceso | relevante |
 | `cuenta.recuperacion_descartada` | Recuperación descartada | Cuentas y Acceso | relevante |
 | `perfil.edicion` | Perfil actualizado | Cuentas y Acceso | rutinario |
 | `perfil.clave` | Contraseña actualizada | Cuentas y Acceso | relevante |
 | `perfil.foto` | Foto de perfil | Cuentas y Acceso | rutinario |
 | `perfil.mfa_alta` | MFA activado | Cuentas y Acceso | relevante |
-| `perfil.mfa_baja` | MFA desactivado | Cuentas y Acceso | critico |
-| `seguridad.mfa_error` | Fallo de verificación MFA | Cuentas y Acceso | critico |
+| `perfil.mfa_baja` | MFA desactivado | Cuentas y Acceso | relevante |
+| `seguridad.mfa_error` | Fallo de verificación MFA | Cuentas y Acceso | relevante |
 | `usuarios.inscripcion` | Inscripción de usuario | Padrón de Usuarios | rutinario |
 | `usuarios.edicion` | Edición de expediente | Padrón de Usuarios | rutinario |
-| `usuarios.baja` | Desactivación de usuario | Padrón de Usuarios | critico |
+| `usuarios.baja` | Desactivación de usuario | Padrón de Usuarios | relevante |
 | `usuarios.reactivacion` | Reactivación de usuario | Padrón de Usuarios | relevante |
 | `usuarios.foto_baja` | Eliminación de fotografía | Padrón de Usuarios | relevante |
 | `colaboradores.alta` | Alta de colaborador | Padrón de Colaboradores | rutinario |
 | `colaboradores.edicion` | Edición de colaborador | Padrón de Colaboradores | rutinario |
-| `colaboradores.baja` | Baja de colaborador | Padrón de Colaboradores | critico |
+| `colaboradores.baja` | Baja de colaborador | Padrón de Colaboradores | relevante |
 | `voluntariado.alta` | Alta de voluntario | Padrón de Voluntarios | rutinario |
 | `voluntariado.edicion` | Actualización de voluntario | Padrón de Voluntarios | rutinario |
 | `voluntariado.canasta` | Entrega de canasta | Padrón de Voluntarios | rutinario |
 | `voluntariado.capacitacion` | Capacitación acreditada | Padrón de Voluntarios | rutinario |
-| `voluntariado.baja` | Baja de voluntario | Padrón de Voluntarios | critico |
+| `voluntariado.baja` | Baja de voluntario | Padrón de Voluntarios | relevante |
 | `social.kanban_*` | Transiciones de caso | Servicio Social Pastoral (ASP) | rutinario / relevante |
-| `social.evaluacion_*` | Evaluaciones sociales | Servicio Social Pastoral (ASP) | relevante |
-| `social.informe*` | Informe y cierre de caso | Servicio Social Pastoral (ASP) | relevante |
+| `social.evaluacion_*` | Evaluaciones sociales | Servicio Social Pastoral (ASP) | sensible |
+| `social.informe*` | Informe y cierre de caso | Servicio Social Pastoral (ASP) | sensible |
 | `social.derivacion` / `social.atencion` | Derivación / atención | Servicio Social Pastoral (ASP) | relevante / rutinario |
-| `salud.tamizaje` / `salud.tamizaje_baja` | Tamizaje CRED | Servicio Alimentario y Nutricional | rutinario / relevante |
+| `salud.tamizaje` / `salud.tamizaje_baja` | Tamizaje CRED | Servicio Alimentario y Nutricional | sensible |
 | `sistema.otro` | (texto libre) | el que declare | sin_clasificar |
 
 Los nombres de módulo son los oficiales que ya están escritos en la tabla; cambiarlos a slugs obligaría a reescribir el histórico para no ganar nada. El catálogo completo vive en `api/_auditoriaEvento.mjs`.
@@ -101,7 +101,7 @@ Alias legacy (texto actual de cada llamada) mapeados al código; un texto descon
 | --- | --- |
 | `q` | texto, mínimo 2 caracteres |
 | `modulo` | enum de módulos |
-| `severidad` | `rutinario` \| `relevante` \| `critico` \| `sin_clasificar` |
+| `severidad` | `rutinario` \| `relevante` \| `sensible` \| `sin_clasificar` |
 | `autor` | login o fragmento de nombre |
 | `desde`, `hasta` | `YYYY-MM-DD` (zona `America/Lima`) |
 | `orden` | `reciente` \| `antigua` \| `autor` \| `modulo` \| `severidad` |
@@ -118,7 +118,7 @@ Respuesta:
   "pagina": 1,
   "tam": 25,
   "facets": {
-    "severidad": { "rutinario": 111, "relevante": 22, "critico": 1, "sin_clasificar": 0 },
+    "severidad": { "rutinario": 111, "relevante": 23, "sensible": 1, "sin_clasificar": 0 },
     "modulo": { "cuentas": 40, "usuarios": 60 },
     "autor": ["pierosicos06", "administrador"]
   }
@@ -133,46 +133,45 @@ Los facets se calculan excluyendo su propio filtro (comportamiento faceted está
 
 ```
 Historial de cambios                                       [Exportar]
-Registro inmutable · Ley N.° 29733 · 134 eventos
+Registro inmutable · Ley N.° 29733
 
-[ Todos 134 ] [ Relevantes 22 ] [ Críticos 1 ] [ Sin clasificar 0 ]
-   ^ chips de severidad: filtran al pulsar, aria-pressed
+[ Todos 134 ] [ Rutinarios 111 ] [ Relevantes 23 ] [ Sensibles 1 ]
 
-[ Buscar por usuario, entidad o acción…        ] [Ordenar ▾] [Filtros 2] [↓]
+[ Buscar por usuario o acción…                  ] [Ordenar ▾] [Filtros 2] [↓]
 
-[!] pierosicos06                     Cuentas   piero @pierosicos06   hace 3 min   (ojo)
-    Alta de cuenta con rol admin
-──────────────────────────────────────────────────────────────────────────────────
-[•] María Quispe                     Usuarios  Lucía @lquispe          ayer 16:20   (ojo)
-    Inscripción en Casita del Saber
+SEVERIDAD     EVENTO                          MÓDULO          AUTOR            SEDE          FECHA        (ojo)
+• Rutinario   Alta de cuenta                  Cuentas y Acc.  AD Administrador  —            hace 3 min
+              Alta de pierosicos06 · rol admin
+• Sensible    Evaluación social enviada       Social (ASP)    MG María Gómez   Año Nuevo · Comas  ayer 16:20
 ```
 
-- **Sin columna Severidad.** Punto de color de 6 px al inicio del título. Solo `critico` añade una píldora roja con texto; `relevante` y `rutinario` se distinguen por el punto y textos ocultos para lectores de pantalla. Una tabla donde 111 de 134 filas dicen «Rutinario» no informa, decora.
-- **Sin columna Sede** mientras el dato no exista de verdad.
-- **Autor** muestra nombre y `@usuario`; el rol va en el detalle.
+- **Columna Severidad:** punto de color + palabra, sin píldora ni rojo de alarma. La escala es Rutinario, Relevante, Sensible. Lo que no se clasifica se marca «Sin clasificar», nunca se disfraza de rutinario.
+- **Sede:** se muestra la sede real del registro; si no se conoce, «—». Nunca un «Central» por defecto. Los eventos nuevos la guardan; los históricos no la tenían.
+- **Autor:** avatar con iniciales, nombre y `@usuario`; el rol va debajo.
+- **Evento:** título en una línea y resumen en una segunda; la columna tiene espacio suficiente (mínimo 260 px) para no partir el título.
 - **Fecha** relativa (`hace 3 min`) dentro de `<time datetime>`, con el absoluto en `title`.
-- **Una acción por fila:** el ojo. Ni fila clicable ni expansión ni modal paralelo.
-- **Panel de detalle** (drawer derecho, 440 px): cabecera con severidad y título; «Cuándo», «Quién», «Qué» (resumen), «Cambios» (campo / antes / después), «Entidad» (enlace si es expediente), pie con id interno copiable. Sin IP.
-- **Filtros:** Módulo (selección única), Período (Hoy / 7 días / 30 días / Desde–Hasta con `input[type=date]` nativo), Autor (texto con `datalist` de autores del facet). La severidad se filtra desde los chips, no duplicada en el panel.
-- **Paginación:** `Mostrando 1–25 de 134` + `‹ 1 2 3 … ›` + tamaño 10/25/50, todo servidor. Se elimina «Cargar más».
-- **Estados:** esqueleto de 6 filas al cargar, mensaje distinto para error de red y para vacío real, `aria-live="polite"` en el contador de resultados.
-- **Móvil:** tarjetas con «Ver detalle» que abre el mismo drawer. Se elimina el acordeón.
+- **Una acción por fila:** el ojo, un botón de 40 px con borde y fondo, como el resto de acciones de fila del sistema. Ni fila clicable ni expansión ni modal paralelo.
+- **Panel de detalle** (drawer derecho, 440 px): severidad y título; «Cuándo», «Quién», «Registro afectado», «Qué ocurrió» y «Cambios». Sin «Entidad», sin id técnico y sin IP.
+- **Filtros:** Módulo (selección única), Período (Hoy / 7 días / 30 días / Desde–Hasta con `input[type=date]` nativo), Autor (texto con `datalist`). La severidad se filtra desde los chips.
+- **Paginación:** `Mostrando 1–25 de 134` + `‹ 1 2 3 … ›` + tamaño 10/25/50, todo servidor. Sin «Cargar más».
+- **Estados:** mensaje distinto para error de red y para vacío real; la copia en pantalla no se borra por un fallo.
+- **Móvil:** tarjetas con «Ver detalle» que abre el mismo drawer. Sin acordeón.
 
 ### Antes / Después
 
 | Antes | Después | Por qué |
 | --- | --- | --- |
-| Columna «Severidad» con badge en las 134 filas | Punto de 6 px + píldora solo en `critico` | El valor por defecto repetido 111 veces es ruido, no información |
-| Fila `role="button"` + `<tr>` de detalle + botón «Ver Ficha» | Un botón de ojo por fila que abre un drawer | Una acción, un resultado; y `role="button"` en un `<tr>` es ARIA inválido |
-| Expansión con `display:none` en línea | Drawer lateral `translateX(100%)` → `0` | El detalle no desplaza la tabla ni obliga a recorrer dos veces la fila |
-| `transition`/Flip en cada tecla del buscador | Sin animación al filtrar; drawer 260 ms `--ease-drawer`, salida 160 ms `--ease-out` | Animar resultados que cambian rápido produce tirones y sensación de lentitud |
-| `ip_origen` visible como `200.215.249.59` | Sin IP en ningún punto de la UI | Dato personal sin función en la lectura del cambio |
-| «Entidad: `cuenta:ghugub…`» | «Entidad: pierosicos06» + id técnico en el pie | La pantalla debe nombrar personas, no registros de la base |
-| Fecha `2026-12-01 10:11` sin segundos ni zona | `<time>` relativo + absoluto con zona en `title` | Ordena y se lee; el minuto solo empata filas |
-| KPI «Rutinario 111» incluyendo eventos sin severidad | Chip «Sin clasificar» separado, visible si > 0 | Un hueco no es un cero (ni un rutinario) |
-| «Cargar más» + paginador + orden local | Paginación y orden en servidor con total real | El orden de una copia parcial de la bitácora es una mentira |
-| Panel con IDs de fecha que no existen en el HTML | `input[type=date]` nativo con ids únicos | Menos código y accesible por teclado de fábrica |
-| 44 px de ojo con icono `accion.ver` a 14 px | Área táctil 40 px, `scale(.97)` al pulsar | Un control que no responde al toque se siente roto |
+| Columna «Severidad» con badge en las 134 filas | Punto + palabra, sin píldora | Informa sin teñir la tabla de rojo |
+| Fila `role="button"` + `<tr>` de detalle + «Ver Ficha» | Un ojo por fila que abre un drawer | Una acción, un resultado; `role="button"` en un `<tr>` es ARIA inválido |
+| Expansión con `display:none` en línea | Drawer lateral `translateX(100%)` → `0` | El detalle no desplaza la tabla |
+| `transition`/Flip en cada tecla del buscador | Sin animación al filtrar; drawer 260 ms `--ease-drawer`, salida 160 ms `--ease-out` | Animar resultados que cambian rápido produce tirones |
+| `ip_origen` visible como `200.215.249.59` | Sin IP en ningún punto | Dato personal sin función en la lectura del cambio |
+| «Entidad: `cuenta:ghugub…`» | «Registro afectado: pierosicos06»; un id crudo se etiqueta por su tipo («Caso social») | La pantalla nombra personas, no registros |
+| Sede «Central» en todas las filas | Sede real o «—» | Un valor por defecto no es un dato |
+| Severidad «Crítico» en rojo para 22 altas de cuenta | Relevante/Sensible en tono neutro | La alarma pierde sentido si 22 filas gritan |
+| KPI «Rutinario 111» incluyendo eventos sin severidad | Chip «Sin clasificar» separado, visible si > 0 | Un hueco no es un cero |
+| «Cargar más» + paginador + orden local | Paginación y orden en servidor | Ordenar una copia parcial es una mentira |
+| Ojo de 14 px sin caja | Botón de 40 px con borde y fondo | Se lee como acción y responde al toque |
 
 ## 6. Permisos
 
@@ -186,11 +185,12 @@ Registro inmutable · Ley N.° 29733 · 134 eventos
 
 1. Campos nuevos (`entidad_etiqueta`, `entidad_tipo`, `autor_usuario`, `accion_codigo`) y `sede_nombre`/`ip_origen` como `option<string>`.
 2. Backfill de `autor_usuario` y `entidad_etiqueta` desde `cuenta` (por `autor_usuario_id` y `registro_id`).
-3. Normalización de severidad histórica: `Crítico/Legal` → `critico`, `Importante`/`Sensible` → `relevante`, `Rutinario` → `rutinario`, vacío → `sin_clasificar`.
+3. Normalización de severidad histórica a la escala de tres niveles: `Crítico/Legal`/`Importante` → `relevante`, `Sensible` → `sensible`, `Rutinario` → `rutinario`, vacío → `sin_clasificar`.
 4. Índice `idx_bitacora_modulo_fecha` sobre `modulo, timestamp`.
 5. Purga de IP histórica: **decidida**. Se ejecutó con `--purgar-ip` sobre las 134 filas existentes; `ip_origen` queda en `NONE`.
+6. Se retira `sede_nombre = 'Central'` de los registros históricos: era un valor por defecto, no una sede conocida.
 
-Estado: aplicada el 2026-12-01. Resultado: 130 autores resueltos, 132 etiquetas, 68 códigos y 134 severidades normalizadas; 134 direcciones IP eliminadas.
+Estado: aplicada el 2026-12-01. Resultado: 130 autores resueltos, 132 etiquetas, 68 códigos, 134 severidades normalizadas, 134 IP eliminadas y 133 «Central» retiradas.
 
 No se reescriben textos históricos de `subtitulo` («Cambios: …»): son parte del registro. La UI nueva no los duplica. Los títulos históricos sí se normalizaron a la etiqueta del catálogo cuando la acción era conocida, para que la lista no mezcle «Contraseña actualizada · PDI - Perfil» con «Contraseña actualizada».
 

@@ -6,7 +6,7 @@
 //  interpola con `lit`, nunca con una plantilla suelta.
 //
 //  Los facets se calculan excluyendo su propio filtro; si no, al elegir
-//  «Crítico» los otros recuentos caerían a cero y el filtro parecería roto.
+//  «Sensible» los otros recuentos caerían a cero y el filtro parecería roto.
 // ===========================================================================
 import { lit } from './_sqlLit.mjs';
 import { MODULOS, SEVERIDADES } from './_auditoriaEvento.mjs';

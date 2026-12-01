@@ -8,14 +8,34 @@
 //  de las 23:50 del 1 de diciembre no debe aparecer como del día 2.
 // ===========================================================================
 
-export const SEVERIDADES = ['rutinario', 'relevante', 'critico', 'sin_clasificar'];
+export const SEVERIDADES = ['rutinario', 'relevante', 'sensible', 'sin_clasificar'];
 
 export const ETIQUETA_SEVERIDAD = {
   rutinario: 'Rutinario',
   relevante: 'Relevante',
-  critico: 'Crítico',
+  sensible: 'Sensible',
   sin_clasificar: 'Sin clasificar',
 };
+
+const TIPOS_REGISTRO = {
+  cuenta: 'Cuenta',
+  caso_social: 'Caso social',
+  evaluacion_socioeconomica: 'Evaluación socioeconómica',
+  inscripcion: 'Usuario',
+  persona: 'Usuario',
+  voluntario: 'Voluntario',
+  colaborador: 'Colaborador',
+  sede: 'Sede',
+};
+
+/** Un id técnico (`caso_social:⟨…⟩`) no se muestra como si fuera un nombre. */
+export function etiquetaRegistro(valor) {
+  const texto = String(valor || '').trim();
+  if (!texto) return '';
+  const corte = texto.indexOf(':');
+  if (corte < 0) return texto;
+  return TIPOS_REGISTRO[texto.slice(0, corte)] || 'Registro';
+}
 
 const ZONA = 'America/Lima';
 
@@ -62,10 +82,9 @@ function normalizarCambios(diff) {
 export function mapearBitacora(raw) {
   return (Array.isArray(raw) ? raw : []).map((b, i) => {
     const id = String(b?.id || `LOG-${i + 1}`);
-    const etiqueta = String(
-      b?.entidad_etiqueta || b?.entidad_codigo || b?.registro_id || '',
-    ).trim();
+    const etiqueta = etiquetaRegistro(b?.entidad_etiqueta || b?.entidad_codigo || b?.registro_id || '');
     const severidad = SEVERIDADES.includes(b?.severidad) ? b.severidad : 'sin_clasificar';
+    const sede = String(b?.sede_nombre || '').trim();
 
     return {
       id,
@@ -85,7 +104,7 @@ export function mapearBitacora(raw) {
         id: String(b?.entidad_codigo || b?.registro_id || ''),
         etiqueta,
       },
-      sede: String(b?.sede_nombre || ''),
+      sede: sede && sede.toLowerCase() !== 'central' ? sede : '',
       cambios: normalizarCambios(b?.diff),
     };
   });

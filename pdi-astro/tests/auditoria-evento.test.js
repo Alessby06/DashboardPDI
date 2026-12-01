@@ -69,11 +69,19 @@ test('el SQL no escribe IP y guarda la etiqueta humana', () => {
   assert.match(sql, /diff: NONE/);
 });
 
-test('la severidad histórica se normaliza', () => {
-  assert.equal(normalizarSeveridadHistorica('Crítico/Legal'), 'critico');
+test('la severidad histórica se normaliza a la escala de tres niveles', () => {
+  assert.equal(normalizarSeveridadHistorica('Crítico/Legal'), 'relevante');
+  assert.equal(normalizarSeveridadHistorica('critico'), 'relevante');
   assert.equal(normalizarSeveridadHistorica('Importante'), 'relevante');
-  assert.equal(normalizarSeveridadHistorica('Sensible'), 'relevante');
+  assert.equal(normalizarSeveridadHistorica('Sensible'), 'sensible');
   assert.equal(normalizarSeveridadHistorica('Rutinario'), 'rutinario');
-  assert.equal(normalizarSeveridadHistorica('critico'), 'critico');
   assert.equal(normalizarSeveridadHistorica(''), 'sin_clasificar');
+});
+
+test('el catálogo no usa «critico» como severidad', async () => {
+  const { CATALOGO, SEVERIDADES } = await import('../../api/_auditoriaEvento.mjs');
+  for (const [codigo, definicion] of Object.entries(CATALOGO)) {
+    assert.ok(SEVERIDADES.includes(definicion.severidad), `${codigo}: ${definicion.severidad}`);
+    assert.notEqual(definicion.severidad, 'critico', codigo);
+  }
 });

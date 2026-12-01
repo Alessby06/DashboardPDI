@@ -207,6 +207,11 @@ async function main() {
     if (APPLY) console.log('IP histórica eliminada.');
   }
 
+  // «Central» fue un valor por defecto, no un dato del registro. Se retira para
+  // que la vista no afirme una sede que nunca se conoció.
+  await ejecutar(sql, [`UPDATE bitacora_auditoria SET sede_nombre = NONE WHERE sede_nombre = 'Central';`]);
+  if (APPLY) console.log('Sede «Central» retirada de los registros históricos.');
+
   console.log(APPLY
     ? 'Migración aplicada.'
     : 'Dry-run completado. Ejecuta con --apply para cambiar la base.');

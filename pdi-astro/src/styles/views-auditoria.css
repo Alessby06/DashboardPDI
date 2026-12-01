@@ -900,33 +900,6 @@
     color: var(--text-dim);
   }
 
-  /* CuadrÃ­cula precisa de la bitÃ¡cora institucional (exclusivo para filas del ledger superior) */
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(1),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(1) { width: 110px; min-width: 110px; max-width: 110px; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(2),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(2) { width: auto; min-width: 250px; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(3),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(3) { width: 180px; min-width: 180px; max-width: 200px; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(4),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(4) { width: 190px; min-width: 190px; max-width: 210px; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(5),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(5) { width: 105px; min-width: 105px; max-width: 120px; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(6),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(6) { width: 135px; min-width: 135px; max-width: 145px; text-align: right; }
-
-  #view-auditoria .card .data-table > thead > tr > th:nth-child(7),
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(7) { width: 44px; min-width: 44px; max-width: 44px; text-align: center; }
-
-  #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td {
-    min-width: 0;
-    padding: 10px 12px;
-    vertical-align: middle;
-  }
 }
 
 /* ===========================================================================
@@ -1147,7 +1120,18 @@
 .audit-table {
   table-layout: fixed;
   width: 100%;
+  min-width: 1040px;
 }
+
+/* La cuadrícula de la tabla vive aquí y en ningún otro sitio: las reglas
+   nth-child antiguas aplastaban la columna del evento a 110 px. */
+#view-auditoria .card .data-table > thead > tr > th:nth-child(1) { width: 112px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(2) { width: auto; min-width: 260px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(3) { width: 170px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(4) { width: 190px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(5) { width: 140px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(6) { width: 120px; }
+#view-auditoria .card .data-table > thead > tr > th:nth-child(7) { width: 52px; }
 
 .audit-table thead th {
   padding: 10px 14px;
@@ -1159,7 +1143,7 @@
 }
 
 .audit-table tbody td {
-  padding: 11px 14px;
+  padding: 12px 14px;
   vertical-align: middle;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1178,17 +1162,20 @@
   }
 }
 
-.audit-evento {
+.audit-col-sev {
+  white-space: nowrap;
+}
+
+.audit-sev-cell {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
+  align-items: center;
+  gap: 7px;
 }
 
 .audit-sev-dot {
   width: 7px;
   height: 7px;
-  margin-top: 6px;
+  margin-top: 0;
   border-radius: 50%;
   flex: 0 0 7px;
   background: var(--text-dim);
@@ -1203,7 +1190,7 @@
   background: var(--gt-yellow);
 }
 
-.audit-sev-dot.sev-critico {
+.audit-sev-dot.sev-sensible {
   background: var(--gt-red);
 }
 
@@ -1212,15 +1199,30 @@
   border: 1px dashed var(--text-dim);
 }
 
+.audit-sev-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.audit-evento {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
 .audit-evento-texto {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .audit-titulo {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-main);
   line-height: 1.35;
@@ -1234,19 +1236,6 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--text-muted);
-}
-
-.audit-sev-chip {
-  margin-left: auto;
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  background: var(--chip-red-bg);
-  color: var(--text-danger);
-  border: 1px solid var(--gt-red-border);
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.4;
 }
 
 .audit-modulo {
@@ -1263,8 +1252,30 @@
 
 .audit-autor {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.audit-avatar {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.audit-autor-texto {
+  display: flex;
   flex-direction: column;
-  gap: 1px;
   min-width: 0;
 }
 
@@ -1285,6 +1296,14 @@
   text-overflow: ellipsis;
 }
 
+.audit-sede {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .audit-fecha {
   text-align: right;
   font-size: 12px;
@@ -1297,6 +1316,8 @@
   text-align: center;
 }
 
+/* El ojo es un botón de 40 px con borde y fondo, como el resto de acciones
+   de fila del sistema; antes era un icono suelto que no se leía como botón. */
 .audit-detail-btn {
   width: 40px;
   height: 40px;
@@ -1304,21 +1325,21 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-dim);
+  background: var(--surface-2);
+  color: var(--text-main);
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-smooth),
-    color var(--dur-fast) var(--ease-smooth),
+    border-color var(--dur-fast) var(--ease-smooth),
     transform var(--dur-press) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .audit-detail-btn:hover {
-    background: var(--surface-2);
-    color: var(--text-main);
+    background: var(--surface-3);
+    border-color: var(--text-dim);
   }
 }
 
@@ -1357,6 +1378,10 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
+}
+
+.audit-card-top .audit-sev-label {
+  margin-left: auto;
 }
 
 .audit-card-meta {
@@ -1521,7 +1546,7 @@
   color: var(--text-muted);
 }
 
-.audit-drawer-severity.sev-critico {
+.audit-drawer-severity.sev-sensible {
   color: var(--text-danger);
 }
 

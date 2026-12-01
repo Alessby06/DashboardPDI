@@ -22,8 +22,8 @@ test('tam y pagina se acotan', () => {
 });
 
 test('los filtros se combinan y las comillas no rompen el SQL', () => {
-  const c = construirConsultaBitacora(new URLSearchParams('severidad=critico&autor=O%27Brien%22%20OR%201%3D1'));
-  assert.match(c.where, /severidad = "critico"/);
+  const c = construirConsultaBitacora(new URLSearchParams('severidad=sensible&autor=O%27Brien%22%20OR%201%3D1'));
+  assert.match(c.where, /severidad = "sensible"/);
   assert.match(c.where, /"o'brien\\" or 1=1"/);
   assert.doesNotMatch(c.where, /OR 1=1 --/);
 });
@@ -39,9 +39,9 @@ test('q corto no genera búsqueda', () => {
 });
 
 test('las facets excluyen su propio filtro', () => {
-  const sql = construirFacets(new URLSearchParams('severidad=critico'));
+  const sql = construirFacets(new URLSearchParams('severidad=sensible'));
   assert.equal(sql.length, 4);
   assert.match(sql[1], /GROUP BY severidad/);
-  assert.doesNotMatch(sql[1], /severidad = "critico"/);
-  assert.match(sql[2], /severidad = "critico"/);
+  assert.doesNotMatch(sql[1], /severidad = "sensible"/);
+  assert.match(sql[2], /severidad = "sensible"/);
 });

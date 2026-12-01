@@ -938,14 +938,14 @@ export const ColaboradoresView = {
       if (act) {
         ToastView.show('Ficha Actualizada', `${act.apellidos}, ${act.nombres} ha sido actualizado con éxito.`, 'success');
         if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
-          AuditModel.registrarAccion('Edición Colaborador', `Modificó ficha de ${act.codigo} (${act.apellidos})`);
+          AuditModel.registrarAccion('Edición Colaborador', `Modificó ficha de ${act.codigo} (${act.apellidos})`, act.codigo, [act.sedeInstitucion, act.distrito].filter(Boolean).join(' · '));
         }
       }
     } else {
       const creado = await ColaboradorModel.create(payload);
       ToastView.show('Colaborador Registrado', `${creado.codigo}: ${creado.apellidos}, ${creado.nombres} fue añadido a la red.`, 'success');
       if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
-        AuditModel.registrarAccion('Alta Colaborador', `Registró a ${creado.codigo} (${creado.apellidos})`);
+        AuditModel.registrarAccion('Alta Colaborador', `Registró a ${creado.codigo} (${creado.apellidos})`, creado.codigo, [creado.sedeInstitucion, creado.distrito].filter(Boolean).join(' · '));
       }
     }
 
@@ -968,7 +968,7 @@ export const ColaboradoresView = {
       await ColaboradorModel.delete(id);
       ToastView.show('Ficha Eliminada', `Se dio de baja el registro de ${colab.codigo}.`, 'info');
       if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
-        AuditModel.registrarAccion('Baja Colaborador', `Dio de baja la ficha de ${colab.codigo}`);
+        AuditModel.registrarAccion('Baja Colaborador', `Dio de baja la ficha de ${colab.codigo}`, colab.codigo, [colab.sedeInstitucion, colab.distrito].filter(Boolean).join(' · '));
       }
       this.render();
     }

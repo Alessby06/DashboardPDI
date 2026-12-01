@@ -108,7 +108,8 @@ export const AuditoriaDrawer = {
     const marca = el('auditDrawerSeverity');
     if (marca) {
       marca.textContent = severidad;
-      marca.className = `audit-drawer-severity sev-${evento.severidad}`;
+      const clase = evento.severidad === 'sin_clasificar' ? 'sinclasificar' : evento.severidad;
+      marca.className = `audit-drawer-severity sev-${clase}`;
     }
     if (el('auditDrawerTitle')) el('auditDrawerTitle').textContent = evento.titulo;
     if (el('auditDrawerWhen')) {
@@ -125,7 +126,6 @@ export const AuditoriaDrawer = {
     }
     if (el('auditDrawerSummary')) el('auditDrawerSummary').textContent = evento.resumen || 'Sin descripción adicional.';
     if (el('auditDrawerChanges')) el('auditDrawerChanges').innerHTML = pintarCambios(evento.cambios);
-    if (el('auditDrawerId')) el('auditDrawerId').textContent = evento.id;
 
     shell.setAttribute('aria-hidden', 'false');
     shell.classList.add('is-open');

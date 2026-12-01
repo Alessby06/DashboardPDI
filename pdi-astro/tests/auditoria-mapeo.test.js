@@ -32,6 +32,17 @@ test('sin etiqueta cae al código, y una severidad desconocida no se disfraza', 
   assert.equal(e.autor.nombre, 'Ana');
 });
 
+test('un id de registro se etiqueta por su tipo, no se muestra crudo', () => {
+  const [e] = mapearBitacora([{ entidad_codigo: 'evaluacion_socioeconomica:abc123' }]);
+  assert.equal(e.entidad.etiqueta, 'Evaluación socioeconómica');
+  assert.equal(e.entidad.id, 'evaluacion_socioeconomica:abc123');
+});
+
+test('la sede «Central» heredada no se muestra como si fuera real', () => {
+  const [e] = mapearBitacora([{ sede_nombre: 'Central' }]);
+  assert.equal(e.sede, '');
+});
+
 test('un diff de un objeto suelto se envuelve', () => {
   const [e] = mapearBitacora([{ diff: { campo: 'rol', antes: '', despues: 'admin' } }]);
   assert.deepEqual(e.cambios, [{ campo: 'rol', antes: '', despues: 'admin' }]);

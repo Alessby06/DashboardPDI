@@ -19,7 +19,6 @@ const OPCIONES_MODULO = [
   { valor: 'General', etiqueta: 'General' },
 ];
 const OPCIONES_PERIODO = [
-  { valor: 'all', etiqueta: 'Todas las fechas' },
   { valor: 'today', etiqueta: 'Hoy' },
   { valor: 'week', etiqueta: 'Últimos 7 días' },
   { valor: 'month', etiqueta: 'Últimos 30 días' },
@@ -72,13 +71,17 @@ const OPCIONES_ORDEN = [
         <span class="audit-kpi-label">Todos</span>
         <strong class="audit-kpi-value" id="auditKpiTotal">0</strong>
       </button>
+      <button type="button" class="audit-kpi-chip" data-severidad="rutinario" aria-pressed="false">
+        <span class="audit-kpi-label">Rutinarios</span>
+        <strong class="audit-kpi-value" id="auditKpiRutinario">0</strong>
+      </button>
       <button type="button" class="audit-kpi-chip" data-severidad="relevante" aria-pressed="false">
         <span class="audit-kpi-label">Relevantes</span>
         <strong class="audit-kpi-value" id="auditKpiRelevante">0</strong>
       </button>
-      <button type="button" class="audit-kpi-chip" data-severidad="critico" aria-pressed="false">
-        <span class="audit-kpi-label">Críticos</span>
-        <strong class="audit-kpi-value" id="auditKpiCritico">0</strong>
+      <button type="button" class="audit-kpi-chip" data-severidad="sensible" aria-pressed="false">
+        <span class="audit-kpi-label">Sensibles</span>
+        <strong class="audit-kpi-value" id="auditKpiSensible">0</strong>
       </button>
       <button type="button" class="audit-kpi-chip" data-severidad="sin_clasificar" aria-pressed="false" hidden>
         <span class="audit-kpi-label">Sin clasificar</span>
@@ -181,10 +184,12 @@ const OPCIONES_ORDEN = [
           </caption>
           <thead>
             <tr>
-              <th scope="col" id="auditThEvento">Evento</th>
+              <th scope="col" id="auditThSeveridad" style="width:112px;">Severidad</th>
+              <th scope="col" id="auditThEvento" style="min-width:260px;">Evento</th>
               <th scope="col" id="auditThModulo" style="width:170px;">Módulo</th>
-              <th scope="col" id="auditThAutor" style="width:200px;">Autor</th>
-              <th scope="col" id="auditThFecha" style="width:130px; text-align:right;">Fecha</th>
+              <th scope="col" id="auditThAutor" style="width:190px;">Autor</th>
+              <th scope="col" id="auditThSede" style="width:140px;">Sede</th>
+              <th scope="col" id="auditThFecha" style="width:120px; text-align:right;">Fecha</th>
               <th scope="col" id="auditThAcciones" style="width:52px; text-align:center;">
                 <span class="pdi-sr-only">Detalle</span>
               </th>
@@ -192,7 +197,7 @@ const OPCIONES_ORDEN = [
           </thead>
           <tbody id="tbodyAuditLogs">
             <tr id="auditLogsCargando">
-              <td colspan="5" class="audit-estado-celda">Cargando bitácora…</td>
+              <td colspan="7" class="audit-estado-celda">Cargando bitácora…</td>
             </tr>
           </tbody>
         </table>
@@ -251,7 +256,7 @@ const OPCIONES_ORDEN = [
           </section>
 
           <section class="audit-drawer-section">
-            <h3 class="audit-drawer-label">Entidad</h3>
+            <h3 class="audit-drawer-label">Registro afectado</h3>
             <p class="audit-drawer-entity" id="auditDrawerEntity"></p>
             <p class="audit-drawer-entity-id" id="auditDrawerEntityId"></p>
           </section>
@@ -266,11 +271,6 @@ const OPCIONES_ORDEN = [
             <div id="auditDrawerChanges"></div>
           </section>
         </div>
-
-        <footer class="audit-drawer-footer">
-          <span class="audit-drawer-id-label">Registro</span>
-          <code class="audit-drawer-id" id="auditDrawerId"></code>
-        </footer>
       </aside>
     </div>
   </section>

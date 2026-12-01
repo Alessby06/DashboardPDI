@@ -70,7 +70,7 @@ export const AuditModel = {
   inferirSeveridad(accion = '', detalle = '', diff = null) {
     const t = `${accion} ${detalle}`.toLowerCase();
     if (t.includes('demuna') || t.includes('cem') || t.includes('fiscal') || t.includes('polic') || t.includes('baja') || t.includes('bloque') || t.includes('contrase') || t.includes('elimin')) {
-      return 'Crítico/Legal';
+      return 'Relevante';
     }
     if (t.includes('anemia severa') || t.includes('anemia moderada') || t.includes('vulnerabilidad extrema') || t.includes('confidencial') || t.includes('clínic')) {
       return 'Sensible';
@@ -136,6 +136,8 @@ export const AuditModel = {
       detail,
       status: "Registrado",
       sede,
+      entidad_tipo: opciones.entidad_tipo || 'sistema',
+      entidad_etiqueta: opciones.entidad_etiqueta || entity,
       diff
     };
     this._logs.unshift(entry);
@@ -165,6 +167,8 @@ export const AuditModel = {
         severidad: entry.severidad,
         titulo: entry.titulo,
         subtitulo: entry.subtitulo || entry.resumen,
+        entidad_tipo: entry.entidad_tipo,
+        entidad_etiqueta: entry.entidad_etiqueta || entry.entity,
       }
     );
   },
@@ -172,11 +176,14 @@ export const AuditModel = {
   /**
    * Helper estándar para registrar acciones operativas desde cualquier vista o modelo.
    */
-  registrarAccion(accion, detalle, entidad = 'Colaborador') {
+  registrarAccion(accion, detalle, entidad = 'Colaborador', sede = null) {
     return this.addLog({
       action: accion,
       detail: detalle,
       entity: entidad,
+      sede,
+      entidad_tipo: 'colaborador',
+      entidad_etiqueta: entidad,
     });
   }
 };

@@ -14,7 +14,7 @@
 // ===========================================================================
 import { lit } from './_sqlLit.mjs';
 
-export const SEVERIDADES = ['rutinario', 'relevante', 'critico', 'sin_clasificar'];
+export const SEVERIDADES = ['rutinario', 'relevante', 'sensible', 'sin_clasificar'];
 
 export const MODULOS = [
   'Padrón de Usuarios',
@@ -33,54 +33,54 @@ const MODULO_CUENTAS = 'Cuentas y Acceso';
 /** Definición de cada evento: etiqueta visible, módulo y severidad. */
 export const CATALOGO = {
   'cuenta.alta': { etiqueta: 'Alta de cuenta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta creada'] },
-  'cuenta.baja': { etiqueta: 'Baja de cuenta', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Cuenta eliminada', 'Cuentas eliminadas'] },
-  'cuenta.usuario': { etiqueta: 'Cambio de usuario', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Usuario actualizado'] },
-  'cuenta.rol': { etiqueta: 'Cambio de rol', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Cuenta: cambio de rol'] },
+  'cuenta.baja': { etiqueta: 'Baja de cuenta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta eliminada', 'Cuentas eliminadas'] },
+  'cuenta.usuario': { etiqueta: 'Cambio de usuario', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Usuario actualizado'] },
+  'cuenta.rol': { etiqueta: 'Cambio de rol', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta: cambio de rol'] },
   'cuenta.sedes': { etiqueta: 'Cambio de sedes', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuentas: sedes actualizadas', 'Cuenta: sedes actualizadas'] },
-  'cuenta.estado': { etiqueta: 'Activación o baja de cuenta', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Cuenta reactivada', 'Cuenta desactivada', 'Cuentas reactivadas', 'Cuentas desactivadas'] },
+  'cuenta.estado': { etiqueta: 'Activación o baja de cuenta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta reactivada', 'Cuenta desactivada', 'Cuentas reactivadas', 'Cuentas desactivadas'] },
   'cuenta.datos': { etiqueta: 'Datos de cuenta actualizados', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta: datos actualizados'] },
-  'cuenta.clave': { etiqueta: 'Contraseña reiniciada', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Cuenta: contraseña reiniciada', 'Clave restablecida'] },
-  'cuenta.recuperacion_resuelta': { etiqueta: 'Recuperación resuelta', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['Solicitud de recuperación resuelta'] },
+  'cuenta.clave': { etiqueta: 'Contraseña reiniciada', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta: contraseña reiniciada', 'Clave restablecida'] },
+  'cuenta.recuperacion_resuelta': { etiqueta: 'Recuperación resuelta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Solicitud de recuperación resuelta'] },
   'cuenta.recuperacion_descartada': { etiqueta: 'Recuperación descartada', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Solicitud de recuperación descartada'] },
   'perfil.edicion': { etiqueta: 'Perfil actualizado', modulo: MODULO_CUENTAS, severidad: 'rutinario', alias: ['Perfil actualizado'] },
   'perfil.clave': { etiqueta: 'Contraseña actualizada', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Contraseña actualizada'] },
   'perfil.foto': { etiqueta: 'Foto de perfil', modulo: MODULO_CUENTAS, severidad: 'rutinario', alias: ['Foto actualizada'] },
   'perfil.mfa_alta': { etiqueta: 'MFA activado', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['MFA activado'] },
-  'perfil.mfa_baja': { etiqueta: 'MFA desactivado', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['MFA desactivado'] },
-  'seguridad.mfa_error': { etiqueta: 'Fallo de verificación MFA', modulo: MODULO_CUENTAS, severidad: 'critico', alias: ['MFA ilegible'] },
+  'perfil.mfa_baja': { etiqueta: 'MFA desactivado', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['MFA desactivado'] },
+  'seguridad.mfa_error': { etiqueta: 'Fallo de verificación MFA', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['MFA ilegible'] },
 
   'usuarios.inscripcion': { etiqueta: 'Inscripción de usuario', modulo: 'Padrón de Usuarios', severidad: 'rutinario', alias: ['Inscripción de Usuario'] },
   'usuarios.edicion': { etiqueta: 'Edición de expediente', modulo: 'Padrón de Usuarios', severidad: 'rutinario', alias: ['Edición de Expediente', 'Edicion de Expediente'] },
-  'usuarios.baja': { etiqueta: 'Desactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'critico', alias: ['Desactivación de Usuario'] },
+  'usuarios.baja': { etiqueta: 'Desactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Desactivación de Usuario'] },
   'usuarios.reactivacion': { etiqueta: 'Reactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Reactivación de Usuario'] },
   'usuarios.foto_baja': { etiqueta: 'Eliminación de fotografía', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Eliminación de Fotografía', 'Eliminacion de Fotografia'] },
 
   'colaboradores.alta': { etiqueta: 'Alta de colaborador', modulo: 'Padrón de Colaboradores', severidad: 'rutinario', alias: ['Alta Colaborador'] },
   'colaboradores.edicion': { etiqueta: 'Edición de colaborador', modulo: 'Padrón de Colaboradores', severidad: 'rutinario', alias: ['Edición Colaborador', 'Edicion Colaborador'] },
-  'colaboradores.baja': { etiqueta: 'Baja de colaborador', modulo: 'Padrón de Colaboradores', severidad: 'critico', alias: ['Baja Colaborador'] },
+  'colaboradores.baja': { etiqueta: 'Baja de colaborador', modulo: 'Padrón de Colaboradores', severidad: 'relevante', alias: ['Baja Colaborador'] },
 
   'voluntariado.alta': { etiqueta: 'Alta de voluntario', modulo: 'Padrón de Voluntarios', severidad: 'rutinario', alias: ['Alta de Voluntario'] },
   'voluntariado.edicion': { etiqueta: 'Actualización de voluntario', modulo: 'Padrón de Voluntarios', severidad: 'rutinario', alias: ['Actualización de Voluntario', 'Actualizacion de Voluntario'] },
   'voluntariado.canasta': { etiqueta: 'Entrega de canasta', modulo: 'Padrón de Voluntarios', severidad: 'rutinario', alias: ['Entrega de Canasta'] },
   'voluntariado.capacitacion': { etiqueta: 'Capacitación acreditada', modulo: 'Padrón de Voluntarios', severidad: 'rutinario', alias: ['Capacitación Voluntaria', 'Capacitacion Voluntaria'] },
-  'voluntariado.baja': { etiqueta: 'Baja de voluntario', modulo: 'Padrón de Voluntarios', severidad: 'critico', alias: ['Baja de Voluntario'] },
+  'voluntariado.baja': { etiqueta: 'Baja de voluntario', modulo: 'Padrón de Voluntarios', severidad: 'relevante', alias: ['Baja de Voluntario'] },
 
   'social.kanban_solicitud': { etiqueta: 'Solicitud de transición de caso', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['Solicitud de Transición Kanban'] },
   'social.kanban_directa': { etiqueta: 'Transición directa de caso', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['Transición Directa Kanban'] },
   'social.kanban_autorizacion': { etiqueta: 'Autorización de transición', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Autorización de Transición Kanban'] },
   'social.kanban_rechazo': { etiqueta: 'Rechazo de transición', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Rechazo de Transición Kanban'] },
-  'social.evaluacion_creada': { etiqueta: 'Evaluación social creada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Evaluación creada'] },
-  'social.evaluacion_enviada': { etiqueta: 'Evaluación social enviada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Evaluación enviada'] },
-  'social.evaluacion_actualizada': { etiqueta: 'Evaluación social actualizada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Evaluación actualizada'] },
-  'social.evaluacion_aprobada': { etiqueta: 'Evaluación social aprobada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Evaluación aprobada'] },
-  'social.evaluacion_rechazada': { etiqueta: 'Evaluación social rechazada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Evaluación rechazada'] },
-  'social.informe': { etiqueta: 'Informe social guardado', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Informe social guardado'] },
-  'social.informe_cierre': { etiqueta: 'Cierre de caso con informe', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Informe social y cierre'] },
-  'social.derivacion': { etiqueta: 'Derivación creada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Derivación creada'] },
+  'social.evaluacion_creada': { etiqueta: 'Evaluación social creada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Evaluación creada'] },
+  'social.evaluacion_enviada': { etiqueta: 'Evaluación social enviada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Evaluación enviada'] },
+  'social.evaluacion_actualizada': { etiqueta: 'Evaluación social actualizada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Evaluación actualizada'] },
+  'social.evaluacion_aprobada': { etiqueta: 'Evaluación social aprobada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Evaluación aprobada'] },
+  'social.evaluacion_rechazada': { etiqueta: 'Evaluación social rechazada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Evaluación rechazada'] },
+  'social.informe': { etiqueta: 'Informe social guardado', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Informe social guardado'] },
+  'social.informe_cierre': { etiqueta: 'Cierre de caso con informe', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Informe social y cierre'] },
+  'social.derivacion': { etiqueta: 'Derivación creada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Derivación creada'] },
   'social.atencion': { etiqueta: 'Atención registrada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['Atención registrada'] },
 
-  'salud.tamizaje': { etiqueta: 'Tamizaje CRED registrado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'rutinario', alias: ['Tamizaje CRED Registrado'] },
-  'salud.tamizaje_baja': { etiqueta: 'Tamizaje CRED desactivado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'relevante', alias: ['Tamizaje CRED Desactivado'] },
+  'salud.tamizaje': { etiqueta: 'Tamizaje CRED registrado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'sensible', alias: ['Tamizaje CRED Registrado'] },
+  'salud.tamizaje_baja': { etiqueta: 'Tamizaje CRED desactivado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'sensible', alias: ['Tamizaje CRED Desactivado'] },
 
   'sistema.otro': { etiqueta: 'Evento del sistema', modulo: 'General', severidad: 'sin_clasificar', alias: [] },
 };
@@ -151,8 +151,8 @@ export function normalizarCambios(diff) {
 export function normalizarSeveridadHistorica(valor) {
   const texto = String(valor || '').trim().toLowerCase();
   if (SEVERIDADES.includes(texto)) return texto;
-  if (/cr[ií]tic|legal/.test(texto)) return 'critico';
-  if (/importante|sensible|confidencial|observad|revisi/.test(texto)) return 'relevante';
+  if (/cr[ií]tic|legal|importante/.test(texto)) return 'relevante';
+  if (/sensible|confidencial|observad|revisi/.test(texto)) return 'sensible';
   if (/rutinario|operativo/.test(texto)) return 'rutinario';
   return 'sin_clasificar';
 }

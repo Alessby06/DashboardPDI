@@ -936,7 +936,7 @@ export const VoluntariadosView = {
         AnimationEngine.marcarCambio(savedRecord.id);
 
         if (AuditModel && AuditModel.log) {
-          AuditModel.log("Sistema", "Coordinación", "Actualización de Voluntario", payload.dni, `Ficha de ${nombres} ${apellidos} editada`);
+          AuditModel.log("Sistema", "Coordinación", "Actualización de Voluntario", payload.dni, `Ficha de ${nombres} ${apellidos} editada`, null, null, [payload.sedeAsignada, payload.distrito].filter(Boolean).join(' · '));
         }
       } else {
         const savedRecord = await VoluntarioModel.create(payload);
@@ -949,7 +949,7 @@ export const VoluntariadosView = {
         AnimationEngine.marcarCambio(savedRecord.id);
 
         if (AuditModel && AuditModel.log) {
-          AuditModel.log("Sistema", "Coordinación", "Alta de Voluntario", payload.dni, `Inscripción de ${nombres} ${apellidos} (${payload.sedeAsignada})`);
+          AuditModel.log("Sistema", "Coordinación", "Alta de Voluntario", payload.dni, `Inscripción de ${nombres} ${apellidos} (${payload.sedeAsignada})`, null, null, [payload.sedeAsignada, payload.distrito].filter(Boolean).join(' · '));
         }
       }
 
@@ -1039,7 +1039,7 @@ export const VoluntariadosView = {
           const total = updated.canastasRecibidas;
           ToastView.show("Canasta Entregada", `Se acreditó una canasta de estímulo a ${vol.nombres} ${vol.apellidos} (Total: ${total}).`, "success");
           if (AuditModel && AuditModel.log) {
-            AuditModel.log("Sistema", "Coordinación", "Entrega de Canasta", vol.codigo, `Canasta entregada a ${vol.nombres} ${vol.apellidos}`);
+            AuditModel.log("Sistema", "Coordinación", "Entrega de Canasta", vol.codigo, `Canasta entregada a ${vol.nombres} ${vol.apellidos}`, null, null, [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '));
           }
         } finally {
           this._guardandoCanasta = false;
@@ -1131,6 +1131,9 @@ export const VoluntariadosView = {
           "Capacitación Voluntaria",
           vol.codigo,
           `Taller "${selectEl.value}" registrado${conCanasta ? " con entrega de canasta" : ""}`,
+          null,
+          null,
+          [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '),
         );
       }
 

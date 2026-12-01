@@ -10,6 +10,7 @@ import {
   ETIQUETA_SEVERIDAD,
   formatearFechaAbsoluta,
   formatearFechaRelativa,
+  iniciales,
 } from '../utils/auditoriaFormato.js';
 import { AuditoriaDrawer } from './AuditoriaDrawer.js';
 
@@ -102,7 +103,7 @@ function fechasDePeriodo(periodo) {
 }
 
 function claseSeveridad(valor) {
-  return `sev-${valor === 'critico' ? 'critico' : valor === 'relevante' ? 'relevante' : valor === 'sin_clasificar' ? 'sinclasificar' : 'rutinario'}`;
+  return `sev-${valor === 'sin_clasificar' ? 'sinclasificar' : valor}`;
 }
 
 export const AuditView = {
@@ -446,21 +447,21 @@ export const AuditView = {
   _pintarKpis() {
     const porSeveridad = this._facets?.severidad || {};
     const relevante = Number(porSeveridad.relevante) || 0;
-    const critico = Number(porSeveridad.critico) || 0;
+    const sensible = Number(porSeveridad.sensible) || 0;
     const sinClasificar = Number(porSeveridad.sin_clasificar) || 0;
     const rutinario = Number(porSeveridad.rutinario) || 0;
     // Cada chip se cuenta sin su propio filtro, así que «Todos» es la suma de
-    // la faceta y no el total ya filtrado: con «Críticos» activo, «Todos»
-    // debe seguir mostrando el universo, no el subconjunto.
-    const universo = relevante + critico + sinClasificar + rutinario;
+    // la faceta y no el total ya filtrado.
+    const universo = relevante + sensible + sinClasificar + rutinario;
 
     const asignar = (id, valor) => {
       const el = document.getElementById(id);
       if (el) el.textContent = String(valor);
     };
     asignar('auditKpiTotal', universo);
+    asignar('auditKpiRutinario', rutinario);
     asignar('auditKpiRelevante', relevante);
-    asignar('auditKpiCritico', critico);
+    asignar('auditKpiSensible', sensible);
     asignar('auditKpiSinClasificar', sinClasificar);
 
     const chipSin = document.querySelector('[data-severidad="sin_clasificar"]');
@@ -590,7 +591,7 @@ export const AuditView = {
       const mensaje = this._cargando
         ? 'Cargando bitácora…'
         : 'No hay eventos con estos filtros.';
-      if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
       if (movil) movil.innerHTML = `<div class="audit-estado-celda">${escapar(mensaje)}</div>`;
       return;
     }
@@ -605,31 +606,38 @@ export const AuditView = {
 
   _fila(evento) {
     const id = escapar(evento.id);
-    const critico = evento.severidad === 'critico';
     const fecha = this._fecha(evento);
+    const severidad = ETIQUETA_SEVERIDAD[evento.severidad] || 'Sin clasificar';
     return `
       <tr class="audit-row" data-audit-row="${id}">
+        <td class="audit-col-sev">
+          <div class="audit-sev-cell">
+            <span class="audit-sev-dot ${claseSeveridad(evento.severidad)}" aria-hidden="true"></span>
+            <span class="audit-sev-label">${escapar(severidad)}</span>
+          </div>
+        </td>
         <td>
           <div class="audit-evento">
-            <span class="audit-sev-dot ${claseSeveridad(evento.severidad)}" aria-hidden="true"></span>
             <div class="audit-evento-texto">
               <strong class="audit-titulo">${escapar(evento.titulo)}</strong>
               ${evento.resumen ? `<span class="audit-resumen">${escapar(evento.resumen)}</span>` : ''}
             </div>
-            <span class="pdi-sr-only">Criticidad: ${escapar(ETIQUETA_SEVERIDAD[evento.severidad] || 'Sin clasificar')}.</span>
-            ${critico ? '<span class="audit-sev-chip">Crítico</span>' : ''}
           </div>
         </td>
         <td><span class="audit-modulo">${escapar(evento.modulo)}</span></td>
         <td>
           <div class="audit-autor">
-            <span class="audit-autor-nombre">${escapar(evento.autor.nombre)}</span>
-            <span class="audit-autor-detalle">
-              ${evento.autor.usuario ? `@${escapar(evento.autor.usuario)}` : ''}
-              ${evento.autor.rol ? `· ${escapar(evento.autor.rol)}` : ''}
-            </span>
+            <span class="audit-avatar" aria-hidden="true">${escapar(iniciales(evento.autor.nombre))}</span>
+            <div class="audit-autor-texto">
+              <span class="audit-autor-nombre">${escapar(evento.autor.nombre)}</span>
+              <span class="audit-autor-detalle">
+                ${evento.autor.usuario ? `@${escapar(evento.autor.usuario)}` : ''}
+                ${evento.autor.rol ? `· ${escapar(evento.autor.rol)}` : ''}
+              </span>
+            </div>
           </div>
         </td>
+        <td class="audit-sede">${evento.sede ? escapar(evento.sede) : '—'}</td>
         <td class="audit-fecha">${fecha}</td>
         <td class="audit-col-accion">
           <button type="button" class="audit-detail-btn" data-audit-id="${id}"
@@ -643,6 +651,7 @@ export const AuditView = {
 
   _tarjeta(evento) {
     const id = escapar(evento.id);
+    const severidad = ETIQUETA_SEVERIDAD[evento.severidad] || 'Sin clasificar';
     return `
       <article class="audit-card">
         <div class="audit-card-top">
@@ -651,11 +660,12 @@ export const AuditView = {
             <strong class="audit-titulo">${escapar(evento.titulo)}</strong>
             ${evento.resumen ? `<span class="audit-resumen">${escapar(evento.resumen)}</span>` : ''}
           </div>
-          ${evento.severidad === 'critico' ? '<span class="audit-sev-chip">Crítico</span>' : ''}
+          <span class="audit-sev-label">${escapar(severidad)}</span>
         </div>
         <dl class="audit-card-meta">
           <div><dt>Módulo</dt><dd>${escapar(evento.modulo)}</dd></div>
           <div><dt>Autor</dt><dd>${escapar(evento.autor.nombre)}${evento.autor.usuario ? ` (@${escapar(evento.autor.usuario)})` : ''}</dd></div>
+          <div><dt>Sede</dt><dd>${evento.sede ? escapar(evento.sede) : '—'}</dd></div>
           <div><dt>Fecha</dt><dd>${this._fecha(evento)}</dd></div>
         </dl>
         <button type="button" class="btn-action secondary audit-card-btn" data-audit-id="${id}">
