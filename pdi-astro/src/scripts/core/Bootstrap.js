@@ -59,14 +59,21 @@ function precargarBitacora(slug) {
 
   const lanzar = async () => {
     const cache = leerCache("bitacora", { ttlMs: TTL.bitacora });
-    if (Array.isArray(cache) && cache.length) {
-      if (!AuditModel.getAll().length) AuditModel.aplicarDatos(cache);
+    const enCache = Array.isArray(cache) ? cache : cache?.logs;
+    if (Array.isArray(enCache) && enCache.length) {
+      if (!AuditModel.getAll().length) AuditModel.aplicarDatos(enCache);
       return;
     }
-    const { logs } = await fetchBitacora({ tam: LIMITE_BITACORA });
-    if (!logs.length) return;
-    if (!AuditModel.getAll().length) AuditModel.aplicarDatos(logs);
-    guardarCache("bitacora", logs, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
+    const respuesta = await fetchBitacora({ tam: LIMITE_BITACORA });
+    if (!respuesta.logs.length) return;
+    if (!AuditModel.getAll().length) AuditModel.aplicarDatos(respuesta.logs);
+    guardarCache("bitacora", {
+      logs: respuesta.logs,
+      total: respuesta.total,
+      pagina: respuesta.pagina,
+      tam: respuesta.tam,
+      facets: respuesta.facets,
+    }, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
   };
 
   if (typeof requestIdleCallback === "function") {

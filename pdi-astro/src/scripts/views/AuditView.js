@@ -134,15 +134,28 @@ export const AuditView = {
     this._sincronizarControles();
     this._pintarChips();
 
-    // La copia de sesión pinta la tabla mientras llega la respuesta. No se
-    // usan sus cifras: los KPIs son del servidor, no de las filas cacheadas.
-    // Con filtros activos no se pinta: mostraría eventos que no cumplen la
-    // consulta y el usuario creería que el filtro no funciona.
+    // La copia guarda la respuesta completa (eventos, total y facets), no solo
+    // las filas: así los KPIs y la paginación también se pintan al instante y
+    // no aparecen un segundo después. Con filtros activos no se usa: mostraría
+    // eventos que no cumplen la consulta y el filtro parecería roto.
     const sinFiltros = !this._estado.q && !this._estado.modulo && !this._estado.severidad
       && !this._estado.autor && !this._estado.desde && !this._estado.hasta;
     const cache = leerCache('bitacora', { ttlMs: TTL.bitacora });
-    if (sinFiltros && Array.isArray(cache) && cache.length && cache[0]?.autor) {
-      this._eventos = cache;
+    const guardado = Array.isArray(cache)
+      ? { logs: cache, total: cache.length, facets: null }
+      : cache;
+    const filas = Array.isArray(guardado?.logs) ? guardado.logs : [];
+    if (sinFiltros && this._estado.orden === 'reciente' && this._estado.pagina === 1
+      && filas.length && filas[0]?.autor) {
+      this._eventos = filas.slice(0, this._estado.tam);
+      if (guardado.facets) {
+        this._total = Number(guardado.total) || filas.length;
+        this._facets = guardado.facets;
+        this._pintarKpis();
+        this._pintarContadoresFaceta();
+        this._renderAutores();
+        this._pintarPaginacion();
+      }
       this._pintarTabla();
     }
 
@@ -339,13 +352,20 @@ export const AuditView = {
         return;
       }
 
-      // La copia de sesión solo representa la primera página sin filtros.
-      // Guardar aquí una consulta filtrada convertiría la «última copia» en
-      // un subconjunto que la próxima visita pintaría como si fuera todo.
+      // La copia solo representa la primera página sin filtros y en el orden
+      // por defecto. Guardar una consulta filtrada convertiría la «última
+      // copia» en un subconjunto que la próxima visita pintaría como todo.
       const sinFiltros = !this._estado.q && !this._estado.modulo && !this._estado.severidad
         && !this._estado.autor && !this._estado.desde && !this._estado.hasta;
-      if (respuesta.logs.length && sinFiltros && this._estado.pagina === 1) {
-        guardarCache('bitacora', respuesta.logs, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
+      if (respuesta.logs.length && sinFiltros
+        && this._estado.pagina === 1 && this._estado.orden === 'reciente') {
+        guardarCache('bitacora', {
+          logs: respuesta.logs,
+          total: respuesta.total,
+          pagina: respuesta.pagina,
+          tam: respuesta.tam,
+          facets: respuesta.facets,
+        }, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
       }
       this._pintarKpis();
       this._pintarContadoresFaceta();
