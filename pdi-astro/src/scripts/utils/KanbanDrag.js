@@ -439,16 +439,9 @@ function alSoltar(evento) {
     return;
   }
 
-  // Coordinacion/Admin mueven de inmediato: la tarjeta vieja se oculta hasta
-  // que el render la sustituya. El rol social solo abre una solicitud, asi
-  // que su tarjeta se revela ya (no hay nueva tarjeta que la reemplace).
-  let rol = "coord";
-  try {
-    rol = localStorage.getItem("pdi_active_role") || "coord";
-  } catch { /* sin storage: se asume coordinacion */ }
-  const mueveInmediato = rol === "coord" || rol === "admin";
-
-  terminarGesto({ conservarTarjetaOculta: mueveInmediato });
+  // Todos los roles pasan por una solicitud: la tarjeta se revela en su
+  // columna y Coordinación resuelve el pase. No hay movimiento inmediato.
+  terminarGesto();
   suprimirClickSiguiente();
   controlador.moverCaso(id, etapaDestino);
   flipADestino(id, etapaDestino, rectSalida);

@@ -7,54 +7,44 @@ import { SocialKanbanView } from '../views/SocialKanbanView.js';
 import { ToastView } from '../views/ToastView.js';
 
 import { AnimationEngine } from '../utils/AnimationEngine.js';
-import { confirmar } from '../ui/confirmacion.js';
+import { esTransicionValida } from '../utils/transicionesCaso.js';
 
 export const SocialController = {
   /**
-   * Dispara el flujo de cambio de estado.
-   * Si el rol es Coordinación General o Administrador TI, el cambio se ejecuta DE MANERA INMEDIATA
-   * sin requerir solicitud de autorización. Si es otro rol (Trabajadora Social, etc.), se abre
-   * el modal de solicitud de cambio de fase con justificación.
+   * Abre el flujo de cambio de fase. Ningún rol mueve la etapa por su cuenta:
+   * la interfaz siempre crea una solicitud y Coordinación la resuelve.
    */
   async moverCaso(id, nuevaEtapa, opciones = {}) {
-    const activeRole = localStorage.getItem("pdi_active_role") || "coord";
-    const esCoordinacionOAdmin = activeRole === "coord" || activeRole === "admin";
+    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+    const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
+    if (!caso) return;
+
+    if (!esTransicionValida(caso.etapa, nuevaEtapa)) {
+      ToastView.show(
+        "Movimiento no permitido",
+        "El caso solo puede pasar a la fase anterior o siguiente.",
+        "warning",
+      );
+      return;
+    }
+
+    if (caso.solicitudCambio?.estado === "pendiente") {
+      ToastView.show(
+        "Solicitud en curso",
+        "Espera la respuesta de Coordinación antes de pedir otro cambio.",
+        "info",
+      );
+      return;
+    }
 
     // Cerrar exige informe social. La vía normal es el modal del informe; esto
     // cubre el arrastre y cualquier llamada directa desde la interfaz.
-    if (nuevaEtapa === "cerrado") {
-      const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-      const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
-      if (caso && !caso.informeSocial) {
-        window.PDI?.ToastView?.show?.(
-          "Falta el informe de cierre",
-          "Redacta el informe social antes de cerrar el caso.",
-          "warning",
-        );
-        return;
-      }
-    }
-
-    // Canalizar sin evaluación aprobada deja el caso sin puntaje oficial. Se
-    // avisa a quien tiene el poder de moverlo; el pedido de Social se advierte
-    // dentro del modal de solicitud.
-    if (nuevaEtapa === "canalizado" && esCoordinacionOAdmin && !opciones.omitirAviso) {
-      const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-      const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
-      if (caso && !caso.evaluacion) {
-        const seguir = await confirmar({
-          titulo: "Caso sin evaluación aprobada",
-          mensaje: "La evaluación socioeconómica no está aprobada. Si canalizas ahora, el caso quedará sin puntaje oficial.",
-          confirmar: "Canalizar igualmente",
-          cancelar: "Volver",
-          peligro: true,
-        });
-        if (!seguir) return;
-      }
-    }
-
-    if (esCoordinacionOAdmin) {
-      this.moverCasoInmediato(id, nuevaEtapa);
+    if (nuevaEtapa === "cerrado" && !caso.informeSocial) {
+      ToastView.show(
+        "Falta el informe de cierre",
+        "Redacta el informe social antes de cerrar el caso.",
+        "warning",
+      );
       return;
     }
 
@@ -67,62 +57,6 @@ export const SocialController = {
   },
 
   /**
-   * Ejecuta el cambio de fase inmediato por parte de Coordinación General / Dirección.
-   * La vista se mueve de forma optimista, pero el exito solo se anuncia cuando
-   * SurrealDB confirma. Si la nube rechaza, la tarjeta vuelve a su fase.
-   */
-  async moverCasoInmediato(id, nuevaEtapa) {
-    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-    const activeRole = localStorage.getItem("pdi_active_role") || "coord";
-    const userName = localStorage.getItem("pdi_usuario_nombre") || "Coordinación General";
-    const cargo = (activeRole === "admin") ? "Administrador de Sistemas TI" : "Dirección y Coordinación General";
-
-    const previa = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id))?.etapa;
-    const caso = model.updateStage(id, nuevaEtapa);
-    if (!caso) return;
-
-    const view = window.PDI?.SocialKanbanView || SocialKanbanView;
-    // Optimista: la tarjeta viaja ya. La hidratacion no pisara este cambio
-    // mientras la escritura siga en vuelo (ver guard en db.js).
-    view?.renderKanban(model.getAll());
-
-    const guardado = caso._guardadoPendiente ? await caso._guardadoPendiente : true;
-    delete caso._guardadoPendiente;
-
-    if (guardado === false) {
-      // La nube rechazo la escritura (db.js ya aviso el motivo): se deshace
-      // el movimiento local para no mentir en el tablero.
-      model.olvidarEtapaPendiente?.(caso, previa);
-      if (previa) caso.etapa = previa;
-      view?.renderKanban(model.getAll());
-      return;
-    }
-
-    // Si había una solicitud pendiente para este caso, se cierra/resuelve como aprobada directamente
-    if (caso.solicitudCambio && caso.solicitudCambio.estado === "pendiente") {
-      model.resolverSolicitudCambio(id, "aprobada", "Aprobado directamente por Coordinación General", {
-        nombre: userName,
-        cargo: cargo
-      });
-    }
-
-    const audit = window.PDI?.AuditModel || AuditModel;
-    if (audit) {
-      audit.log(
-        userName,
-        cargo,
-        "Transición Directa Kanban",
-        caso.codigo,
-        `Coordinación trasladó inmediatamente a ${caso.usuario} a la etapa: ${nuevaEtapa.toUpperCase()}`,
-        "Válido"
-      );
-    }
-
-    AnimationEngine.marcarCambio(caso._casoId || caso.id);
-    view?.renderKanban(model.getAll());
-  },
-
-  /**
    * Registra la solicitud de cambio de estado enviada a Coordinación y notifica al usuario.
    */
   async solicitarCambio(id, nuevaEtapa, motivo = "") {
@@ -130,6 +64,25 @@ export const SocialController = {
     const activeRole = localStorage.getItem("pdi_active_role") || "social";
     const userName = localStorage.getItem("pdi_usuario_nombre") || "Lic. Ruth Soto";
     const cargo = (activeRole === "coord" || activeRole === "admin") ? "Coordinación General PDI" : "Trabajadora Social ASP";
+
+    const actual = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
+    if (!actual) return;
+    if (!esTransicionValida(actual.etapa, nuevaEtapa)) {
+      ToastView.show(
+        "Movimiento no permitido",
+        "El caso solo puede pasar a la fase anterior o siguiente.",
+        "warning",
+      );
+      return;
+    }
+    if (actual.solicitudCambio?.estado === "pendiente") {
+      ToastView.show(
+        "Solicitud en curso",
+        "Espera la respuesta de Coordinación antes de pedir otro cambio.",
+        "info",
+      );
+      return;
+    }
 
     const caso = model.solicitarCambioEtapa(id, nuevaEtapa, motivo, {
       nombre: userName,

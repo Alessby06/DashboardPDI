@@ -57,7 +57,7 @@ const FRECUENCIAS = [
 
 const ETIQUETA_ESTADO = {
   borrador: 'Borrador',
-  enviada: 'Terminada',
+  enviada: 'Enviada',
   aprobada: 'Aprobada',
   rechazada: 'Rechazada',
 };
@@ -1133,11 +1133,11 @@ export const EvaluacionView = {
       return;
     }
     this.estado = 'enviada';
-    this._feedback('Evaluación terminada y enviada a revisión.', 'ok');
+    this._feedback('Evaluación enviada a Coordinación.', 'ok');
     await this._recargarHistorial();
     this.render();
     document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
-    ToastView.show('Evaluación terminada', 'Coordinación puede revisarla.', 'success');
+    ToastView.show('Evaluación enviada', 'Coordinación puede revisarla.', 'success');
   },
 
   async resolver(decision) {
