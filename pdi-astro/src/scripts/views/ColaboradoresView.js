@@ -430,11 +430,6 @@ export const ColaboradoresView = {
     const emptyTitle = document.getElementById('emptyColaboradoresTitle');
     const emptyText = document.getElementById('emptyColaboradoresText');
     const emptyActions = document.getElementById('emptyColaboradoresActions');
-    const counterEl = document.getElementById('colaboradoresCount');
-
-    if (counterEl) {
-      counterEl.textContent = `${datos.length} registros`;
-    }
 
     if (!tbody) return;
 
