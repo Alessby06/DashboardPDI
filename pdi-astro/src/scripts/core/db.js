@@ -2694,6 +2694,7 @@ function snapshotFicha(beneficiario, ui, ambito, etiquetas) {
     },
     ficha: {
       ambito,
+      naturalezaVisita: ui.naturalezaVisita || 'Domiciliaria',
       etiquetas,
       fechaSuceso: ui.fechaSuceso || '',
       situacion: ui.situacionEncontrada || '',

@@ -136,6 +136,7 @@ export const DerivacionView = {
     porId('derivFecha').value = hoyISO();
     porId('derivAmbito').value = 'Familiar';
     porId('derivUrgencia').value = 'Media';
+    porId('derivNaturalezaVisita').value = 'Domiciliaria';
     porId('derivUsuarioId').value = '';
     porId('derivPasoDatos').hidden = true;
     porId('derivUsuarioSeleccionado').hidden = true;
@@ -361,6 +362,7 @@ export const DerivacionView = {
       codigo: this._seleccionado?.codigo,
       ambito: porId('derivAmbito')?.value || 'Familiar',
       urgencia: porId('derivUrgencia')?.value || 'Media',
+      naturalezaVisita: porId('derivNaturalezaVisita')?.value || 'Domiciliaria',
       etiquetas,
       fecha: porId('derivFecha')?.value || hoyISO(),
       fechaSuceso: porId('derivFechaSuceso')?.value || '',
@@ -470,6 +472,7 @@ export const DerivacionView = {
       apoderadoDocumento: a.documento || beneficiario?.apoderadoDni || '',
       apoderadoTelefono: a.telefono || beneficiario?.telefono || '',
       ambito: f.ambito || caso?.ambito || caso?.tipoProblematica || '',
+      naturalezaVisita: f.naturalezaVisita || caso?.naturalezaVisita || '',
       etiquetas: Array.isArray(f.etiquetas) ? f.etiquetas : (Array.isArray(caso?.etiquetas) ? caso.etiquetas : []),
       urgencia: f.urgencia || caso?.urgencia || 'Media',
       fechaSuceso: f.fechaSuceso || caso?.fechaSuceso || '',
@@ -563,6 +566,7 @@ export const DerivacionView = {
     ${marcar('Familiar')} Familiar &nbsp; ${marcar('Educativo')} Educativo &nbsp; ${marcar('Salud')} Salud
     ${etiquetas ? `<div style="margin-top:6px;">${etiquetas}</div>` : ''}
   </div>
+  <div class="item"><b>Naturaleza de la visita</b>${escapar(d.naturalezaVisita || 'No registrada')}</div>
   <div class="item" style="margin-top:8px;"><b>Breve situación encontrada y fecha aproximada del suceso</b>
     <div class="box">${escapar(d.situacion || 'No disponible')}</div>
     <div style="margin-top:4px;">Fecha aproximada: ${escapar(d.fechaSuceso || 'No disponible')}</div>
