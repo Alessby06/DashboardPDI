@@ -169,12 +169,12 @@ async function main() {
       if (etiqueta) etiquetas.push(`UPDATE ${id} SET entidad_etiqueta = ${lit(etiqueta)};`);
     }
 
-    if (fila.accion) {
-      const evento = resolverEvento(fila.accion);
-      if (evento.conocido && !fila.accion_codigo) {
+    const evento = fila.accion ? resolverEvento(fila.accion) : null;
+    if (evento && evento.conocido) {
+      if (!fila.accion_codigo) {
         codigos.push(`UPDATE ${id} SET accion_codigo = ${lit(evento.codigo)};`);
       }
-      if (evento.conocido && fila.titulo !== evento.etiqueta) {
+      if (fila.titulo !== evento.etiqueta) {
         titulos.push(`UPDATE ${id} SET titulo = ${lit(evento.etiqueta)};`);
       }
     }
@@ -188,9 +188,14 @@ async function main() {
       subtitulos.push(`UPDATE ${id} SET subtitulo = ${lit(subtitulo.slice(0, corteCambios).trim())};`);
     }
 
-    const normalizada = normalizarSeveridadHistorica(fila.severidad);
-    if (normalizada !== fila.severidad) {
-      severidades.push(`UPDATE ${id} SET severidad = ${lit(normalizada)};`);
+    // La severidad del catálogo manda cuando el evento es conocido; si no,
+    // se normaliza el valor viejo. Así una evaluación social histórica pasa a
+    // «Sensible» y una baja de cuenta a «Relevante».
+    let objetivo = normalizarSeveridadHistorica(fila.severidad);
+    const porCodigo = fila.accion_codigo ? resolverEvento(fila.accion_codigo) : evento;
+    if (porCodigo && porCodigo.conocido) objetivo = porCodigo.severidad;
+    if (objetivo !== fila.severidad) {
+      severidades.push(`UPDATE ${id} SET severidad = ${lit(objetivo)};`);
     }
 
     if (fila.ip_origen) conIp += 1;

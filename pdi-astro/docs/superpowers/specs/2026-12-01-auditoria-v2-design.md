@@ -118,7 +118,7 @@ Respuesta:
   "pagina": 1,
   "tam": 25,
   "facets": {
-    "severidad": { "rutinario": 111, "relevante": 23, "sensible": 1, "sin_clasificar": 0 },
+    "severidad": { "rutinario": 73, "relevante": 41, "sensible": 20, "sin_clasificar": 0 },
     "modulo": { "cuentas": 40, "usuarios": 60 },
     "autor": ["pierosicos06", "administrador"]
   }
@@ -135,7 +135,7 @@ Los facets se calculan excluyendo su propio filtro (comportamiento faceted está
 Historial de cambios                                       [Exportar]
 Registro inmutable · Ley N.° 29733
 
-[ Todos 134 ] [ Rutinarios 111 ] [ Relevantes 23 ] [ Sensibles 1 ]
+[ Todos 134 ] [ Rutinarios 73 ] [ Relevantes 41 ] [ Sensibles 20 ]
 
 [ Buscar por usuario o acción…                  ] [Ordenar ▾] [Filtros 2] [↓]
 
