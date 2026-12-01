@@ -197,7 +197,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 <button type="button" class="stage-seg-btn active" data-stage="pendiente" role="tab" aria-selected="true"
                   data-pdi-on="click" data-pdi-h="h155">
                   <span class="stage-dot" style="background: var(--gt-red);"></span>
-                  <span class="stage-seg-label">Alerta</span>
+                  <span class="stage-seg-label">Pendiente</span>
                   <span class="count" id="mobileSegCountPendientes">0</span>
                 </button>
                 <button type="button" class="stage-seg-btn" data-stage="evaluacion" role="tab" aria-selected="false"
@@ -227,7 +227,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                     <div class="kanban-col-header">
                       <div class="col-header-left">
                         <span class="stage-dot" style="background: var(--gt-red);"></span>
-                        <span class="col-header-title">Pendientes / Alerta</span>
+                        <span class="col-header-title">Pendientes</span>
                       </div>
                       <span class="count" id="kanbanCountPendientes">0</span>
                     </div>
@@ -293,7 +293,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                       <span class="chip" id="authEvalCount">0</span>
                     </h3>
                     <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
-                      Evaluaciones socioeconómicas enviadas por Trabajo Social que esperan revisión de Coordinación General.
+                      Evaluaciones socioeconómicas terminadas por Trabajo Social que esperan revisión de Coordinación General.
                     </p>
                   </div>
                 </div>

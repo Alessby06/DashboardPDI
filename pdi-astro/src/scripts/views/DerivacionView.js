@@ -10,6 +10,7 @@ import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { moverFocoFueraDeModal } from '../utils/focoModal.js';
+import { filtrarBeneficiariosDerivacion, opcionesDerivacion } from '../utils/filtrosDerivacion.js';
 
 const ROLES = {
   coord: 'Coordinación',
@@ -80,6 +81,13 @@ export const DerivacionView = {
       buscar?.addEventListener('input', () => this._buscar(buscar.value));
       buscar?.addEventListener('focus', () => this._buscar(buscar.value));
 
+      ['derivFiltroSede', 'derivFiltroPrograma', 'derivFiltroSexo', 'derivOrden']
+        .forEach((id) => porId(id)?.addEventListener('change', () => this._buscar()));
+      ['derivFiltroEdadMin', 'derivFiltroEdadMax']
+        .forEach((id) => porId(id)?.addEventListener('input', () => this._buscar()));
+      porId('derivVerMas')?.addEventListener('click', () => this._verMasDerivacion());
+      porId('derivLimpiarFiltros')?.addEventListener('click', () => this._limpiarFiltrosDerivacion());
+
       porId('derivResultadosUsuarios')?.addEventListener('click', (e) => {
         const opcion = e.target.closest?.('[data-beneficiario-id]');
         if (opcion) this._seleccionar(opcion.getAttribute('data-beneficiario-id'));
@@ -141,8 +149,11 @@ export const DerivacionView = {
     porId('derivPasoDatos').hidden = true;
     porId('derivUsuarioSeleccionado').hidden = true;
     porId('derivUsuarioSeleccionado').innerHTML = '';
-    porId('derivResultadosUsuarios').hidden = true;
-    porId('derivResultadosUsuarios').innerHTML = '';
+    porId('derivBuscarUsuario').value = '';
+    this._derivFiltrados = [];
+    this._derivLimite = 20;
+    this._poblarFiltrosDerivacion();
+    this._buscar('');
     this._feedback('');
     this._toggleSoporte();
     this._poblarReferentes();
@@ -219,41 +230,128 @@ export const DerivacionView = {
   },
 
   _buscar(texto) {
+    const filtros = this._leerFiltrosDerivacion();
+    if (texto != null) filtros.q = texto;
+    const lista = window.PDI?.BeneficiarioModel?.getAll?.() || [];
+    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
+    this._derivFiltrados = filtrarBeneficiariosDerivacion(lista, filtros, casos);
+    this._derivLimite = 20;
+    this._renderListaDerivacion();
+  },
+
+  _leerFiltrosDerivacion() {
+    return {
+      q: porId('derivBuscarUsuario')?.value || '',
+      sede: porId('derivFiltroSede')?.value || '',
+      edadMin: porId('derivFiltroEdadMin')?.value ?? '',
+      edadMax: porId('derivFiltroEdadMax')?.value ?? '',
+      programa: porId('derivFiltroPrograma')?.value || '',
+      sexo: porId('derivFiltroSexo')?.value || '',
+      orden: porId('derivOrden')?.value || 'nombre',
+    };
+  },
+
+  _poblarFiltrosDerivacion() {
+    const lista = window.PDI?.BeneficiarioModel?.getAll?.() || [];
+    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
+    const disponibles = filtrarBeneficiariosDerivacion(lista, { orden: 'nombre' }, casos);
+    const { sedes, programas } = opcionesDerivacion(disponibles);
+
+    const llenar = (id, valores, etiquetaTodos) => {
+      const select = porId(id);
+      if (!select) return;
+      select.innerHTML = `<option value="">${etiquetaTodos}</option>`
+        + valores.map((v) => `<option value="${escaparEnAtributo(v)}">${escapar(v)}</option>`).join('');
+      select.value = '';
+    };
+    llenar('derivFiltroSede', sedes, 'Todas');
+    llenar('derivFiltroPrograma', programas, 'Todos');
+
+    const sexo = porId('derivFiltroSexo');
+    if (sexo) sexo.value = '';
+    const orden = porId('derivOrden');
+    if (orden) orden.value = 'nombre';
+    const minimo = porId('derivFiltroEdadMin');
+    if (minimo) minimo.value = '';
+    const maximo = porId('derivFiltroEdadMax');
+    if (maximo) maximo.value = '';
+    const limpiar = porId('derivLimpiarFiltros');
+    if (limpiar) limpiar.hidden = true;
+  },
+
+  _hayFiltrosDerivacion() {
+    const filtros = this._leerFiltrosDerivacion();
+    return Boolean(
+      String(filtros.q || '').trim()
+      || filtros.sede || filtros.edadMin || filtros.edadMax
+      || filtros.programa || filtros.sexo
+      || filtros.orden !== 'nombre',
+    );
+  },
+
+  _limpiarFiltrosDerivacion() {
+    const buscar = porId('derivBuscarUsuario');
+    if (buscar) buscar.value = '';
+    ['derivFiltroSede', 'derivFiltroPrograma', 'derivFiltroEdadMin', 'derivFiltroEdadMax', 'derivFiltroSexo']
+      .forEach((id) => {
+        const campo = porId(id);
+        if (campo) campo.value = '';
+      });
+    const orden = porId('derivOrden');
+    if (orden) orden.value = 'nombre';
+    this._buscar('');
+  },
+
+  _verMasDerivacion() {
+    this._derivLimite += 20;
+    this._renderListaDerivacion();
+  },
+
+  _renderListaDerivacion() {
     const contenedor = porId('derivResultadosUsuarios');
     if (!contenedor) return;
-    const q = String(texto || '').trim().toLowerCase();
-    const lista = window.PDI?.BeneficiarioModel?.getAll?.() || [];
-    const ordenada = lista.slice().sort((a, b) =>
-      nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'));
+    const total = this._derivFiltrados.length;
+    const visibles = this._derivFiltrados.slice(0, this._derivLimite);
 
-    const filtrada = (q
-      ? ordenada.filter(b => [
-          nombreCompleto(b),
-          b.codigo,
-          b.dni,
-        ].some(v => String(v || '').toLowerCase().includes(q)))
-      : ordenada).slice(0, 8);
+    const conteo = porId('derivConteo');
+    if (conteo) {
+      if (!total) conteo.textContent = '';
+      else if (total <= visibles.length) {
+        conteo.textContent = `${total} ${total === 1 ? 'usuario disponible' : 'usuarios disponibles'}`;
+      } else {
+        conteo.textContent = `Mostrando ${visibles.length} de ${total} usuarios`;
+      }
+    }
 
-    if (!filtrada.length) {
-      contenedor.innerHTML = '<p class="deriv-empty">No se encontró un usuario con ese nombre, código o DNI.</p>';
-      contenedor.hidden = false;
+    const verMas = porId('derivVerMas');
+    if (verMas) verMas.hidden = total <= visibles.length;
+    const limpiar = porId('derivLimpiarFiltros');
+    if (limpiar) limpiar.hidden = !this._hayFiltrosDerivacion();
+
+    contenedor.hidden = false;
+    if (!total) {
+      const hayFiltros = this._hayFiltrosDerivacion();
+      const hayPadron = (window.PDI?.BeneficiarioModel?.getAll?.() || []).length > 0;
+      contenedor.innerHTML = `<p class="deriv-empty">${hayFiltros
+        ? 'No hay usuarios que coincidan con la búsqueda o los filtros.'
+        : hayPadron
+          ? 'Todos los usuarios del padrón ya tienen un caso activo.'
+          : 'No hay usuarios en el padrón.'}</p>`;
       return;
     }
 
-    contenedor.innerHTML = filtrada.map(b => {
-      const activo = this._buscarCasoActivo(b);
+    contenedor.innerHTML = visibles.map(b => {
+      const meta = [b.sede, b.programa].filter(Boolean).join(' · ');
       return `
         <button type="button" class="deriv-result" data-beneficiario-id="${escaparEnAtributo(b.id)}">
           <span class="deriv-result-main">
             <strong>${escapar(nombreCompleto(b))}</strong>
             <span>${escapar(b.codigo || 'Sin código')} · ${escapar(b.dni || 'Sin documento')} · ${escapar(b.edad || '')}</span>
           </span>
-          <span class="deriv-result-meta">${escapar(b.sede || 'Sin sede')}</span>
-          ${activo ? '<span class="status-mark status-mark--warn deriv-result-mark"><span class="status-mark-dot" aria-hidden="true"></span><span>Caso abierto</span></span>' : ''}
+          <span class="deriv-result-meta" title="${escaparEnAtributo(meta)}">${escapar(meta || 'Sin sede')}</span>
         </button>
       `;
     }).join('');
-    contenedor.hidden = false;
   },
 
   _seleccionar(id, casoActivoForzado = null) {

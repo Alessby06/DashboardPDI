@@ -1802,7 +1802,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                   <span class="deriv-step-num">1</span>
                   <div>
                     <h4>Usuario</h4>
-                    <p>Busca por nombre, código o DNI. Los datos salen del padrón y se guardan como instantánea.</p>
+                    <p>Busca por nombre, código o DNI. Solo se listan usuarios sin un caso social activo.</p>
                   </div>
                 </div>
                 <div class="deriv-search">
@@ -1810,7 +1810,41 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                   <input type="search" id="derivBuscarUsuario" placeholder="Buscar usuario por nombre, código o DNI..."
                     autocomplete="off" aria-label="Buscar usuario para derivar" />
                 </div>
+                <div class="deriv-filtros" id="derivFiltros" aria-label="Filtros de la lista de usuarios">
+                  <label class="deriv-filtro">Sede
+                    <select id="derivFiltroSede"></select>
+                  </label>
+                  <label class="deriv-filtro">Edad
+                    <span class="deriv-edad">
+                      <input type="number" id="derivFiltroEdadMin" min="0" max="99" inputmode="numeric"
+                        placeholder="Mín." aria-label="Edad mínima" />
+                      <span aria-hidden="true">–</span>
+                      <input type="number" id="derivFiltroEdadMax" min="0" max="99" inputmode="numeric"
+                        placeholder="Máx." aria-label="Edad máxima" />
+                    </span>
+                  </label>
+                  <label class="deriv-filtro">Programa
+                    <select id="derivFiltroPrograma"></select>
+                  </label>
+                  <label class="deriv-filtro">Sexo
+                    <select id="derivFiltroSexo">
+                      <option value="">Todos</option>
+                      <option value="F">Femenino</option>
+                      <option value="M">Masculino</option>
+                    </select>
+                  </label>
+                  <label class="deriv-filtro">Orden
+                    <select id="derivOrden">
+                      <option value="nombre">Nombre (A–Z)</option>
+                      <option value="codigo">Código</option>
+                      <option value="edad">Edad (menor a mayor)</option>
+                    </select>
+                  </label>
+                  <button type="button" class="deriv-link deriv-limpiar" id="derivLimpiarFiltros" hidden>Limpiar filtros</button>
+                </div>
+                <p class="deriv-conteo" id="derivConteo" aria-live="polite"></p>
                 <div class="deriv-results" id="derivResultadosUsuarios" hidden></div>
+                <button type="button" class="deriv-ver-mas" id="derivVerMas" hidden>Ver más usuarios</button>
                 <div class="deriv-selected" id="derivUsuarioSeleccionado" hidden></div>
               </section>
 

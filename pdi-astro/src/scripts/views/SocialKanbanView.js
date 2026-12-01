@@ -47,7 +47,7 @@ const FILTROS_SOCIAL = {
 };
 
 export const ETAPA_NOMBRES_OFICIALES = {
-  pendiente: "Pendientes / Alerta",
+  pendiente: "Pendientes",
   evaluacion: "En Evaluación Social",
   canalizado: "Canalizados (DEMUNA / BTF)",
   cerrado: "Cerrados con Informe"
@@ -301,7 +301,7 @@ export const SocialKanbanView = {
 
   /**
    * Riel de la evaluación en la tarjeta: tres pasos sin fondo ni borde.
-   * Sin evaluación · Borrador · Enviada · Aprobada (con puntaje) · Rechazada.
+   * Sin evaluación · Borrador · Terminada · Aprobada (con puntaje) · Rechazada.
    */
   _htmlRielEvaluacion(caso) {
     const flujo = caso?.evaluacionFlujo || null;
@@ -317,7 +317,7 @@ export const SocialKanbanView = {
     };
     const etiquetas = {
       borrador: "Borrador",
-      enviada: "Enviada",
+      enviada: "Terminada",
       aprobada: "Aprobada",
       rechazada: "Rechazada",
     };
@@ -461,7 +461,7 @@ export const SocialKanbanView = {
             <button type="button" class="kanban-btn secondary flex-1"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'pendiente') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'pendiente'))`)}>
               ${iconHtml("accion.volver", { size: null })}
-              <span>Alerta</span>
+              <span>Pendiente</span>
             </button>
             <button type="button" class="kanban-btn primary flex-1"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado'))`)}>
@@ -854,7 +854,7 @@ export const SocialKanbanView = {
 
     const etapaBadge = document.getElementById("modalCasoEtapaBadge");
     const etapaMap = {
-      pendiente: { label: "Pendiente / Alerta", tono: "danger" },
+      pendiente: { label: "Pendiente", tono: "danger" },
       evaluacion: { label: "En Evaluación Social", tono: "warn" },
       canalizado: { label: "Canalizado (DEMUNA / BTF)", tono: "info" },
       cerrado: { label: "Cerrado con Informe", tono: "ok" }
@@ -963,7 +963,7 @@ export const SocialKanbanView = {
         dynamicBox.innerHTML = `
           <button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('pendiente')`)}>
             ${iconHtml("accion.volver", { size: 15 })}
-            <span>Regresar a Alerta</span>
+            <span>Regresar a Pendiente</span>
           </button>
           <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
             ${iconHtml("comunicacion.enviar", { size: 15 })}
@@ -1048,7 +1048,7 @@ export const SocialKanbanView = {
     setTxt("solicitudCodigo", caso.codigo);
 
     const etapaNombres = {
-      pendiente: "Pendiente / Alerta",
+      pendiente: "Pendiente",
       evaluacion: "Evaluación Social",
       canalizado: "Canalizado",
       cerrado: "Cerrado con Informe"
@@ -1143,7 +1143,7 @@ export const SocialKanbanView = {
     setTxt("resolverMotivoTexto", caso.solicitudCambio.motivo);
 
     const etapaNombres = {
-      pendiente: "Pendiente / Alerta",
+      pendiente: "Pendiente",
       evaluacion: "Evaluación Social",
       canalizado: "Canalizado",
       cerrado: "Cerrado con Informe"
@@ -1994,7 +1994,7 @@ export const SocialKanbanView = {
                   ${folio ? `<span class="chip">${escapar(folio)}</span>` : ""}
                 </div>
                 <div style="font-size: 11.5px; color: var(--text-dim);">
-                  Enviada: <strong>${escapar(evaluacion.enviadoEl || evaluacion.fecha || "-")}</strong>
+                  Terminada: <strong>${escapar(evaluacion.enviadoEl || evaluacion.fecha || "-")}</strong>
                 </div>
               </div>
               <div style="font-size: 12px; color: var(--text-muted); margin: 2px 0 8px;">
