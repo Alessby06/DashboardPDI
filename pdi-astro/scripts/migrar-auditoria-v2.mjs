@@ -142,7 +142,7 @@ async function main() {
     (Array.isArray(cuentas) ? cuentas : []).map((c) => [String(c.id), String(c.usuario || '')]),
   );
 
-  const [eventos] = await sql('SELECT id, autor_usuario_id, autor_usuario, entidad_codigo, entidad_etiqueta, accion, accion_codigo, severidad, ip_origen, titulo FROM bitacora_auditoria;');
+  const [eventos] = await sql('SELECT id, autor_usuario_id, autor_usuario, entidad_codigo, entidad_etiqueta, accion, accion_codigo, severidad, ip_origen, titulo, subtitulo FROM bitacora_auditoria;');
   const filas = Array.isArray(eventos) ? eventos : [];
   console.log(`Eventos a revisar: ${filas.length}`);
 
@@ -151,6 +151,7 @@ async function main() {
   const codigos = [];
   const severidades = [];
   const titulos = [];
+  const subtitulos = [];
   let conIp = 0;
 
   for (const fila of filas) {
@@ -178,6 +179,15 @@ async function main() {
       }
     }
 
+    // El subtítulo viejo repetía el diff en prosa («Cambios: rol de …»). La
+    // tabla ya muestra ese detalle en el panel; se recorta para no truncar la
+    // única línea que resume el evento.
+    const subtitulo = String(fila.subtitulo || '');
+    const corteCambios = subtitulo.indexOf(' Cambios:');
+    if (corteCambios > 0) {
+      subtitulos.push(`UPDATE ${id} SET subtitulo = ${lit(subtitulo.slice(0, corteCambios).trim())};`);
+    }
+
     const normalizada = normalizarSeveridadHistorica(fila.severidad);
     if (normalizada !== fila.severidad) {
       severidades.push(`UPDATE ${id} SET severidad = ${lit(normalizada)};`);
@@ -200,6 +210,9 @@ async function main() {
 
   await ejecutarLote(sql, titulos);
   if (APPLY) console.log(`Título normalizado: ${titulos.length} filas.`);
+
+  await ejecutarLote(sql, subtitulos);
+  if (APPLY) console.log(`Subtítulo recortado: ${subtitulos.length} filas.`);
 
   if (PURGAR_IP) {
     console.log(`Filas con IP en claro: ${conIp}`);
