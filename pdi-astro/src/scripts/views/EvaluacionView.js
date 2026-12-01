@@ -180,6 +180,7 @@ function setPath(obj, path, valor) {
 
 function datosIniciales() {
   return {
+    cabecera: { proyecto: 'Infancia Saludable', fecha: '', direccion: '', referencia: '' },
     padres: { madre: {}, padre: {} },
     composicion: [],
     economia: {
@@ -216,6 +217,7 @@ function fusionar(base, datos) {
   return {
     ...base,
     ...d,
+    cabecera: { ...base.cabecera, ...(d.cabecera || {}) },
     padres: { ...base.padres, ...(d.padres || {}) },
     economia: {
       ...base.economia,
@@ -249,13 +251,24 @@ const SECCIONES = [
             ${select('Estado civil', `padres.${clave}.estadoCivil`, p.estadoCivil, ESTADO_CIVIL)}
             ${select('Nivel de instrucción', `padres.${clave}.instruccion`, p.instruccion, INSTRUCCION)}
             ${select('Ocupación', `padres.${clave}.ocupacion`, p.ocupacion, OCUPACION)}
+            ${select('Tiempo de servicio', `padres.${clave}.tiempoServicio`, p.tiempoServicio, TIEMPO)}
             ${campo('Centro laboral / estudios', `padres.${clave}.centroLaboral`, p.centroLaboral)}
             ${campo('Horario', `padres.${clave}.horario`, p.horario)}
             ${select('Seguro', `padres.${clave}.seguro`, p.seguro, SEGURO)}
           </div>
         </div>`;
       };
-      return bloque('madre', 'Madre / adolescente madre') + bloque('padre', 'Padre');
+      const cab = d.cabecera || {};
+      const cabecera = `<div class="eval-section-block">
+        <h4>Datos del levantamiento</h4>
+        <div class="eval-grid">
+          ${campo('Proyecto', 'cabecera.proyecto', cab.proyecto)}
+          ${campo('Fecha', 'cabecera.fecha', cab.fecha, { type: 'date' })}
+          ${campo('Dirección', 'cabecera.direccion', cab.direccion)}
+          ${campo('Referencia', 'cabecera.referencia', cab.referencia)}
+        </div>
+      </div>`;
+      return cabecera + bloque('madre', 'Madre / adolescente madre') + bloque('padre', 'Padre');
     },
   },
   {
@@ -769,8 +782,19 @@ export const EvaluacionView = {
       this.datos = datosIniciales();
     }
 
+    this._completarCabecera(persona);
     this._cargado = true;
     this.render();
+  },
+
+  /** Completa proyecto, fecha, dirección y referencia si faltan. */
+  _completarCabecera(persona) {
+    const cab = this.datos.cabecera || {};
+    if (!cab.proyecto) cab.proyecto = 'Infancia Saludable';
+    if (!cab.fecha) cab.fecha = new Date().toISOString().slice(0, 10);
+    if (!cab.direccion && persona?.direccion) cab.direccion = persona.direccion;
+    if (!cab.referencia && persona?.referencia) cab.referencia = persona.referencia;
+    this.datos.cabecera = cab;
   },
 
   render() {

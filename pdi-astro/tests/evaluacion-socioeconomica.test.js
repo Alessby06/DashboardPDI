@@ -37,6 +37,17 @@ test('las rúbricas principales devuelven los valores de la hoja', () => {
   assert.equal(puntajeIngresoPerCapita(401), 0);
 });
 
+test('el tiempo de servicio de los padres alimenta la dimensión tiempo', () => {
+  const r = calcularEvaluacion({
+    padres: {
+      madre: { tiempoServicio: 'informal-inestable' },
+      padre: { tiempoServicio: 'formal-largo' },
+    },
+  });
+  const tiempo = r.dimensiones.find((d) => d.clave === 'tiempo')?.puntaje;
+  assert.equal(tiempo, 40);
+});
+
 test('una familia en vulnerabilidad extrema obtiene 100 %', () => {
   const datos = {
     padres: {
