@@ -1750,8 +1750,13 @@ export const SocialKanbanView = {
 
     let solicitudOk = false;
     if (solicitarCierre) {
-      await window.PDI?.SocialController?.solicitarCambio?.(caso._casoId, "cerrado", "Informe social de cierre");
-      solicitudOk = caso.solicitudCambio?.estado === "pendiente";
+      const solicitado = await window.PDI?.SocialController?.solicitarCambio?.(
+        caso._casoId,
+        "cerrado",
+        "Informe social de cierre",
+        { diferirToast: true },
+      );
+      solicitudOk = solicitado?.solicitudCambio?.estado === "pendiente";
     }
 
     this.cerrarInformeSocial(false);

@@ -219,7 +219,7 @@ export const CasoSocialModel = {
   /**
    * Resuelve una solicitud de cambio de estado (Aprobar o Rechazar por Coordinación).
    */
-  resolverSolicitudCambio(id, decision, comentario = "", autorizador = null) {
+  async resolverSolicitudCambio(id, decision, comentario = "", autorizador = null) {
     const list = this.getAll();
     const caso = list.find(c => String(c._casoId) === String(id) || String(c.id) === String(id) || c.id === Number(id));
     if (!caso || !caso.solicitudCambio || caso.solicitudCambio.estado !== "pendiente") return null;
@@ -227,6 +227,17 @@ export const CasoSocialModel = {
     const fechaAhora = new Date().toISOString().replace('T', ' ').substring(0, 16);
     const sol = caso.solicitudCambio;
     const esAprobado = decision === "aprobada";
+
+    // La nube manda: se resuelve la solicitud y se mueve la etapa allá antes
+    // de tocar el modelo local. Si falla, la vista no miente.
+    const guardado = await resolverSolicitudCaso(
+      sol.id,
+      caso,
+      esAprobado ? 'aprobada' : 'rechazada',
+      comentario,
+      autorizador,
+    );
+    if (guardado === false) return null;
 
     sol.estado = esAprobado ? "aprobada" : "rechazada";
     sol.fechaResolucion = fechaAhora;
@@ -257,9 +268,6 @@ export const CasoSocialModel = {
 
     caso.ultimaResolucion = { ...sol };
     delete caso.solicitudCambio;
-
-    // En la nube: la solicitud se resuelve y, si se aprobó, la etapa cambia.
-    resolverSolicitudCaso(sol.id, caso, esAprobado ? 'aprobada' : 'rechazada', comentario, autorizador);
     return { caso, solicitud: sol, aprobada: esAprobado };
   },
 

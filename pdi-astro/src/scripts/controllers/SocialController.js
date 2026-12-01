@@ -82,7 +82,7 @@ export const SocialController = {
   /**
    * Registra la solicitud de cambio de estado enviada a Coordinación y notifica al usuario.
    */
-  async solicitarCambio(id, nuevaEtapa, motivo = "") {
+  async solicitarCambio(id, nuevaEtapa, motivo = "", opciones = {}) {
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
     const activeRole = localStorage.getItem("pdi_active_role") || "social";
     const userName = localStorage.getItem("pdi_usuario_nombre") || "Lic. Ruth Soto";
@@ -157,7 +157,7 @@ export const SocialController = {
     }
 
     const toast = window.PDI?.ToastView || ToastView;
-    if (toast) {
+    if (toast && !opciones.diferirToast) {
       toast.show(
         "Solicitud Enviada a Coordinación",
         `Caso ${caso.codigo}: cambio a etapa "${nuevaEtapa.toUpperCase()}" en proceso de autorización.`,
@@ -172,12 +172,13 @@ export const SocialController = {
       view.renderVistaMisSolicitudes?.();
       void view.actualizarBadgeAutorizaciones?.();
     }
+    return caso;
   },
 
   /**
    * Resuelve una solicitud de cambio: Aprobada o Rechazada por Coordinación.
    */
-  resolverSolicitud(id, decision, comentario = "", opciones = {}) {
+  async resolverSolicitud(id, decision, comentario = "", opciones = {}) {
     const activeRole = localStorage.getItem("pdi_active_role") || "coord";
     if (activeRole !== "coord" && activeRole !== "admin") {
       window.PDI?.ToastView?.show?.(
@@ -191,7 +192,7 @@ export const SocialController = {
     const userName = localStorage.getItem("pdi_usuario_nombre") || "Coordinación General";
     const cargo = (activeRole === "admin") ? "Administrador de Sistemas TI" : "Dirección y Coordinación General";
 
-    const resultado = model.resolverSolicitudCambio(id, decision, comentario, {
+    const resultado = await model.resolverSolicitudCambio(id, decision, comentario, {
       nombre: userName,
       cargo: cargo
     });
