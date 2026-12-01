@@ -139,16 +139,16 @@ Registro inmutable · Ley N.° 29733
 
 [ Buscar por usuario o acción…                  ] [Ordenar ▾] [Filtros 2] [↓]
 
-SEVERIDAD     EVENTO                          MÓDULO          AUTOR            SEDE          FECHA        (ojo)
-• Rutinario   Alta de cuenta                  Cuentas y Acc.  AD Administrador  —            hace 3 min
+SEVERIDAD     EVENTO                          MÓDULO          AUTOR            REGISTRO      SEDE          FECHA
+• Rutinario   Alta de cuenta                  Cuentas y Acc.  AD Administrador  pierosicos06  Global        hace 3 min
               Alta de pierosicos06 · rol admin
-• Sensible    Evaluación social enviada       Social (ASP)    MG María Gómez   Año Nuevo · Comas  ayer 16:20
+• Sensible    Evaluación social enviada       Social (ASP)    MG María Gómez    PDI-0046      Año Nuevo · Comas  ayer
 ```
 
 - **Columna Severidad:** punto de color + palabra, sin píldora ni rojo de alarma. La escala es Rutinario, Relevante, Sensible. Lo que no se clasifica se marca «Sin clasificar», nunca se disfraza de rutinario.
-- **Sede:** se muestra la sede real del registro; si no se conoce, «—». Nunca un «Central» por defecto. Los eventos nuevos la guardan; los históricos no la tenían.
-- **Autor:** avatar con iniciales, nombre y `@usuario`; el rol va debajo.
-- **Evento:** título en una línea y resumen en una segunda; la columna tiene espacio suficiente (mínimo 260 px) para no partir el título.
+- **Registro:** el registro afectado por el cambio (una cuenta, un usuario, un caso, una evaluación). Es la columna que existe para todos los tipos de evento; nunca queda vacía.
+- **Sede:** la sede real del registro; «Global» para cambios de cuentas y administración, que no pertenecen a una sede; «Sin sede» cuando el evento no la conoce. Nunca un «Central» por defecto.
+- **Evento:** título en una línea y resumen en una segunda. Para una edición, el resumen es el cambio concreto («Teléfono: 929… → 911…»), no una frase genérica.
 - **Fecha** relativa (`hace 3 min`) dentro de `<time datetime>`, con el absoluto en `title`.
 - **Una acción por fila:** el ojo, un botón de 40 px con borde y fondo, como el resto de acciones de fila del sistema. Ni fila clicable ni expansión ni modal paralelo.
 - **Panel de detalle** (drawer derecho, 440 px): severidad y título; «Cuándo», «Quién», «Registro afectado», «Qué ocurrió» y «Cambios». Sin «Entidad», sin id técnico y sin IP.
@@ -166,8 +166,9 @@ SEVERIDAD     EVENTO                          MÓDULO          AUTOR            
 | Expansión con `display:none` en línea | Drawer lateral `translateX(100%)` → `0` | El detalle no desplaza la tabla |
 | `transition`/Flip en cada tecla del buscador | Sin animación al filtrar; drawer 260 ms `--ease-drawer`, salida 160 ms `--ease-out` | Animar resultados que cambian rápido produce tirones |
 | `ip_origen` visible como `200.215.249.59` | Sin IP en ningún punto | Dato personal sin función en la lectura del cambio |
+| Tabla sin el registro afectado | Columna «Registro» para cuentas, usuarios, casos y evaluaciones | Una columna que funciona para todos los tipos de evento |
 | «Entidad: `cuenta:ghugub…`» | «Registro afectado: pierosicos06»; un id crudo se etiqueta por su tipo («Caso social») | La pantalla nombra personas, no registros |
-| Sede «Central» en todas las filas | Sede real o «—» | Un valor por defecto no es un dato |
+| Sede «Central» en todas las filas / «—» en cuentas | Sede real, «Global» para cuentas, «Sin sede» si no se conoce | Un valor por defecto no es un dato; un guion parece un hueco |
 | Severidad «Crítico» en rojo para 22 altas de cuenta | Relevante/Sensible en tono neutro | La alarma pierde sentido si 22 filas gritan |
 | KPI «Rutinario 111» incluyendo eventos sin severidad | Chip «Sin clasificar» separado, visible si > 0 | Un hueco no es un cero |
 | «Cargar más» + paginador + orden local | Paginación y orden en servidor | Ordenar una copia parcial es una mentira |

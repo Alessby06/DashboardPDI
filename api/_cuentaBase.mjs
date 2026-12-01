@@ -608,6 +608,28 @@ function datosSesion(cuenta, emitida = Date.now()) {
   };
 }
 
+const ETIQUETAS_CAMBIO = {
+  nombre: 'Nombre',
+  correo: 'Correo',
+  telefono: 'Teléfono',
+  usuario: 'Usuario',
+  rol: 'Rol',
+  sedes: 'Sedes',
+  activo: 'Estado',
+  foto: 'Foto',
+};
+
+/** Resume el diff para la segunda línea de la tabla, no para el panel. */
+function resumenCambios(diff) {
+  if (!Array.isArray(diff) || !diff.length) return '';
+  return diff.slice(0, 3).map((d) => {
+    const campo = ETIQUETAS_CAMBIO[d.campo] || d.etiqueta || d.campo || 'Campo';
+    const antes = d.antes === '' || d.antes === null || d.antes === undefined ? '(vacío)' : d.antes;
+    const despues = d.despues === '' || d.despues === null || d.despues === undefined ? '(vacío)' : d.despues;
+    return `${campo}: ${antes} → ${despues}`;
+  }).join(' · ').slice(0, 300);
+}
+
 /**
  * Escribe un evento en la bitácora. `autor` sale de la sesión, nunca del
  * cuerpo de la petición. La IP no forma parte del evento: el autor es quien
@@ -953,7 +975,7 @@ async function perfil(request, cfg) {
     autor: antes,
     codigo: 'perfil.edicion',
     entidad: { tipo: 'cuenta', id: String(antes.id), etiqueta: antes.usuario },
-    resumen: 'Datos personales del perfil.',
+    resumen: resumenCambios(diff) || 'Datos personales del perfil.',
     cambios: diff,
   });
 
@@ -1883,7 +1905,7 @@ async function admin(request, cfg) {
       autor: actual.cuenta,
       codigo: 'cuenta.datos',
       entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: usuario.usuario },
-      resumen: `Actualización de datos de ${usuario.usuario}.`,
+      resumen: resumenCambios(diff) || `Actualización de datos de ${usuario.usuario}.`,
       cambios: diff,
     });
 
@@ -1915,7 +1937,7 @@ async function admin(request, cfg) {
       autor: actual.cuenta,
       codigo: 'cuenta.rol',
       entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: objetivo.usuario },
-      resumen: `Cambio de rol de ${objetivo.usuario}.`,
+      resumen: resumenCambios([{ campo: 'rol', antes: objetivo.rol, despues: rol }]) || `Cambio de rol de ${objetivo.usuario}.`,
       cambios: [{ campo: 'rol', antes: objetivo.rol, despues: rol }],
     });
     return json({ ok: true });

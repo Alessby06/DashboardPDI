@@ -591,7 +591,7 @@ export const AuditView = {
       const mensaje = this._cargando
         ? 'Cargando bitácora…'
         : 'No hay eventos con estos filtros.';
-      if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
       if (movil) movil.innerHTML = `<div class="audit-estado-celda">${escapar(mensaje)}</div>`;
       return;
     }
@@ -637,7 +637,8 @@ export const AuditView = {
             </div>
           </div>
         </td>
-        <td class="audit-sede">${evento.sede ? escapar(evento.sede) : '—'}</td>
+        <td class="audit-registro" title="${escapar(evento.entidad.etiqueta || '')}">${evento.entidad.etiqueta ? escapar(evento.entidad.etiqueta) : '—'}</td>
+        <td class="audit-sede">${escapar(this._sede(evento))}</td>
         <td class="audit-fecha">${fecha}</td>
         <td class="audit-col-accion">
           <button type="button" class="audit-detail-btn" data-audit-id="${id}"
@@ -665,7 +666,8 @@ export const AuditView = {
         <dl class="audit-card-meta">
           <div><dt>Módulo</dt><dd>${escapar(evento.modulo)}</dd></div>
           <div><dt>Autor</dt><dd>${escapar(evento.autor.nombre)}${evento.autor.usuario ? ` (@${escapar(evento.autor.usuario)})` : ''}</dd></div>
-          <div><dt>Sede</dt><dd>${evento.sede ? escapar(evento.sede) : '—'}</dd></div>
+          <div><dt>Registro</dt><dd>${evento.entidad.etiqueta ? escapar(evento.entidad.etiqueta) : '—'}</dd></div>
+          <div><dt>Sede</dt><dd>${escapar(this._sede(evento))}</dd></div>
           <div><dt>Fecha</dt><dd>${this._fecha(evento)}</dd></div>
         </dl>
         <button type="button" class="btn-action secondary audit-card-btn" data-audit-id="${id}">
@@ -679,6 +681,17 @@ export const AuditView = {
     const absoluta = formatearFechaAbsoluta(evento.iso);
     const relativa = formatearFechaRelativa(evento.iso);
     return `<time datetime="${escapar(evento.iso)}" title="${escapar(absoluta)}">${escapar(relativa)}</time>`;
+  },
+
+  /**
+   * La sede no existe para todos los tipos de cambio. Una cuenta o un ajuste
+   * de administración no pertenece a una sede: se dice «Global» en lugar de
+   * dejar un guion que parece un dato faltante.
+   */
+  _sede(evento) {
+    if (evento.sede) return evento.sede;
+    if (evento.modulo === 'Cuentas y Acceso') return 'Global';
+    return 'Sin sede';
   },
 
   _pintarPaginacion() {
@@ -724,7 +737,7 @@ export const AuditView = {
   _pintarAviso(mensaje) {
     const tbody = document.getElementById('tbodyAuditLogs');
     const movil = document.getElementById('mobileCardsAuditoria');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="audit-estado-celda">${escapar(mensaje)}</td></tr>`;
     if (movil) movil.innerHTML = `<div class="audit-estado-celda">${escapar(mensaje)}</div>`;
   },
 
