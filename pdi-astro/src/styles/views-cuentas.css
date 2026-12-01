@@ -79,11 +79,6 @@
   }
 }
 
-/* Evita que clip-path del popover de filtros corte submenús en paneles cortos */
-#dropdownCuentasFilterPanel.open .audit-filters-menu:has(.padron-inner-dropdown.open) {
-  clip-path: none;
-}
-
 /* Opciones de facetas idénticas al resto del sistema */
 #dropdownCuentasFilterPanel .padron-dropdown-item {
   display: flex;

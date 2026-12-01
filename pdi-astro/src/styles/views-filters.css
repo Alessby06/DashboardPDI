@@ -1163,6 +1163,13 @@
       clip-path: inset(100% -56px -56px -56px round var(--radius-md));
     }
   }
+
+  /* Cuando un submenú interno se abre, puede sobresalir más de 56 px del panel;
+     liberar clip-path evita recortar opciones en todas las páginas. */
+  .audit-filter-panel-wrap .audit-filters-dropdown.open .audit-filters-menu:has(.padron-inner-dropdown.open),
+  .audit-filter-panel-wrap .audit-filters-dropdown.open .audit-filters-menu.is-above:has(.padron-inner-dropdown.open) {
+    clip-path: none;
+  }
 }
 
 /* Marcador de seleccion unica. Estaba copiado en cinco hojas de vista;
