@@ -163,10 +163,10 @@ function montar() {
   DerivacionView.init();
 }
 
-function iniciar() {
+async function iniciar() {
   // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
   // nada mas que hacer en este documento.
-  if (!arrancarComun()) return;
+  if (!(await arrancarComun())) return;
 
   SocialKanbanView.reiniciarEntrada();
   enlazar();
@@ -186,6 +186,6 @@ function iniciar() {
 
 document.addEventListener("astro:page-load", () => {
   if (document.body && document.body.getAttribute("data-page") === "social") {
-    iniciar();
+    void iniciar();
   }
 });

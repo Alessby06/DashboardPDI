@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filtros · popover vs. drawer</title>
+<style>
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("pdi-astro/public/fonts/manrope-latin.woff2") format("woff2");
+}
+
+:root{
+  --bg:#f3eee3;
+  --surface-1:#fbf8f1;
+  --surface-2:#efe8db;
+  --surface-3:#e4dbcb;
+  --line:#e0d8c9;
+  --line-soft:#eee6d6;
+  --ink:#1b1a17;
+  --muted:#5c574d;
+  --dim:#6f685c;
+  --brand-rgb:47,92,107;
+  --brand:#2f5c6b;
+  --danger:#8a4b23;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);
+  background:
+    radial-gradient(1100px 520px at 80% -10%, #faf6ed 0%, transparent 62%),
+    var(--bg);
+  font:400 14px/1.55 Manrope,-apple-system,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.shell{max-width:1380px;margin:0 auto;padding:44px 28px 90px}
+.head{max-width:78ch;margin-bottom:26px}
+.eyebrow{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+h1{margin:0 0 10px;font-size:clamp(23px,2.4vw,31px);line-height:1.16;font-weight:750;letter-spacing:-.02em}
+.lede{margin:0;color:var(--muted);font-size:14.5px;max-width:74ch}
+
+/* ---------- controles del demo ---------- */
+.controls{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:22px 0 12px}
+.tabs{display:inline-flex;padding:3px;gap:2px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.tab{height:34px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:650;color:var(--muted);display:inline-flex;align-items:center;gap:8px;transition:background-color 160ms ease-out,color 160ms ease-out}
+.tab svg{opacity:.7}
+.tab[aria-selected="true"]{background:var(--ink);color:#fbf8f1}
+.tab[aria-selected="true"] svg{opacity:.95}
+.tab:not([aria-selected="true"]):hover{background:var(--surface-3);color:var(--ink)}
+
+.side-controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.track{width:38px;height:22px;border-radius:999px;background:var(--surface-3);border:1px solid var(--line);position:relative;transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);transition:transform 180ms var(--ease-out)}
+.switch input:checked + .track{background:var(--brand);border-color:var(--brand)}
+.switch input:checked + .track::after{transform:translateX(16px)}
+.switch input:focus-visible + .track{outline:2px solid var(--brand);outline-offset:2px}
+
+.range{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.range input{-webkit-appearance:none;appearance:none;width:140px;height:3px;border-radius:99px;background:var(--surface-3);outline-offset:6px}
+.range input::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--ink);border:2px solid var(--surface-1);box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:grab}
+.range input::-moz-range-thumb{width:15px;height:15px;border:2px solid var(--surface-1);border-radius:50%;background:var(--ink);cursor:grab}
+.range .wval{font-variant-numeric:tabular-nums;color:var(--dim);min-width:56px}
+
+/* ---------- lienzo ---------- */
+.stage{
+  position:relative;border-radius:18px;border:1px solid #e5dccb;
+  background:rgba(251,248,241,.45);padding:14px;min-height:560px;overflow:visible;
+}
+.frame{
+  width:min(100%,var(--w,1180px));margin:0 auto;background:var(--surface-1);
+  border:1px solid #e8dfcd;border-radius:16px;padding:14px 14px 0;
+  box-shadow:0 1px 2px rgba(27,26,23,.04),0 18px 40px -28px rgba(27,26,23,.35);
+  transition:width 240ms var(--ease-out);position:relative;z-index:2;
+}
+
+/* fila 1 */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;position:relative}
+.search{flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden}
+.search svg{flex:0 0 auto;opacity:.55}
+.search span{overflow:hidden;text-overflow:ellipsis}
+.sort,.icon-btn{
+  flex:0 0 auto;height:42px;display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--line);border-radius:10px;background:#fffdf8;padding:0 13px;
+  font-size:12.5px;color:var(--muted);white-space:nowrap;
+  transition:background-color 160ms ease-out,border-color 160ms var(--ease-out);
+}
+.sort b{color:var(--ink);font-weight:650}
+.icon-btn{width:42px;justify-content:center;padding:0}
+@media (hover:hover) and (pointer:fine){
+  .sort:hover,.icon-btn:hover{background:var(--surface-2)}
+}
+
+.filter-anchor{position:relative;flex:0 0 auto}
+.filter-btn{
+  height:42px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--line);border-radius:10px;background:#fffdf8;
+  font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;
+  transition:background-color 160ms ease-out,border-color 160ms var(--ease-out),color 160ms ease-out,transform 120ms var(--ease-out);
+}
+.filter-btn:active{transform:scale(.97)}
+.filter-btn .caret{opacity:.55;transition:transform 180ms var(--ease-out)}
+.filter-btn[aria-expanded="true"]{background:var(--surface-2);border-color:#cfc5b2;color:var(--ink)}
+.filter-btn[aria-expanded="true"] .caret{transform:rotate(180deg)}
+.filter-btn.has-filters{background:rgba(var(--brand-rgb),.12);border-color:rgba(var(--brand-rgb),.36);color:var(--brand)}
+.filter-btn .count{
+  min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:none;place-items:center;
+  background:var(--brand);color:#fbf8f1;font-size:10.5px;font-weight:750;line-height:1;
+}
+.filter-btn.has-filters .count{display:inline-grid}
+@media (hover:hover) and (pointer:fine){
+  .filter-btn:hover{border-color:#cfc5b2;color:var(--ink)}
+  .filter-btn.has-filters:hover{background:rgba(var(--brand-rgb),.18);border-color:var(--brand)}
+}
+
+/* ---------- chips de filtros aplicados ---------- */
+.active-bar{
+  height:0;overflow:hidden;opacity:0;margin-bottom:0;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  interpolate-size:allow-keywords;
+  transition:height 190ms var(--ease-out),opacity 140ms ease-out,margin-bottom 190ms var(--ease-out);
+}
+.active-bar.show{height:auto;opacity:1;margin-bottom:12px}
+.active-label{flex:0 0 auto;font-size:10.5px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.chip{
+  display:inline-flex;align-items:center;gap:2px;max-width:340px;
+  height:28px;padding:0 4px 0 10px;border:1px solid rgba(var(--brand-rgb),.3);
+  border-radius:999px;background:rgba(var(--brand-rgb),.10);color:var(--brand);
+  font-size:11.5px;font-weight:650;min-width:0;
+}
+.chip .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip .prefix{color:var(--muted);font-weight:500;margin-right:3px}
+.chip button{
+  flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  color:var(--brand);opacity:.6;transition:opacity 140ms ease-out,background-color 140ms ease-out;
+}
+.chip button:hover{opacity:1;background:rgba(var(--brand-rgb),.12)}
+.clear-all{
+  flex:0 0 auto;margin-left:auto;height:28px;padding:0 10px;border-radius:999px;
+  font-size:11.5px;font-weight:650;color:var(--dim);
+  transition:background-color 140ms ease-out,color 140ms ease-out;
+}
+.clear-all:hover{background:var(--surface-2);color:var(--ink)}
+
+/* ---------- tabla ---------- */
+.table{overflow:hidden;border-radius:0 0 15px 15px}
+.tr{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1.05fr) minmax(0,1.35fr) 66px 84px;
+  gap:12px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line-soft);
+  font-size:12.5px;min-width:0;
+}
+.tr:last-child{border-bottom:0}
+.th{font-size:9.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:#f2ede2;border-bottom-color:var(--line)}
+.tr > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.user{display:flex;align-items:center;gap:9px;min-width:0}
+.avatar{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--brand);background:rgba(var(--brand-rgb),.13)}
+.user-txt{min-width:0;line-height:1.25}
+.user-txt b{display:block;font-weight:650;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-txt small{display:block;color:var(--dim);font-size:10.5px;font-variant-numeric:tabular-nums}
+.cell-2{line-height:1.3}
+.cell-2 b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell-2 small{color:var(--dim);font-size:10.5px}
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.estado .dot{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.empty{padding:40px 16px;text-align:center;color:var(--dim);font-size:13px}
+.table-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 10px;border-top:1px solid var(--line-soft);color:var(--dim);font-size:12px}
+.table-foot b{color:var(--ink);font-weight:650}
+
+/* ---------- popover ---------- */
+.popover{
+  position:absolute;top:calc(100% + 8px);right:0;width:540px;max-width:calc(100vw - 40px);
+  background:var(--surface-1);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 24px 60px -18px rgba(27,26,23,.28),0 4px 14px -4px rgba(27,26,23,.10);
+  padding:14px;z-index:40;
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.985);
+  transform-origin:top right;
+  transition:opacity 170ms var(--ease-out),transform 170ms var(--ease-out),visibility 170ms allow-discrete;
+}
+.popover.open{opacity:1;visibility:visible;transform:none}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px;border-bottom:1px solid var(--line-soft);margin-bottom:12px}
+.pop-title{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:750;color:var(--ink)}
+.pop-title svg{color:var(--brand)}
+.pop-reset{height:26px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:650;color:var(--dim);transition:background-color 140ms ease-out,color 140ms ease-out}
+.pop-reset:hover{background:var(--surface-2);color:var(--ink)}
+.pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+
+.facet{position:relative;min-width:0}
+.facet-label{display:block;margin-bottom:5px;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+.facet-btn{
+  width:100%;height:34px;padding:0 10px;display:flex;align-items:center;gap:6px;
+  border:1px solid var(--line);border-radius:9px;background:#fffdf8;
+  font-size:12px;font-weight:600;color:var(--ink);text-align:left;min-width:0;
+  transition:background-color 150ms ease-out,border-color 150ms var(--ease-out);
+}
+.facet-btn .v{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:var(--muted);font-weight:500}
+.facet-btn svg{flex:0 0 auto;opacity:.5;transition:transform 170ms var(--ease-out)}
+.facet.has-value .facet-btn{border-color:rgba(var(--brand-rgb),.34);background:rgba(var(--brand-rgb),.07)}
+.facet.has-value .facet-btn .v{color:var(--brand);font-weight:650}
+.facet-btn[aria-expanded="true"]{border-color:#cfc5b2;background:var(--surface-2)}
+.facet-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.facet-menu{
+  position:absolute;top:calc(100% + 5px);left:0;width:100%;min-width:220px;max-height:230px;overflow:auto;
+  padding:5px;background:var(--surface-1);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 18px 40px -10px rgba(27,26,23,.22),0 3px 10px -2px rgba(27,26,23,.08);
+  z-index:60;transform-origin:top left;
+  opacity:0;visibility:hidden;transform:translateY(-4px);
+  transition:opacity 140ms var(--ease-out),transform 140ms var(--ease-out),visibility 140ms allow-discrete;
+}
+.facet-menu.open{opacity:1;visibility:visible;transform:none}
+.facet-menu button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:7px 8px;border-radius:7px;font-size:12px;line-height:1.35;color:var(--muted);
+}
+.facet-menu button:hover{background:var(--surface-2);color:var(--ink)}
+.facet-menu button[aria-selected="true"]{color:var(--brand);font-weight:650}
+.facet-menu button[aria-selected="true"]::after{content:"✓";margin-left:auto;font-size:11px}
+
+/* ---------- drawer ---------- */
+.scrim{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(27,26,23,.30);
+  opacity:0;visibility:hidden;transition:opacity 190ms ease-out,visibility 190ms allow-discrete;
+}
+.scrim.open{opacity:1;visibility:visible}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:390px;max-width:90%;z-index:110;
+  display:flex;flex-direction:column;
+  background:var(--surface-1);border-left:1px solid var(--line);
+  box-shadow:-24px 0 60px -24px rgba(27,26,23,.35);
+  transform:translateX(102%);visibility:hidden;
+  transition:transform 300ms var(--ease-drawer),visibility 300ms allow-discrete;
+}
+.drawer.open{transform:none;visibility:visible}
+body.drawer-open{overflow:hidden}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 18px 14px;border-bottom:1px solid var(--line-soft)}
+.drawer-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:750}
+.drawer-title svg{color:var(--brand)}
+.drawer-close{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--dim);transition:background-color 140ms ease-out,color 140ms ease-out}
+.drawer-close:hover{background:var(--surface-2);color:var(--ink)}
+.drawer-body{flex:1 1 auto;overflow-y:auto;padding:4px 10px 10px;overscroll-behavior:contain}
+.acc{border-bottom:1px solid var(--line-soft)}
+.acc:last-child{border-bottom:0}
+.acc-head{
+  width:100%;display:flex;align-items:center;gap:8px;padding:13px 8px;text-align:left;
+  font-size:12.5px;font-weight:600;color:var(--ink);
+}
+.acc-head .k{flex:0 0 auto}
+.acc-head .v{flex:1 1 auto;text-align:right;color:var(--dim);font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.acc.has-value .acc-head .v{color:var(--brand);font-weight:650}
+.acc-head svg{flex:0 0 auto;opacity:.5;transition:transform 180ms var(--ease-out)}
+.acc-head[aria-expanded="true"] svg{transform:rotate(180deg)}
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows 190ms var(--ease-out)}
+.acc-panel > div{overflow:hidden}
+.acc.open .acc-panel{grid-template-rows:1fr}
+.acc-opts{padding:0 4px 10px}
+.acc-opts button{
+  width:100%;display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;
+  text-align:left;font-size:12px;line-height:1.35;color:var(--muted);
+}
+.acc-opts button:hover{background:var(--surface-2);color:var(--ink)}
+.acc-opts button .box{
+  flex:0 0 auto;width:15px;height:15px;border-radius:50%;border:1.5px solid #cfc5b2;
+  display:grid;place-items:center;color:transparent;
+}
+.acc-opts button[aria-selected="true"]{color:var(--brand);font-weight:650}
+.acc-opts button[aria-selected="true"] .box{border-color:var(--brand);background:rgba(var(--brand-rgb),.12);color:var(--brand)}
+.acc-opts button .box svg{width:9px;height:9px}
+.drawer-foot{display:flex;align-items:center;gap:10px;padding:14px 18px;border-top:1px solid var(--line);background:var(--surface-1)}
+.drawer-foot .n{flex:1 1 auto;font-size:12px;color:var(--dim)}
+.drawer-foot .n b{color:var(--ink);font-weight:700}
+.btn-done{height:40px;padding:0 18px;border-radius:10px;background:var(--ink);color:#fbf8f1;font-size:12.5px;font-weight:650;transition:transform 120ms var(--ease-out),background-color 160ms ease-out}
+.btn-done:hover{background:#2d2b25}
+.btn-done:active{transform:scale(.97)}
+
+/* ---------- notas ---------- */
+.notes{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.note{padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:rgba(251,248,241,.72)}
+.note h2{margin:0 0 8px;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.note h2 .badge{font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:rgba(var(--brand-rgb),.12);border:1px solid rgba(var(--brand-rgb),.3);color:var(--brand)}
+.note p{margin:0 0 8px;color:var(--muted);font-size:12.8px;line-height:1.6}
+.note ul{margin:0;padding-left:17px;color:var(--muted);font-size:12.8px;line-height:1.6}
+.note li{margin-bottom:4px}
+.note li::marker{color:#b9ae98}
+.note strong{color:var(--ink);font-weight:650}
+.verdict{margin-top:18px;padding:16px 20px;border-radius:14px;border:1px solid rgba(var(--brand-rgb),.28);background:rgba(var(--brand-rgb),.07);color:var(--muted);font-size:13px;line-height:1.6}
+.verdict b{color:var(--brand)}
+
+@media (max-width:1000px){
+  .notes{grid-template-columns:1fr}
+  .pop-grid{grid-template-columns:1fr}
+  .popover{width:360px}
+  .tr{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr) 60px}
+  .tr > span:nth-child(5){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:1ms !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="head">
+    <p class="eyebrow">Padrón Único de Usuarios · patrón de filtros</p>
+    <h1>Un botón, dos formas de abrirlo.</h1>
+    <p class="lede">
+      La misma barra con las dos alternativas: el botón abre un <strong>popover</strong> anclado con las
+      facetas en dos columnas, o un <strong>drawer</strong> lateral con acordeones. En ambos, solo los
+      filtros aplicados quedan a la vista como chips. Prueba, aplica el ejemplo con nombres largos y
+      cambia el ancho.
+    </p>
+  </header>
+
+  <div class="controls">
+    <div class="tabs" role="tablist" aria-label="Forma del panel">
+      <button class="tab" role="tab" data-mode="popover" aria-selected="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><path d="M7 15h10M7 19h6"/></svg>
+        Popover
+      </button>
+      <button class="tab" role="tab" data-mode="drawer" aria-selected="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M15 4v16"/></svg>
+        Drawer
+      </button>
+    </div>
+
+    <div class="side-controls">
+      <label class="switch">
+        <input type="checkbox" id="long">
+        <span class="track" aria-hidden="true"></span>
+        Ejemplo con nombres largos
+      </label>
+      <label class="range">
+        Ancho
+        <input type="range" id="w" min="920" max="1300" step="10" value="1180" aria-label="Ancho de la tarjeta">
+        <span class="wval" id="wv">1180 px</span>
+      </label>
+    </div>
+  </div>
+
+  <section class="stage" id="stage">
+    <div class="frame" id="frame" style="--w:1180px">
+      <div class="toolbar">
+        <div class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Buscar por Nombre, Apellidos, DNI o Código…</span>
+        </div>
+        <div class="sort">Ordenar: <b>Modificación (reciente)</b>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+
+        <div class="filter-anchor" id="anchor">
+          <button class="filter-btn" id="filterBtn" type="button" aria-expanded="false" aria-controls="filterPanel">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>
+            Filtros
+            <span class="count" id="count">0</span>
+            <svg class="caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div class="popover" id="filterPanel" role="dialog" aria-label="Filtros" tabindex="-1">
+            <div class="pop-head">
+              <span class="pop-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>
+                Filtros
+              </span>
+              <button class="pop-reset" id="popReset" type="button">Restablecer</button>
+            </div>
+            <div class="pop-grid" id="popGrid"></div>
+          </div>
+        </div>
+
+        <button class="icon-btn" type="button" title="Exportar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+        </button>
+      </div>
+
+      <div class="active-bar" id="activeBar">
+        <span class="active-label">Filtros aplicados:</span>
+        <div class="chips" id="chips"></div>
+        <button class="clear-all" id="clearAll" type="button">Limpiar filtros</button>
+      </div>
+
+      <div class="table">
+        <div class="tr th"><span>Usuario(a) / DNI</span><span>Sede y distrito</span><span>Estrategia</span><span>Edad</span><span>Estado</span></div>
+        <div id="rows"></div>
+        <div class="table-foot">
+          <span id="resultCount">Mostrando 12 de 12 usuarios</span>
+          <span>20 por página</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Filtros">
+      <div class="drawer-head">
+        <span class="drawer-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>
+          Filtros
+        </span>
+        <button class="drawer-close" id="drawerClose" type="button" aria-label="Cerrar filtros">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="accList"></div>
+      <div class="drawer-foot">
+        <span class="n"><b id="drawerCount">12</b> usuarios</span>
+        <button class="btn-done" id="drawerDone" type="button">Ver resultados</button>
+      </div>
+    </aside>
+  </section>
+
+  <section class="notes">
+    <article class="note">
+      <h2>Popover <span class="badge">recomendado</span></h2>
+      <p>El panel nace del botón, se lee como una extensión de la barra y no tapa la tabla que estás mirando.</p>
+      <ul>
+        <li><strong>Ritmo:</strong> 170 ms, <code>ease-out</code>. Se cierra con clic fuera o Escape.</li>
+        <li><strong>Densidad:</strong> 2 columnas; 6 facetas caben sin scroll.</li>
+        <li><strong>Nombre largo:</strong> se corta en el chip y en el botón, nunca empuja la barra.</li>
+        <li><strong>Móvil:</strong> misma pieza, hoja inferior.</li>
+      </ul>
+    </article>
+    <article class="note">
+      <h2>Drawer lateral <span class="badge">más espacio</span></h2>
+      <p>Entra desde la derecha con velo y esto es lo que gana: sitio para facetas complejas (fechas, rangos, listas largas).</p>
+      <ul>
+        <li><strong>Ritmo:</strong> 300 ms con curva de cajón; el velo, 190 ms.</li>
+        <li><strong>Coste:</strong> tapa media tabla y hay que cerrarlo para seguir consultando.</li>
+        <li><strong>Cuándo:</strong> si los filtros crecen o dejan de ser selects simples.</li>
+      </ul>
+    </article>
+  </section>
+
+  <p class="verdict">
+    <b>Veredicto:</b> para este padrón, popover. Con 6–7 facetas simples no necesita el peso de un
+    drawer; el drawer se justifica cuando lleguen fechas y rangos que pidan más alto. En ambos casos,
+    la barra deja de ser un carrusel: solo muestra lo que está aplicado.
+  </p>
+</div>
+
+<script>
+(() => {
+  const FACETS = [
+    { key:"estrategia", label:"Estrategia", def:"Todas",
+      opts:["Todas","Casita del Saber","Desayuno Infantil","Servicio de Acompañamiento Educativo y Tutoría Escolar"] },
+    { key:"sede", label:"Sede", def:"Todas las Sedes",
+      opts:["Todas las Sedes","Año Nuevo","El Progreso","Centro de Salud Materno Infantil San Bartolomé"] },
+    { key:"edad", label:"Edad", def:"Todas",
+      opts:["Todas","0 a 2 años","3 a 5 años","6 a 11 años"] },
+    { key:"sexo", label:"Sexo", def:"Todos", opts:["Todos","Femenino","Masculino"] },
+    { key:"modalidad", label:"Modalidad", def:"Todas", opts:["Todas","Comas","Carabayllo","Comunitaria"] },
+    { key:"seguro", label:"Seguro", def:"Todos", opts:["Todos","SIS","EsSalud","Ninguno"] }
+  ];
+
+  const USERS = [
+    { nombre:"Luciana Sofía Alvarez Vega", dni:"81203948", codigo:"0004-IS2026", sede:"Año Nuevo", distrito:"Comas", estrategia:"Casita del Saber", edad:6, sexo:"Femenino", modalidad:"Comas", seguro:"SIS", estado:"Activo" },
+    { nombre:"Liam Mateo Sanchez Diaz", dni:"80145922", codigo:"0003-IS2026", sede:"El Progreso", distrito:"Carabayllo", estrategia:"Desayuno Infantil", edad:3, sexo:"Masculino", modalidad:"Comunitaria", seguro:"SIS", estado:"Activo" },
+    { nombre:"Facundo Jesús Garcilazo", dni:"80786592", codigo:"0012-IS2026", sede:"San Pedro", distrito:"Carabayllo", estrategia:"Desayuno Infantil", edad:18, sexo:"Masculino", modalidad:"Comunitaria", seguro:"EsSalud", estado:"Activo" },
+    { nombre:"Emily Yamileth Mamani C.", dni:"89675468", codigo:"0011-IS2026", sede:"Carmen Alto", distrito:"Comas", estrategia:"Casita del Saber", edad:6, sexo:"Femenino", modalidad:"Comas", seguro:"SIS", estado:"Activo" },
+    { nombre:"Lucas Alejandro Torres V.", dni:"88564378", codigo:"0010-IS2026", sede:"Los Bendecidos", distrito:"Carabayllo", estrategia:"Desayuno Infantil", edad:4, sexo:"Masculino", modalidad:"Comunitaria", seguro:"Ninguno", estado:"Activo" },
+    { nombre:"Zoe Valentina Huamán C.", dni:"87453261", codigo:"0009-IS2026", sede:"La Libertad", distrito:"Comas", estrategia:"Casita del Saber", edad:5, sexo:"Femenino", modalidad:"Comas", seguro:"SIS", estado:"Activo" },
+    { nombre:"Dylan Josué Quispe Cór.", dni:"86342158", codigo:"0008-IS2026", sede:"San Pedro", distrito:"Carabayllo", estrategia:"Desayuno Infantil", edad:3, sexo:"Masculino", modalidad:"Comunitaria", seguro:"SIS", estado:"Activo" },
+    { nombre:"Camila Fernanda Rojas", dni:"85231047", codigo:"0007-IS2026", sede:"Año Nuevo", distrito:"Comas", estrategia:"Desayuno Infantil", edad:4, sexo:"Femenino", modalidad:"Comunitaria", seguro:"SIS", estado:"En seguimiento" },
+    { nombre:"Benjamín Elías Navarro H.", dni:"84120936", codigo:"0006-IS2026", sede:"Santa Rosa", distrito:"Comas", estrategia:"Desayuno Infantil", edad:5, sexo:"Masculino", modalidad:"Casita del Saber", seguro:"Ninguno", estado:"Activo" },
+    { nombre:"Valeria Nicole Espinoza", dni:"83019825", codigo:"0005-IS2026", sede:"El Progreso", distrito:"Carabayllo", estrategia:"Servicio de Acompañamiento Educativo y Tutoría Escolar", edad:9, sexo:"Femenino", modalidad:"Comunitaria", seguro:"EsSalud", estado:"Activo" },
+    { nombre:"Mateo Sebastián Flores R.", dni:"82908714", codigo:"0002-IS2026", sede:"Centro de Salud Materno Infantil San Bartolomé", distrito:"Comas", estrategia:"Servicio de Acompañamiento Educativo y Tutoría Escolar", edad:8, sexo:"Masculino", modalidad:"Centro de Salud Materno Infantil San Bartolomé", seguro:"SIS", estado:"Activo" },
+    { nombre:"Ariana Belén Cárdenas", dni:"81897603", codigo:"0001-IS2026", sede:"La Libertad", distrito:"Comas", estrategia:"Casita del Saber", edad:10, sexo:"Femenino", modalidad:"Comas", seguro:"EsSalud", estado:"En seguimiento" }
+  ];
+
+  const LONG = {
+    estrategia: "Servicio de Acompañamiento Educativo y Tutoría Escolar",
+    sede: "Centro de Salud Materno Infantil San Bartolomé"
+  };
+  const EDAD = { "0 a 2 años":[0,2], "3 a 5 años":[3,5], "6 a 11 años":[6,11] };
+
+  const $ = (s) => document.querySelector(s);
+  const frame = $("#frame");
+  const panel = $("#filterPanel");
+  const btn = $("#filterBtn");
+  const drawer = $("#drawer");
+  const scrim = $("#scrim");
+  const popGrid = $("#popGrid");
+  const accList = $("#accList");
+  const chipsBox = $("#chips");
+  const activeBar = $("#activeBar");
+  const count = $("#count");
+  const longToggle = $("#long");
+
+  const state = { mode:"popover", filters:{} };
+  let openMenu = null;
+
+  const facetByKey = (k) => FACETS.find((f) => f.key === k);
+  const activeEntries = () => Object.entries(state.filters).filter(([k, v]) => v && v !== facetByKey(k).def);
+
+  /* ---------- estructura ---------- */
+  popGrid.innerHTML = FACETS.map((f) => `
+    <div class="facet" data-key="${f.key}">
+      <span class="facet-label">${f.label}</span>
+      <button class="facet-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+        <span class="v">${f.def}</span>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="facet-menu" role="listbox" aria-label="${f.label}">
+        ${f.opts.map((o) => `<button type="button" role="option" data-v="${o}" aria-selected="${o === f.def}">${o}</button>`).join("")}
+      </div>
+    </div>`).join("");
+
+  accList.innerHTML = FACETS.map((f) => `
+    <div class="acc" data-key="${f.key}">
+      <button class="acc-head" type="button" aria-expanded="false">
+        <span class="k">${f.label}</span>
+        <span class="v">${f.def}</span>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="acc-panel"><div><div class="acc-opts">
+        ${f.opts.map((o) => `
+          <button type="button" role="option" data-v="${o}" aria-selected="${o === f.def}">
+            <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6"/></svg></span>
+            ${o}
+          </button>`).join("")}
+      </div></div></div>
+    </div>`).join("");
+
+  /* ---------- render ---------- */
+  function matches(u) {
+    return FACETS.every((f) => {
+      const v = state.filters[f.key];
+      if (!v || v === f.def) return true;
+      if (f.key === "edad") {
+        const r = EDAD[v];
+        if (r) return u.edad >= r[0] && u.edad <= r[1];
+      }
+      return u[f.key] === v;
+    });
+  }
+
+  function renderRows() {
+    const list = USERS.filter(matches);
+    $("#rows").innerHTML = list.length ? list.map((u) => {
+      const ini = u.nombre.split(" ").slice(0, 2).map((p) => p[0]).join("");
+      return `
+        <div class="tr">
+          <div class="user"><span class="avatar">${ini}</span><div class="user-txt"><b>${u.nombre}</b><small>${u.codigo} · DNI ${u.dni}</small></div></div>
+          <div class="cell-2"><b>${u.sede}</b><small>${u.distrito}</small></div>
+          <span title="${u.estrategia}">${u.estrategia}</span>
+          <span>${u.edad} años</span>
+          <span class="estado"><span class="dot"></span>${u.estado}</span>
+        </div>`;
+    }).join("") : `<div class="empty">No hay usuarios que coincidan con estos filtros.</div>`;
+    $("#resultCount").textContent = list.length === USERS.length
+      ? `Mostrando ${USERS.length} de ${USERS.length} usuarios`
+      : `Mostrando 1–${list.length} de ${list.length} usuarios`;
+    $("#drawerCount").textContent = list.length;
+  }
+
+  function renderChips() {
+    const entries = activeEntries();
+    activeBar.classList.toggle("show", entries.length > 0);
+    count.textContent = entries.length;
+    btn.classList.toggle("has-filters", entries.length > 0);
+    chipsBox.innerHTML = entries.map(([k, v]) => {
+      const f = facetByKey(k);
+      return `<span class="chip" title="${f.label}: ${v}">
+        <span class="txt"><span class="prefix">${f.label}:</span> ${v}</span>
+        <button type="button" data-clear="${k}" aria-label="Quitar filtro ${f.label}">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </span>`;
+    }).join("");
+  }
+
+  function renderFacetValues() {
+    FACETS.forEach((f) => {
+      const v = state.filters[f.key] || f.def;
+      const has = v !== f.def;
+      const facet = popGrid.querySelector(`.facet[data-key="${f.key}"]`);
+      facet.classList.toggle("has-value", has);
+      facet.querySelector(".facet-btn .v").textContent = v;
+      facet.querySelectorAll("[role=option]").forEach((o) =>
+        o.setAttribute("aria-selected", String(o.dataset.v === v)));
+
+      const acc = accList.querySelector(`.acc[data-key="${f.key}"]`);
+      acc.classList.toggle("has-value", has);
+      acc.querySelector(".acc-head .v").textContent = v;
+      acc.querySelectorAll("[role=option]").forEach((o) =>
+        o.setAttribute("aria-selected", String(o.dataset.v === v)));
+    });
+  }
+
+  function render() {
+    renderRows();
+    renderChips();
+    renderFacetValues();
+  }
+
+  function setFilter(key, value) {
+    const f = facetByKey(key);
+    if (value === f.def) delete state.filters[key];
+    else state.filters[key] = value;
+    render();
+  }
+
+  function clearAll() {
+    state.filters = {};
+    render();
+  }
+
+  /* ---------- popover ---------- */
+  function openPopover() {
+    if (state.mode !== "popover") return;
+    panel.classList.add("open");
+    btn.setAttribute("aria-expanded", "true");
+    panel.focus({ preventScroll: true });
+  }
+  function closePopover(restore = true) {
+    panel.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+    closeMenus();
+    if (restore && panel.contains(document.activeElement)) btn.focus({ preventScroll: true });
+  }
+  function togglePopover() {
+    if (panel.classList.contains("open")) closePopover();
+    else openPopover();
+  }
+
+  /* ---------- menus de faceta ---------- */
+  function closeMenus() {
+    if (openMenu) {
+      openMenu.classList.remove("open");
+      openMenu.closest(".facet").querySelector(".facet-btn").setAttribute("aria-expanded", "false");
+      openMenu = null;
+    }
+  }
+  function toggleMenu(facet) {
+    const menu = facet.querySelector(".facet-menu");
+    const isOpen = menu.classList.contains("open");
+    closeMenus();
+    if (!isOpen) {
+      menu.classList.add("open");
+      facet.querySelector(".facet-btn").setAttribute("aria-expanded", "true");
+      openMenu = menu;
+    }
+  }
+
+  /* ---------- drawer ---------- */
+  function openDrawer() {
+    if (state.mode !== "drawer") return;
+    scrim.classList.add("open");
+    drawer.classList.add("open");
+    document.body.classList.add("drawer-open");
+    btn.setAttribute("aria-expanded", "true");
+    $("#drawerClose").focus({ preventScroll: true });
+  }
+  function closeDrawer(restore = true) {
+    scrim.classList.remove("open");
+    drawer.classList.remove("open");
+    document.body.classList.remove("drawer-open");
+    btn.setAttribute("aria-expanded", "false");
+    if (restore && drawer.contains(document.activeElement)) btn.focus({ preventScroll: true });
+  }
+  function toggleDrawer() {
+    if (drawer.classList.contains("open")) closeDrawer();
+    else openDrawer();
+  }
+  function closeAccordions(except) {
+    accList.querySelectorAll(".acc.open").forEach((a) => {
+      if (a === except) return;
+      a.classList.remove("open");
+      a.querySelector(".acc-head").setAttribute("aria-expanded", "false");
+    });
+  }
+
+  /* ---------- eventos ---------- */
+  btn.addEventListener("click", () => {
+    if (state.mode === "popover") togglePopover();
+    else toggleDrawer();
+  });
+
+  popGrid.addEventListener("click", (e) => {
+    const facet = e.target.closest(".facet");
+    if (!facet) return;
+    if (e.target.closest(".facet-btn")) {
+      toggleMenu(facet);
+      return;
+    }
+    const opt = e.target.closest("[role=option]");
+    if (opt) {
+      setFilter(facet.dataset.key, opt.dataset.v);
+      closeMenus();
+      facet.querySelector(".facet-btn").focus({ preventScroll: true });
+    }
+  });
+
+  accList.addEventListener("click", (e) => {
+    const acc = e.target.closest(".acc");
+    if (!acc) return;
+    if (e.target.closest(".acc-head")) {
+      const open = acc.classList.contains("open");
+      closeAccordions(open ? null : acc);
+      acc.classList.toggle("open", !open);
+      acc.querySelector(".acc-head").setAttribute("aria-expanded", String(!open));
+      return;
+    }
+    const opt = e.target.closest("[role=option]");
+    if (opt) {
+      setFilter(acc.dataset.key, opt.dataset.v);
+      acc.classList.remove("open");
+      acc.querySelector(".acc-head").setAttribute("aria-expanded", "false");
+    }
+  });
+
+  chipsBox.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-clear]");
+    if (b) setFilter(b.dataset.clear, facetByKey(b.dataset.clear).def);
+  });
+
+  $("#clearAll").addEventListener("click", clearAll);
+  $("#popReset").addEventListener("click", clearAll);
+  $("#drawerClose").addEventListener("click", () => closeDrawer());
+  $("#drawerDone").addEventListener("click", () => closeDrawer());
+  scrim.addEventListener("click", () => closeDrawer());
+
+  document.addEventListener("click", (e) => {
+    if (state.mode === "popover" && panel.classList.contains("open") &&
+        !$("#anchor").contains(e.target)) {
+      closePopover();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (openMenu) { closeMenus(); return; }
+    if (state.mode === "popover" && panel.classList.contains("open")) { closePopover(); return; }
+    if (state.mode === "drawer" && drawer.classList.contains("open")) closeDrawer();
+  });
+
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const mode = tab.dataset.mode;
+      if (mode === state.mode) return;
+      state.mode = mode;
+      closePopover(false);
+      closeDrawer(false);
+      document.querySelectorAll(".tab").forEach((t) =>
+        t.setAttribute("aria-selected", String(t === tab)));
+      document.body.dataset.mode = mode;
+    });
+  });
+
+  longToggle.addEventListener("change", () => {
+    if (longToggle.checked) {
+      state.filters.estrategia = LONG.estrategia;
+      state.filters.sede = LONG.sede;
+    } else {
+      delete state.filters.estrategia;
+      delete state.filters.sede;
+    }
+    render();
+  });
+
+  const wInput = $("#w");
+  wInput.addEventListener("input", () => {
+    frame.style.setProperty("--w", wInput.value + "px");
+    $("#wv").textContent = wInput.value + " px";
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

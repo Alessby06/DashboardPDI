@@ -20,7 +20,7 @@
 //  es justo lo que evita que padron.html cargue el kanban social o que
 //  salud.html cargue la tabla de auditoria.
 import { PageGuard } from "../auth/PageGuard.js";
-import { haySesion, CLAVE_ROL } from "../auth/usuarios.js";
+import { sincronizarSesion, CLAVE_ROL } from "../auth/usuarios.js";
 import { Navigation } from "./Navigation.js";
 import { RoleController } from "../controllers/RoleController.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
@@ -63,7 +63,7 @@ function precargarBitacora(slug) {
       if (!AuditModel.getAll().length) AuditModel.aplicarDatos(cache);
       return;
     }
-    const { logs } = await fetchBitacora({ limit: LIMITE_BITACORA });
+    const { logs } = await fetchBitacora({ tam: LIMITE_BITACORA });
     if (!logs.length) return;
     if (!AuditModel.getAll().length) AuditModel.aplicarDatos(logs);
     guardarCache("bitacora", logs, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
@@ -131,12 +131,31 @@ function prepararPreSwap() {
     .catch(() => {});
 }
 
-export function arrancarComun() {
-  // 0. Sesión — si no hay sesión activa, ni siquiera ejecutamos PageGuard.
-  if (!haySesion()) {
+export async function arrancarComun() {
+  // 0. Sesión — la cookie HttpOnly la verifica el servidor. El rol que decide
+  //    el acceso es el que devuelve esa verificación, no lo que haya escrito
+  //    en localStorage: escribir `pdi_sesion_activa` a mano ya no abre nada.
+  let cuenta = null;
+  try {
+    cuenta = await sincronizarSesion();
+  } catch (err) {
+    // No se pudo confirmar la sesión. No se cierra la cookie, pero tampoco se
+    // pinta la aplicación con un rol que solo vive en localStorage: se vuelve
+    // al login. Con la red caída el formulario tampoco podrá entrar, y eso es
+    // preferible a mostrar el área de administración sin verificación.
+    console.error("[Bootstrap] no se pudo verificar la sesión:", err?.message || err);
     window.location.replace("/login");
     return null;
   }
+  if (!cuenta) {
+    window.location.replace("/login");
+    return null;
+  }
+
+  // Deja el rol confirmado como único valor válido para el guardián. En cada
+  // navegación se vuelve a escribir desde la cuenta confirmada, así que editar
+  // `pdi_active_role` a mano no sobrevive al siguiente cambio de página.
+  PageGuard.guardarRol(cuenta.rol);
 
   const slug = PageGuard.init();
   if (!slug) return null;

@@ -25,6 +25,7 @@ import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
 import { CasoSocialModel } from "../models/CasoSocialModel.js";
 import { AuditModel } from "../models/AuditModel.js";
 import { ToastView } from "./ToastView.js";
+import { comprimirImagen } from "../utils/ImagenHelper.js";
 import { confirmar } from "../ui/confirmacion.js";
 import { confirmarEnToast } from "../ui/toastConfirmacion.js";
 import { crear as crearFiltros } from "../utils/Filters.js";
@@ -824,48 +825,6 @@ export const ExpedienteView = {
     this._cacheFotos.set(url, img);
   },
 
-  _comprimirFoto(archivo) {
-    return new Promise((resolve, reject) => {
-      const lector = new FileReader();
-      lector.onerror = () => reject(new Error("No se pudo leer la imagen"));
-      lector.onload = (ev) => {
-        const dataUrl = ev.target?.result;
-        if (!dataUrl || typeof Image === "undefined") {
-          resolve(dataUrl);
-          return;
-        }
-        const img = new Image();
-        img.onerror = () => resolve(dataUrl);
-        img.onload = () => {
-          const maxLado = 480;
-          let { width, height } = img;
-          if (width > maxLado || height > maxLado) {
-            const escala = maxLado / Math.max(width, height);
-            width = Math.round(width * escala);
-            height = Math.round(height * escala);
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            resolve(dataUrl);
-            return;
-          }
-          ctx.drawImage(img, 0, 0, width, height);
-          const webp = canvas.toDataURL("image/webp", 0.82);
-          if (webp.startsWith("data:image/webp")) {
-            resolve(webp);
-          } else {
-            resolve(canvas.toDataURL("image/jpeg", 0.82));
-          }
-        };
-        img.src = dataUrl;
-      };
-      lector.readAsDataURL(archivo);
-    });
-  },
-
   _pintarIdentidad(b) {
     const marco = document.getElementById("expChildPhotoFrame");
     if (marco) {
@@ -889,8 +848,10 @@ export const ExpedienteView = {
         if (!archivo) return;
         const anterior = b.fotoUrl;
         try {
-          b.fotoUrl = await this._comprimirFoto(archivo);
-        } catch {
+          b.fotoUrl = await comprimirImagen(archivo, "perfil");
+        } catch (err) {
+          input.value = "";
+          ToastView.show("Imagen no válida", err?.message || "No se pudo procesar la imagen.", "error");
           return;
         }
         const guardado = await BeneficiarioModel.updateConfirmado(b.id, b, actorLocal());
@@ -1175,6 +1136,7 @@ export const ExpedienteView = {
 
     const rol = PageGuard.leerRol();
     const puedeSocial = puedeAcceder("social", rol);
+
     const botonSocial = (puedeSocial && caso?._casoId)
       ? `<a class="btn-action btn-secondary" style="display:inline-flex; text-decoration:none;" href="/social?caso=${encodeURIComponent(caso._casoId)}">Gestionar caso en Área Social →</a>`
       : "";
@@ -1403,8 +1365,10 @@ export const ExpedienteView = {
         const actual = BeneficiarioModel.getById(this._id) || b;
         const anterior = actual.fotoFachada;
         try {
-          actual.fotoFachada = await this._comprimirFoto(archivo);
-        } catch {
+          actual.fotoFachada = await comprimirImagen(archivo, "fachada");
+        } catch (err) {
+          input.value = "";
+          ToastView.show("Imagen no válida", err?.message || "No se pudo procesar la imagen.", "error");
           return;
         }
         const guardado = await BeneficiarioModel.updateConfirmado(actual.id, actual, actorLocal());

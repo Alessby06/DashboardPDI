@@ -11,10 +11,10 @@ const impeccableLive =
     <meta charset="utf-8" />
     <title>Sistema PDI</title>
     <script is:inline>
-      /* Puerta de entrada: decide el destino ANTES del primer paint.
-         Con sesion activa entra directo a la app; sin sesion (o si localStorage
-         esta bloqueado) va al login. Mismas claves que AppLayout/usuarios.js,
-         y fallo conservador hacia el login para no colar a nadie sin sesion. */
+      /* Puerta de entrada: elige el destino antes del primer paint para evitar
+         un destello. Es solo una pista: escribir las claves a mano puede llevar
+         a /dashboard, pero alli Bootstrap confirma la sesion con el servidor y
+         devuelve al login si no hay cookie valida. */
       (function () {
         try {
           var sesionActiva = localStorage.getItem("pdi_sesion_activa");

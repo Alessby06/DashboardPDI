@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filtros · 3 variantes de solución</title>
+<style>
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("pdi-astro/public/fonts/manrope-latin.woff2") format("woff2");
+}
+
+:root{
+  --bg:#f3eee3;
+  --surface-1:#fbf8f1;
+  --surface-2:#efe8db;
+  --surface-3:#e4dbcb;
+  --line:#e0d8c9;
+  --ink:#1b1a17;
+  --muted:#5c574d;
+  --dim:#6f685c;
+  --brand-rgb:47,92,107;
+  --brand:#2f5c6b;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --radius:12px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 600px at 78% -10%, #f9f5ec 0%, transparent 60%),
+    var(--bg);
+  color:var(--ink);
+  font:400 14px/1.55 Manrope,-apple-system,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.shell{max-width:1340px;margin:0 auto;padding:44px 28px 90px}
+
+.head{max-width:78ch;margin-bottom:28px}
+.eyebrow{
+  margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--dim);
+}
+h1{
+  margin:0 0 10px;font-size:clamp(22px,2.4vw,30px);line-height:1.18;
+  font-weight:750;letter-spacing:-.02em;
+}
+.lede{margin:0;color:var(--muted);font-size:14.5px;max-width:72ch}
+
+/* ---------- barra de control del demo ---------- */
+.panel{margin-top:22px}
+.panel-top{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  flex-wrap:wrap;margin-bottom:12px;
+}
+.tabs{
+  display:inline-flex;padding:3px;gap:2px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.tab{
+  height:32px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:600;
+  color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:7px;
+  transition:background-color 160ms ease-out,color 160ms ease-out;
+}
+.tab .n{
+  font-size:10px;font-weight:700;letter-spacing:.04em;opacity:.6;
+  border:1px solid currentColor;border-radius:4px;padding:0 4px;line-height:14px;
+}
+.tab[aria-selected="true"]{background:var(--ink);color:#fbf8f1}
+.tab:not([aria-selected="true"]):hover{background:var(--surface-3);color:var(--ink)}
+
+.controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.track{
+  width:38px;height:22px;border-radius:999px;background:var(--surface-3);
+  border:1px solid var(--line);position:relative;transition:background-color 160ms ease-out,border-color 160ms ease-out;
+}
+.track::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);
+  transition:transform 180ms var(--ease-out);
+}
+.switch input:checked + .track{background:var(--brand);border-color:var(--brand)}
+.switch input:checked + .track::after{transform:translateX(16px)}
+.switch input:focus-visible + .track{outline:2px solid var(--brand);outline-offset:2px}
+
+.range{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.range input{
+  -webkit-appearance:none;appearance:none;width:150px;height:3px;border-radius:99px;
+  background:var(--surface-3);outline-offset:6px;
+}
+.range input::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--ink);
+  border:2px solid var(--surface-1);box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:grab;
+}
+.range input::-moz-range-thumb{
+  width:15px;height:15px;border:2px solid var(--surface-1);border-radius:50%;
+  background:var(--ink);cursor:grab;
+}
+.range .wval{font-variant-numeric:tabular-nums;color:var(--dim);min-width:56px}
+
+/* ---------- medidor ---------- */
+.readout{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:0 0 10px;font-size:12px;color:var(--dim);
+}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+  border-radius:999px;border:1px solid var(--line);background:var(--surface-1);
+  font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.pill.ok{background:rgba(var(--brand-rgb),.10);border-color:rgba(var(--brand-rgb),.30);color:var(--brand)}
+.pill.warn{background:#f6e7dc;border-color:#e3c4ae;color:#8a4b23}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ---------- lienzo ---------- */
+.canvas{
+  border-radius:18px;border:1px solid #e5dccb;background:rgba(251,248,241,.45);
+  padding:14px;
+}
+.frame{
+  width:min(100%, var(--w, 1120px));
+  margin:0 auto;
+  background:var(--surface-1);
+  border:1px solid #e8dfcd;
+  border-radius:16px;
+  padding:14px 14px 0;
+  box-shadow:0 1px 2px rgba(27,26,23,.04),0 18px 40px -28px rgba(27,26,23,.35);
+  transition:width 240ms var(--ease-out);
+}
+
+/* fila 1 */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.search{
+  flex:1 1 auto;min-width:0;height:42px;display:flex;align-items:center;gap:9px;
+  padding:0 13px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;
+  color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;
+}
+.search svg{flex:0 0 auto;opacity:.55}
+.search span{overflow:hidden;text-overflow:ellipsis}
+.sort,.ghost,.icon-btn{
+  flex:0 0 auto;height:42px;display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--line);border-radius:10px;background:#fffdf8;
+  padding:0 13px;font-size:12.5px;color:var(--muted);white-space:nowrap;
+  transition:background-color 160ms ease-out,border-color 160ms var(--ease-out),transform 120ms var(--ease-out);
+}
+.sort b{color:var(--ink);font-weight:650}
+.icon-btn{width:42px;justify-content:center;padding:0}
+.ghost{display:none;height:36px;padding:0 12px;border-radius:999px;color:var(--brand);
+  background:rgba(var(--brand-rgb),.10);border-color:rgba(var(--brand-rgb),.32);font-weight:650}
+.ghost svg{opacity:.8}
+[data-variant="c"] .ghost{display:inline-flex}
+
+/* chips */
+.filters{
+  display:flex;align-items:center;gap:6px;
+  padding:2px 0 13px;border-bottom:1px solid var(--line);
+}
+.lead{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;margin-right:3px;
+  font-size:10.5px;font-weight:700;letter-spacing:.075em;text-transform:uppercase;
+  color:var(--dim);user-select:none;
+}
+.chips{display:flex;gap:6px;min-width:0}
+.chip{flex:0 0 auto;min-width:0}
+.chip[hidden]{display:none}
+.chip-btn{
+  height:32px;max-width:100%;padding:0 11px;display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface-2);
+  color:var(--muted);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms var(--ease-out),
+    color 160ms ease-out,
+    transform 120ms var(--ease-out);
+}
+.chip-btn:active{transform:scale(.97)}
+.chip-prefix{color:var(--dim);font-weight:500}
+.chip-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chip .caret{flex:0 0 auto;opacity:.55;transition:transform 180ms var(--ease-out)}
+.chip.is-active .chip-btn{
+  background:rgba(var(--brand-rgb),.12);
+  border-color:rgba(var(--brand-rgb),.38);
+  color:var(--brand);font-weight:650;
+}
+.chip.is-active .chip-prefix{color:var(--muted)}
+.chip.is-active .caret{opacity:.8}
+@media (hover:hover) and (pointer:fine){
+  .chip-btn:hover{border-color:#cfc5b2;color:var(--ink);background:var(--surface-3)}
+  .chip.is-active .chip-btn:hover{background:rgba(var(--brand-rgb),.18);border-color:var(--brand)}
+  .sort:hover,.icon-btn:hover{background:var(--surface-2)}
+}
+
+.meta{display:flex;flex:0 0 auto;align-items:center;gap:6px}
+.reset-inline{
+  height:30px;padding:0 12px;display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);border-radius:999px;background:var(--surface-2);
+  font-size:11.5px;font-weight:650;color:var(--dim);
+  opacity:.35;pointer-events:none;cursor:default;
+  transition:opacity 160ms ease-out,background-color 160ms ease-out,border-color 160ms var(--ease-out),color 160ms ease-out,transform 120ms var(--ease-out);
+}
+.reset-inline svg{opacity:.75}
+.reset-inline.is-active{
+  pointer-events:auto;cursor:pointer;opacity:1;
+  color:var(--brand);background:rgba(var(--brand-rgb),.12);
+  border-color:rgba(var(--brand-rgb),.38);
+}
+.reset-inline:active{transform:scale(.97)}
+
+.more{
+  flex:0 0 auto;height:32px;min-width:96px;justify-content:center;padding:0 10px;
+  display:none;align-items:center;gap:5px;border:1px dashed #cfc5b2;border-radius:999px;
+  background:transparent;color:var(--dim);font-size:11.5px;font-weight:650;
+  transition:opacity 160ms ease-out,background-color 160ms ease-out;
+}
+[data-variant="c"] .more{display:inline-flex;opacity:0;pointer-events:none}
+[data-variant="c"] .more.on{opacity:1;pointer-events:auto}
+@media (hover:hover) and (pointer:fine){
+  .more.on:hover{background:var(--surface-2);color:var(--ink)}
+}
+
+/* ---------- variante: estado actual (roto) ---------- */
+[data-variant="actual"] .filters{flex-wrap:wrap}
+[data-variant="actual"] .chips{display:contents}
+[data-variant="actual"] .meta{margin-left:auto}
+
+/* ---------- A · anclaje lateral ---------- */
+[data-variant="a"] .filters{flex-wrap:wrap;align-items:flex-start}
+[data-variant="a"] .chips{flex:1 1 0;flex-wrap:wrap;min-width:0}
+[data-variant="a"] .meta{align-self:center}
+[data-variant="a"] .lead{height:32px}
+[data-variant="a"] .chip-btn{max-width:240px}
+[data-variant="a"] .chip-value{max-width:150px}
+
+/* ---------- B · carril deslizante ---------- */
+[data-variant="b"] .filters{flex-wrap:nowrap}
+[data-variant="b"] .chips{
+  flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  padding:2px 26px 2px 0;margin:-2px 0;
+  scrollbar-width:thin;scrollbar-color:#d9cfbc transparent;
+  scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 26px),transparent 100%);
+}
+[data-variant="b"] .chip{scroll-snap-align:start}
+[data-variant="b"] .chip-btn{max-width:230px}
+[data-variant="b"] .chip-value{max-width:155px}
+[data-variant="b"] .chips::-webkit-scrollbar{height:5px}
+[data-variant="b"] .chips::-webkit-scrollbar-thumb{background:#dbd2c0;border-radius:99px}
+
+/* ---------- C · restablecer arriba + desbordamiento ---------- */
+[data-variant="c"] .filters{flex-wrap:nowrap}
+[data-variant="c"] .chips{position:relative;flex:1 1 auto;flex-wrap:nowrap;overflow:hidden;min-width:0}
+[data-variant="c"] .meta{display:none}
+[data-variant="c"] .chip-btn{max-width:230px}
+[data-variant="c"] .chip-value{max-width:155px}
+
+/* ---------- tabla decorativa ---------- */
+.table{overflow:hidden;border-radius:0 0 15px 15px}
+.tr{
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.25fr) 96px 44px;
+  gap:12px;align-items:center;padding:9px 10px;border-bottom:1px solid #eee6d6;
+  font-size:12.5px;min-width:0;
+}
+.tr:last-child{border-bottom:0}
+.th{
+  font-size:9.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--dim);background:#f2ede2;border-bottom-color:var(--line);
+}
+.tr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.user{display:flex;align-items:center;gap:9px;min-width:0}
+.avatar{
+  flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font-size:10.5px;font-weight:700;color:var(--brand);background:rgba(var(--brand-rgb),.13);
+}
+.user-txt{min-width:0;line-height:1.25}
+.user-txt b{display:block;font-weight:650;font-size:12.5px;color:var(--ink)}
+.user-txt small{display:block;color:var(--dim);font-size:10.5px;font-variant-numeric:tabular-nums}
+.cell-2{line-height:1.3}
+.cell-2 b{display:block;font-weight:600}
+.cell-2 small{color:var(--dim);font-size:10.5px}
+.estado{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.estado .dot{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.eye{
+  width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);
+  border-radius:8px;background:var(--surface-2);color:var(--dim);
+}
+.tag{
+  display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;vertical-align:bottom;font-size:12px;
+}
+.tag::before{content:"";display:inline-block;width:3px;height:11px;border-radius:2px;background:var(--brand);margin-right:6px;vertical-align:-1px}
+.tag + .tag{margin-top:2px}
+.tags{display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden}
+
+/* ---------- notas ---------- */
+.notes{margin-top:26px;display:grid;gap:14px}
+.note{
+  display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;
+  padding:22px 24px;border:1px solid var(--line);border-radius:16px;background:rgba(251,248,241,.72);
+}
+.note.on{display:grid}
+.note h2{margin:0 0 8px;font-size:16.5px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.note h2 .badge{
+  font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  padding:3px 7px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);color:var(--dim);
+}
+.note h2 .badge.rec{background:rgba(var(--brand-rgb),.12);border-color:rgba(var(--brand-rgb),.32);color:var(--brand)}
+.note p{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.6}
+.note ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
+.note li{margin-bottom:5px}
+.note li::marker{color:#b9ae98}
+.note strong{color:var(--ink);font-weight:650}
+.note code{
+  font:600 11.5px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:4px;
+  padding:1px 4px;color:#4c4437;
+}
+pre{
+  margin:0;padding:14px 16px;border-radius:12px;background:#232019;color:#efe8db;
+  font:500 11.5px/1.7 ui-monospace,"Cascadia Code",Consolas,monospace;
+  overflow-x:auto;border:1px solid #3a352b;
+}
+pre .c{color:#9c917b}
+pre .k{color:#9fd0c4}
+pre .s{color:#e3c58c}
+.note-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.note-side .label{
+  font-size:9.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+}
+
+/* ---------- popover ---------- */
+.pop{
+  position:fixed;z-index:1000;min-width:210px;max-width:330px;max-height:300px;overflow:auto;
+  padding:5px;border-radius:10px;border:1px solid rgba(224,216,201,.9);
+  background:rgba(251,248,241,.97);backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:0 18px 40px -8px rgba(27,26,23,.18),0 3px 10px -2px rgba(27,26,23,.08);
+  opacity:0;visibility:hidden;transform:translateY(-5px) scale(.99);
+  transform-origin:var(--origin,top left);
+  transition:opacity 140ms var(--ease-out),transform 140ms var(--ease-out),visibility 140ms allow-discrete;
+}
+.pop.open{opacity:1;visibility:visible;transform:none}
+.pop button{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:7px 9px;border-radius:7px;font-size:12.5px;color:var(--muted);line-height:1.35;
+}
+.pop button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop button:hover{background:var(--surface-2);color:var(--ink)}
+.pop button[aria-selected="true"]{color:var(--brand);font-weight:650}
+.pop button[aria-selected="true"]::after{content:"✓";margin-left:auto;font-size:11px}
+
+@media (max-width:900px){
+  .note{grid-template-columns:1fr}
+  .shell{padding:28px 16px 70px}
+  .tr{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 84px 40px;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition-duration:1ms !important;animation-duration:1ms !important;
+    scroll-behavior:auto !important;
+  }
+  .frame{transition:none}
+}
+</style>
+</head>
+<body data-variant="actual">
+
+<div class="shell">
+  <header class="head">
+    <p class="eyebrow">Padrón Único de Usuarios · barra de filtros</p>
+    <h1>«Restablecer» deja de caer solo.<br>Los filtros dejan de partirse.</h1>
+    <p class="lede">
+      Tres arreglos para la misma pieza. Cambia de variante, aplica un nombre largo y estrecha el ancho:
+      el medidor de arriba cuenta las filas reales del carril y comprueba si «Restablecer» comparte
+      línea con los chips. Todo es la misma maqueta, no tres páginas distintas.
+    </p>
+  </header>
+
+  <section class="panel">
+    <div class="panel-top">
+      <div class="tabs" role="tablist" aria-label="Variantes">
+        <button class="tab" role="tab" data-go="actual" aria-selected="true"><span class="n">00</span>Actual</button>
+        <button class="tab" role="tab" data-go="a" aria-selected="false"><span class="n">A</span>Anclaje lateral</button>
+        <button class="tab" role="tab" data-go="b" aria-selected="false"><span class="n">B</span>Carril deslizante</button>
+        <button class="tab" role="tab" data-go="c" aria-selected="false"><span class="n">C</span>Restablecer arriba</button>
+      </div>
+
+      <div class="controls">
+        <label class="switch">
+          <input type="checkbox" id="long" checked>
+          <span class="track" aria-hidden="true"></span>
+          Nombre largo aplicado
+        </label>
+        <label class="range">
+          Ancho
+          <input type="range" id="w" min="760" max="1280" step="10" value="1120" aria-label="Ancho del contenedor">
+          <span class="wval" id="wv">1120 px</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="readout" id="readout" aria-live="polite"></div>
+
+    <div class="canvas">
+      <div class="frame" id="frame" style="--w:1120px">
+
+        <div class="toolbar">
+          <div class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Buscar por Nombre, Apellidos, DNI o Código…</span>
+          </div>
+          <div class="sort">Ordenar: <b>Modificación (reciente)</b>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <button class="ghost" type="button" data-reset>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            Restablecer
+          </button>
+          <button class="icon-btn" type="button" title="Exportar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+          </button>
+        </div>
+
+        <div class="filters" id="filters">
+          <span class="lead">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>
+            Filtros:
+          </span>
+          <div class="chips" id="chips"></div>
+          <button class="more" type="button" id="more" aria-haspopup="menu" aria-expanded="false">+0</button>
+          <div class="meta">
+            <button class="reset-inline" type="button" data-reset>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              Restablecer
+            </button>
+          </div>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>Usuario(a) / DNI</span><span>Sede y distrito</span><span>Estrategias</span><span>Estado</span><span></span></div>
+          <div class="tr">
+            <div class="user"><span class="avatar">LS</span><div class="user-txt"><b>Luciana Sofía Alvarez Vega</b><small>0004-IS2026 · DNI 81203948</small></div></div>
+            <div class="cell-2"><b>Año Nuevo</b><small>Comas · I.E.</small></div>
+            <div class="tags"><span class="tag">Casita del Saber</span></div>
+            <div class="estado"><span class="dot"></span>Activo</div>
+            <span class="eye"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.4"/></svg></span>
+          </div>
+          <div class="tr">
+            <div class="user"><span class="avatar">LM</span><div class="user-txt"><b>Liam Mateo Sanchez Diaz</b><small>0003-IS2026 · DNI 80145922</small></div></div>
+            <div class="cell-2"><b>El Progreso</b><small>Carabayllo · Comunitaria</small></div>
+            <div class="tags"><span class="tag">Desayuno Infantil</span><span class="tag">Casita del Saber</span></div>
+            <div class="estado"><span class="dot"></span>Activo</div>
+            <span class="eye"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.4"/></svg></span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <article class="note on" data-note="actual">
+      <div>
+        <h2>Sin tocar nada: el fallo tal cual <span class="badge">referencia</span></h2>
+        <p>
+          <code>.padron-filters-meta-end</code> vive dentro de <code>.audit-filters-body</code>,
+          que es un flex con <code>flex-wrap: wrap</code>. El botón lleva <code>margin-left: auto</code>,
+          así que es <strong>un ítem más del carril</strong>: cuando el ancho restante baja del suyo,
+          salta a la fila siguiente y se queda solo, pegado a la derecha.
+        </p>
+        <p>
+          El segundo problema es la causa del primero: <code>.padron-inner-dropdown-btn</code> no tiene
+          tope de ancho, así que «Servicio de Acompañamiento Educativo y Tutoría Escolar» ensancha su
+          chip y empuja al resto. Con siete filtros, basta un valor largo para pasar de una fila a dos.
+        </p>
+      </div>
+      <div class="note-side">
+        <span class="label">Lo que hay hoy</span>
+<pre><span class="c">/* views-filters-pc.css · 478 */</span>
+.padron-filters-meta-end {
+  <span class="k">margin-left</span>: auto;
+  <span class="k">flex-shrink</span>: 0;
+}
+
+<span class="c">/* sin max-width: el chip crece con el valor */</span>
+.padron-inner-dropdown-btn {
+  <span class="k">white-space</span>: nowrap;
+}</pre>
+        <p style="margin:0;font-size:12.5px;color:var(--dim)">
+          Prueba: apaga el interruptor de nombre largo y todo vuelve a una fila. Ese es el disparador.
+        </p>
+      </div>
+    </article>
+
+    <article class="note" data-note="a">
+      <div>
+        <h2>Variante A · Anclaje lateral <span class="badge">sin JS</span></h2>
+        <p>
+          Los chips pasan a tener su propia caja flexible y «Restablecer» sale a una columna aparte.
+          Ya no compite por el espacio de la fila: si los chips necesitan dos líneas, el botón queda
+          centrado al costado, nunca huérfano debajo.
+        </p>
+        <ul>
+          <li><strong>Markup:</strong> envolver los <code>.audit-filter-field</code> en un <code>&lt;div class="audit-filters-chips"&gt;</code>.</li>
+          <li><strong>CSS:</strong> <code>.chips{flex:1 1 0;min-width:0}</code> y <code>.meta{flex:0 0 auto;align-self:center}</code>.</li>
+          <li><strong>Nombres largos:</strong> <code>max-width: 150px</code> en el valor con elipsis y <code>title</code> con el texto completo.</li>
+          <li><strong>Coste:</strong> cero JavaScript. Es el arreglo mínimo y el que menos se rompe.</li>
+          <li><strong>Límite:</strong> con el ancho justo, los chips siguen ocupando dos líneas. El botón ya no cae, pero el carril crece.</li>
+        </ul>
+      </div>
+      <div class="note-side">
+        <span class="label">Cambio en views-filters-pc.css</span>
+<pre>.audit-filters-body {
+  <span class="k">display</span>: flex; <span class="k">flex-wrap</span>: wrap;
+}
+.audit-filters-chips {
+  <span class="k">flex</span>: 1 1 0; <span class="k">min-width</span>: 0;
+  <span class="k">display</span>: flex; <span class="k">flex-wrap</span>: wrap;
+  <span class="k">gap</span>: 6px;
+}
+.padron-filters-meta-end {
+  <span class="k">flex</span>: 0 0 auto;
+  <span class="k">align-self</span>: center;
+  <span class="k">margin-left</span>: 0;
+}
+.padron-inner-dropdown-btn { <span class="k">max-width</span>: 240px; }
+.padron-inner-dropdown-btn span {
+  <span class="k">overflow</span>: hidden; <span class="k">text-overflow</span>: ellipsis;
+}</pre>
+      </div>
+    </article>
+
+    <article class="note" data-note="b">
+      <div>
+        <h2>Variante B · Carril deslizante <span class="badge rec">recomendada</span></h2>
+        <p>
+          El carril no se envuelve nunca: los chips que no caben se desplazan en horizontal con un
+          degradado en el borde que avisa de que hay más. «Filtros:» y «Restablecer» viven fuera del
+          carril, así que no se mueven ni se recortan. Una sola línea, con siete filtros o con doce.
+        </p>
+        <ul>
+          <li><strong>CSS:</strong> <code>flex-wrap:nowrap</code> + <code>overflow-x:auto</code> y máscara de degradado a la derecha.</li>
+          <li><strong>Nombre largo:</strong> el chip topa en 230 px y el valor muestra puntos suspensivos; el texto completo va en <code>title</code>.</li>
+          <li><strong>Detalle obligatorio:</strong> <code>overflow-x:auto</code> recorta los desplegables. Hay que pintarlos en un portal o con <code>position:fixed</code> (este demo lo hace así).</li>
+          <li><strong>Rueda:</strong> una línea de JS convierte la rueda vertical en scroll horizontal; sin ella parece que no hay más filtros.</li>
+          <li><strong>Coste:</strong> markup (un wrapper) + portal de menús. Sin medición ni observers.</li>
+        </ul>
+      </div>
+      <div class="note-side">
+        <span class="label">Cambio en views-filters-pc.css</span>
+<pre>.audit-filters-body { <span class="k">flex-wrap</span>: nowrap; }
+.audit-filters-chips {
+  <span class="k">flex</span>: 1 1 auto; <span class="k">min-width</span>: 0;
+  <span class="k">display</span>: flex; <span class="k">flex-wrap</span>: nowrap;
+  <span class="k">overflow-x</span>: auto; <span class="k">overscroll-behavior-x</span>: contain;
+  <span class="k">mask-image</span>: linear-gradient(to right,
+      #000 calc(100% - 26px), transparent);
+}
+.padron-inner-dropdown-btn { <span class="k">max-width</span>: 230px; }
+.padron-inner-dropdown-btn span {
+  <span class="k">overflow</span>: hidden; <span class="k">text-overflow</span>: ellipsis;
+}</pre>
+        <p style="margin:0;font-size:12.5px;color:var(--dim)">
+          Los menús de este demo se dibujan con <code>position:fixed</code> fuera del contenedor:
+          es exactamente lo que hay que replicar en <code>FilterPanel.js</code>.
+        </p>
+      </div>
+    </article>
+
+    <article class="note" data-note="c">
+      <div>
+        <h2>Variante C · Restablecer arriba + desbordamiento medido <span class="badge">escala</span></h2>
+        <p>
+          «Restablecer» abandona el carril y sube a la fila del buscador, junto a Ordenar y Exportar,
+          donde ya hay sitio y aparece solo cuando hay filtros activos. El carril queda para los chips:
+          los que no caben se resumen en un botón <strong>«+N filtros»</strong> con su propio popover.
+        </p>
+        <ul>
+          <li><strong>Ventaja:</strong> la barra mide siempre una línea, aunque mañana sean quince filtros.</li>
+          <li><strong>Coste:</strong> un <code>ResizeObserver</code> que compare <code>offsetLeft + offsetWidth</code> con <code>clientWidth</code> y oculte desde el final.</li>
+          <li><strong>Cuidado:</strong> un filtro oculto no se ve; el «+N» tiene que decir cuántos son y abrirlos con su valor.</li>
+          <li><strong>Movimiento:</strong> el botón aparece con opacidad, no con <code>display</code>, para que el ancho del carril no oscile al medir.</li>
+        </ul>
+      </div>
+      <div class="note-side">
+        <span class="label">Lógica de desbordamiento</span>
+<pre><span class="c">// oculta desde el final lo que no entra</span>
+<span class="k">const</span> chips = [...caja.children];
+chips.forEach(c =&gt; c.hidden = <span class="k">false</span>);
+<span class="k">for</span> (<span class="k">let</span> i = chips.length - 1; i &gt;= 0; i--) {
+  <span class="k">const</span> c = chips[i];
+  <span class="k">if</span> (c.offsetLeft + c.offsetWidth &gt; caja.clientWidth) {
+    c.hidden = <span class="k">true</span>;
+  } <span class="k">else</span> <span class="k">break</span>;
+}
+mas.textContent = <span class="s">`+${ocultos} filtros`</span>;</pre>
+        <p style="margin:0;font-size:12.5px;color:var(--dim)">
+          Pulsa «+N filtros» en el demo: lista los que quedaron fuera y permite quitarlos uno a uno.
+        </p>
+      </div>
+    </article>
+  </section>
+</div>
+
+<script>
+(() => {
+  const FILTERS = [
+    { key: "estrategia", label: "Estrategia", def: "Todas",
+      opts: ["Todas", "Casita del Saber", "Desayuno Infantil",
+             "Servicio de Acompañamiento Educativo y Tutoría Escolar"] },
+    { key: "sede", label: "Sede", def: "Todas las Sedes",
+      opts: ["Todas las Sedes", "Año Nuevo", "El Progreso",
+             "Centro de Salud Materno Infantil San Bartolomé"] },
+    { key: "condicion", label: "Condición", def: "Todas",
+      opts: ["Todas", "Activo", "En seguimiento", "Retirado"] },
+    { key: "edad", label: "Edad", def: "Todas",
+      opts: ["Todas", "0 a 2 años", "3 a 5 años", "6 a 11 años"] },
+    { key: "sexo", label: "Sexo", def: "Todos",
+      opts: ["Todos", "Femenino", "Masculino"] },
+    { key: "modalidad", label: "Modalidad", def: "Todas",
+      opts: ["Todas", "Comas", "Carabayllo", "Comunitaria"] },
+    { key: "seguro", label: "Seguro", def: "Todos",
+      opts: ["Todos", "SIS", "EsSalud", "Ninguno"] }
+  ];
+  const LONG = { estrategia: FILTERS[0].opts[3], sede: FILTERS[1].opts[3] };
+
+  const body = document.body;
+  const chipsBox = document.getElementById("chips");
+  const filters = document.getElementById("filters");
+  const more = document.getElementById("more");
+  const frame = document.getElementById("frame");
+  const readout = document.getElementById("readout");
+  const longToggle = document.getElementById("long");
+  const widthInput = document.getElementById("w");
+  const widthLabel = document.getElementById("wv");
+
+  /* ---------- construir chips ---------- */
+  chipsBox.innerHTML = FILTERS.map(f => `
+    <div class="chip" data-key="${f.key}" data-value="${f.def}">
+      <button class="chip-btn" type="button" aria-haspopup="listbox" aria-expanded="false"
+        title="${f.label}: ${f.def}">
+        <span class="chip-prefix">${f.label}:</span>
+        <span class="chip-value">${f.def}</span>
+        <svg class="caret" width="9" height="9" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>`).join("");
+
+  const chips = () => [...chipsBox.querySelectorAll(".chip")];
+  const chipOf = key => chipsBox.querySelector(`.chip[data-key="${key}"]`);
+  const metaOf = key => FILTERS.find(f => f.key === key);
+  const emit = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+
+  /* ---------- popover en portal (escapa del overflow) ---------- */
+  const pop = document.createElement("div");
+  pop.className = "pop";
+  pop.setAttribute("role", "listbox");
+  document.body.append(pop);
+  let openChip = null;
+
+  function closePop() {
+    if (openChip) openChip.querySelector(".chip-btn").setAttribute("aria-expanded", "false");
+    openChip = null;
+    more.setAttribute("aria-expanded", "false");
+    pop.classList.remove("open");
+  }
+
+  function place(anchor, alignRight) {
+    const r = anchor.getBoundingClientRect();
+    pop.style.left = "0px";
+    pop.style.top = "0px";
+    pop.classList.add("open");
+    const w = pop.offsetWidth;
+    let left = alignRight ? r.right - w : r.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    let top = r.bottom + 6;
+    if (top + pop.offsetHeight > window.innerHeight - 8) {
+      top = Math.max(8, r.top - pop.offsetHeight - 6);
+      pop.style.setProperty("--origin", "bottom " + (alignRight ? "right" : "left"));
+    } else {
+      pop.style.setProperty("--origin", "top " + (alignRight ? "right" : "left"));
+    }
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+  }
+
+  function openChipMenu(chip) {
+    closePop();
+    const f = metaOf(chip.dataset.key);
+    pop.innerHTML = f.opts.map(v => `
+      <button type="button" role="option" data-v="${v.replace(/"/g, "&quot;")}"
+        aria-selected="${v === chip.dataset.value}"><span>${v}</span></button>`).join("");
+    pop.onclick = e => {
+      const opt = e.target.closest("button[data-v]");
+      if (!opt) return;
+      setValue(chip, opt.dataset.v);
+      closePop();
+    };
+    openChip = chip;
+    chip.querySelector(".chip-btn").setAttribute("aria-expanded", "true");
+    place(chip.querySelector(".chip-btn"), false);
+    pop.classList.add("open");
+  }
+
+  function openMoreMenu() {
+    const hidden = chips().filter(c => c.hidden);
+    if (!hidden.length) return;
+    closePop();
+    pop.innerHTML = hidden.map(c => {
+      const f = metaOf(c.dataset.key);
+      return `<button type="button" role="option" data-clear="${c.dataset.key}" aria-selected="false">
+        <span>${f.label}: ${c.dataset.value}</span></button>`;
+    }).join("");
+    pop.onclick = e => {
+      const opt = e.target.closest("button[data-clear]");
+      if (!opt) return;
+      setValue(chipOf(opt.dataset.clear), metaOf(opt.dataset.clear).def);
+      closePop();
+    };
+    more.setAttribute("aria-expanded", "true");
+    place(more, true);
+  }
+
+  /* ---------- estado ---------- */
+  function setValue(chip, value) {
+    const f = metaOf(chip.dataset.key);
+    chip.dataset.value = value;
+    chip.querySelector(".chip-value").textContent = value;
+    chip.classList.toggle("is-active", value !== f.def);
+    const btn = chip.querySelector(".chip-btn");
+    btn.title = f.label + ": " + value;
+    syncReset();
+    layout();
+  }
+
+  function syncReset() {
+    const any = chips().some(c => c.classList.contains("is-active"));
+    document.querySelectorAll("[data-reset]").forEach(b => {
+      b.classList.toggle("is-active", any);
+      b.setAttribute("aria-disabled", String(!any));
+    });
+  }
+
+  function resetAll() {
+    chips().forEach(c => setValue(c, metaOf(c.dataset.key).def));
+    closePop();
+  }
+
+  /* ---------- variante C: medir y ocultar ---------- */
+  function overflow() {
+    chips().forEach(c => (c.hidden = false));
+    if (body.dataset.variant !== "c") {
+      more.classList.remove("on");
+      return;
+    }
+    const list = chips();
+    const avail = chipsBox.clientWidth;
+    let hidden = 0;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const c = list[i];
+      if (c.offsetLeft + c.offsetWidth > avail + 0.5) {
+        c.hidden = true;
+        hidden++;
+      } else break;
+    }
+    more.textContent = "+" + hidden + (hidden === 1 ? " filtro" : " filtros");
+    more.classList.toggle("on", hidden > 0);
+  }
+
+  /* ---------- medidor ---------- */
+  const svg = {
+    ok: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5L20 6"/></svg>',
+    warn: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 8v5m0 3.5v.1"/><circle cx="12" cy="12" r="9"/></svg>'
+  };
+
+  function measure() {
+    const v = body.dataset.variant;
+    const visible = chips().filter(c => !c.hidden);
+
+    // bandas reales de filas, de la primera a la última
+    const bands = [];
+    visible.forEach(c => {
+      const b = c.querySelector(".chip-btn").getBoundingClientRect();
+      const band = bands.find(x => Math.abs(x.top - b.top) < 4);
+      if (band) band.bottom = Math.max(band.bottom, b.bottom);
+      else bands.push({ top: b.top, bottom: b.bottom });
+    });
+    bands.sort((a, b) => a.top - b.top);
+
+    let resetText = "Restablecer en la barra superior";
+    let resetOk = true;
+    if (v !== "c") {
+      const r = document.querySelector(".meta .reset-inline").getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const idx = bands.findIndex(b => mid >= b.top - 1 && mid <= b.bottom + 1);
+      if (idx >= 0) {
+        resetOk = idx === 0 || idx < bands.length - 1;
+        resetText = idx === 0
+          ? "Restablecer en la fila de filtros"
+          : resetOk
+            ? "Restablecer centrado al costado"
+            : `Restablecer cayó a la fila ${idx + 1}`;
+      } else {
+        resetText = "Restablecer centrado al costado";
+      }
+    }
+
+    const hid = chips().length - visible.length;
+    const rowPill = bands.length === 1
+      ? `<span class="pill ok">${svg.ok} 1 fila</span>`
+      : `<span class="pill warn">${svg.warn} ${bands.length} filas</span>`;
+    const resetPill = resetOk
+      ? `<span class="pill ok">${svg.ok} ${resetText}</span>`
+      : `<span class="pill warn">${svg.warn} ${resetText}</span>`;
+    const hiddenPill = hid ? `<span class="pill">${hid} resumido${hid === 1 ? "" : "s"} en «+N»</span>` : "";
+
+    readout.innerHTML = rowPill + resetPill + hiddenPill;
+  }
+
+  let raf = 0;
+  function layout() {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      overflow();
+      measure();
+    });
+  }
+
+  /* ---------- eventos ---------- */
+  chipsBox.addEventListener("click", e => {
+    const btn = e.target.closest(".chip-btn");
+    if (!btn) return;
+    const chip = btn.closest(".chip");
+    if (openChip === chip) { closePop(); return; }
+    openChipMenu(chip);
+  });
+
+  more.addEventListener("click", e => {
+    e.stopPropagation();
+    if (more.getAttribute("aria-expanded") === "true") closePop();
+    else openMoreMenu();
+  });
+
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-reset]")) { resetAll(); return; }
+    if (!e.target.closest(".pop") && !e.target.closest(".chip-btn") && !e.target.closest("#more")) {
+      closePop();
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closePop();
+  });
+
+  chipsBox.addEventListener("scroll", closePop, { passive: true });
+
+  longToggle.addEventListener("change", () => {
+    if (longToggle.checked) {
+      setValue(chipOf("estrategia"), LONG.estrategia);
+      setValue(chipOf("sede"), LONG.sede);
+    } else {
+      setValue(chipOf("estrategia"), metaOf("estrategia").def);
+      setValue(chipOf("sede"), metaOf("sede").def);
+    }
+  });
+
+  widthInput.addEventListener("input", () => {
+    frame.style.setProperty("--w", widthInput.value + "px");
+    widthLabel.textContent = widthInput.value + " px";
+    layout();
+    closePop();
+  });
+
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t =>
+        t.setAttribute("aria-selected", String(t === tab)));
+      const v = tab.dataset.go;
+      body.dataset.variant = v;
+      document.querySelectorAll(".note").forEach(n =>
+        n.classList.toggle("on", n.dataset.note === v));
+      closePop();
+      layout();
+    });
+  });
+
+  document.querySelector(".tabs").addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const tabs = [...document.querySelectorAll(".tab")];
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    next.focus();
+    next.click();
+  });
+
+  new ResizeObserver(layout).observe(chipsBox);
+  window.addEventListener("resize", closePop);
+
+  /* arranque: filtro largo puesto, como en la captura */
+  setValue(chipOf("estrategia"), LONG.estrategia);
+  setValue(chipOf("sede"), LONG.sede);
+  syncReset();
+  layout();
+  setTimeout(layout, 250); // la fuente cambia anchos tras cargar
+})();
+</script>
+</body>
+</html>

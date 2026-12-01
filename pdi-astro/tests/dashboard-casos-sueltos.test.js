@@ -30,6 +30,26 @@ test('la franja de prioridades no lleva texto del sistema', () => {
   assert.doesNotMatch(pagina, /Derivación y seguimiento clínico/);
 });
 
+test('la franja de prioridades se pinta completa desde la vista', () => {
+  for (const id of [
+    'atencionAnemiaTexto',
+    'atencionSinTamizajeTexto',
+    'atencionVoluntariosTexto',
+    'atencionResumen',
+    'atencionVacio',
+  ]) {
+    assert.ok(vista.includes(`"${id}"`), `DashboardView no pinta ${id}`);
+  }
+  assert.match(vista, /classList\.add\("is-urgente"\)/);
+  assert.match(cssVista, /\.dash-prioridad\.is-urgente/);
+});
+
+test('la precarga no duplica la lógica de prioridades', () => {
+  const inline = pagina.match(/<script is:inline>([\s\S]*?)<\/script>/);
+  assert.ok(inline, 'falta el script is:inline de precarga');
+  assert.doesNotMatch(inline[1], /atencion/);
+});
+
 test('las notas útiles se conservan', () => {
   assert.match(pagina, /Porcentajes calculados sobre usuarios tamizados/);
   assert.match(vista, /dashEduNota/);

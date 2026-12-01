@@ -103,9 +103,9 @@ function montarVista() {
   }
 }
 
-function iniciar() {
+async function iniciar() {
   if (document.body?.getAttribute('data-page') !== 'perfil') return;
-  if (!arrancarComun()) return;
+  if (!(await arrancarComun())) return;
   PerfilView.init();
   montarVista();
 }
@@ -113,6 +113,6 @@ function iniciar() {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', iniciar, { once: true });
 } else {
-  iniciar();
+  void iniciar();
 }
 document.addEventListener('astro:page-load', iniciar);

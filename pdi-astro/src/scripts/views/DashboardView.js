@@ -664,6 +664,12 @@ export const DashboardView = {
       if (el) el.hidden = !datosOk || n <= 0;
     });
 
+    // El resaltado sigue a la primera fila visible, no a la primera del DOM.
+    const filasEl = filas.map(([id]) => document.getElementById(id)).filter(Boolean);
+    filasEl.forEach((el) => el.classList.remove("is-urgente"));
+    const urgente = filasEl.find((el) => !el.hidden);
+    if (urgente) urgente.classList.add("is-urgente");
+
     const frentes = datosOk ? filas.filter(([, n]) => n > 0).length : 0;
 
     const resumen = document.getElementById("atencionResumen");

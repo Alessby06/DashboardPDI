@@ -43,10 +43,10 @@ function montar() {
   BeneficiariosView.renderTable(BeneficiarioModel.getAll());
 }
 
-function iniciar() {
+async function iniciar() {
   // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
   // nada mas que hacer en este documento.
-  if (!arrancarComun()) return;
+  if (!(await arrancarComun())) return;
 
   BeneficiariosView.reiniciarEntrada();
   enlazar();
@@ -62,6 +62,6 @@ function iniciar() {
 
 document.addEventListener("astro:page-load", () => {
   if (document.body && document.body.getAttribute("data-page") === "padron") {
-    iniciar();
+    void iniciar();
   }
 });

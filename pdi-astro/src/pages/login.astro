@@ -66,23 +66,10 @@ const description = 'Ingreso al Programa Infancia Saludable de la Asociación Cu
       } catch (e) {}
     })();
 
-    /* Antiflash de sesion: el chequeo "ya estas logueado" debe correr ANTES del
-       primer paint. Antes vivia en el script de modulo del final del body, que
-       es diferido: el login se pintaba entero y unos segundos despues saltaba
-       al dashboard (el destello al recargar o reabrir la ventana). Mismas claves
-       que valida haySesion() / AppLayout. Fallo conservador: sin sesion clara
-       el login se queda quieto. */
-    (function () {
-      try {
-        var sesionActiva = localStorage.getItem("pdi_sesion_activa");
-        var login = localStorage.getItem("pdi_usuario_login");
-        var exp = parseInt(localStorage.getItem("pdi_session_exp"), 10);
-        if (sesionActiva === "1" && login && exp && Date.now() < exp) {
-          window.location.replace("/dashboard");
-          return;
-        }
-      } catch (e) {}
-    })();
+    /* El "ya estás logueado" ya no se decide aquí: lo resuelve el chequeo de
+       sesión contra el servidor del script de módulo del final del body.
+       Leer `pdi_sesion_activa` y saltar al dashboard permitía entrar con solo
+       escribir dos claves en localStorage. */
   </script>
 
   <script is:inline>
@@ -1422,12 +1409,20 @@ const description = 'Ingreso al Programa Infancia Saludable de la Asociación Cu
   </dialog>
 
   <script>
-    import { autenticar, haySesion } from '../scripts/auth/usuarios.js';
+    import { autenticar, sincronizarSesion } from '../scripts/auth/usuarios.js';
 
-    // 1. Redirigir si ya existe sesión
-    if (haySesion()) {
-      window.location.replace('/dashboard');
-    }
+    // 1. Redirigir solo si el servidor confirma una sesión. Las marcas de
+    //    localStorage por sí solas no prueban nada: las escribe cualquiera
+    //    desde la consola del navegador.
+    sincronizarSesion()
+      .then((cuenta) => {
+        if (cuenta) {
+          window.location.replace(cuenta.debeCambiarClave ? '/perfil' : '/dashboard');
+        }
+      })
+      .catch(() => {
+        // Sin conexión se queda en el formulario; el login avisará al enviar.
+      });
 
     // 2. Control de Tema con persistencia en localStorage
     const btnThemeToggle = document.getElementById('btnThemeToggle');

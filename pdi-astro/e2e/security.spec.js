@@ -8,6 +8,37 @@ test('sin sesión no se lee la auditoría ni se emite token', async ({ playwrigh
   await ctx.dispose();
 });
 
+test('escribir las marcas locales no abre la aplicación', async ({ page }) => {
+  // Antes bastaba con esto para entrar a cualquier página: login saltaba al
+  // dashboard y PageGuard leía el rol de localStorage. Ahora la sesión la
+  // confirma el servidor y, sin cookie, no hay acceso.
+  await page.addInitScript(() => {
+    localStorage.setItem('pdi_sesion_activa', '1');
+    localStorage.setItem('pdi_active_role', 'admin');
+    localStorage.setItem('pdi_usuario_login', 'admin');
+    localStorage.setItem('pdi_session_exp', String(Date.now() + 60 * 60 * 1000));
+  });
+
+  await page.goto('/cuentas');
+  await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
+});
+
+test('el rol no se puede subir editando localStorage', async ({ page }) => {
+  const { promo } = cuentas();
+  await page.goto('/login');
+  await page.fill('#inputUsuario', promo.usuario);
+  await page.fill('#inputClave', promo.clave);
+  await page.click('#btnLogin');
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+
+  await page.evaluate(() => localStorage.setItem('pdi_active_role', 'admin'));
+  await page.goto('/cuentas');
+
+  // El servidor sigue diciendo «promotora»: la página de administración no se
+  // muestra y el guardián devuelve a la primera página permitida.
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+});
+
 test('la promotora no puede leer la bitácora', async ({ playwright }) => {
   const { promo } = cuentas();
   const ctx = await playwright.request.newContext({ baseURL: BASE });

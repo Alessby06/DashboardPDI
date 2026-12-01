@@ -408,7 +408,6 @@ import Icon from '../components/Icon.astro';
           var pctRiesgo = tamizados > 0 ? Math.round((riesgo / tamizados) * 100) : 0;
           var pctLeve = tamizados > 0 ? Math.round((leves / tamizados) * 100) : 0;
           var pctMod = tamizados > 0 ? Math.round((moderadas / tamizados) * 100) : 0;
-          var pctSinTamizaje = total > 0 ? Math.round((sinTamizaje / total) * 100) : 0;
           var pctAnemia = tamizados > 0 ? Math.round(((leves + moderadas) / tamizados) * 100) : 0;
           var cobertura = total > 0 ? Math.round((tamizados / total) * 100) : 0;
           var casosActivos = casos.filter(function (c) { return c && c.etapa !== "cerrado"; }).length;
@@ -424,10 +423,6 @@ import Icon from '../components/Icon.astro';
           var setFlex = function (id, valor) {
             var el = document.getElementById(id);
             if (el) el.style.flexGrow = String(Math.max(0, valor));
-          };
-          var setAncho = function (id, pct) {
-            var el = document.getElementById(id);
-            if (el) el.style.width = Math.max(0, Math.min(100, pct)) + "%";
           };
 
           setTxt("kpiTotalPadron", String(total));
@@ -476,27 +471,6 @@ import Icon from '../components/Icon.astro';
           setFlex("dashBarraOtras", otras);
 
           setTxt("dashVolTotal", String(voluntarios.length));
-
-          setTxt("atencionAnemiaTexto", String(moderadas));
-          setTxt("atencionAnemiaUnidad", moderadas === 1 ? "usuario" : "usuarios");
-          setTxt("atencionAnemiaMeta", tamizados > 0
-            ? pctMod + " % de los " + tamizados + " usuarios tamizados"
-            : "Sin tamizajes registrados");
-          setAncho("atencionAnemiaBarra", pctMod);
-
-          setTxt("atencionSinTamizajeTexto", String(sinTamizaje));
-          setTxt("atencionSinTamizajeUnidad", sinTamizaje === 1 ? "usuario" : "usuarios");
-          setTxt("atencionSinTamizajeMeta", total > 0
-            ? pctSinTamizaje + " % de los " + total + " usuarios del padrón"
-            : "Sin padrón registrado");
-          setAncho("atencionSinTamizajeBarra", pctSinTamizaje);
-
-          var filaA = document.getElementById("atencionFilaAnemia");
-          var filaS = document.getElementById("atencionFilaSinTamizaje");
-          if (filaA) filaA.hidden = moderadas <= 0;
-          if (filaS) filaS.hidden = sinTamizaje <= 0;
-          var vacio = document.getElementById("atencionVacio");
-          if (vacio) vacio.hidden = moderadas > 0 || sinTamizaje > 0;
         } catch (e) {
           // Pre-hidratación silenciosa.
         }

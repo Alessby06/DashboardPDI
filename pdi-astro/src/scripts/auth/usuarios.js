@@ -6,9 +6,10 @@
 //  caducidad. La cookie HttpOnly es la que valida el servidor; el
 //  localStorage no puede leerla ni modificarla.
 //
-//  Las marcas locales sirven para el control de acceso de la interfaz
-//  (PageGuard), que ya está documentado como una barrera de operación, no de
-//  seguridad. Las operaciones del perfil sí se validan contra la cookie.
+//  IMPORTANTE: el rol que decide el acceso (PageGuard) ya NO se toma de
+//  localStorage. Se toma de la respuesta de /api/cuenta/sesion, que verifica
+//  la cookie firmada. Las marcas locales son un espejo para pintar; escribirlas
+//  a mano solo cambia lo que se ve, no lo que se permite.
 // ===========================================================================
 import { limpiarSnapshot } from '../core/snapshot.js';
 
@@ -20,11 +21,26 @@ export const CLAVE_USUARIO_FOTO = "pdi_usuario_foto";
 export const CLAVE_SESSION_EXP = "pdi_session_exp";
 // Sedes asignadas a la cuenta: alcance de lectura de las vistas clínicas.
 export const CLAVE_SEDES = "pdi_usuario_sedes";
-// Copia de la última sesión confirmada por el servidor, para no preguntar en
-// cada cambio de página. Vive en sessionStorage: se va con la pestaña.
-const CLAVE_SESION_CACHE = "pdi_sesion_cache";
-const SESION_CACHE_MS = 5 * 60 * 1000;
+// Roles que el servidor reconoce (api/_cuentaBase.mjs, ROLES_VALIDOS). Un rol
+// fuera de esta lista se trata como sesión inválida: no se otorga acceso.
+const ROLES_CONOCIDOS = ["coord", "facilitadora", "promotora", "social", "admin"];
+// Las notificaciones de recuperación viven en esta pestaña.
 const CLAVE_REC = "pdi_rec_pendientes";
+
+/**
+ * Cuenta confirmada por el servidor en ESTE contexto JavaScript. Es la única
+ * fuente de verdad para el rol durante la navegación: sobrevive a los cambios
+ * de página del ClientRouter (los módulos no se recargan) y se pierde en una
+ * recarga completa, que vuelve a preguntar. No se cachea en sessionStorage
+ * porque ese almacén lo escribe el propio cliente y no prueba nada.
+ */
+let cuentaConfirmada = null;
+
+/**
+ * Cambia cada vez que se limpian las marcas. Una respuesta que llegue tarde
+ * (el usuario cerró sesión mientras se verificaba) se descarta.
+ */
+let generacion = 0;
 
 function leerContadorRecuperacion() {
   try {
@@ -36,34 +52,12 @@ function leerContadorRecuperacion() {
 
 /** Enciende el punto de solicitudes pendientes junto a «Cuentas y acceso». */
 function pintarPuntoRecuperacion(total) {
+  // Este módulo también se importa desde las pruebas (sin DOM).
+  if (typeof document === "undefined") return;
   const n = Number(total) || 0;
   document.querySelectorAll("[data-rec-dot]").forEach((el) => {
     el.hidden = n <= 0;
   });
-}
-
-function leerSesionCache() {
-  try {
-    const crudo = sessionStorage.getItem(CLAVE_SESION_CACHE);
-    if (!crudo) return null;
-    const guardado = JSON.parse(crudo);
-    if (!guardado?.cuenta || !Number.isFinite(guardado.ts)) return null;
-    if (Date.now() - guardado.ts > SESION_CACHE_MS) return null;
-    // Si las marcas locales desaparecieron, la copia ya no sirve: hay que
-    // preguntar al servidor para no pintar una sesión cerrada.
-    if (localStorage.getItem(CLAVE_SESION) !== "1") return null;
-    return guardado.cuenta;
-  } catch {
-    return null;
-  }
-}
-
-function guardarSesionCache(cuenta) {
-  try {
-    sessionStorage.setItem(CLAVE_SESION_CACHE, JSON.stringify({ cuenta, ts: Date.now() }));
-  } catch {
-    // Sin almacenamiento disponible se sigue preguntando al servidor.
-  }
 }
 
 /** Guarda la lista de sedes de la cuenta, normalizada a cadenas. */
@@ -76,27 +70,59 @@ function guardarSedes(sedes) {
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 
 /**
- * Verifica si hay una sesión activa y no expirada. Es una comprobación de
- * interfaz: el servidor vuelve a validar la cookie en cada operación.
- * @returns {boolean}
+ * Copia en localStorage lo que el servidor acaba de confirmar. Es solo el
+ * espejo que usan las vistas para pintar; no concede nada por sí mismo.
  */
-export function haySesion() {
-  try {
-    const activa = localStorage.getItem(CLAVE_SESION);
-    const rol = localStorage.getItem(CLAVE_ROL);
-    const expStr = localStorage.getItem(CLAVE_SESSION_EXP);
-
-    if (activa !== "1" || !rol || !expStr) return false;
-
-    const exp = parseInt(expStr, 10);
-    if (isNaN(exp) || Date.now() > exp) {
-      cerrarSesion();
-      return false;
-    }
-    return true;
-  } catch (e) {
-    return false;
+function aplicarCuenta(cuenta, exp) {
+  const loginPrevio = (() => {
+    try { return (localStorage.getItem(CLAVE_USUARIO_LOGIN) || "").toLowerCase().trim(); } catch { return ""; }
+  })();
+  const loginNuevo = String(cuenta.usuario || "").toLowerCase().trim();
+  // Solo borra la copia clínica si cambia de usuario. Si es el mismo usuario,
+  // conserva la copia para que la entrada al dashboard sea inmediata (0 ms).
+  if (loginPrevio && loginNuevo && loginPrevio !== loginNuevo) {
+    limpiarSnapshot();
   }
+  localStorage.setItem(CLAVE_SESION, "1");
+  localStorage.setItem(CLAVE_ROL, cuenta.rol);
+  localStorage.setItem(CLAVE_USUARIO_NOMBRE, cuenta.nombre || "");
+  localStorage.setItem(CLAVE_USUARIO_LOGIN, cuenta.usuario || "");
+  if (exp) localStorage.setItem(CLAVE_SESSION_EXP, String(exp));
+  guardarSedes(cuenta.sedes);
+  if (cuenta.foto) localStorage.setItem(CLAVE_USUARIO_FOTO, cuenta.foto);
+  else localStorage.removeItem(CLAVE_USUARIO_FOTO);
+}
+
+/** Limpia las marcas locales. No habla con el servidor. */
+function limpiarMarcas() {
+  // Invalida cualquier verificación en vuelo: si el usuario cierra sesión
+  // mientras se confirma, la respuesta que llegue después no debe reabrirla.
+  generacion += 1;
+  peticionEnCurso = null;
+  cuentaConfirmada = null;
+  try {
+    localStorage.removeItem(CLAVE_SESION);
+    localStorage.removeItem(CLAVE_ROL);
+    localStorage.removeItem(CLAVE_USUARIO_NOMBRE);
+    localStorage.removeItem(CLAVE_USUARIO_LOGIN);
+    localStorage.removeItem(CLAVE_USUARIO_FOTO);
+    localStorage.removeItem(CLAVE_SESSION_EXP);
+    localStorage.removeItem(CLAVE_SEDES);
+    // El sello de la outbox está ligado a la identidad: no debe sobrevivir al
+    // cierre de sesión ni reutilizarse con otra cuenta.
+    localStorage.removeItem("pdi_auditoria_sello");
+    sessionStorage.clear();
+  } catch (e) {
+    console.warn("[Auth] Error al limpiar la sesión:", e);
+  }
+}
+
+/**
+ * Cuenta confirmada por el servidor en esta carga del documento, o null.
+ * Es lo que debe consultar cualquier decisión de acceso.
+ */
+export function sesionConfirmada() {
+  return cuentaConfirmada;
 }
 
 /**
@@ -124,23 +150,20 @@ export async function autenticar(usuario, clave, codigo = "") {
     }
 
     const expiracion = Number(datos.exp) || (Date.now() + DURACION_SESION_MS);
-    const loginPrevio = (() => {
-      try { return (localStorage.getItem(CLAVE_USUARIO_LOGIN) || "").toLowerCase().trim(); } catch { return ""; }
-    })();
-    const loginNuevo = String(datos.usuario || "").toLowerCase().trim();
-    // Solo borra la copia clínica si cambia de usuario. Si es el mismo usuario,
-    // conserva la copia para que la entrada al dashboard sea inmediata (0 ms).
-    if (loginPrevio && loginNuevo && loginPrevio !== loginNuevo) {
-      limpiarSnapshot();
+    // Un rol que el servidor no reconoce no concede sesión: se trata como
+    // credenciales inválidas en vez de caer a un rol por defecto.
+    if (!ROLES_CONOCIDOS.includes(datos.rol)) {
+      return { ok: false, error: "La cuenta no tiene un rol válido. Avisa a administración." };
     }
-    localStorage.setItem(CLAVE_SESION, "1");
-    localStorage.setItem(CLAVE_ROL, datos.rol || "coord");
-    localStorage.setItem(CLAVE_USUARIO_NOMBRE, datos.nombre || "");
-    localStorage.setItem(CLAVE_USUARIO_LOGIN, datos.usuario || "");
-    localStorage.setItem(CLAVE_SESSION_EXP, String(expiracion));
-    guardarSedes(datos.sedes);
-    if (datos.foto) localStorage.setItem(CLAVE_USUARIO_FOTO, datos.foto);
-    else localStorage.removeItem(CLAVE_USUARIO_FOTO);
+    const cuenta = {
+      usuario: datos.usuario,
+      nombre: datos.nombre,
+      rol: datos.rol,
+      foto: datos.foto,
+      sedes: Array.isArray(datos.sedes) ? datos.sedes : [],
+    };
+    aplicarCuenta(cuenta, expiracion);
+    cuentaConfirmada = cuenta;
 
     return { ok: true, rol: datos.rol, nombre: datos.nombre, debeCambiarClave: Boolean(datos.debeCambiarClave) };
   } catch (err) {
@@ -153,6 +176,7 @@ export async function autenticar(usuario, clave, codigo = "") {
  * retire la cookie HttpOnly. No espera la respuesta para no retrasar la salida.
  */
 export function cerrarSesion() {
+  limpiarMarcas();
   try {
     fetch("/api/cuenta/logout", {
       method: "POST",
@@ -160,92 +184,90 @@ export function cerrarSesion() {
       keepalive: true,
     }).catch(() => {});
   } catch (e) {}
+}
 
-  try {
-    localStorage.removeItem(CLAVE_SESION);
-    localStorage.removeItem(CLAVE_ROL);
-    localStorage.removeItem(CLAVE_USUARIO_NOMBRE);
-    localStorage.removeItem(CLAVE_USUARIO_LOGIN);
-    localStorage.removeItem(CLAVE_USUARIO_FOTO);
-    localStorage.removeItem(CLAVE_SESSION_EXP);
-    localStorage.removeItem(CLAVE_SEDES);
-    // El sello de la outbox está ligado a la identidad: no debe sobrevivir al
-    // cierre de sesión ni reutilizarse con otra cuenta.
-    localStorage.removeItem("pdi_auditoria_sello");
-    sessionStorage.clear();
-  } catch (e) {
-    console.warn("[Auth] Error al cerrar sesión:", e);
+/** Petición en curso, para que dos arranques simultáneos no dupliquen la ida. */
+let peticionEnCurso = null;
+
+/**
+ * Consulta /api/cuenta/sesion y aplica el resultado. Es el único lugar donde
+ * se acepta un rol como válido.
+ */
+async function consultarSesion() {
+  const marca = generacion;
+  const res = await fetch("/api/cuenta/sesion", {
+    credentials: "same-origin",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+
+  // 401 sí es "no hay sesión": se limpian las marcas. Un 5xx es un fallo del
+  // servidor o de la base y NO debe cerrar la sesión del usuario.
+  if (res.status === 401) {
+    limpiarMarcas();
+    return null;
   }
+  if (!res.ok) {
+    // Se propaga: el llamador decide si muestra un reintento. Nunca se debe
+    // confundir una caída del servidor con una sesión inexistente.
+    throw new Error("No se pudo verificar la sesión (" + res.status + ").");
+  }
+
+  const datos = await res.json().catch(() => null);
+  // Se cerró la sesión mientras viajaba la petición: no reabrir nada.
+  if (marca !== generacion) return null;
+  if (!datos?.ok || !datos.cuenta) {
+    limpiarMarcas();
+    return null;
+  }
+
+  const cuenta = datos.cuenta;
+  if (!ROLES_CONOCIDOS.includes(cuenta.rol)) {
+    limpiarMarcas();
+    return null;
+  }
+
+  aplicarCuenta(cuenta, datos.exp);
+  cuentaConfirmada = cuenta;
+  try {
+    sessionStorage.setItem(CLAVE_REC, String(Number(datos.solicitudesPendientes) || 0));
+  } catch {
+    // Sin almacenamiento, el punto se calcula en la siguiente carga.
+  }
+  pintarPuntoRecuperacion(datos.solicitudesPendientes);
+  return cuenta;
 }
 
 /**
- * Sincroniza las marcas locales con la sesión real del servidor. La usan el
- * topbar y el perfil para pintar el nombre y la foto sin esperar al login.
+ * Confirma la sesión contra el servidor y devuelve la cuenta pública, o null
+ * si no hay sesión. Es la única vía por la que la interfaz obtiene el rol.
  *
  * El topbar la llama en cada cambio de página. Para no pagar una ida al
- * servidor (~0,4-1 s) en cada navegación, el resultado se guarda 5 minutos en
- * `sessionStorage`, que vive y muere con la pestaña. El perfil pide
- * `{ forzar: true }` porque muestra datos que deben estar frescos.
+ * servidor (~0,4-1 s) en cada navegación se guarda en memoria del módulo, que
+ * sobrevive a las navegaciones del ClientRouter y se pierde en cada recarga,
+ * justo cuando hay que volver a preguntar. El perfil pide `{ forzar: true }`
+ * porque muestra datos que deben estar frescos.
  * @param {{ forzar?: boolean }} [opciones]
  * @returns {Promise<object|null>} cuenta pública o null
  */
 export async function sincronizarSesion({ forzar = false } = {}) {
-  const cache = !forzar ? leerSesionCache() : null;
-  if (cache) {
-    pintarPuntoRecuperacion(leerContadorRecuperacion());
-    return cache;
-  }
+  if (!forzar && cuentaConfirmada) return cuentaConfirmada;
+  // Dos arranques en el mismo instante (DOMContentLoaded y astro:page-load)
+  // comparten la misma petición en vez de pedirla dos veces.
+  if (!forzar && peticionEnCurso) return peticionEnCurso;
 
-  const loginPrevio = (() => {
-    try { return localStorage.getItem(CLAVE_USUARIO_LOGIN) || ""; } catch { return ""; }
-  })();
+  const tarea = consultarSesion();
+  if (!forzar) peticionEnCurso = tarea;
   try {
-    const res = await fetch("/api/cuenta/sesion", { credentials: "same-origin" });
-
-    // 401 sí es "no hay sesión": se limpian las marcas. Un 5xx es un fallo del
-    // servidor o de la base y NO debe cerrar la sesión del usuario.
-    if (res.status === 401) {
-      cerrarSesion();
-      return null;
-    }
-    if (!res.ok) {
-      throw new Error("No se pudo verificar la sesión (" + res.status + ").");
-    }
-
-    const datos = await res.json().catch(() => null);
-    if (!datos?.ok || !datos.cuenta) return null;
-
-    const cuenta = datos.cuenta;
-    if (loginPrevio && cuenta.usuario && loginPrevio !== cuenta.usuario) {
-      limpiarSnapshot();
-    }
-    localStorage.setItem(CLAVE_SESION, "1");
-    localStorage.setItem(CLAVE_ROL, cuenta.rol || "coord");
-    localStorage.setItem(CLAVE_USUARIO_NOMBRE, cuenta.nombre || "");
-    localStorage.setItem(CLAVE_USUARIO_LOGIN, cuenta.usuario || "");
-    if (datos.exp) localStorage.setItem(CLAVE_SESSION_EXP, String(datos.exp));
-    guardarSedes(cuenta.sedes);
-    if (cuenta.foto) localStorage.setItem(CLAVE_USUARIO_FOTO, cuenta.foto);
-    else localStorage.removeItem(CLAVE_USUARIO_FOTO);
-
-    guardarSesionCache(cuenta);
-    try {
-      sessionStorage.setItem(CLAVE_REC, String(Number(datos.solicitudesPendientes) || 0));
-    } catch {
-      // Sin almacenamiento, el punto se calcula en la siguiente carga.
-    }
-    pintarPuntoRecuperacion(datos.solicitudesPendientes);
-    return cuenta;
-  } catch (e) {
-    // Se propaga: el llamador decide si muestra un reintento. Nunca se debe
-    // confundir una caída del servidor con una sesión inexistente.
-    throw e;
+    return await tarea;
+  } finally {
+    if (peticionEnCurso === tarea) peticionEnCurso = null;
   }
 }
 
 if (typeof window !== "undefined") {
   window.PDI = window.PDI || {};
-  window.PDI.Auth = { haySesion, autenticar, cerrarSesion, sincronizarSesion };
+  window.PDI.Auth = { sesionConfirmada, autenticar, cerrarSesion, sincronizarSesion };
 
   const pintarRec = () => pintarPuntoRecuperacion(leerContadorRecuperacion());
   if (document.readyState === "loading") {

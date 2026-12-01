@@ -27,9 +27,8 @@
 import { pagina, puedeAcceder, paginaDeRespaldo } from "./RouteMap.js";
 
 const CLAVE_ROL = "pdi_active_role";
-const ROL_POR_DEFECTO = "coord";
 
-/** Roles que el sistema reconoce. Deben coincidir con RoleController.rolesConfig. */
+/** Roles que el sistema reconoce. Deben coincidir con api/_cuentaBase.mjs. */
 const ROLES_CONOCIDOS = ["coord", "facilitadora", "promotora", "social", "admin"];
 
 export const PageGuard = {
@@ -39,16 +38,23 @@ export const PageGuard = {
   /** Pagina que se esta mostrando. Se fija en init(). */
   slugActual: null,
 
-  /** Devuelve el rol activo, validado. Nunca devuelve un rol desconocido. */
+  /**
+   * Devuelve el rol guardado, validado, o null si no hay ninguno utilizable.
+   *
+   * No hay rol por defecto: caer a «coord» cuando falta el valor convertia un
+   * almacenamiento vacio en acceso a la bitacora. El valor lo escribe
+   * sincronizarSesion() a partir de /api/cuenta/sesion; si falta, es que la
+   * sesion no esta confirmada y el guardian manda al login.
+   */
   leerRol() {
     try {
       const guardado = localStorage.getItem(CLAVE_ROL);
-      return ROLES_CONOCIDOS.includes(guardado) ? guardado : ROL_POR_DEFECTO;
+      return ROLES_CONOCIDOS.includes(guardado) ? guardado : null;
     } catch (e) {
       // localStorage puede estar bloqueado (modo privado, cookies de terceros
-      // deshabilitadas). Se sigue con el rol por defecto en vez de fallar.
+      // deshabilitadas). Sin almacenamiento no se puede confirmar el rol.
       console.warn("[PageGuard] No se pudo leer el rol activo:", e);
-      return ROL_POR_DEFECTO;
+      return null;
     }
   },
 
@@ -77,6 +83,13 @@ export const PageGuard = {
     const rol = this.leerRol();
 
     this.rolActual = rol;
+
+    // Sin un rol confirmado por el servidor no se dibuja nada: la sesion no
+    // esta verificada y el login es el unico destino valido.
+    if (!rol) {
+      window.location.replace("/login");
+      return null;
+    }
 
     if (!slug || !pagina(slug)) {
       console.error("[PageGuard] La pagina no declara data-page o el slug no existe en RouteMap:", slug);

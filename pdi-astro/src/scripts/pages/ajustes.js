@@ -16,8 +16,8 @@ function montar() {
   AjustesView.render();
 }
 
-function iniciar() {
-  if (!arrancarComun()) return;
+async function iniciar() {
+  if (!(await arrancarComun())) return;
 
   enlazar();
   montar();
@@ -29,6 +29,6 @@ function iniciar() {
 
 document.addEventListener("astro:page-load", () => {
   if (document.body && document.body.getAttribute("data-page") === "ajustes") {
-    iniciar();
+    void iniciar();
   }
 });

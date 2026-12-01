@@ -19,8 +19,8 @@ function montar() {
   ColaboradoresView.render();
 }
 
-function iniciar() {
-  if (!arrancarComun()) return;
+async function iniciar() {
+  if (!(await arrancarComun())) return;
 
   ColaboradoresView.init();
 
@@ -30,7 +30,7 @@ function iniciar() {
 
 document.addEventListener('astro:page-load', () => {
   if (document.body && document.body.getAttribute('data-page') === 'colaboradores') {
-    iniciar();
+    void iniciar();
   }
 });
 
@@ -38,11 +38,11 @@ document.addEventListener('astro:page-load', () => {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     if (document.body && document.body.getAttribute('data-page') === 'colaboradores') {
-      iniciar();
+      void iniciar();
     }
   });
 } else {
   if (document.body && document.body.getAttribute('data-page') === 'colaboradores') {
-    iniciar();
+    void iniciar();
   }
 }

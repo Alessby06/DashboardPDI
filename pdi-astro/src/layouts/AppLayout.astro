@@ -149,31 +149,10 @@ const impeccableLive =
         }
       }, true);
 
-      // 0.b Seguridad inmediata: si no hay sesión activa o expiró, redirigir al login antes de renderizar
-      try {
-        var sesionActiva = localStorage.getItem("pdi_sesion_activa");
-        var login = localStorage.getItem("pdi_usuario_login");
-        var expStr = localStorage.getItem("pdi_session_exp");
-        var exp = expStr ? parseInt(expStr, 10) : 0;
-        var ahora = Date.now();
-
-        if (sesionActiva !== "1" || !login || !exp || ahora > exp) {
-          localStorage.removeItem("pdi_sesion_activa");
-          localStorage.removeItem("pdi_active_role");
-          localStorage.removeItem("pdi_usuario_nombre");
-          localStorage.removeItem("pdi_usuario_login");
-          localStorage.removeItem("pdi_usuario_foto");
-          localStorage.removeItem("pdi_session_exp");
-          // La copia clínica de la pestaña no debe sobrevivir a una sesión
-          // vencida.
-          try { sessionStorage.removeItem("pdi_snapshot_v1"); } catch (e) {}
-          window.location.replace("/login");
-          return;
-        }
-      } catch (e) {
-        window.location.replace("/login");
-        return;
-      }
+      // 0.b La sesión NO se decide aquí. Antes bastaba con escribir
+      // `pdi_sesion_activa` en localStorage para saltarse el login. Ahora la
+      // verifica el servidor (cookie HttpOnly) en Bootstrap.arrancarComun(),
+      // que además fija el rol confirmado antes de dejar pintar la página.
 
       function aplicarTema(doc) {
         try {
@@ -200,7 +179,7 @@ const impeccableLive =
               targetDoc.documentElement.removeAttribute("data-sidebar-pc");
             }
           }
-          var rolActivo = localStorage.getItem("pdi_active_role") || "coord";
+          var rolActivo = localStorage.getItem("pdi_active_role") || "";
           targetDoc.documentElement.setAttribute("data-user-role", rolActivo);
 
           // Android recibe una entrada/salida de bottom sheet más pausada.
@@ -263,7 +242,7 @@ const impeccableLive =
             var url = ev.to ? new URL(ev.to) : null;
             if (url && url.pathname.includes("/social")) {
               var tab = url.searchParams.get("tab");
-              var rol = localStorage.getItem("pdi_active_role") || "coord";
+              var rol = localStorage.getItem("pdi_active_role") || "";
               var activeTab = "kanban";
               if (tab === "autorizaciones" && (rol === "coord" || rol === "admin")) {
                 activeTab = "autorizaciones";

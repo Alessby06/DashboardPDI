@@ -71,14 +71,14 @@ function montar() {
   DashboardView.render(BeneficiarioModel.getStats(filtroSede));
 }
 
-function iniciar() {
+async function iniciar() {
   // Engancha la reactividad antes de arrancar: la hidratación puede terminar
   // durante arrancarComun() y el evento no debe perderse.
   enlazar();
 
   // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
   // nada mas que hacer en este documento.
-  if (!arrancarComun()) return;
+  if (!(await arrancarComun())) return;
 
   listo = true;
   DashboardView.reiniciarEntrada();
@@ -97,6 +97,6 @@ function iniciar() {
 
 document.addEventListener("astro:page-load", () => {
   if (document.body && document.body.getAttribute("data-page") === "dashboard") {
-    iniciar();
+    void iniciar();
   }
 });

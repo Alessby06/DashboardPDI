@@ -505,79 +505,22 @@
 }
 
 /* ===========================================================================
-   MODAL / DRAWER FICHA DE COLABORADORES E INSTITUCIONES
+   DRAWER DE COLABORADOR E INSTITUCIÓN (FICHAS A4 / A5)
+   Cuatro grupos con el mismo peso. Cabecera, cuerpo y pie comparten el borde
+   izquierdo de 22 px: antes cada uno tenía su propio padding y la ficha se
+   leía desalineada.
    =========================================================================== */
 
-/* Chips interactivos de programas articulados (Emil Kowalski craft) */
-.colab-programas-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
-  background: var(--surface-2);
-  border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--border-subtle);
-}
-
-.colab-chip-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-secondary, #666);
-  background: var(--surface-1);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm, 6px);
-  cursor: pointer;
-  user-select: none;
-  transition: transform 150ms var(--ease-out),
-              background-color 150ms var(--ease-out),
-              border-color 150ms var(--ease-out),
-              color 150ms var(--ease-out),
-              box-shadow 150ms var(--ease-out);
-}
-
-.colab-chip-pill:active {
-  transform: scale(0.97);
-}
-
-.colab-chip-pill input[type="checkbox"] {
-  accent-color: var(--brand-primary, #b86e1e);
-  width: 15px;
-  height: 15px;
+.colab-drawer-title {
   margin: 0;
-  cursor: pointer;
 }
 
-.colab-chip-pill:has(input[type="checkbox"]:checked) {
-  background: rgba(184, 110, 30, 0.08);
-  border-color: var(--brand-primary, #b86e1e);
-  color: var(--text-main);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(184, 110, 30, 0.06);
+.colab-drawer-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
-.colab-chip-icon {
-  font-size: 13.5px;
-  line-height: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .colab-chip-pill:hover {
-    border-color: var(--border-focus, #c2782b);
-    background: var(--surface-2);
-    color: var(--text-main);
-  }
-}
-
-
-
-/* ===========================================================================
-   MODAL DE COLABORADORES: FORMULARIO LIMPIO Y CONTROLES
-   =========================================================================== */
 .colab-modal-form {
   display: flex;
   flex-direction: column;
@@ -588,12 +531,13 @@
 }
 
 .colab-modal-body {
-  padding: 20px;
+  padding: 20px 22px 28px;
   overflow-y: auto;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+  scroll-padding-bottom: 28px;
 }
 
 .colab-modal-footer {
@@ -602,43 +546,63 @@
   justify-content: flex-end;
   gap: 10px;
   border-top: 1px solid var(--border-subtle);
-  padding: 14px 20px;
+  padding: 14px 22px;
   background: var(--surface-1);
 }
 
-.colab-form-section {
-  background: var(--surface-2);
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+/* Grupo de campos: rótulo, contenido y una línea que lo separa del anterior.
+   Sin cajas anidadas: el drawer ya es una caja. */
+.colab-form-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.colab-form-section-title {
-  font-size: 12.5px;
-  color: var(--text-main);
+.colab-form-group:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.colab-form-group-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.colab-form-group-title svg {
+  color: var(--text-dim);
+  flex: 0 0 auto;
 }
 
 .colab-form-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 12px 14px;
 }
 
+/* El código modular es más corto que "Secundaria" o "Completo". */
 .colab-form-grid-3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: 0.85fr 1fr 1fr;
+  gap: 12px 14px;
 }
 
 .colab-form-grid-2 > *,
 .colab-form-grid-3 > * {
   min-width: 0;
+}
+
+/* Un `<select>` mide 3 px menos que un `<input>` con el mismo relleno, y en la
+   rejilla de dos columnas los bajos dejan de coincidir. */
+.colab-modal-body .form-control {
+  min-height: 41px;
 }
 
 .colab-form-grid-2 input:not([type="checkbox"]):not([type="radio"]),
@@ -658,50 +622,107 @@
 
 .colab-form-label {
   display: block;
+  margin-bottom: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-main);
-  margin-bottom: 4px;
-}
-
-.colab-form-label--sm {
-  font-size: 11.5px;
-}
-
-.colab-form-label--icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  color: var(--text-muted);
 }
 
 .colab-form-label--group {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
-.colab-form-select {
-  height: 38px;
-}
-
-.colab-form-select--sm {
-  height: 34px;
-  font-size: 12px;
-}
-
-.colab-form-input--sm {
-  padding: 6px 10px;
-  font-size: 12px;
-}
-
+/* Los selects heredan la altura del .form-control: fijarla a 38 px los dejaba
+   más bajos que los inputs de al lado. */
 .colab-form-textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  line-height: 1.5;
   resize: vertical;
 }
 
+/* --- Programas articulados: una sola casilla, sin iconos repetidos ------ */
+.colab-programas-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
 .colab-chip-pill {
-  transition: background-color var(--dur-fast) var(--ease-smooth),
-    border-color var(--dur-fast) var(--ease-smooth),
-    transform 160ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-1);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 150ms var(--ease-out),
+              border-color 150ms var(--ease-out),
+              color 150ms var(--ease-out),
+              transform 160ms var(--ease-out);
 }
 
 .colab-chip-pill:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
+}
+
+/* En el bottom sheet los pills cortos y los largos alternan filas de distinto
+   ancho: una casilla por línea lo lee como lista y no como mosaico roto. */
+@media (max-width: 640px) {
+  .colab-programas-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .colab-chip-pill {
+    width: 100%;
+  }
+}
+
+/* Casilla nativa, como el resto de la app (`.cuentas-sede-item`): el check lo
+   dibuja el navegador y el tema entra por accent-color. */
+.colab-chip-pill input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--brand-fill);
+  cursor: pointer;
+}
+
+.colab-chip-pill:has(input[type="checkbox"]:checked) {
+  background: var(--chart-blue-bg);
+  border-color: var(--chart-blue-border);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.colab-chip-pill:has(input[type="checkbox"]:focus-visible) {
+  outline: 2px solid var(--border-focus, var(--text-main));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-chip-pill:hover {
+    border-color: var(--text-dim);
+    background: var(--surface-2);
+    color: var(--text-main);
+  }
+
+  /* El pill marcado conserva su tinte al pasar el cursor. */
+  .colab-chip-pill:has(input[type="checkbox"]:checked):hover {
+    background: var(--chart-blue-bg);
+    border-color: var(--chart-blue-border);
+  }
 }
