@@ -9,6 +9,11 @@ import { ToastView } from '../views/ToastView.js';
 import { AnimationEngine } from '../utils/AnimationEngine.js';
 import { esTransicionValida } from '../utils/transicionesCaso.js';
 
+/** La canalización solo se pide con la evaluación aprobada. */
+function faltaEvaluacionParaCanalizar(caso, nuevaEtapa) {
+  return nuevaEtapa === 'canalizado' && caso?.etapa === 'evaluacion' && !caso.evaluacion;
+}
+
 export const SocialController = {
   /**
    * Abre el flujo de cambio de fase. Ningún rol mueve la etapa por su cuenta:
@@ -33,6 +38,15 @@ export const SocialController = {
         "Solicitud en curso",
         "Espera la respuesta de Coordinación antes de pedir otro cambio.",
         "info",
+      );
+      return;
+    }
+
+    if (faltaEvaluacionParaCanalizar(caso, nuevaEtapa)) {
+      ToastView.show(
+        "Evaluación pendiente",
+        "Aprueba la evaluación antes de canalizar el caso.",
+        "warning",
       );
       return;
     }
@@ -80,6 +94,14 @@ export const SocialController = {
         "Solicitud en curso",
         "Espera la respuesta de Coordinación antes de pedir otro cambio.",
         "info",
+      );
+      return;
+    }
+    if (faltaEvaluacionParaCanalizar(actual, nuevaEtapa)) {
+      ToastView.show(
+        "Evaluación pendiente",
+        "Aprueba la evaluación antes de canalizar el caso.",
+        "warning",
       );
       return;
     }

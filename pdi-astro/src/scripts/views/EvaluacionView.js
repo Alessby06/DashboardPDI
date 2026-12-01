@@ -1009,14 +1009,16 @@ export const EvaluacionView = {
     const banner = document.getElementById('evalBanner');
     if (!banner) return;
     const rol = localStorage.getItem('pdi_active_role') || 'social';
-    const puedeResolver = rol === 'coord' || rol === 'admin';
+    const puedeResolver = rol === 'coord';
     if (this.estado === 'aprobada') {
       banner.hidden = false;
       banner.className = 'eval-banner is-ok';
-      const puedeCanalizar = puedeResolver && this.caso?.etapa === 'evaluacion';
-      banner.innerHTML = `<div><strong>Evaluación aprobada.</strong> Puedes crear una nueva versión si la situación cambió.</div>
+      const enEvaluacion = this.caso?.etapa === 'evaluacion';
+      banner.innerHTML = `<div><strong>Evaluación aprobada.</strong> ${enEvaluacion
+        ? 'El caso sigue en En Evaluación hasta que solicites la canalización.'
+        : 'El caso ya no está en En Evaluación.'}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${puedeCanalizar ? '<button type="button" class="btn-action primary" data-eval-action="canalizar">Canalizar caso</button>' : ''}
+          ${enEvaluacion ? '<button type="button" class="btn-action primary" data-eval-action="canalizar">Solicitar canalización</button>' : ''}
           <button type="button" class="btn-action btn-secondary" data-eval-action="nueva-version">Nueva versión</button>
         </div>`;
       return;
@@ -1142,6 +1144,11 @@ export const EvaluacionView = {
 
   async resolver(decision) {
     if (!this.evalId) return;
+    const rol = localStorage.getItem('pdi_active_role') || 'social';
+    if (rol !== 'coord') {
+      ToastView.show('Solo Coordinación', 'Solo Coordinación puede aprobar o rechazar la evaluación.', 'warning');
+      return;
+    }
     const comentario = document.getElementById('evalComentario')?.value || '';
     const res = await resolverEvaluacion(
       this.evalId, decision, comentario,
@@ -1160,13 +1167,12 @@ export const EvaluacionView = {
       decision === 'aprobada' ? 'El caso ya tiene un puntaje oficial.' : 'Trabajo Social puede corregirla.', 'success');
   },
 
-  /** Aprobada la evaluación, mueve el caso a Canalizados y vuelve al tablero. */
+  /** Solicita la canalización; Coordinación la aprueba y recién ahí avanza. */
   canalizarCaso() {
     const casoId = this.caso?._casoId || this.casoId;
     const controller = window.PDI?.SocialController;
     if (!casoId || !controller?.moverCaso) return;
-    // La vista acaba de aprobar: se omite el aviso de "sin evaluación".
-    controller.moverCaso(casoId, 'canalizado', { omitirAviso: true });
+    controller.moverCaso(casoId, 'canalizado');
     window.PDI?.SocialKanbanView?.volverDeEvaluacion?.();
   },
 

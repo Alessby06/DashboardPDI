@@ -1294,8 +1294,53 @@
       box-shadow: none;
     }
 
-    .kanban-btn.is-waiting:active {
+    .kanban-btn.is-locked {
+      background: var(--surface-2);
+      color: var(--text-dim);
+      border-color: var(--border-subtle);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .kanban-btn.is-waiting:active,
+    .kanban-btn.is-locked:active {
       transform: none;
+    }
+
+    .btn-action.is-locked {
+      background: var(--surface-2);
+      color: var(--text-dim);
+      border-color: var(--border-subtle);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-action.is-locked:active {
+      transform: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .kanban-btn.is-locked:hover {
+        background: var(--surface-2);
+        color: var(--text-dim);
+        border-color: var(--border-subtle);
+        box-shadow: none;
+        transform: none;
+      }
+
+      .btn-action.is-locked:hover {
+        background: var(--surface-2);
+        color: var(--text-dim);
+        border-color: var(--border-subtle);
+        box-shadow: none;
+      }
+    }
+
+    .kanban-card-locked-hint {
+      margin: 0;
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: var(--text-muted);
     }
 
     .kanban-card-waiting {
@@ -1335,6 +1380,14 @@
       font-size: 11.5px;
       line-height: 1.35;
       color: var(--text-warning);
+    }
+
+    .modal-caso-nota {
+      flex-basis: 100%;
+      text-align: right;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
     }
 
     .kanban-btn {

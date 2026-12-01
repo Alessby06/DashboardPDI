@@ -456,6 +456,10 @@ export const SocialKanbanView = {
         && c.etapa === "pendiente"
         && c.ultimaResolucion?.estado === "rechazada"
         && esInicioEvaluacion(c.ultimaResolucion?.etapaOrigen, c.ultimaResolucion?.etapaDestino);
+      const rechazoCanalizacion = !tieneSolicitud
+        && c.etapa === "evaluacion"
+        && c.ultimaResolucion?.estado === "rechazada"
+        && c.ultimaResolucion?.etapaDestino === "canalizado";
 
       if (tieneSolicitud) {
         if (solicitudInicio) {
@@ -496,8 +500,17 @@ export const SocialKanbanView = {
         `;
       } else if (c.etapa === "evaluacion") {
         const accion = this._accionEvaluacion(c);
-        const aprobada = c.evaluacionFlujo?.estado === "aprobada";
-        actionsHtml = `
+        const evalAprobada = Boolean(c.evaluacion);
+        const avisoCanalizacion = rechazoCanalizacion
+          ? `<div class="kanban-card-rechazo" title="${escapar(c.ultimaResolucion.comentarioResolucion || 'Sin comentario')}">
+              ${iconHtml("estado.alerta", { size: 14 })}
+              <span><strong>Canalización rechazada.</strong> ${escapar(c.ultimaResolucion.comentarioResolucion || 'Vuelve a solicitarla.')}</span>
+            </div>`
+          : "";
+        const accionCanalizar = evalAprobada
+          ? attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado'))`)
+          : 'disabled title="Primero aprueba la evaluación"';
+        actionsHtml = `${avisoCanalizacion}
           <div class="kanban-actions-col">
             <button type="button" class="kanban-btn primary full-width"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(c))}')`)}>
@@ -510,12 +523,13 @@ export const SocialKanbanView = {
                 ${iconHtml("accion.volver", { size: null })}
                 <span>Pendiente</span>
               </button>
-              <button type="button" class="kanban-btn ${aprobada ? 'primary' : 'secondary'} flex-1"
-                ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado'))`)}>
+              <button type="button" class="kanban-btn ${evalAprobada ? 'primary' : 'is-locked'} flex-1"
+                ${accionCanalizar}>
                 ${iconHtml("comunicacion.enviar", { size: null })}
                 <span>Canalizar</span>
               </button>
             </div>
+            ${evalAprobada ? "" : '<p class="kanban-card-locked-hint">La canalización se habilita al aprobar la evaluación.</p>'}
           </div>
         `;
       } else if (c.etapa === "canalizado") {
@@ -1015,8 +1029,15 @@ export const SocialKanbanView = {
         `;
       } else if (caso.etapa === "evaluacion") {
         const accion = this._accionEvaluacion(caso);
-        const aprobada = caso.evaluacionFlujo?.estado === "aprobada";
+        const evalAprobada = Boolean(caso.evaluacion);
+        const avisoCanalizacion = caso.ultimaResolucion
+          && caso.ultimaResolucion.estado === "rechazada"
+          && caso.ultimaResolucion.etapaDestino === "canalizado"
+          ? `<span class="modal-caso-rechazo">Canalización rechazada: ${escapar(caso.ultimaResolucion.comentarioResolucion || "sin comentario")}</span>`
+          : "";
         dynamicBox.innerHTML = `
+          ${avisoCanalizacion}
+          ${evalAprobada ? "" : '<span class="modal-caso-nota">La canalización se habilita al aprobar la evaluación.</span>'}
           <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
             ${iconHtml(accion.icon, { size: 15 })}
             <span>${escapar(accion.label)}</span>
@@ -1025,10 +1046,15 @@ export const SocialKanbanView = {
             ${iconHtml("accion.volver", { size: 15 })}
             <span>Regresar a Pendiente</span>
           </button>
-          <button type="button" class="btn-action ${aprobada ? "primary" : "btn-secondary"}" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
-            ${iconHtml("comunicacion.enviar", { size: 15 })}
-            <span>Canalizar Caso</span>
-          </button>
+          ${evalAprobada
+            ? `<button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
+                ${iconHtml("comunicacion.enviar", { size: 15 })}
+                <span>Canalizar Caso</span>
+              </button>`
+            : `<button type="button" class="btn-action is-locked" disabled title="Primero aprueba la evaluación">
+                ${iconHtml("comunicacion.enviar", { size: 15 })}
+                <span>Canalizar Caso</span>
+              </button>`}
         `;
       } else if (caso.etapa === "canalizado") {
         dynamicBox.innerHTML = `
@@ -1299,7 +1325,10 @@ export const SocialKanbanView = {
       return;
     }
     this.closeModalDetalleCaso();
-    this.switchSocialTab('evaluacion', true, { caso });
+    // Si la evaluación oficial está aprobada, "Ver evaluación" abre esa
+    // versión y no un borrador posterior.
+    const evalId = caso.evaluacion?.id || '';
+    this.switchSocialTab('evaluacion', true, { caso, ...(evalId ? { eval: evalId } : {}) });
   },
 
   /** Llena el selector con los casos autorizados para evaluar. */
@@ -2049,6 +2078,7 @@ export const SocialKanbanView = {
     const norm = (v) => String(v || "").replace(/[⟨⟩]/g, "");
     const casos = CasoSocialModel.getAll?.() || [];
     const casoDe = (id) => casos.find((c) => norm(claveCaso(c)) === norm(id)) || null;
+    const puedeAprobar = (localStorage.getItem("pdi_active_role") || "social") === "coord";
 
     contenedor.innerHTML = `
       <div class="social-requests-grid">
@@ -2081,7 +2111,7 @@ export const SocialKanbanView = {
                 <button type="button" class="btn-action primary"
                   ${attrsDe(`window.PDI?.SocialKanbanView?.revisarEvaluacion(${escaparEnManejador(evaluacion._evalId)}, ${escaparEnManejador(evaluacion.casoId || "")})`)}>
                   ${iconHtml("archivo.documento", { size: 14 })}
-                  <span>Revisar evaluación</span>
+                  <span>${puedeAprobar ? "Revisar evaluación" : "Ver evaluación"}</span>
                 </button>
               </div>
             </div>
