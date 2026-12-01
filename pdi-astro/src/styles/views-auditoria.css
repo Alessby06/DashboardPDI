@@ -211,7 +211,7 @@
       line-height: 1.2;
     }
 
-    /* Contenedor y Botón de Icono Legal Ley N.° 29733 */
+    /* Contenedor y BotÃ³n de Icono Legal Ley N.Â° 29733 */
     .audit-legal-popover-wrapper {
       position: relative;
       display: inline-flex;
@@ -241,7 +241,7 @@
       }
     }
 
-    /* Popover Flotante de Ley N.° 29733 */
+    /* Popover Flotante de Ley N.Â° 29733 */
     .audit-legal-popover {
       position: absolute;
       top: calc(100% + 8px);
@@ -269,7 +269,7 @@
       }
     }
 
-    /* Mostrar al activar en móvil (tap) */
+    /* Mostrar al activar en mÃ³vil (tap) */
     .audit-legal-popover-wrapper.open .audit-legal-popover {
       opacity: 1;
       visibility: visible;
@@ -304,7 +304,7 @@
 
     /* Estilo para Facetas con conteo Cero (Deshabilitadas y en gris) */
 
-    /* Barra Resumen Dinámica y Compacta de Auditoría */
+    /* Barra Resumen DinÃ¡mica y Compacta de AuditorÃ­a */
     .audit-summary-bar {
       display: flex;
       align-items: center;
@@ -330,46 +330,6 @@
         border-color: var(--border-bright);
         transform: translateY(-1px);
       }
-    }
-
-    .audit-kpi-icon-box {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .audit-kpi-icon-box.total {
-      background: rgba(var(--brand-rgb), 0.12);
-      color: var(--text-brand);
-      border: 1px solid var(--gt-green-border);
-    }
-
-    .audit-kpi-icon-box.rutinario {
-      background: var(--chip-green-bg);
-      color: var(--gt-green);
-      border: 1px solid var(--gt-green-border);
-    }
-
-    .audit-kpi-icon-box.importante {
-      background: var(--chip-yellow-bg);
-      color: var(--text-warning);
-      border: 1px solid var(--gt-yellow-border);
-    }
-
-    .audit-kpi-icon-box.sensibles {
-      background: var(--chip-red-bg);
-      color: var(--text-danger);
-      border: 1px solid var(--gt-red-border);
-    }
-
-    .audit-kpi-info {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
     }
 
     .audit-kpi-label {
@@ -498,84 +458,6 @@
         margin-bottom: 10px;
       }
 }
-    .audit-user-cell {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .audit-user-avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: var(--radius-full);
-      background: var(--surface-2);
-      color: var(--text-muted);
-      font-weight: 700;
-      font-size: 10px;
-      letter-spacing: -0.01em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border-subtle);
-      flex-shrink: 0;
-    }
-
-    .audit-user-text {
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    /* Nombre del usuario: escala sobria que no satura la fila */
-    .audit-user-name {
-      font-weight: 600;
-      font-size: 12.5px;
-      color: var(--text-main);
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .audit-user-role {
-      font-size: 11px;
-      color: var(--text-dim);
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Fila interactiva y acción */
-    .audit-row-interactive {
-      cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease-smooth);
-    }
-
-    /* Vercel Guidelines: evitar anillo de foco en clic de ratón */
-    .audit-row-interactive:focus:not(:focus-visible) {
-      outline: none;
-    }
-
-    .audit-row-interactive:focus-visible {
-      outline: 2px solid var(--border-focus);
-      outline-offset: -2px;
-    }
-
-    .audit-row-interactive.is-expanded {
-      background-color: var(--surface-2) !important;
-    }
-
-    .audit-row-interactive.is-expanded > td {
-      border-bottom-color: transparent !important;
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .audit-row-interactive:not(.is-expanded):hover {
-        background: var(--surface-hover) !important;
-      }
-    }
-
     .audit-entity-link--usuario code,
     .audit-entity-code--usuario {
       color: var(--text-brand);
@@ -586,18 +468,6 @@
       font-family: var(--mono-font);
       font-weight: 700;
       color: var(--text-main);
-    }
-
-    .audit-timestamp {
-      font-family: var(--mono-font);
-      font-size: 12px;
-      color: var(--text-dim);
-      white-space: nowrap;
-    }
-
-    .audit-user-role {
-      font-size: 12px;
-      color: var(--text-muted);
     }
 
     .audit-entity-link {
@@ -665,7 +535,7 @@
       border-color: var(--action);
     }
 
-    /* Barra de Paginación y Densidad */
+    /* Barra de PaginaciÃ³n y Densidad */
     .audit-pagination-bar,
     .padron-pagination-bar {
       display: flex;
@@ -800,7 +670,7 @@
 
     @media (max-width: 900px) {
 
-      /* Animación de entrada viva y escalonada (Staggered Reveal) en móviles */
+      /* AnimaciÃ³n de entrada viva y escalonada (Staggered Reveal) en mÃ³viles */
 
     }
 
@@ -853,7 +723,7 @@
        antes dimensionaba la caja del modal (82vh, 1080px) no hace falta:
        el marco de la pagina vive en css/expediente.css. === */
 
-    /* Rediseño Sección 5: Ley N.° 29733 (PC & Móvil) */
+    /* RediseÃ±o SecciÃ³n 5: Ley N.Â° 29733 (PC & MÃ³vil) */
 
     .ley-consent-card {
       background: var(--surface-1);
@@ -882,24 +752,24 @@
       align-self: flex-start;
     }
 
-    /* === OPTIMIZACIÓN RESPONSIVA PARA DISPOSITIVOS MÓVILES (ANDROID / TABLETS <= 768px) === */
+    /* === OPTIMIZACIÃ“N RESPONSIVA PARA DISPOSITIVOS MÃ“VILES (ANDROID / TABLETS <= 768px) === */
     @media (max-width: 768px) {
 
-      /* Barra de Pestañas Deslizable Horizontal (Pill Tabs) */
+      /* Barra de PestaÃ±as Deslizable Horizontal (Pill Tabs) */
 
       /* Carnet de Identidad en formato Horizontal Compacto */
 
-      /* Formularios en 1 Sola Columna para Móviles (Expediente y Nuevo Usuario) */
+      /* Formularios en 1 Sola Columna para MÃ³viles (Expediente y Nuevo Usuario) */
 
-      /* Padrón de Personas Autorizadas */
+      /* PadrÃ³n de Personas Autorizadas */
     }
 
-/* === OPTIMIZACIÓN MÓVIL TOTAL EXPEDIENTE (ALTA PRIORIDAD PARA ANDROID <= 768px) === */
+/* === OPTIMIZACIÃ“N MÃ“VIL TOTAL EXPEDIENTE (ALTA PRIORIDAD PARA ANDROID <= 768px) === */
 
 /* Photo Uploader Component */
 
 /* ==========================================================================
-   PADRÓN BENEFICIARIOS: Búsqueda Facetada, Píldoras de Chips y Slider de Edad
+   PADRÃ“N BENEFICIARIOS: BÃºsqueda Facetada, PÃ­ldoras de Chips y Slider de Edad
    ========================================================================== */
 
 .padron-dropdown-item {
@@ -982,7 +852,7 @@
   margin-left: 6px;
 }
 
-/* === CROQUIS Y GEORREFERENCIACIÓN DE VIVIENDA (GOOGLE MAPS & FACHADA) === */
+/* === CROQUIS Y GEORREFERENCIACIÃ“N DE VIVIENDA (GOOGLE MAPS & FACHADA) === */
 
 /* Estilo Linear / Raycast: Cross-Fade de Opacidad Pura (200ms) - Cero Lag y 120 FPS */
 
@@ -990,7 +860,7 @@
 
 /* Estado 3: Modo Auto (Sensor Inteligente) */
 
-/* 3. Sensor / Monitor SO: Latido rítmico de sincronización inteligente */
+/* 3. Sensor / Monitor SO: Latido rÃ­tmico de sincronizaciÃ³n inteligente */
 
 /* Adaptabilidad para Cajas de Carga de Foto y Secciones de Retiro en Modo Oscuro */
 
@@ -999,20 +869,20 @@
    ========================================== */
 
 /* ===========================================================================
-   TABLA DE AUDITORÍA: COLUMNAS Y TEXTOS LARGOS
+   TABLA DE AUDITORÃA: COLUMNAS Y TEXTOS LARGOS
    Siete columnas con contenido libre (acciones del sistema, cargos, detalles)
    y un ancho de tarjeta que en una laptop ronda los 1050 px. Con
-   `table-layout: auto` el navegador repartía por contenido: "Administrador"
-   se partía a mitad de palabra, "Detalle" se apilaba letra a letra y la
-   última columna quedaba fuera del recorte horizontal.
+   `table-layout: auto` el navegador repartÃ­a por contenido: "Administrador"
+   se partÃ­a a mitad de palabra, "Detalle" se apilaba letra a letra y la
+   Ãºltima columna quedaba fuera del recorte horizontal.
    Ahora los anchos van en porcentaje, igual que en el padron, salud, educativo
    y voluntariados: la tabla conserva el ritmo de las otras cuatro y el
-   porcentaje sobrante se reparte solo. El detalle se limita a dos líneas y
+   porcentaje sobrante se reparte solo. El detalle se limita a dos lÃ­neas y
    conserva el texto completo en su title.
    =========================================================================== */
 @media (min-width: 769px) {
   /* Mismo suelo de ancho que las otras cuatro tablas: 940 px. Con 1080 la
-     tabla se salía de la tarjeta en pantallas de 1280 px y obligaba a
+     tabla se salÃ­a de la tarjeta en pantallas de 1280 px y obligaba a
      desplazar en horizontal para leer el estado. */
   #view-auditoria .card .data-table {
     min-width: 980px;
@@ -1030,7 +900,7 @@
     color: var(--text-dim);
   }
 
-  /* Cuadrícula precisa de la bitácora institucional (exclusivo para filas del ledger superior) */
+  /* CuadrÃ­cula precisa de la bitÃ¡cora institucional (exclusivo para filas del ledger superior) */
   #view-auditoria .card .data-table > thead > tr > th:nth-child(1),
   #view-auditoria .card .data-table > tbody > tr.audit-row-interactive > td:nth-child(1) { width: 110px; min-width: 110px; max-width: 110px; }
 
@@ -1060,10 +930,10 @@
 }
 
 /* ===========================================================================
-   AUDITORÍA: LENGUAJE DE ACCIÓN Y ESTADO
-   La acción se dibuja como una línea de parte (barra fina de color + texto),
-   igual que las estrategias del padrón; el estado, como el punto de 6 px con
-   su valor, igual que el padron, el educativo y la salud. Sin píldoras.
+   AUDITORÃA: LENGUAJE DE ACCIÃ“N Y ESTADO
+   La acciÃ³n se dibuja como una lÃ­nea de parte (barra fina de color + texto),
+   igual que las estrategias del padrÃ³n; el estado, como el punto de 6 px con
+   su valor, igual que el padron, el educativo y la salud. Sin pÃ­ldoras.
    =========================================================================== */
 .audit-accion {
   display: inline-flex;
@@ -1131,7 +1001,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* Objetivos táctiles: 44 px en móvil para paginar, exportar y buscar. */
+  /* Objetivos tÃ¡ctiles: 44 px en mÃ³vil para paginar, exportar y buscar. */
   #view-auditoria .btn-action-sm,
   #view-auditoria .btn-page {
     min-height: 44px;
@@ -1149,7 +1019,7 @@
     text-align: left;
   }
 
-  /* Densidad y paginación: el selector baja a su propia fila y los botones
+  /* Densidad y paginaciÃ³n: el selector baja a su propia fila y los botones
      reducen el aire para caber en 360 px sin recortar el texto. */
   #view-auditoria .padron-density-wrapper {
     flex: 0 0 100%;
@@ -1160,9 +1030,9 @@
     max-width: 100%;
   }
 
-  /* El control medía 16 px menos que su propio texto y "10 por página"
-     aparecía con puntos suspensivos. Con ancho suficiente para la opción más
-     larga ("50 por página (Máx)") el valor se lee completo. */
+  /* El control medÃ­a 16 px menos que su propio texto y "10 por pÃ¡gina"
+     aparecÃ­a con puntos suspensivos. Con ancho suficiente para la opciÃ³n mÃ¡s
+     larga ("50 por pÃ¡gina (MÃ¡x)") el valor se lee completo. */
   #view-auditoria .padron-density-wrapper .pdi-select {
     width: 168px;
     min-width: 168px;
@@ -1178,9 +1048,9 @@
   }
 }
 
-/* Solo cuando la tarjeta es estrecha de verdad (teléfonos) la acción
-   registrada se apila: la píldora, que no parte palabras, necesita el ancho
-   completo. A partir de 480 px etiqueta y acción conviven en la misma fila. */
+/* Solo cuando la tarjeta es estrecha de verdad (telÃ©fonos) la acciÃ³n
+   registrada se apila: la pÃ­ldora, que no parte palabras, necesita el ancho
+   completo. A partir de 480 px etiqueta y acciÃ³n conviven en la misma fila. */
 @media (max-width: 480px) {
   #mobileCardsAuditoria .audit-row-action {
     flex-direction: column;
@@ -1194,250 +1064,662 @@
   }
 }
 
-/* --- Remake Historial de Cambios: Expandable Ledger & Severity Badges --- */
-.audit-sev-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border-radius: var(--radius-full);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.audit-sev-badge.sev-rutinario {
-  background: var(--chip-green-bg);
-  color: var(--text-brand);
-  border: 1px solid var(--gt-green-border);
-}
-.audit-sev-badge.sev-importante {
-  background: var(--chip-yellow-bg);
-  color: var(--text-warning);
-  border: 1px solid var(--gt-yellow-border);
-}
-.audit-sev-badge.sev-sensible {
-  background: var(--chip-red-bg);
-  color: var(--text-danger);
-  border: 1px solid var(--gt-red-border);
-}
-.audit-sev-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.audit-sev-dot.dot-green { background: var(--gt-green); }
-.audit-sev-dot.dot-amber { background: var(--gt-yellow); }
-.audit-sev-dot.dot-red { background: var(--gt-red); }
 
-/* La severidad se lee como marca de estado: punto + palabra, sin píldora. */
-.audit-sev-badge,
-.audit-sev-badge.sev-rutinario,
-.audit-sev-badge.sev-importante,
-.audit-sev-badge.sev-sensible {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+/* ===========================================================================
+   HISTORIAL DE CAMBIOS — TABLA, PANEL Y FILTROS
+   ===========================================================================
+   Una acción por fila (el ojo). El detalle vive en un panel lateral, no en
+   una fila expandible: la tabla no cambia de alto ni obliga a recorrer dos
+   veces el mismo evento.
+   =========================================================================== */
+
+.audit-header-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
-.audit-cell-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.audit-title-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-.audit-sub-text {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.3;
-}
-.audit-modulo-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  max-width: 100%;
-  white-space: normal;
-  line-height: 1.25;
-}
-.audit-sede-tag {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.audit-row-toggle-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: var(--radius-xs);
-  color: var(--text-dim);
-  transition: transform var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease-smooth);
-}
-.audit-row-toggle-btn.is-expanded {
-  transform: rotate(180deg);
-  color: var(--text-brand);
-}
+/* --- Chips de severidad: filtran al pulsar ------------------------------- */
 
-.audit-row-details td {
-  padding: 0 16px 14px 16px !important;
-  background-color: var(--surface-2) !important;
-  border-bottom: 2px solid var(--border-subtle);
-}
-.audit-expanded-panel {
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  box-shadow: 0 1px 3px rgba(27, 26, 23, 0.04);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.audit-expanded-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.audit-expanded-meta-tags {
+.audit-summary-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.audit-meta-chip {
-  font-size: 11px;
-  color: var(--text-dim);
-  background: var(--surface-2);
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-subtle);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.audit-meta-chip code {
-  font-family: var(--mono-font);
-  color: var(--text-main);
-  font-weight: 600;
-  font-size: 11px;
-}
-.audit-entity-link {
-  color: var(--text-brand);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: underline;
-  margin-left: 4px;
-}
-.audit-expanded-actions {
-  margin-left: auto;
+  margin-bottom: 10px;
 }
 
-.audit-diff-container {
+.audit-kpi-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 13px;
   background: var(--surface-1);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-smooth),
+    border-color var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth),
+    transform var(--dur-press) var(--ease-out);
 }
-.audit-diff-bar-header {
-  padding: 7px 14px;
+
+@media (hover: hover) and (pointer: fine) {
+  .audit-kpi-chip:hover {
+    border-color: var(--text-dim);
+    color: var(--text-main);
+    transform: none;
+  }
+}
+
+.audit-kpi-chip:active {
+  transform: scale(0.97);
+}
+
+.audit-kpi-chip[aria-pressed="true"] {
   background: var(--surface-2);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-dim);
+  border-color: var(--text-dim);
+  color: var(--text-main);
 }
-.audit-diff-table-inner {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+
+.audit-kpi-chip[hidden] {
+  display: none;
+}
+
+.audit-kpi-label {
   font-size: 12px;
-}
-.audit-diff-table-inner th {
-  background: var(--surface-1);
-  padding: 8px 14px;
-  font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.audit-kpi-value {
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: var(--mono-font);
+  color: inherit;
+}
+
+/* --- Tabla --------------------------------------------------------------- */
+
+.audit-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.audit-table thead th {
+  padding: 10px 14px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--text-dim);
   text-align: left;
-  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
 }
-.audit-diff-table-inner td {
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border-subtle);
+
+.audit-table tbody td {
+  padding: 11px 14px;
   vertical-align: middle;
-  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
 }
-.audit-diff-table-inner tr:last-child td {
+
+.audit-row:last-child td {
   border-bottom: none;
 }
-.diff-td-field {
+
+.audit-row {
+  transition: background-color var(--dur-fast) var(--ease-smooth);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .audit-row:hover {
+    background: var(--surface-hover);
+  }
+}
+
+.audit-evento {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.audit-sev-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  flex: 0 0 7px;
+  background: var(--text-dim);
+}
+
+.audit-sev-dot.sev-rutinario {
+  background: var(--gt-green);
+  opacity: 0.5;
+}
+
+.audit-sev-dot.sev-relevante {
+  background: var(--gt-yellow);
+}
+
+.audit-sev-dot.sev-critico {
+  background: var(--gt-red);
+}
+
+.audit-sev-dot.sev-sinclasificar {
+  background: transparent;
+  border: 1px dashed var(--text-dim);
+}
+
+.audit-evento-texto {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
-.diff-field-name {
-  font-size: 12.5px;
+
+.audit-titulo {
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-main);
+  line-height: 1.35;
 }
-.diff-field-id code {
-  font-family: var(--mono-font);
-  font-size: 10.5px;
-  color: var(--text-dim);
-}
-.diff-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-xs);
+
+.audit-resumen {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 12px;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-  word-break: break-word;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
-.diff-pill-prev {
+
+.audit-sev-chip {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
   background: var(--chip-red-bg);
   color: var(--text-danger);
   border: 1px solid var(--gt-red-border);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
 }
-.diff-pill-prev .diff-pill-text {
+
+.audit-modulo {
+  display: inline-block;
+  padding: 3px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.audit-autor {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.audit-autor-nombre {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audit-autor-detalle {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audit-fecha {
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.audit-col-accion {
+  text-align: center;
+}
+
+.audit-detail-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .audit-detail-btn:hover {
+    background: var(--surface-2);
+    color: var(--text-main);
+  }
+}
+
+.audit-detail-btn:active {
+  transform: scale(0.97);
+}
+
+.audit-detail-btn:focus-visible,
+.audit-kpi-chip:focus-visible,
+.audit-page-btn:focus-visible,
+.audit-drawer-close:focus-visible {
+  outline: 2px solid var(--text-brand);
+  outline-offset: 2px;
+}
+
+.audit-estado-celda {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+/* --- Tarjetas en móvil ---------------------------------------------------- */
+
+.audit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.audit-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.audit-card-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.audit-card-meta dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.audit-card-meta dd {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.audit-card-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* --- Paginación ----------------------------------------------------------- */
+
+.audit-pagination-info {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.audit-pagination-label {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.audit-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.audit-page-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth);
+}
+
+.audit-page-btn[aria-current="page"] {
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
+  color: var(--text-main);
+}
+
+.audit-page-gap {
+  padding: 0 2px;
+  color: var(--text-dim);
+}
+
+/* --- Filtros -------------------------------------------------------------- */
+
+.audit-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.audit-field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.audit-author-input {
+  height: 36px;
+  padding: 0 10px;
+}
+
+#panelAuditRango {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#panelAuditRango[hidden] {
+  display: none;
+}
+
+/* --- Panel de detalle ----------------------------------------------------- */
+
+.audit-drawer-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.audit-drawer-shell.is-open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.audit-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(27, 26, 23, 0.32);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.audit-drawer-shell.is-open .audit-drawer-backdrop {
+  opacity: 1;
+}
+
+.audit-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(440px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -8px 0 28px rgba(27, 26, 23, 0.12);
+  transform: translateX(100%);
+  transition: transform var(--dur-panel) var(--ease-drawer);
+}
+
+.audit-drawer-shell.is-open .audit-drawer {
+  transform: translateX(0);
+}
+
+.audit-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.audit-drawer-severity {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.audit-drawer-severity.sev-critico {
+  color: var(--text-danger);
+}
+
+.audit-drawer-severity.sev-relevante {
+  color: var(--text-warning);
+}
+
+.audit-drawer-severity.sev-sinclasificar {
+  color: var(--text-dim);
+}
+
+.audit-drawer-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--text-main);
+}
+
+.audit-drawer-when {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.audit-drawer-close {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-smooth);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .audit-drawer-close:hover {
+    background: var(--surface-2);
+    color: var(--text-main);
+  }
+}
+
+.audit-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.audit-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.audit-drawer-label {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.audit-drawer-author,
+.audit-drawer-entity,
+.audit-drawer-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.audit-drawer-muted {
+  color: var(--text-dim);
+}
+
+.audit-drawer-entity-id {
+  margin: 0;
+  font-family: var(--mono-font);
+  font-size: 11px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
+.audit-drawer-empty {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.audit-drawer-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.audit-drawer-id-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.audit-drawer-id {
+  font-family: var(--mono-font);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.audit-entity-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* --- Tabla de cambios ----------------------------------------------------- */
+
+.audit-diff-table-inner {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.audit-diff-table-inner th {
+  padding: 7px 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.audit-diff-table-inner td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.audit-diff-table-inner tr:last-child td {
+  border-bottom: none;
+}
+
+.diff-td-field {
+  font-weight: 600;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.diff-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.diff-pill-prev {
+  background: var(--chip-red-bg);
+  color: var(--text-danger);
   text-decoration: line-through;
 }
+
 .diff-pill-curr {
   background: var(--chip-green-bg);
   color: var(--text-brand);
   font-weight: 600;
-  border: 1px solid var(--gt-green-border);
 }
-.diff-pill-sign {
-  font-family: var(--mono-font);
-  font-weight: 800;
-  font-size: 11px;
-  opacity: 0.8;
-}
-.audit-diff-empty {
-  padding: 14px 16px;
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  color: var(--text-dim);
+
+@media (prefers-reduced-motion: reduce) {
+  .audit-drawer {
+    transform: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .audit-drawer-shell.is-open .audit-drawer {
+    opacity: 1;
+  }
+
+  .audit-drawer-backdrop {
+    transition: opacity 160ms ease;
+  }
 }

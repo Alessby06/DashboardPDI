@@ -101,7 +101,12 @@ export const AuditModel = {
     return diffs.length ? diffs : null;
   },
 
-  async log(user, role, action, entity, detail, diff = null, ip = "192.168.1.x", sede = "Central", opciones = {}) {
+  /**
+   * Alta de un evento. La firma posicional se conserva para no tocar a los
+   * llamadores, pero `user`, `role` e `ip` ya no viajan: el servidor deriva el
+   * autor de la cookie y no guarda la dirección de origen.
+   */
+  async log(user, role, action, entity, detail, diff = null, _ipIgnorada = null, sede = null, opciones = {}) {
     this.init();
     const now = new Date();
     const timestamp = now.getFullYear() + "-" +
@@ -130,7 +135,6 @@ export const AuditModel = {
       entity,
       detail,
       status: "Registrado",
-      ip,
       sede,
       diff
     };
@@ -149,18 +153,18 @@ export const AuditModel = {
     return this.log(
       entry.user || "Sistema",
       entry.role || "Sistema",
-      entry.action || "Evento",
-      entry.entity || "",
-      entry.detail || "",
-      entry.diff ?? null,
-      entry.ip || "192.168.1.x",
-      entry.sede || "Central",
+      entry.action || entry.accion_codigo || "Evento",
+      entry.entity || entry.entidad_etiqueta || "",
+      entry.detail || entry.resumen || "",
+      entry.diff ?? entry.cambios ?? null,
+      null,
+      entry.sede || null,
       {
         modulo: entry.modulo,
         submodulo: entry.submodulo,
         severidad: entry.severidad,
         titulo: entry.titulo,
-        subtitulo: entry.subtitulo,
+        subtitulo: entry.subtitulo || entry.resumen,
       }
     );
   },

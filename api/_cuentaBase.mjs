@@ -20,6 +20,9 @@
 // ===========================================================================
 import crypto from 'node:crypto';
 import { crearLimite } from './_limite.mjs';
+import { lit, litLista } from './_sqlLit.mjs';
+import { resolverEvento, sqlInsertarEvento, normalizarSeveridadHistorica } from './_auditoriaEvento.mjs';
+import { construirConsultaBitacora, construirFacets } from './_auditoriaConsulta.mjs';
 
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 // La cookie se renueva con la actividad, pero ninguna sesión puede superar
@@ -407,20 +410,6 @@ export async function consulta(cfg, sql) {
   return resultados.length ? resultados[resultados.length - 1] : null;
 }
 
-/** Literal seguro para interpolar valores controlados en SurrealQL. */
-function lit(valor) {
-  if (valor === null || valor === undefined || valor === '') return 'NONE';
-  if (typeof valor === 'number') return Number.isFinite(valor) ? String(valor) : 'NONE';
-  if (typeof valor === 'boolean') return valor ? 'true' : 'false';
-  return JSON.stringify(String(valor));
-}
-
-/** Literal seguro para una lista de cadenas. */
-function litLista(valores) {
-  if (!Array.isArray(valores) || !valores.length) return '[]';
-  return '[' + valores.map((v) => lit(v)).join(', ') + ']';
-}
-
 export async function hashClave(cfg, clave) {
   return String(await consulta(cfg, `RETURN crypto::argon2::generate(${lit(clave)});`));
 }
@@ -619,44 +608,44 @@ function datosSesion(cuenta, emitida = Date.now()) {
   };
 }
 
-async function auditar(cfg, cuenta, accion, detalle, diff = null, ip = '', entidad = 'PDI - Perfil', objetivoId = null) {
+/**
+ * Escribe un evento en la bitácora. `autor` sale de la sesión, nunca del
+ * cuerpo de la petición. La IP no forma parte del evento: el autor es quien
+ * responde por el cambio.
+ */
+async function auditar(cfg, { autor, codigo, entidad, resumen, detalle = '', cambios = null, sede = null } = {}) {
   try {
-    const cambios = Array.isArray(diff) && diff.length
-      ? ' Cambios: ' + diff.map((d) => {
-          const antes = d.antes === '' || d.antes === null || d.antes === undefined ? '(vacío)' : d.antes;
-          const despues = d.despues === '' || d.despues === null || d.despues === undefined ? '(vacío)' : d.despues;
-          return `${d.campo || 'campo'} de "${antes}" a "${despues}"`;
-        }).join('; ') + '.'
-      : '';
-    const diffNormalizado = Array.isArray(diff) && diff.length
-      ? JSON.stringify(diff.map(d => ({
-          campo: String(d.campo || ''),
-          etiqueta: String(d.etiqueta || d.campo || ''),
-          antes: d.antes ?? null,
-          despues: d.despues ?? null,
-        })))
-      : 'NONE';
-    const severidad = /contrase[ñn]a|mfa|bloque|permiso|rol|elimin/i.test(accion) ? 'Crítico/Legal' : 'Rutinario';
-    const titulo = `${accion} · ${entidad}`;
-    const subtitulo = String(detalle + cambios).slice(0, 300);
+    const quien = autor || {};
+    const evento = resolverEvento(codigo);
+    const destino = entidad || {
+      tipo: 'cuenta',
+      id: String(quien.id || ''),
+      etiqueta: String(quien.usuario || quien.nombre || ''),
+    };
 
-    await consulta(cfg, `CREATE bitacora_auditoria CONTENT {
-      titulo: ${lit(titulo)},
-      subtitulo: ${lit(subtitulo)},
-      modulo: 'Cuentas y Acceso',
-      severidad: ${lit(severidad)},
-      usuario_nombre: ${lit(cuenta.nombre || 'Sistema')},
-      rol: ${lit(cuenta.rol || 'Sistema')},
-      autor_usuario_id: ${lit(String(cuenta.id || ''))},
-      accion: ${lit(accion)},
-      entidad: ${lit(entidad)},
-      registro_id: ${lit(String(objetivoId || cuenta.id || ''))},
-      entidad_codigo: ${lit(String(objetivoId || cuenta.id || ''))},
-      detalle: ${lit(detalle + cambios)},
-      ip_origen: ${lit(ip)},
-      sede_nombre: 'Central',
-      diff: ${diffNormalizado}
-    };`);
+    await consulta(cfg, sqlInsertarEvento({
+      eventoId: crypto.randomUUID(),
+      autor: {
+        id: String(quien.id || ''),
+        nombre: String(quien.nombre || 'Sistema'),
+        usuario: String(quien.usuario || ''),
+        rol: String(quien.rol || 'Sistema'),
+      },
+      accionCodigo: evento.codigo,
+      titulo: evento.etiqueta,
+      entidad: {
+        tipo: String(destino.tipo || 'cuenta'),
+        id: String(destino.id || ''),
+        etiqueta: String(destino.etiqueta || ''),
+      },
+      modulo: evento.modulo,
+      submodulo: null,
+      severidad: evento.severidad,
+      resumen,
+      detalle,
+      cambios,
+      sede,
+    }));
   } catch (err) {
     console.error('[cuenta] no se pudo auditar:', err?.message || err);
   }
@@ -856,7 +845,12 @@ async function login(request, cfg) {
     } catch {
       // Fallo cerrado: un secreto ilegible no puede convertirse en una clave
       // vacía y predecible. Sin secreto no hay forma de verificar.
-      await auditar(cfg.auditoria || cfg, cuenta, 'MFA ilegible', 'No se pudo descifrar el secreto de verificación.', null, ip);
+      await auditar(cfg.auditoria || cfg, {
+        autor: cuenta,
+        codigo: 'seguridad.mfa_error',
+        entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+        resumen: 'No se pudo descifrar el secreto de verificación.',
+      });
       return json({ ok: false, error: 'No se pudo verificar el segundo factor. Avisa a administración.' }, 500);
     }
     const contador = verificarTotp(secreto, codigo, cuenta.totp_ultimo_contador);
@@ -955,7 +949,13 @@ async function perfil(request, cfg) {
     correo = ${lit(c.correo)},
     telefono = ${lit(t.telefono)};`);
 
-  await auditar(cfg.auditoria || cfg, antes, 'Perfil actualizado', 'Datos personales del perfil.', diff, ipDe(request));
+  await auditar(cfg.auditoria || cfg, {
+    autor: antes,
+    codigo: 'perfil.edicion',
+    entidad: { tipo: 'cuenta', id: String(antes.id), etiqueta: antes.usuario },
+    resumen: 'Datos personales del perfil.',
+    cambios: diff,
+  });
 
   const cuenta = await cuentaPorId(cfg, String(antes.id));
   const nueva = datosSesion(cuenta, actual.datos.iat);
@@ -987,9 +987,15 @@ async function usuario(request, cfg) {
   if (ocupado) return json({ ok: false, error: 'Ese usuario ya está en uso.' }, 409);
 
   await consulta(cfg, `UPDATE ${idRegistro(cuenta.id)} SET usuario = ${lit(v.usuario)};`);
-  await auditar(cfg.auditoria || cfg, cuenta, 'Usuario actualizado', 'Cambio del usuario de acceso.', [
-    { campo: 'usuario', antes: cuenta.usuario, despues: v.usuario },
-  ], ipDe(request));
+  await auditar(cfg.auditoria || cfg, {
+    autor: cuenta,
+    codigo: 'cuenta.usuario',
+    entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: v.usuario },
+    resumen: 'Cambio del usuario de acceso.',
+    cambios: [
+      { campo: 'usuario', antes: cuenta.usuario, despues: v.usuario },
+    ],
+  });
 
   const fresca = await cuentaPorId(cfg, String(cuenta.id));
   return json({ ok: true, cuenta: publica(fresca) }, 200, [cookieSesion(request, datosSesion(fresca, actual.datos.iat), cfg)]);
@@ -1019,7 +1025,12 @@ async function clave(request, cfg) {
     hash_cifrado = ${lit(nuevoHash)},
     debe_cambiar_clave = false,
     session_version = ${versionSesion};`);
-  await auditar(cfg.auditoria || cfg, cuenta, 'Contraseña actualizada', 'Cambio de contraseña del perfil.', null, ipDe(request));
+  await auditar(cfg.auditoria || cfg, {
+    autor: cuenta,
+    codigo: 'perfil.clave',
+    entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+    resumen: 'Cambio de contraseña del perfil.',
+  });
 
   // Las demás sesiones de esta cuenta quedan invalidadas al cambiar el número
   // de versión. La sesión actual recibe una cookie nueva con el número nuevo.
@@ -1042,7 +1053,13 @@ async function foto(request, cfg) {
   if (valor === null || valor === undefined || valor === '') {
     if (!cuenta.foto) return json({ ok: true, foto: '' });
     await consulta(cfg, `UPDATE ${idRegistro(cuenta.id)} SET foto = NONE;`);
-    await auditar(cfg.auditoria || cfg, cuenta, 'Foto actualizada', 'Foto de perfil retirada.', [{ campo: 'foto', antes: '(anterior)', despues: '' }], ipDe(request));
+    await auditar(cfg.auditoria || cfg, {
+      autor: cuenta,
+      codigo: 'perfil.foto',
+      entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+      resumen: 'Foto de perfil retirada.',
+      cambios: [{ campo: 'foto', antes: 'anterior', despues: '' }],
+    });
     return json({ ok: true, foto: '' });
   }
 
@@ -1056,7 +1073,13 @@ async function foto(request, cfg) {
   if (cuenta.foto === texto) return json({ ok: true, foto: texto });
 
   await consulta(cfg, `UPDATE ${idRegistro(cuenta.id)} SET foto = ${lit(texto)};`);
-  await auditar(cfg.auditoria || cfg, cuenta, 'Foto actualizada', 'Foto de perfil actualizada.', [{ campo: 'foto', antes: '(anterior)', despues: '(actualizada)' }], ipDe(request));
+  await auditar(cfg.auditoria || cfg, {
+    autor: cuenta,
+    codigo: 'perfil.foto',
+    entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+    resumen: 'Foto de perfil actualizada.',
+    cambios: [{ campo: 'foto', antes: 'anterior', despues: 'actualizada' }],
+  });
   return json({ ok: true, foto: texto });
 }
 
@@ -1088,7 +1111,12 @@ async function totp(request, cfg) {
       return json({ ok: false, error: 'El código no es correcto o ya expiró.' }, 400);
     }
     await consulta(cfg, `UPDATE ${idRegistro(cuenta.id)} SET totp_activo = true;`);
-    await auditar(cfg.auditoria || cfg, cuenta, 'MFA activado', 'Verificación en dos pasos activada.', null, ipDe(request));
+    await auditar(cfg.auditoria || cfg, {
+      autor: cuenta,
+      codigo: 'perfil.mfa_alta',
+      entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+      resumen: 'Verificación en dos pasos activada.',
+    });
     return json({ ok: true, totpActivo: true });
   }
 
@@ -1116,7 +1144,12 @@ async function totp(request, cfg) {
       totp_secret = NONE,
       totp_activo = false,
       totp_ultimo_contador = NONE;`);
-    await auditar(cfg.auditoria || cfg, cuenta, 'MFA desactivado', 'Verificación en dos pasos desactivada.', null, ipDe(request));
+    await auditar(cfg.auditoria || cfg, {
+      autor: cuenta,
+      codigo: 'perfil.mfa_baja',
+      entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+      resumen: 'Verificación en dos pasos desactivada.',
+    });
     return json({ ok: true, totpActivo: false });
   }
 
@@ -1218,6 +1251,10 @@ export async function drenarOutboxAuditoria(env = {}, { forzar = false } = {}) {
       continue;
     }
 
+    const base = resolverEvento(p.accion_codigo || p.action, { modulo: p.modulo });
+    const severidad = base.conocido ? base.severidad : normalizarSeveridadHistorica(p.severidad);
+    const registro = recortar(p.entity || p.registro_id || '', 120);
+    const etiquetaEntidad = recortar(p.entidad_etiqueta || p.entity || '', 120);
     const diffValido = Array.isArray(p.diff) && p.diff.length
       ? JSON.stringify(p.diff.slice(0, 50).map((d) => ({
           campo: recortar(d?.campo, 80),
@@ -1232,21 +1269,24 @@ export async function drenarOutboxAuditoria(env = {}, { forzar = false } = {}) {
       id,
       sql: `INSERT INTO bitacora_auditoria {
         evento_id: ${lit(eventoId)},
-        titulo: ${lit(recortar(p.titulo || `${recortar(p.action, 160)} · ${recortar(p.entity, 120)}`, 200))},
-        subtitulo: ${lit(recortar(p.subtitulo || p.detail || '', 300))},
-        modulo: ${lit(recortar(p.modulo || 'General', 80))},
+        accion_codigo: ${lit(base.codigo)},
+        titulo: ${lit(base.etiqueta)},
+        subtitulo: ${lit(recortar(p.resumen || p.subtitulo || p.detail || '', 300))},
+        modulo: ${lit(base.modulo)},
         submodulo: ${lit(recortar(p.submodulo || '', 80))},
-        severidad: ${lit(recortar(p.severidad || 'Rutinario', 30))},
-        entidad_codigo: ${lit(recortar(p.entity || '', 120))},
+        severidad: ${lit(severidad)},
+        entidad_tipo: ${lit(recortar(p.entidad_tipo || 'sistema', 80))},
+        entidad_etiqueta: ${lit(etiquetaEntidad)},
+        entidad_codigo: ${lit(registro)},
         usuario_nombre: ${lit(recortar(datos.nombre || 'Sistema', 120))},
+        autor_usuario: ${lit(recortar(datos.usuario || '', 64))},
         rol: ${lit(recortar(datos.rol || 'Sistema', 40))},
         autor_usuario_id: ${lit(String(datos.sub || ''))},
-        accion: ${lit(recortar(p.action, 160))},
-        entidad: ${lit(recortar(p.entity || 'PDI · Sistema', 120))},
-        registro_id: ${lit(recortar(p.entity || '', 120))},
-        detalle: ${lit(recortar(p.detail || '', 1000))},
-        ip_origen: ${lit(recortar(datos.ip || 'local', 80))},
-        sede_nombre: ${lit(recortar(p.sede || 'Central', 80))},
+        accion: ${lit(base.etiqueta)},
+        entidad: ${lit(recortar(p.entidad_tipo || 'sistema', 80))},
+        registro_id: ${lit(registro)},
+        detalle: ${lit(recortar(p.detalle || p.detail || p.resumen || '', 1000))},
+        sede_nombre: ${lit(recortar(p.sede || '', 80))},
         timestamp: ${cuando ? `type::datetime(${lit(cuando)})` : 'time::now()'},
         diff: ${diffValido}
       } ON DUPLICATE KEY UPDATE evento_id = evento_id;`,
@@ -1317,7 +1357,7 @@ export async function handleSello(request, env = {}) {
     sub: String(actual.cuenta.id || ''),
     rol: String(actual.cuenta.rol || ''),
     nombre: String(actual.cuenta.nombre || ''),
-    ip: ipDe(request),
+    usuario: String(actual.cuenta.usuario || ''),
     iat: ahora,
     exp: ahora + DURACION_SELLO_MS,
     lote: crypto.randomUUID(),
@@ -1325,47 +1365,29 @@ export async function handleSello(request, env = {}) {
   return json({ ok: true, sello: firmarSello(datos, cfg.secreto), exp: datos.exp });
 }
 
+function armarFaceta(filas, campo) {
+  const salida = {};
+  for (const fila of Array.isArray(filas) ? filas : []) {
+    const clave = String(fila?.[campo] || '');
+    if (!clave) continue;
+    salida[clave] = Number(fila?.total || 0);
+  }
+  return salida;
+}
+
 export async function handleAuditoria(request, env = {}) {
   try {
     const cfg = configDe(env);
     const esLectura = request.method === 'GET';
     const url = new URL(request.url);
-    const limite = normalizarLimiteAuditoria(url.searchParams.get('limit'));
-    const desplazamiento = Math.max(0, Math.trunc(Number(url.searchParams.get('offset'))) || 0);
-
-    const moduloFiltro = String(url.searchParams.get('modulo') || '').trim();
-    const severidadFiltro = String(url.searchParams.get('severidad') || '').trim();
-    const sedeFiltro = String(url.searchParams.get('sede') || '').trim();
-    const busqueda = String(url.searchParams.get('q') || '').trim().toLowerCase();
-
-    // Filtros dinámicos con cláusulas WHERE indexadas
-    const condiciones = [];
-    if (moduloFiltro && moduloFiltro !== 'Todos' && moduloFiltro !== 'todos') {
-      condiciones.push(`modulo = ${lit(moduloFiltro)}`);
-    }
-    if (severidadFiltro && severidadFiltro !== 'Todas' && severidadFiltro !== 'todas') {
-      condiciones.push(`severidad = ${lit(severidadFiltro)}`);
-    }
-    if (sedeFiltro && sedeFiltro !== 'Todas' && sedeFiltro !== 'Todas las sedes') {
-      condiciones.push(`sede_nombre = ${lit(sedeFiltro)}`);
-    }
-    if (busqueda) {
-      const qLit = lit(busqueda);
-      condiciones.push(`(
-        string::lowercase(titulo) CONTAINS ${qLit} OR 
-        string::lowercase(subtitulo) CONTAINS ${qLit} OR 
-        string::lowercase(entidad_codigo) CONTAINS ${qLit} OR 
-        string::lowercase(usuario_nombre) CONTAINS ${qLit} OR 
-        string::lowercase(detalle) CONTAINS ${qLit}
-      )`);
-    }
-    const clausulaWhere = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+    const listado = construirConsultaBitacora(url.searchParams);
+    const facetsSql = construirFacets(url.searchParams);
 
     // La sesión y la bitácora viajan en el mismo viaje. Si la cuenta no tiene
-    // permiso, la consulta se descarta y nunca sale del servidor.
+    // permiso, las filas nunca salen del servidor.
     const actual = await sesionDe(request, cfg, esLectura ? [
-      `SELECT * FROM bitacora_auditoria ${clausulaWhere} ORDER BY timestamp DESC LIMIT ${limite} START ${desplazamiento};`,
-      `SELECT count() FROM bitacora_auditoria ${clausulaWhere} GROUP ALL;`,
+      `SELECT * FROM bitacora_auditoria ${listado.where} ${listado.order} LIMIT ${listado.limit} START ${listado.offset};`,
+      ...facetsSql,
     ] : null);
     if (!actual) return json({ ok: false, error: 'La sesión expiró.' }, 401);
 
@@ -1374,65 +1396,75 @@ export async function handleAuditoria(request, env = {}) {
       if (!['coord', 'admin'].includes(actual.cuenta.rol)) {
         return json({ ok: false, error: 'No tienes permiso para ver la bitácora.' }, 403);
       }
-      const [filas, conteo] = Array.isArray(actual.extra) ? actual.extra : [actual.extra, null];
+
+      const resultados = Array.isArray(actual.extra) ? actual.extra : [];
+      const [filas, conteo, severidades, modulos, autores] = resultados;
       return json({
         ok: true,
         logs: Array.isArray(filas) ? filas : [],
         total: Number(conteo?.[0]?.count || 0),
-        limit: limite,
-        offset: desplazamiento,
+        pagina: listado.pagina,
+        tam: listado.tam,
+        facets: {
+          severidad: armarFaceta(severidades, 'severidad'),
+          modulo: armarFaceta(modulos, 'modulo'),
+          autor: (Array.isArray(autores) ? autores : []).map((fila) => ({
+            nombre: String(fila?.usuario_nombre || ''),
+            usuario: String(fila?.autor_usuario || ''),
+            total: Number(fila?.total || 0),
+          })),
+        },
       });
     }
 
     if (request.method === 'POST') {
       if (!origenValido(request)) return json({ ok: false, error: 'Origen no permitido.' }, 403);
       const entrada = await cuerpo(request);
-      const accion = String(entrada.action || entrada.accion || '').trim().slice(0, 160);
+      const accion = String(entrada.accion_codigo || entrada.action || entrada.accion || '').trim();
       if (!accion) return json({ ok: false, error: 'La acción es obligatoria.' }, 400);
-      const entidad = String(entrada.entidad || 'PDI · Sistema').slice(0, 80);
-      const detalle = String(entrada.detalle || entrada.detail || '').slice(0, 1000);
-      const sede = String(entrada.sede || 'Central').slice(0, 80);
+      const base = resolverEvento(accion, { modulo: String(entrada.modulo || '') });
+      // La severidad solo se acepta cuando el catálogo no conoce el evento:
+      // un código conocido no puede venir rebajado desde el navegador.
+      const severidad = base.conocido
+        ? base.severidad
+        : normalizarSeveridadHistorica(entrada.severidad);
       const registro = String(entrada.entity || entrada.registro || entrada.entidad_codigo || '').slice(0, 120);
-      const modulo = String(entrada.modulo || 'General').slice(0, 80);
+      const etiquetaEntidad = String(
+        entrada.entidad_etiqueta || entrada.entidadEtiqueta || entrada.entidad || registro || 'Sistema',
+      ).slice(0, 120);
+      const entidadTipo = String(entrada.entidad_tipo || entrada.entidadTipo || 'sistema').slice(0, 80);
+      const detalle = String(entrada.detalle || entrada.detail || '').slice(0, 1000);
+      const resumen = String(entrada.resumen || entrada.subtitulo || detalle).slice(0, 300);
       const submodulo = entrada.submodulo ? String(entrada.submodulo).slice(0, 80) : null;
-      const severidad = String(entrada.severidad || 'Rutinario').slice(0, 30);
-      const titulo = String(entrada.titulo || `${accion} · ${registro || entidad}`).slice(0, 200);
-      const subtitulo = String(entrada.subtitulo || detalle).slice(0, 300);
+      const sede = entrada.sede ? String(entrada.sede).slice(0, 80) : null;
+      const cambios = Array.isArray(entrada.cambios)
+        ? entrada.cambios
+        : (Array.isArray(entrada.diff) ? entrada.diff : null);
       const eventoId = String(entrada.evento_id || '').trim();
       if (eventoId && !/^[A-Za-z0-9-]{8,64}$/.test(eventoId)) {
         return json({ ok: false, error: 'Identificador de evento no válido.' }, 400);
       }
 
-      const diffValido = Array.isArray(entrada.diff) && entrada.diff.length
-        ? JSON.stringify(entrada.diff.map(d => ({
-            campo: String(d.campo || ''),
-            etiqueta: String(d.etiqueta || d.campo || ''),
-            antes: d.antes ?? null,
-            despues: d.despues ?? null,
-          })))
-        : 'NONE';
-
       try {
-        await consulta(cfg, `CREATE bitacora_auditoria CONTENT {
-          evento_id: ${eventoId ? lit(eventoId) : 'NONE'},
-          titulo: ${lit(titulo)},
-          subtitulo: ${lit(subtitulo)},
-          modulo: ${lit(modulo)},
-          submodulo: ${lit(submodulo)},
-          severidad: ${lit(severidad)},
-          entidad_codigo: ${lit(registro)},
-          usuario_nombre: ${lit(actual.cuenta.nombre || 'Sistema')},
-          rol: ${lit(actual.cuenta.rol || 'Sistema')},
-          autor_usuario_id: ${lit(String(actual.cuenta.id || ''))},
-          accion: ${lit(accion)},
-          entidad: ${lit(entidad)},
-          registro_id: ${lit(registro)},
-          detalle: ${lit(detalle)},
-          ip_origen: ${lit(ipDe(request))},
-          sede_nombre: ${lit(sede)},
-          timestamp: time::now(),
-          diff: ${diffValido}
-        };`);
+        await consulta(cfg, sqlInsertarEvento({
+          eventoId,
+          autor: {
+            id: String(actual.cuenta.id || ''),
+            nombre: actual.cuenta.nombre || 'Sistema',
+            usuario: actual.cuenta.usuario || '',
+            rol: actual.cuenta.rol || 'Sistema',
+          },
+          accionCodigo: base.codigo,
+          titulo: base.etiqueta,
+          entidad: { tipo: entidadTipo, id: registro, etiqueta: etiquetaEntidad },
+          modulo: base.modulo,
+          submodulo,
+          severidad,
+          resumen,
+          detalle,
+          cambios,
+          sede,
+        }));
       } catch (err) {
         // El índice único de `evento_id` es la garantía de idempotencia. Si el
         // reintento llega después de un envío cuyo ACK se perdió, la base
@@ -1458,8 +1490,6 @@ export async function handleAuditoria(request, env = {}) {
 }
 
 // --- Administración de cuentas ----------------------------------------------
-
-const ENTIDAD_CUENTAS = 'PDI - Cuentas';
 
 function normalizarRol(valor) {
   const rol = String(valor || '').trim().toLowerCase();
@@ -1579,7 +1609,7 @@ export function validarCambioEstadoLote(todas, idsObjetivo, actorId, activo) {
   });
 }
 
-async function ejecutarEliminacion(cfg, actor, idsCrudos, ip, { esLote = false } = {}) {
+async function ejecutarEliminacion(cfg, actor, idsCrudos, { esLote = false } = {}) {
   const todas = await consulta(cfg, 'SELECT id, usuario, nombre, rol, activo FROM cuenta;');
   const validacion = validarEliminacionCuentas(todas, idsCrudos, actor.id);
   if (!validacion.ok) {
@@ -1596,31 +1626,24 @@ async function ejecutarEliminacion(cfg, actor, idsCrudos, ip, { esLote = false }
   const idsEliminados = objetivos.map((o) => String(o.id));
   if (objetivos.length === 1 && !esLote) {
     const o = objetivos[0];
-    await auditar(
-      cfg,
-      actor,
-      'Cuenta eliminada',
-      `Eliminación definitiva de ${o.usuario} (${o.nombre}, rol ${o.rol}).`,
-      [{ campo: 'usuario', antes: o.usuario, despues: '' }],
-      ip,
-      ENTIDAD_CUENTAS,
-      o.id,
-    );
+    await auditar(cfg, {
+      autor: actor,
+      codigo: 'cuenta.baja',
+      entidad: { tipo: 'cuenta', id: String(o.id), etiqueta: o.usuario },
+      resumen: `Eliminación definitiva de ${o.usuario} (${o.nombre}, rol ${o.rol}).`,
+      cambios: [{ campo: 'usuario', antes: o.usuario, despues: '' }],
+    });
     return json({ ok: true, eliminada: idsEliminados[0] });
   }
 
   const muestra = objetivos.slice(0, 10).map((o) => o.usuario).join(', ');
   const extra = objetivos.length > 10 ? ` y ${objetivos.length - 10} más` : '';
-  await auditar(
-    cfg,
-    actor,
-    'Cuentas eliminadas',
-    `Eliminación en lote de ${objetivos.length} cuenta(s): ${muestra}${extra}.`,
-    null,
-    ip,
-    ENTIDAD_CUENTAS,
-    idsEliminados[0],
-  );
+  await auditar(cfg, {
+    autor: actor,
+    codigo: 'cuenta.baja',
+    entidad: { tipo: 'cuenta', id: String(idsEliminados[0] || ''), etiqueta: `${objetivos.length} cuentas` },
+    resumen: `Eliminación en lote de ${objetivos.length} cuenta(s): ${muestra}${extra}.`,
+  });
   return json({ ok: true, eliminadas: idsEliminados });
 }
 
@@ -1647,7 +1670,6 @@ async function admin(request, cfg) {
 
   const entrada = await cuerpo(request);
   const accion = String(entrada.accion || '').trim();
-  const ip = ipDe(request);
 
   // --- Recuperación de acceso ----------------------------------------------
   if (accion === 'recuperacion_listar') {
@@ -1686,12 +1708,12 @@ async function admin(request, cfg) {
       resuelto_por = ${idRegistro(actual.cuenta.id)},
       motivo_cierre = ${lit(motivo)};`);
 
-    await auditar(
-      cfg, actual.cuenta,
-      cierre === 'resolver' ? 'Solicitud de recuperación resuelta' : 'Solicitud de recuperación descartada',
-      `Solicitud ${solicitud.codigo || id} de ${solicitud.usuario}; ${cierre === 'resolver' ? 'clave restablecida' : 'descartada'}.`,
-      null, ip, ENTIDAD_CUENTAS, id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: cierre === 'resolver' ? 'cuenta.recuperacion_resuelta' : 'cuenta.recuperacion_descartada',
+      entidad: { tipo: 'cuenta', id: id, etiqueta: solicitud.usuario || id },
+      resumen: `Solicitud ${solicitud.codigo || id} de ${solicitud.usuario}; ${cierre === 'resolver' ? 'clave restablecida' : 'descartada'}.`,
+    });
     return json({ ok: true, estado });
   }
 
@@ -1733,24 +1755,22 @@ async function admin(request, cfg) {
     const creada = Array.isArray(filas) ? filas[0] : null;
     if (!creada) return json({ ok: false, error: 'No se pudo crear la cuenta.' }, 500);
 
-    await auditar(
-      cfg, actual.cuenta, 'Cuenta creada',
-      `Alta de la cuenta ${usuario.usuario} con rol ${rol}.`,
-      [
-        { campo: 'rol', antes: '', despues: rol },
-        { campo: 'sedes', antes: '', despues: sedes.join(', ') },
-      ],
-      ip, ENTIDAD_CUENTAS, creada.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.alta',
+      entidad: { tipo: 'cuenta', id: String(creada.id), etiqueta: usuario.usuario },
+      resumen: `Alta de ${usuario.usuario} · rol ${rol} · ${sedes.length ? `sedes ${sedes.join(', ')}` : 'sin sedes'}`,
+      detalle: `Alta de la cuenta ${usuario.usuario} con rol ${rol}.`,
+    });
     return json({ ok: true, cuenta: publica(creada), claveTemporal }, 201);
   }
 
   // --- Eliminación y acciones en lote --------------------------------------
   if (accion === 'eliminar') {
-    return await ejecutarEliminacion(cfg, actual.cuenta, [entrada.id], ip, { esLote: false });
+    return await ejecutarEliminacion(cfg, actual.cuenta, [entrada.id], { esLote: false });
   }
   if (accion === 'eliminar_lote') {
-    return await ejecutarEliminacion(cfg, actual.cuenta, entrada.ids, ip, { esLote: true });
+    return await ejecutarEliminacion(cfg, actual.cuenta, entrada.ids, { esLote: true });
   }
   if (accion === 'estado_lote') {
     const activo = entrada.activo === true || entrada.activo === 'true';
@@ -1772,16 +1792,13 @@ async function admin(request, cfg) {
 
       const muestra = cambiables.slice(0, 10).map((o) => o.usuario).join(', ');
       const extra = cambiables.length > 10 ? ` y ${cambiables.length - 10} más` : '';
-      await auditar(
-        cfg,
-        actual.cuenta,
-        activo ? 'Cuentas reactivadas' : 'Cuentas desactivadas',
-        `${activo ? 'Reactivación' : 'Baja'} en lote de ${cambiables.length} cuenta(s): ${muestra}${extra}.`,
-        [{ campo: 'activo', antes: activo ? 'no' : 'sí', despues: activo ? 'sí' : 'no' }],
-        ip,
-        ENTIDAD_CUENTAS,
-        String(cambiables[0].id),
-      );
+      await auditar(cfg, {
+        autor: actual.cuenta,
+        codigo: 'cuenta.estado',
+        entidad: { tipo: 'cuenta', id: String(cambiables[0].id), etiqueta: `${cambiables.length} cuentas` },
+        resumen: `${activo ? 'Reactivación' : 'Baja'} en lote de ${cambiables.length} cuenta(s): ${muestra}${extra}.`,
+        cambios: [{ campo: 'activo', antes: activo ? 'no' : 'sí', despues: activo ? 'sí' : 'no' }],
+      });
     }
     return json({ ok: true, actualizadas: cambiables.map((o) => String(o.id)) });
   }
@@ -1810,16 +1827,13 @@ async function admin(request, cfg) {
 
     const muestra = elegibles.slice(0, 10).map((o) => o.usuario).join(', ');
     const extra = elegibles.length > 10 ? ` y ${elegibles.length - 10} más` : '';
-    await auditar(
-      cfg,
-      actual.cuenta,
-      'Cuentas: sedes actualizadas',
-      `Actualización de sedes en lote para ${elegibles.length} cuenta(s): ${muestra}${extra}.`,
-      [{ campo: 'sedes', antes: '', despues: sedes.join(', ') }],
-      ip,
-      ENTIDAD_CUENTAS,
-      String(elegibles[0].id),
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.sedes',
+      entidad: { tipo: 'cuenta', id: String(elegibles[0].id), etiqueta: `${elegibles.length} cuentas` },
+      resumen: `Actualización de sedes en lote para ${elegibles.length} cuenta(s): ${muestra}${extra}.`,
+      cambios: [{ campo: 'sedes', antes: '', despues: sedes.join(', ') }],
+    });
     return json({
       ok: true,
       actualizadas: elegibles.map((o) => String(o.id)),
@@ -1865,16 +1879,13 @@ async function admin(request, cfg) {
       correo = ${lit(correo.correo)},
       telefono = ${lit(telefono.telefono)};`);
 
-    await auditar(
-      cfg,
-      actual.cuenta,
-      'Cuenta: datos actualizados',
-      `Actualización de datos de ${usuario.usuario}.`,
-      diff,
-      ip,
-      ENTIDAD_CUENTAS,
-      objetivo.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.datos',
+      entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: usuario.usuario },
+      resumen: `Actualización de datos de ${usuario.usuario}.`,
+      cambios: diff,
+    });
 
     const fresca = (await cuentaPorId(cfg, String(objetivo.id))) || {
       ...objetivo,
@@ -1900,12 +1911,13 @@ async function admin(request, cfg) {
     }
 
     await consulta(cfg, `UPDATE ${idRegistro(objetivo.id)} SET rol = ${lit(rol)}, session_version += 1;`);
-    await auditar(
-      cfg, actual.cuenta, 'Cuenta: cambio de rol',
-      `Cambio de rol de ${objetivo.usuario}.`,
-      [{ campo: 'rol', antes: objetivo.rol, despues: rol }],
-      ip, ENTIDAD_CUENTAS, objetivo.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.rol',
+      entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: objetivo.usuario },
+      resumen: `Cambio de rol de ${objetivo.usuario}.`,
+      cambios: [{ campo: 'rol', antes: objetivo.rol, despues: rol }],
+    });
     return json({ ok: true });
   }
 
@@ -1919,11 +1931,12 @@ async function admin(request, cfg) {
       session_version += 1,
       intentos_fallidos = 0,
       bloqueado_hasta = NONE;`);
-    await auditar(
-      cfg, actual.cuenta, 'Cuenta: contraseña reiniciada',
-      `Se reinició la contraseña de ${objetivo.usuario}; deberá cambiarla al entrar.`,
-      null, ip, ENTIDAD_CUENTAS, objetivo.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.clave',
+      entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: objetivo.usuario },
+      resumen: `Se reinició la contraseña de ${objetivo.usuario}; deberá cambiarla al entrar.`,
+    });
     return json({ ok: true, claveTemporal });
   }
 
@@ -1946,12 +1959,13 @@ async function admin(request, cfg) {
     await consulta(cfg, activo
       ? `UPDATE ${idRegistro(objetivo.id)} SET activo = true;`
       : `UPDATE ${idRegistro(objetivo.id)} SET activo = false, session_version += 1;`);
-    await auditar(
-      cfg, actual.cuenta, activo ? 'Cuenta reactivada' : 'Cuenta desactivada',
-      `${activo ? 'Reactivación' : 'Baja'} de la cuenta ${objetivo.usuario}.${activo ? '' : ' Sus sesiones abiertas quedaron invalidadas.'}`,
-      [{ campo: 'activo', antes: objetivo.activo === false ? 'no' : 'sí', despues: activo ? 'sí' : 'no' }],
-      ip, ENTIDAD_CUENTAS, objetivo.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.estado',
+      entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: objetivo.usuario },
+      resumen: `${activo ? 'Reactivación' : 'Baja'} de la cuenta ${objetivo.usuario}.${activo ? '' : ' Sus sesiones abiertas quedaron invalidadas.'}`,
+      cambios: [{ campo: 'activo', antes: objetivo.activo === false ? 'no' : 'sí', despues: activo ? 'sí' : 'no' }],
+    });
     return json({ ok: true });
   }
 
@@ -1961,12 +1975,13 @@ async function admin(request, cfg) {
     if (!sedes) return json({ ok: false, error: 'La lista de sedes no es válida.' }, 400);
     const antes = Array.isArray(objetivo.sedes) ? objetivo.sedes : [];
     await consulta(cfg, `UPDATE ${idRegistro(objetivo.id)} SET sedes = ${litLista(sedes)};`);
-    await auditar(
-      cfg, actual.cuenta, 'Cuenta: sedes actualizadas',
-      `Se actualizaron las sedes de ${objetivo.usuario}.`,
-      [{ campo: 'sedes', antes: antes.join(', '), despues: sedes.join(', ') }],
-      ip, ENTIDAD_CUENTAS, objetivo.id,
-    );
+    await auditar(cfg, {
+      autor: actual.cuenta,
+      codigo: 'cuenta.sedes',
+      entidad: { tipo: 'cuenta', id: String(objetivo.id), etiqueta: objetivo.usuario },
+      resumen: `Se actualizaron las sedes de ${objetivo.usuario}.`,
+      cambios: [{ campo: 'sedes', antes: antes.join(', '), despues: sedes.join(', ') }],
+    });
     return json({ ok: true, cuenta: publica({ ...objetivo, sedes }) });
   }
 

@@ -7,351 +7,273 @@ import '../styles/views-auditoria.css';
 import '../styles/views-export-icon.css';
 import Icon from '../components/Icon.astro';
 
-const OPCIONES_ACCION = [
-  { valor: 'Padrón de Usuarios', chip: { texto: 'Usuarios', tono: 'green', compacta: true }, etiqueta: 'Padrón de Usuarios' },
-  { valor: 'Padrón de Colaboradores', chip: { texto: 'Personal', tono: 'blue', compacta: true }, etiqueta: 'Padrón de Colaboradores' },
-  { valor: 'Padrón de Voluntarios', chip: { texto: 'Voluntariado', tono: 'purple', compacta: true }, etiqueta: 'Padrón de Voluntarios' },
-  { valor: 'Servicio Alimentario y Nutricional', chip: { texto: 'Nutrición', tono: 'yellow', compacta: true }, etiqueta: 'Servicio Alimentario y Nutricional' },
-  { valor: 'Servicio de Acompañamiento Educativo', chip: { texto: 'Educación', tono: 'blue', compacta: true }, etiqueta: 'Servicio de Acompañamiento Educativo' },
-  { valor: 'Servicio Social Pastoral (ASP)', chip: { texto: 'Pastoral', tono: 'red', compacta: true }, etiqueta: 'Servicio Social Pastoral (ASP)' },
-  { valor: 'Sedes e Iglesias Aliadas', chip: { texto: 'Sedes', tono: 'green', compacta: true }, etiqueta: 'Sedes e Iglesias Aliadas' },
-  { valor: 'Cuentas y Acceso', chip: { texto: 'Seguridad', tono: 'gray', compacta: true }, etiqueta: 'Cuentas y Acceso' },
+const OPCIONES_MODULO = [
+  { valor: 'Padrón de Usuarios', etiqueta: 'Padrón de Usuarios' },
+  { valor: 'Padrón de Colaboradores', etiqueta: 'Padrón de Colaboradores' },
+  { valor: 'Padrón de Voluntarios', etiqueta: 'Padrón de Voluntarios' },
+  { valor: 'Servicio Alimentario y Nutricional', etiqueta: 'Servicio Alimentario y Nutricional' },
+  { valor: 'Servicio de Acompañamiento Educativo', etiqueta: 'Servicio de Acompañamiento Educativo' },
+  { valor: 'Servicio Social Pastoral (ASP)', etiqueta: 'Servicio Social Pastoral (ASP)' },
+  { valor: 'Sedes e Iglesias Aliadas', etiqueta: 'Sedes e Iglesias Aliadas' },
+  { valor: 'Cuentas y Acceso', etiqueta: 'Cuentas y Acceso' },
+  { valor: 'General', etiqueta: 'General' },
 ];
-const OPCIONES_FECHA = [
+const OPCIONES_PERIODO = [
+  { valor: 'all', etiqueta: 'Todas las fechas' },
   { valor: 'today', etiqueta: 'Hoy' },
   { valor: 'week', etiqueta: 'Últimos 7 días' },
-  { valor: 'specific', etiqueta: 'Fecha Específica', contador: false },
-  { valor: 'range', etiqueta: 'Rango de Fechas', contador: false },
+  { valor: 'month', etiqueta: 'Últimos 30 días' },
+  { valor: 'custom', etiqueta: 'Desde / hasta', contador: false },
 ];
-const OPCIONES_ROL_AUDIT = [
-  'Coordinación',
-  'Facilitadora',
-  'Promotora',
-  'Trabajadora Social',
-].map((rol) => ({ valor: rol, etiqueta: rol }));
-const OPCIONES_ESTADO_AUDIT = [
-  { valor: 'Rutinario', chip: { texto: 'Rutinario', tono: 'green', compacta: true }, etiqueta: 'Rutinario / Operativo' },
-  { valor: 'Importante', chip: { texto: 'Importante', tono: 'yellow', compacta: true }, etiqueta: 'Importante / Relevante' },
-  { valor: 'Sensible', chip: { texto: 'Sensible', tono: 'red', compacta: true }, etiqueta: 'Sensible / Confidencial' },
-];
-const OPCIONES_ORDEN_AUDIT = [
-  { valor: 'reciente-desc', etiqueta: 'Más reciente' },
-  { valor: 'reciente-asc', etiqueta: 'Más antigua' },
-  { valor: 'usuario-asc', etiqueta: 'Usuario (A-Z)' },
-  { valor: 'accion-asc', etiqueta: 'Acción (A-Z)' },
-  { valor: 'entidad-asc', etiqueta: 'Entidad (A-Z)' },
+const OPCIONES_ORDEN = [
+  { valor: 'reciente', etiqueta: 'Más reciente' },
+  { valor: 'antigua', etiqueta: 'Más antigua' },
+  { valor: 'autor', etiqueta: 'Autor (A-Z)' },
+  { valor: 'modulo', etiqueta: 'Módulo (A-Z)' },
+  { valor: 'severidad', etiqueta: 'Severidad' },
 ];
 ---
 
 <AppLayout title="Historial de Cambios" currentPage="auditoria">
-        <section class="app-view active" id="view-auditoria">
-          <div class="view-header audit-view-header">
-            <div class="view-title-group">
-              <div class="audit-header-title-row">
-                <div class="audit-header-left">
-                  <h1>Auditoría - Historial de cambios</h1>
-                  <!-- Icono de Ley N.° 29733 con Popover Informativo Interactivo -->
-                  <div class="audit-legal-popover-wrapper" id="wrapAuditLegalPopover">
-                    <button type="button" class="audit-legal-icon-btn" id="btnAuditLegalInfo"
-                      data-pdi-on="click" data-pdi-h="h050"
-                      aria-label="Información legal Ley N.° 29733"
-                      title="Registro inmutable de trazabilidad conforme a la Ley N.° 29733 de Protección de Datos Personales">
-                      <Icon name="salud.escudo" size={15} />
-                    </button>
-                    <div class="audit-legal-popover" id="popoverAuditLegal">
-                      <div class="audit-legal-popover-header">
-                        <Icon name="salud.escudo" size={14} />
-                        <span>Ley N.° 29733 · Registro Inmutable</span>
-                      </div>
-                      <p class="audit-legal-popover-text">
-                        Registro inmutable de trazabilidad y auditoría forense conforme a la Ley de Protección de Datos
-                        Personales. Las acciones son de solo lectura y no pueden alterarse.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-          </div>
-
-          <!-- Barra Resumen Dinámica y Compacta de Auditoría (Solo KPIs estilizados, sin última actividad) -->
-          <div class="audit-summary-bar">
-            <div class="audit-kpi-chip">
-              <div class="audit-kpi-icon-box total">
-                <Icon name="accion.lista" size={14} />
-              </div>
-              <div class="audit-kpi-info">
-                <span class="audit-kpi-label">Total Registros</span>
-                <strong class="audit-kpi-value" id="auditKpiTotal">0</strong>
-              </div>
-            </div>
-
-            <div class="audit-kpi-chip">
-              <div class="audit-kpi-icon-box rutinario">
-                <Icon name="estado.ok" size={14} />
-              </div>
-              <div class="audit-kpi-info">
-                <span class="audit-kpi-label">Rutinario</span>
-                <strong class="audit-kpi-value" id="auditKpiRutinario">0</strong>
-              </div>
-            </div>
-
-            <div class="audit-kpi-chip">
-              <div class="audit-kpi-icon-box importante">
-                <Icon name="estado.info" size={14} />
-              </div>
-              <div class="audit-kpi-info">
-                <span class="audit-kpi-label">Importante</span>
-                <strong class="audit-kpi-value" id="auditKpiImportante">0</strong>
-              </div>
-            </div>
-
-            <div class="audit-kpi-chip">
-              <div class="audit-kpi-icon-box sensibles">
-                <Icon name="estado.alerta" size={14} />
-              </div>
-              <div class="audit-kpi-info">
-                <span class="audit-kpi-label">Sensible</span>
-                <strong class="audit-kpi-value text-sensibles" id="auditKpiSensibles">0</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <!-- Barra de Filtros y Búsqueda Rápida Interna -->
-            <div class="audit-toolbar table-toolbar">
-              <!-- Buscador Rápido de Auditoría (Lado Izquierdo) -->
-              <div class="audit-search-wrap">
-                <Icon name="accion.buscar" size={16} class="audit-search-icon" />
-                <label for="inputAuditSearch" class="pdi-sr-only">Buscar en auditoría por DNI, código, usuario o acción</label>
-                <input type="search" id="inputAuditSearch" class="audit-search-input" aria-label="Buscar en auditoría por DNI, código, usuario o acción"
-                  placeholder="Buscar por DNI, código, usuario o acción..."
-                  data-pdi-on="input" data-pdi-h="h051">
-                <button type="button" class="audit-search-clear" id="btnAuditSearchClear" style="display:none;"
-                  data-pdi-on="click" data-pdi-h="h052" title="Limpiar búsqueda">
-                  <Icon name="accion.cerrar" size={12} />
-                </button>
-              </div>
-
-              <SortMenu id="AuditoriaSort" options={OPCIONES_ORDEN_AUDIT} selected="reciente-desc" />
-
-              <!-- Botón Unificado de Filtros y Panel Desplegable (Lado Derecho) -->
-              <FilterPanel
-                id="dropdownAuditFilterPanel"
-                buttonId="btnDropdownAuditFilterPanel"
-                menuId="menuAuditFilterPanel"
-                countId="auditActiveFiltersCount"
-                title="Filtros de Bitácora"
-                reset="window.resetAuditFilters ? window.resetAuditFilters() : null"
-              >
-                      <!-- Filtro 1: Tipo de evento / modulo (multiseleccion) -->
-                      <FilterField
-                        id="dropdownAuditAction"
-                        menuId="menuAuditAction"
-                        labelId="labelAuditActionSelect"
-                        label="Módulo Oficial"
-                        prefix="Módulo:"
-                        labelTodos="Todos los Módulos"
-                        todosEtiqueta="Todos"
-                        opciones={OPCIONES_ACCION}
-                        onSelect="window.toggleAuditAction"
-                        abrir="window.toggleAuditInnerDropdown ? window.toggleAuditInnerDropdown('dropdownAuditAction') : null"
-                        countPrefix="countFacetAuditAction"
-                      />
-                      
-                      <!-- Filtro 2: Periodo temporal (seleccion unica; paneles propios en el slot) -->
-                      <FilterField
-                        id="dropdownAuditDate"
-                        menuId="menuAuditDate"
-                        labelId="labelAuditDateSelect"
-                        label="Periodo Temporal"
-                        prefix="Periodo:"
-                        labelTodos="Todas las Fechas"
-                        todosEtiqueta="Todas las Fechas"
-                        opciones={OPCIONES_FECHA}
-                        tipo="single"
-                        conEtiqueta={true}
-                        onSelect="window.selectAuditDate"
-                        abrir="window.toggleAuditInnerDropdown ? window.toggleAuditInnerDropdown('dropdownAuditDate') : null"
-                        countPrefix="countFacetAuditDate"
-                      >
-
-<!-- Panel Interactivo: Fecha Específica -->
-                        <div class="audit-date-custom-panel" id="panelAuditDateSpecific"
-                          style="display:none; margin-top:8px;">
-                          <div class="audit-date-input-group">
-                            <span class="audit-sub-label">Fecha del evento:</span>
-                            <div class="audit-input-with-icon">
-                              <input type="text" id="inputAuditSpecificDate" class="audit-date-text-input"
-                                placeholder="DD/MM/AAAA (ej. 13/09/2026)" maxlength="10"
-                                data-pdi-on="input" data-pdi-h="h056">
-                              <input type="date" id="pickerAuditSpecificDate" class="audit-native-picker-hidden"
-                                data-pdi-on="change" data-pdi-h="h057">
-                              <button type="button" class="audit-calendar-icon-btn"
-                                data-pdi-on="click" data-pdi-h="h058"
-                                title="Abrir calendario">
-                                <Icon name="fecha.calendario" size={15} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        <!-- Panel Interactivo: Rango de Fechas (Desde / Hasta) -->
-                        <div class="audit-date-custom-panel" id="panelAuditDateRange"
-                          style="display:none; margin-top:8px;">
-                          <div class="audit-range-grid">
-                            <div class="audit-date-input-group">
-                              <span class="audit-sub-label">Desde:</span>
-                              <div class="audit-input-with-icon">
-                                <input type="text" id="inputAuditRangeStart" class="audit-date-text-input"
-                                  placeholder="DD/MM/AAAA" maxlength="10"
-                                  data-pdi-on="input" data-pdi-h="h059">
-                                <input type="date" id="pickerAuditRangeStart" class="audit-native-picker-hidden"
-                                  data-pdi-on="change" data-pdi-h="h060">
-                                <button type="button" class="audit-calendar-icon-btn"
-                                  data-pdi-on="click" data-pdi-h="h061"
-                                  title="Abrir calendario">
-                                  <Icon name="fecha.calendario" size={15} />
-                                </button>
-                              </div>
-                            </div>
-                            <div class="audit-date-input-group">
-                              <span class="audit-sub-label">Hasta:</span>
-                              <div class="audit-input-with-icon">
-                                <input type="text" id="inputAuditRangeEnd" class="audit-date-text-input"
-                                  placeholder="DD/MM/AAAA" maxlength="10"
-                                  data-pdi-on="input" data-pdi-h="h062">
-                                <input type="date" id="pickerAuditRangeEnd" class="audit-native-picker-hidden"
-                                  data-pdi-on="change" data-pdi-h="h063">
-                                <button type="button" class="audit-calendar-icon-btn"
-                                  data-pdi-on="click" data-pdi-h="h064"
-                                  title="Abrir calendario">
-                                  <Icon name="fecha.calendario" size={15} />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </FilterField>
-
-                      <!-- Filtro 3: Rol del autor (multiseleccion) -->
-                      <FilterField
-                        id="dropdownAuditRole"
-                        menuId="menuAuditRole"
-                        labelId="labelAuditRoleSelect"
-                        label="Rol del Autor"
-                        prefix="Rol:"
-                        labelTodos="Todos los Roles"
-                        todosEtiqueta="Todos los Roles"
-                        opciones={OPCIONES_ROL_AUDIT}
-                        onSelect="window.toggleAuditRole"
-                        abrir="window.toggleAuditInnerDropdown ? window.toggleAuditInnerDropdown('dropdownAuditRole') : null"
-                        countPrefix="countFacetAuditRole"
-                      />
-                      
-                      <!-- Filtro 4: Estado de registro / criticidad (multiseleccion) -->
-                      <FilterField
-                        id="dropdownAuditStatus"
-                        menuId="menuAuditStatus"
-                        labelId="labelAuditStatusSelect"
-                        label="Severidad Institucional"
-                        prefix="Severidad:"
-                        labelTodos="Todas las Severidades"
-                        todosEtiqueta="Todas"
-                        opciones={OPCIONES_ESTADO_AUDIT}
-                        onSelect="window.toggleAuditStatus"
-                        abrir="window.toggleAuditInnerDropdown ? window.toggleAuditInnerDropdown('dropdownAuditStatus') : null"
-                        countPrefix="countFacetAuditStatus"
-                      />
-              </FilterPanel>
-
-              <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportAuditCSV"
-                data-pdi-on="click" data-pdi-h="h053"
-                aria-label="Descargar la bitácora filtrada" title="Descargar la bitácora filtrada">
-                <Icon name="accion.descargar" size={18} />
+  <section class="app-view active" id="view-auditoria">
+    <div class="view-header audit-view-header">
+      <div class="view-title-group">
+        <div class="audit-header-title-row">
+          <div class="audit-header-left">
+            <h1>Historial de cambios</h1>
+            <div class="audit-legal-popover-wrapper" id="wrapAuditLegalPopover">
+              <button type="button" class="audit-legal-icon-btn" id="btnAuditLegalInfo"
+                data-pdi-on="click" data-pdi-h="h050"
+                aria-label="Información legal Ley N.° 29733"
+                title="Registro inmutable de trazabilidad conforme a la Ley N.° 29733">
+                <Icon name="salud.escudo" size={15} />
               </button>
-            </div>
-
-            <!-- Barra de Píldoras de Filtros Activos de Auditoría (Chips Descartables) -->
-            <div class="padron-active-chips-bar" id="auditActiveChipsBar">
-              <span class="padron-active-chips-label">Filtros aplicados:</span>
-              <div id="auditActiveChipsList" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
-              </div>
-              <button type="button" class="btn-text-subtle" style="margin-left: auto; font-size: 11.5px;"
-                data-pdi-on="click" data-pdi-h="h067">
-                Limpiar filtros
-              </button>
-            </div>
-
-            <div class="table-container desktop-table-view">
-              <span id="auditRowHint" class="pdi-sr-only">Pulse Enter o Espacio para alternar el detalle del registro.</span>
-                <table class="data-table">
-                <caption class="pdi-sr-only">Bitácora de auditoría. Cada registro describe una operación con su usuario, acción, entidad afectada y detalle.</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" id="auditThSeveridad" style="width:110px;">Severidad</th>
-                    <th scope="col" id="auditThTitulo" style="min-width:250px;">Título del Evento</th>
-                    <th scope="col" id="auditThModulo" style="width:180px;">Módulo</th>
-                    <th scope="col" id="auditThAutor" style="width:190px;">Autor</th>
-                    <th scope="col" id="auditThSede" style="width:105px;">Sede</th>
-                    <th scope="col" id="auditThFecha" style="width:135px; text-align:right;">Fecha y Hora</th>
-                    <th scope="col" id="auditThAcciones" style="width:44px; text-align:center;"></th>
-                  </tr>
-                </thead>
-                <tbody id="tbodyAuditLogs">
-                  <tr id="auditLogsCargando">
-                    <td colspan="7" style="text-align:center; padding:32px; color:var(--text-dim);">
-                      Cargando bitácora…
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="mobile-accordion-list" id="mobileCardsAuditoria">
-              <div id="auditCardsCargando" style="text-align:center; padding:32px; color:var(--text-dim); background:var(--surface-1); border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
-                Cargando bitácora…
-              </div>
-            </div>
-
-            <!-- Controles de Paginación y Densidad -->
-            <div class="padron-pagination-bar audit-pagination-bar" id="auditPaginationBar">
-              <div class="padron-pagination-left audit-pagination-left">
-                <span id="auditPaginationInfo"
-                  style="font-size:12.5px; color:var(--text-muted); font-weight:500;">Mostrando eventos</span>
-                <div class="padron-density-wrapper" style="display:flex; align-items:center; gap:6px;">
-                  <span style="font-size:12px; color:var(--text-dim);">Mostrar:</span>
-                  <select class="audit-density-select padron-density-select" id="selectAuditPageSize"
-                    data-pdi-on="change" data-pdi-h="h068">
-                    <option value="10" selected>10 por página</option>
-                    <option value="20">20 por página</option>
-                    <option value="30">30 por página</option>
-                    <option value="40">40 por página</option>
-                    <option value="50">50 por página (Máx)</option>
-                  </select>
+              <div class="audit-legal-popover" id="popoverAuditLegal">
+                <div class="audit-legal-popover-header">
+                  <Icon name="salud.escudo" size={14} />
+                  <span>Ley N.° 29733 · Registro inmutable</span>
                 </div>
-                <button type="button" class="btn-text-subtle" id="btnAuditCargarMas" style="display:none;"
-                  title="Pedir más eventos al servidor">
-                  Cargar más
-                </button>
-              </div>
-              <div class="padron-pagination-right audit-pagination-right">
-                <button type="button" class="btn-page" id="btnAuditPagePrev"
-                  data-pdi-on="click" data-pdi-h="h069">
-                  <Icon name="accion.volver" size={14} />
-                  <span>Anterior</span>
-                </button>
-                <span class="audit-page-indicator" id="auditCurrentPageNum">Página 1</span>
-                <button type="button" class="btn-page" id="btnAuditPageNext"
-                  data-pdi-on="click" data-pdi-h="h070">
-                  <span>Siguiente</span>
-                  <Icon name="accion.abrir" size={14} />
-                </button>
+                <p class="audit-legal-popover-text">
+                  Cada operación queda registrada con su autor, su momento y los valores que cambiaron.
+                  El registro es de solo lectura: no se puede editar ni borrar desde la aplicación.
+                </p>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+        <p class="audit-header-subtitle">
+          Quién hizo cada cambio y qué cambió. Sin direcciones IP.
+        </p>
+      </div>
+    </div>
+
+    <div class="audit-summary-bar" role="group" aria-label="Filtrar por severidad">
+      <button type="button" class="audit-kpi-chip" data-severidad="" aria-pressed="true">
+        <span class="audit-kpi-label">Todos</span>
+        <strong class="audit-kpi-value" id="auditKpiTotal">0</strong>
+      </button>
+      <button type="button" class="audit-kpi-chip" data-severidad="relevante" aria-pressed="false">
+        <span class="audit-kpi-label">Relevantes</span>
+        <strong class="audit-kpi-value" id="auditKpiRelevante">0</strong>
+      </button>
+      <button type="button" class="audit-kpi-chip" data-severidad="critico" aria-pressed="false">
+        <span class="audit-kpi-label">Críticos</span>
+        <strong class="audit-kpi-value" id="auditKpiCritico">0</strong>
+      </button>
+      <button type="button" class="audit-kpi-chip" data-severidad="sin_clasificar" aria-pressed="false" hidden>
+        <span class="audit-kpi-label">Sin clasificar</span>
+        <strong class="audit-kpi-value" id="auditKpiSinClasificar">0</strong>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="audit-toolbar table-toolbar">
+        <div class="audit-search-wrap">
+          <Icon name="accion.buscar" size={16} class="audit-search-icon" />
+          <label for="inputAuditSearch" class="pdi-sr-only">Buscar por usuario, entidad o acción</label>
+          <input type="search" id="inputAuditSearch" class="audit-search-input"
+            aria-label="Buscar por usuario, entidad o acción"
+            placeholder="Buscar por usuario, entidad o acción…" autocomplete="off">
+          <button type="button" class="audit-search-clear" id="btnAuditSearchClear" style="display:none;"
+            title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+            <Icon name="accion.cerrar" size={12} />
+          </button>
+        </div>
+
+        <SortMenu id="AuditoriaSort" options={OPCIONES_ORDEN} selected="reciente" />
+
+        <FilterPanel
+          id="dropdownAuditFilterPanel"
+          buttonId="btnDropdownAuditFilterPanel"
+          menuId="menuAuditFilterPanel"
+          countId="auditActiveFiltersCount"
+          title="Filtros de la bitácora"
+          reset="window.PDI?.AuditView?.limpiarFiltros()"
+        >
+          <FilterField
+            id="dropdownAuditModulo"
+            menuId="menuAuditModulo"
+            labelId="labelAuditModulo"
+            label="Módulo"
+            prefix="Módulo:"
+            labelTodos="Todos los módulos"
+            todosEtiqueta="Todos los módulos"
+            opciones={OPCIONES_MODULO}
+            tipo="single"
+            countPrefix="countFacetAuditModulo"
+            onSelect="window.PDI?.AuditView?.aplicarModulo"
+            abrir="window.PDI?.AuditView?.alternarFiltroInterno('dropdownAuditModulo')"
+          />
+
+          <FilterField
+            id="dropdownAuditPeriodo"
+            menuId="menuAuditPeriodo"
+            labelId="labelAuditPeriodo"
+            label="Período"
+            prefix="Período:"
+            labelTodos="Todas las fechas"
+            todosEtiqueta="Todas las fechas"
+            opciones={OPCIONES_PERIODO}
+            tipo="single"
+            conEtiqueta={true}
+            onSelect="window.PDI?.AuditView?.aplicarPeriodo"
+            abrir="window.PDI?.AuditView?.alternarFiltroInterno('dropdownAuditPeriodo')"
+          >
+            <div class="audit-date-custom-panel" id="panelAuditRango" hidden>
+              <div class="audit-range-grid">
+                <div class="audit-date-input-group">
+                  <label class="audit-sub-label" for="inputAuditDesde">Desde</label>
+                  <input type="date" id="inputAuditDesde" class="audit-date-text-input">
+                </div>
+                <div class="audit-date-input-group">
+                  <label class="audit-sub-label" for="inputAuditHasta">Hasta</label>
+                  <input type="date" id="inputAuditHasta" class="audit-date-text-input">
+                </div>
+              </div>
+            </div>
+          </FilterField>
+
+          <div class="audit-filter-field">
+            <label class="audit-field-label" for="inputAuditAutor">Autor</label>
+            <input type="text" id="inputAuditAutor" class="audit-date-text-input audit-author-input"
+              list="auditAutores" placeholder="Nombre o usuario" autocomplete="off">
+            <datalist id="auditAutores"></datalist>
+          </div>
+        </FilterPanel>
+
+        <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportAuditCSV"
+          aria-label="Descargar la bitácora filtrada" title="Descargar la bitácora filtrada">
+          <Icon name="accion.descargar" size={18} />
+        </button>
+      </div>
+
+      <div class="padron-active-chips-bar" id="auditActiveChipsBar">
+        <span class="padron-active-chips-label">Filtros aplicados:</span>
+        <div id="auditActiveChipsList" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;"></div>
+        <button type="button" class="btn-text-subtle" id="btnAuditClearFilters"
+          style="margin-left:auto; font-size:11.5px;">Limpiar filtros</button>
+      </div>
+
+      <div class="table-container desktop-table-view">
+        <table class="data-table audit-table">
+          <caption class="pdi-sr-only">
+            Bitácora de auditoría. Cada fila describe un cambio con su autor, módulo, fecha y un botón para ver el detalle.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" id="auditThEvento">Evento</th>
+              <th scope="col" id="auditThModulo" style="width:170px;">Módulo</th>
+              <th scope="col" id="auditThAutor" style="width:200px;">Autor</th>
+              <th scope="col" id="auditThFecha" style="width:130px; text-align:right;">Fecha</th>
+              <th scope="col" id="auditThAcciones" style="width:52px; text-align:center;">
+                <span class="pdi-sr-only">Detalle</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAuditLogs">
+            <tr id="auditLogsCargando">
+              <td colspan="5" class="audit-estado-celda">Cargando bitácora…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mobile-accordion-list" id="mobileCardsAuditoria">
+        <div class="audit-estado-celda">Cargando bitácora…</div>
+      </div>
+
+      <div class="padron-pagination-bar audit-pagination-bar" id="auditPaginationBar">
+        <div class="padron-pagination-left audit-pagination-left">
+          <span id="auditPaginationInfo" class="audit-pagination-info">Mostrando eventos</span>
+          <div class="padron-density-wrapper" style="display:flex; align-items:center; gap:6px;">
+            <label for="selectAuditPageSize" class="audit-pagination-label">Mostrar:</label>
+            <select class="audit-density-select padron-density-select" id="selectAuditPageSize">
+              <option value="10">10 por página</option>
+              <option value="25" selected>25 por página</option>
+              <option value="50">50 por página</option>
+            </select>
+          </div>
+        </div>
+        <div class="padron-pagination-right audit-pagination-right">
+          <button type="button" class="btn-page" id="btnAuditPagePrev">
+            <Icon name="accion.volver" size={14} />
+            <span>Anterior</span>
+          </button>
+          <div class="audit-page-numbers" id="auditPageNumbers"></div>
+          <span class="pdi-sr-only" id="auditCurrentPageNum">Página 1</span>
+          <button type="button" class="btn-page" id="btnAuditPageNext">
+            <span>Siguiente</span>
+            <Icon name="accion.abrir" size={14} />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="auditDrawer" class="audit-drawer-shell" aria-hidden="true">
+      <div class="audit-drawer-backdrop" data-audit-close></div>
+      <aside class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="auditDrawerTitle">
+        <header class="audit-drawer-header">
+          <div>
+            <span class="audit-drawer-severity" id="auditDrawerSeverity"></span>
+            <h2 class="audit-drawer-title" id="auditDrawerTitle"></h2>
+            <p class="audit-drawer-when" id="auditDrawerWhen"></p>
+          </div>
+          <button type="button" class="audit-drawer-close" id="btnAuditDrawerClose"
+            aria-label="Cerrar detalle">
+            <Icon name="accion.cerrar" size={16} />
+          </button>
+        </header>
+
+        <div class="audit-drawer-body">
+          <section class="audit-drawer-section">
+            <h3 class="audit-drawer-label">Autor</h3>
+            <p class="audit-drawer-author" id="auditDrawerAuthor"></p>
+          </section>
+
+          <section class="audit-drawer-section">
+            <h3 class="audit-drawer-label">Entidad</h3>
+            <p class="audit-drawer-entity" id="auditDrawerEntity"></p>
+            <p class="audit-drawer-entity-id" id="auditDrawerEntityId"></p>
+          </section>
+
+          <section class="audit-drawer-section">
+            <h3 class="audit-drawer-label">Qué ocurrió</h3>
+            <p class="audit-drawer-summary" id="auditDrawerSummary"></p>
+          </section>
+
+          <section class="audit-drawer-section">
+            <h3 class="audit-drawer-label">Cambios</h3>
+            <div id="auditDrawerChanges"></div>
+          </section>
+        </div>
+
+        <footer class="audit-drawer-footer">
+          <span class="audit-drawer-id-label">Registro</span>
+          <code class="audit-drawer-id" id="auditDrawerId"></code>
+        </footer>
+      </aside>
+    </div>
+  </section>
 
   <script>
     import '../scripts/pages/auditoria.js';

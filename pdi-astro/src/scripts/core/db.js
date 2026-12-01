@@ -26,6 +26,7 @@ import { filtrarPorSede, filtrarCasos, sedePermitida, SEDES_OBLIGATORIAS_ACTIVAS
 import { AnemiaCalculator } from '../utils/AnemiaCalculator.js';
 import { ToastView } from '../views/ToastView.js';
 import { guardarSnapshot, leerSnapshot, borrarCachesSesionPrefijo } from './snapshot.js';
+import { mapearBitacora } from '../utils/auditoriaFormato.js';
 import { crearColaAuditoria } from './auditoriaEnvio.js';
 import { crearSelloAuditoria } from './selloAuditoria.js';
 import { clasificarDuplicado, marcarCasosHuerfanos } from './integridad.js';
@@ -1516,66 +1517,53 @@ function mapearVoluntarios(volRaw) {
   });
 }
 
-/** Cuántos eventos pide la primera carga y cada «cargar más». */
-export const LIMITE_BITACORA = 200;
+/** Cuántos eventos pide la precarga de sesión. */
+export const LIMITE_BITACORA = 50;
 
 /**
  * Bitácora de auditoría. Vive fuera del namespace clínico: se pide al
- * servidor, que devuelve los eventos y el total real de la tabla.
- * @returns {Promise<{ logs: object[], total: number }>}
+ * servidor, que filtra, ordena y pagina. Devuelve los eventos, el total real
+ * y los recuentos por faceta.
+ * @returns {Promise<{logs: object[], total: number, pagina: number, tam: number, facets: object, error?: string}>}
  */
-export async function fetchBitacora({ limit = LIMITE_BITACORA, offset = 0, modulo = '', severidad = '', sede = '', q = '' } = {}) {
+export async function fetchBitacora({
+  q = '', modulo = '', severidad = '', autor = '', desde = '', hasta = '',
+  orden = 'reciente', pagina = 1, tam = 25, signal = null,
+} = {}) {
   try {
     const params = new URLSearchParams();
-    if (limit) params.set('limit', String(limit));
-    if (offset) params.set('offset', String(offset));
-    if (modulo && modulo !== 'Todos' && modulo !== 'todos') params.set('modulo', modulo);
-    if (severidad && severidad !== 'Todas' && severidad !== 'todas') params.set('severidad', severidad);
-    if (sede && sede !== 'Todas' && sede !== 'Todas las sedes') params.set('sede', sede);
     if (q) params.set('q', q);
+    if (modulo) params.set('modulo', modulo);
+    if (severidad) params.set('severidad', severidad);
+    if (autor) params.set('autor', autor);
+    if (desde) params.set('desde', desde);
+    if (hasta) params.set('hasta', hasta);
+    if (orden) params.set('orden', orden);
+    if (pagina) params.set('pagina', String(pagina));
+    if (tam) params.set('tam', String(tam));
 
-    const res = await fetch(`/api/auditoria?${params.toString()}`, { credentials: 'same-origin' });
-    if (!res.ok) return { logs: [], total: 0 };
+    const res = await fetch(`/api/auditoria?${params.toString()}`, {
+      credentials: 'same-origin',
+      signal: signal || undefined,
+    });
+    if (!res.ok) {
+      return { logs: [], total: 0, pagina, tam, facets: {}, error: res.status === 403 ? 'permiso' : 'red' };
+    }
     const datos = await res.json().catch(() => ({}));
     const logs = mapearBitacora(Array.isArray(datos.logs) ? datos.logs : []);
     const total = Number(datos.total);
-    return { logs, total: Number.isFinite(total) ? total : logs.length, limit: Number(datos.limit) || limit, offset: Number(datos.offset) || offset };
-  } catch {
-    return { logs: [], total: 0 };
-  }
-}
-
-/** Convierte los registros crudos de bitácora en objetos del modelo. */
-function mapearBitacora(raw) {
-  return raw.map((b, i) => {
-    const diffNormalizado = Array.isArray(b.diff) && b.diff.length
-      ? b.diff
-      : (b.diff && typeof b.diff === 'object' ? [b.diff] : null);
-
-    const titulo = b.titulo || (b.accion ? `${b.accion} · ${b.registro_id || b.entidad || 'Sistema'}` : `Evento de Auditoría #${i + 1}`);
-    const modulo = b.modulo || 'General';
-    const severidad = b.severidad || 'Rutinario';
-
     return {
-      id: b.id || ('LOG-' + String(i + 1).padStart(4, '0')),
-      timestamp: textoTiempo(b.timestamp),
-      isoTimestamp: b.timestamp || '',
-      titulo,
-      subtitulo: b.subtitulo || b.detalle || '',
-      modulo,
-      submodulo: b.submodulo || null,
-      severidad,
-      user: b.usuario_nombre || 'Sistema',
-      role: b.rol || 'Sistema',
-      action: b.accion || '',
-      entity: b.entidad_codigo || b.registro_id || '',
-      detail: b.detalle || '',
-      status: 'Registrado',
-      ip: b.ip_origen || '',
-      sede: b.sede_nombre || 'Central',
-      diff: diffNormalizado,
+      logs,
+      total: Number.isFinite(total) ? total : logs.length,
+      pagina: Number(datos.pagina) || pagina,
+      tam: Number(datos.tam) || tam,
+      facets: datos.facets && typeof datos.facets === 'object' ? datos.facets : {},
     };
-  });
+  } catch (error) {
+    // Una petición cancelada no es un fallo: el llamador la descartó.
+    if (error?.name === 'AbortError') throw error;
+    return { logs: [], total: 0, pagina, tam, facets: {}, error: 'red' };
+  }
 }
 
 /** Asistencia de un día para la Casita del Saber: { [beneficiarioId]: 'P'|'T'|'FJ'|'FI' } */
@@ -3668,17 +3656,19 @@ export async function crearBitacora(entry) {
   })();
   const payload = {
     evento_id: eventoId,
-    titulo: entry.titulo || '',
-    subtitulo: entry.subtitulo || '',
-    modulo: entry.modulo || 'General',
+    accion_codigo: entry.accion_codigo || entry.action || '',
+    resumen: entry.resumen || entry.subtitulo || entry.detail || '',
+    modulo: entry.modulo || '',
     submodulo: entry.submodulo || null,
-    severidad: entry.severidad || 'Rutinario',
-    action: entry.action || '',
+    entidad_tipo: entry.entidad_tipo || 'sistema',
+    entidad_etiqueta: entry.entidad_etiqueta || entry.entity || '',
     entity: entry.entity || '',
     detail: entry.detail || '',
-    sede: entry.sede || 'Central',
     diff: diffValido,
   };
+  // La sede solo viaja cuando el evento la conoce. Un «Central» por defecto
+  // convertiría un dato ausente en una afirmación falsa.
+  if (entry.sede) payload.sede = entry.sede;
   if (colaAuditoria) {
     const resultado = await colaAuditoria.registrar(payload, guardarEnOutbox);
     if (resultado.ok) return true;
