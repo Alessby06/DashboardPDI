@@ -230,6 +230,11 @@
 
   /* 3. Panel: el anclaje lo resuelve views-filters.css; aqui solo la forma. */
   #mainContent .audit-filter-panel-wrap .audit-filters-menu {
+    /* En el top layer el panel es del viewport, no del contenedor. En
+       `absolute` su caja estiraba el scroll del documento aunque el panel se
+       viera entero, y aparecia una segunda barra junto a la de #mainContent.
+       `fixed` no participa de ese scroll y conserva el mismo anclaje. */
+    position: fixed;
     width: 540px;
     max-width: calc(100vw - 32px);
     padding: 14px;
@@ -256,7 +261,7 @@
   }
 
   .audit-filters-header-title {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 750;
   }
 
@@ -281,7 +286,7 @@
 
   .audit-filter-panel-wrap .audit-filter-field .audit-field-label {
     display: block;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 750;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -311,7 +316,7 @@
     border-radius: 9px;
     background: var(--surface-1);
     color: var(--text-main);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -352,6 +357,12 @@
     background: rgba(var(--brand-rgb), 0.07);
     color: var(--text-brand);
     font-weight: 650;
+  }
+
+  /* Opciones de cada faceta: el mismo cuerpo de 13 px que el campo que las
+     abre, para que el desplegable no encoja al desplegarse. */
+  .audit-filter-panel-wrap .audit-filters-menu .padron-dropdown-item {
+    font-size: 13px;
   }
 
   /* El clic de raton no deja el contorno oscuro del foco; el teclado si. */
