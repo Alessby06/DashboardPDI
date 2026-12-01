@@ -99,6 +99,7 @@ export const DerivacionView = {
           return;
         }
         if (e.target.closest?.('#derivAbrirCaso')) this._abrirCasoExistente();
+        if (e.target.closest?.('#derivAbrirCasoAnterior')) this._abrirCasoAnterior();
       });
 
       porId('derivSoporteTiene')?.addEventListener('change', () => this._toggleSoporte());
@@ -134,6 +135,7 @@ export const DerivacionView = {
   abrir() {
     this._seleccionado = null;
     this._casoActivo = null;
+    this._casoAnterior = null;
     this._referentes = [];
 
     const modal = porId('modalNuevaDerivacion');
@@ -183,6 +185,7 @@ export const DerivacionView = {
     document.body.classList.remove('pdi-derivacion-open');
     this._seleccionado = null;
     this._casoActivo = null;
+    this._casoAnterior = null;
   },
 
   _feedback(texto, tipo = '') {
@@ -361,6 +364,7 @@ export const DerivacionView = {
 
     this._seleccionado = b;
     this._casoActivo = casoActivoForzado || this._buscarCasoActivo(b);
+    this._casoAnterior = this._casoActivo ? null : this._ultimoCasoCerrado(b);
     porId('derivUsuarioId').value = b.id;
     porId('derivResultadosUsuarios').hidden = true;
     porId('derivBuscarUsuario').value = '';
@@ -390,6 +394,13 @@ export const DerivacionView = {
           <button type="button" class="deriv-link" id="derivAbrirCaso">Abrir caso existente</button>
         </div>
       ` : ''}
+      ${!activo && this._casoAnterior ? `
+        <div class="deriv-anterior">
+          <strong>Caso anterior</strong>
+          <span>${escapar(this._casoAnterior.folio || this._casoAnterior.codigo || '')} · ${escapar(this._casoAnterior.fechaCierre || this._casoAnterior.fechaDerivacion || '')}</span>
+          <button type="button" class="deriv-link" id="derivAbrirCasoAnterior">Ver caso anterior</button>
+        </div>
+      ` : ''}
     `;
     resumen.hidden = false;
     porId('derivPasoDatos').hidden = Boolean(activo);
@@ -402,6 +413,7 @@ export const DerivacionView = {
   _limpiarSeleccion() {
     this._seleccionado = null;
     this._casoActivo = null;
+    this._casoAnterior = null;
     porId('derivUsuarioId').value = '';
     porId('derivUsuarioSeleccionado').hidden = true;
     porId('derivUsuarioSeleccionado').innerHTML = '';
@@ -420,6 +432,18 @@ export const DerivacionView = {
     }) || null;
   },
 
+  /** Último caso cerrado de la persona, para vincular la nueva derivación. */
+  _ultimoCasoCerrado(b) {
+    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
+    return casos
+      .filter((c) => c.etapa === 'cerrado' && (
+        (c._personaId && b._personaId && String(c._personaId) === String(b._personaId))
+        || (c.codigo && b.codigo && String(c.codigo).toLowerCase() === String(b.codigo).toLowerCase())
+      ))
+      .sort((a, c) => String(c.fechaCierre || c.fechaDerivacion || '')
+        .localeCompare(String(a.fechaCierre || a.fechaDerivacion || '')))[0] || null;
+  },
+
   _abrirCasoExistente() {
     const activo = this._casoActivo;
     if (!activo) return;
@@ -432,6 +456,22 @@ export const DerivacionView = {
       window.PDI?.SocialKanbanView?.openDetalleCaso?.(caso._casoId || caso.id);
     } else {
       this._feedback('El caso existe, pero aún no está en la lista. Recarga la página e inténtalo de nuevo.', 'error');
+    }
+  },
+
+  _abrirCasoAnterior() {
+    const anterior = this._casoAnterior;
+    if (!anterior) return;
+    const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
+    const caso = casos.find(c => String(c._casoId) === String(anterior._casoId)
+      || String(c.id) === String(anterior.id)
+      || String(c.folio) === String(anterior.folio)
+      || String(c.codigo) === String(anterior.codigo));
+    if (caso) {
+      this.cerrar();
+      window.PDI?.SocialKanbanView?.openDetalleCaso?.(caso._casoId || caso.id);
+    } else {
+      this._feedback('El caso anterior existe, pero aún no está en la lista. Recarga la página e inténtalo de nuevo.', 'error');
     }
   },
 
@@ -571,6 +611,7 @@ export const DerivacionView = {
       apoderadoTelefono: a.telefono || beneficiario?.telefono || '',
       ambito: f.ambito || caso?.ambito || caso?.tipoProblematica || '',
       naturalezaVisita: f.naturalezaVisita || caso?.naturalezaVisita || '',
+      casoAnterior: snap.casoAnterior || caso?.casoAnterior || null,
       etiquetas: Array.isArray(f.etiquetas) ? f.etiquetas : (Array.isArray(caso?.etiquetas) ? caso.etiquetas : []),
       urgencia: f.urgencia || caso?.urgencia || 'Media',
       fechaSuceso: f.fechaSuceso || caso?.fechaSuceso || '',
@@ -665,6 +706,7 @@ export const DerivacionView = {
     ${etiquetas ? `<div style="margin-top:6px;">${etiquetas}</div>` : ''}
   </div>
   <div class="item"><b>Naturaleza de la visita</b>${escapar(d.naturalezaVisita || 'No registrada')}</div>
+  ${d.casoAnterior ? `<div class="item"><b>Caso anterior</b>${escapar(d.casoAnterior.folio || '')} · ${escapar(d.casoAnterior.fecha || '')}${d.casoAnterior.motivo ? ` · ${escapar(d.casoAnterior.motivo)}` : ''}</div>` : ''}
   <div class="item" style="margin-top:8px;"><b>Breve situación encontrada y fecha aproximada del suceso</b>
     <div class="box">${escapar(d.situacion || 'No disponible')}</div>
     <div style="margin-top:4px;">Fecha aproximada: ${escapar(d.fechaSuceso || 'No disponible')}</div>

@@ -24,6 +24,15 @@ export const SocialController = {
     const caso = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
     if (!caso) return;
 
+    if (caso.etapa === "cerrado") {
+      ToastView.show(
+        "Caso cerrado",
+        "Para retomarlo, crea una nueva derivación; el caso anterior queda como historial.",
+        "warning",
+      );
+      return;
+    }
+
     if (!esTransicionValida(caso.etapa, nuevaEtapa)) {
       ToastView.show(
         "Movimiento no permitido",
@@ -81,6 +90,14 @@ export const SocialController = {
 
     const actual = model.getAll().find(c => String(c._casoId) === String(id) || String(c.id) === String(id));
     if (!actual) return;
+    if (actual.etapa === "cerrado") {
+      ToastView.show(
+        "Caso cerrado",
+        "Para retomarlo, crea una nueva derivación; el caso anterior queda como historial.",
+        "warning",
+      );
+      return;
+    }
     if (!esTransicionValida(actual.etapa, nuevaEtapa)) {
       ToastView.show(
         "Movimiento no permitido",

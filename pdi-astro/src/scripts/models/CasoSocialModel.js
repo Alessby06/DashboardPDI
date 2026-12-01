@@ -250,6 +250,9 @@ export const CasoSocialModel = {
 
     if (esAprobado) {
       caso.etapa = sol.etapaDestino;
+      if (sol.etapaDestino === "cerrado") {
+        caso.fechaCierre = new Date().toISOString().slice(0, 10);
+      }
     }
 
     caso.ultimaResolucion = { ...sol };

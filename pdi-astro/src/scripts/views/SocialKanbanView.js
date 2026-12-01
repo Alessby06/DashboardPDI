@@ -572,15 +572,8 @@ export const SocialKanbanView = {
           </div>
         `;
       } else if (c.etapa === "cerrado") {
-        actionsHtml = `
-          <div class="kanban-actions-row">
-            <button type="button" class="kanban-btn warning full-width"
-              ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'canalizado'))`)}>
-              ${iconHtml("accion.actualizar", { size: null })}
-              <span>Reabrir Caso</span>
-            </button>
-          </div>
-        `;
+        // Un caso cerrado no se reabre: se retoma con una nueva derivación.
+        actionsHtml = "";
       }
 
       card.innerHTML = `
@@ -1097,9 +1090,10 @@ export const SocialKanbanView = {
             ${iconHtml("archivo.documento", { size: 15 })}
             <span>Ver informe de cierre</span>
           </button>` : ""}
-          <button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
+          <span class="modal-caso-nota">Un caso cerrado no se reabre: para retomarlo, crea una nueva derivación.</span>
+          <button type="button" class="btn-action primary" ${attrsDe("window.PDI?.SocialKanbanView?.nuevaDerivacionDesdeCaso?.()")}>
             ${iconHtml("accion.actualizar", { size: 15 })}
-            <span>Reabrir Caso</span>
+            <span>Nueva derivación</span>
           </button>
         `;
       }
@@ -1522,6 +1516,12 @@ export const SocialKanbanView = {
     void this.abrirRevisionEvaluacion(evalId, casoId);
   },
 
+  /** Cierra el detalle y abre una derivación nueva para retomar el caso. */
+  nuevaDerivacionDesdeCaso() {
+    this.closeModalDetalleCaso();
+    window.PDI?.DerivacionView?.abrir?.();
+  },
+
   /** Abre el informe social de cierre del caso activo. */
   async abrirInformeSocial() {
     const caso = this._activeCaso;
@@ -1624,13 +1624,14 @@ export const SocialKanbanView = {
     const feedback = document.getElementById("informeFeedback");
     if (feedback) feedback.textContent = "";
 
-    const rol = localStorage.getItem("pdi_active_role") || "social";
-    const puedeCerrar = rol === "coord" || rol === "admin";
     const yaCerrado = caso.etapa === "cerrado";
     const btnCerrar = document.getElementById("btnCerrarCasoInforme");
     const btnEnviar = document.getElementById("btnEnviarInforme");
-    if (btnCerrar) btnCerrar.hidden = !puedeCerrar || yaCerrado;
-    if (btnEnviar) btnEnviar.hidden = puedeCerrar || yaCerrado;
+    if (btnCerrar) btnCerrar.hidden = true;
+    if (btnEnviar) {
+      btnEnviar.hidden = yaCerrado;
+      btnEnviar.textContent = "Solicitar cierre";
+    }
 
     if (!this._infBound) {
       this._infBound = true;
@@ -1734,14 +1735,12 @@ export const SocialKanbanView = {
     const caso = this._casoInforme;
     const datos = this._leerInformeSocial();
     if (!caso || !datos) return;
-    const rol = localStorage.getItem("pdi_active_role") || "social";
-    const puedeCerrar = rol === "coord" || rol === "admin";
-    const cierra = Boolean(cerrar && puedeCerrar && caso.etapa !== "cerrado");
     const feedback = document.getElementById("informeFeedback");
     if (feedback) feedback.textContent = "Guardando…";
+    const solicitarCierre = Boolean((cerrar || enviar) && caso.etapa !== "cerrado");
 
     const res = await guardarInformeSocialDB(caso._casoId, datos, {
-      cerrar: cierra,
+      cerrar: false,
       autor: datos.responsable,
     });
     if (!res?.ok) {
@@ -1749,19 +1748,19 @@ export const SocialKanbanView = {
       return;
     }
 
-    if (enviar && !puedeCerrar) {
+    let solicitudOk = false;
+    if (solicitarCierre) {
       await window.PDI?.SocialController?.solicitarCambio?.(caso._casoId, "cerrado", "Informe social de cierre");
+      solicitudOk = caso.solicitudCambio?.estado === "pendiente";
     }
 
     this.cerrarInformeSocial(false);
     document.dispatchEvent(new CustomEvent("pdi:datos-actualizados"));
     window.PDI?.ToastView?.show?.(
-      cierra ? "Caso cerrado" : enviar ? "Informe enviado" : "Informe guardado",
-      cierra
-        ? "El informe y el cierre quedaron registrados."
-        : enviar
-          ? "Coordinación revisará el cierre del caso."
-          : "El informe quedó guardado en el caso.",
+      solicitudOk ? "Solicitud de cierre enviada" : "Informe guardado",
+      solicitudOk
+        ? "Coordinación revisará el cierre del caso."
+        : "El informe quedó guardado en el caso.",
       "success",
     );
   },

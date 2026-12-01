@@ -2742,6 +2742,25 @@ export async function crearDerivacion(ui = {}) {
   const pid = claveRegistro(usuario._personaId);
   const sid = claveRegistro(usuario._sedeRawId);
   const snapshot = snapshotFicha(usuario, ui, ambito, etiquetas);
+  // Si la persona ya tuvo un caso cerrado, el nuevo caso queda vinculado para
+  // que la ficha y el expediente conserven el historial.
+  const casosPrevios = window.PDI?.CasoSocialModel?.getAll?.() || [];
+  const anterior = casosPrevios
+    .filter((c) => c.etapa === 'cerrado' && (
+      (c._personaId && usuario._personaId && String(c._personaId) === String(usuario._personaId))
+      || (c.codigo && usuario.codigo && String(c.codigo).toLowerCase() === String(usuario.codigo).toLowerCase())
+    ))
+    .sort((a, b) => String(b.fechaCierre || b.fechaDerivacion || '')
+      .localeCompare(String(a.fechaCierre || a.fechaDerivacion || '')))[0] || null;
+  if (anterior) {
+    snapshot.casoAnterior = {
+      id: String(anterior._casoId || anterior.id || ''),
+      folio: anterior.folio || anterior.codigo || '',
+      fecha: anterior.fechaCierre || anterior.fechaDerivacion || '',
+      motivo: anterior.situacionEncontrada || '',
+      etapa: anterior.etapa,
+    };
+  }
 
   try {
     // Regla de negocio: una persona solo puede tener un caso abierto. La
@@ -3268,7 +3287,10 @@ export async function resolverSolicitudCaso(solId, caso, decision, comentario, a
             cargo_resuelve = $cargo,
             comentario_resolucion = $coment,
             fecha_resolucion = time::now();
-          UPDATE caso_social SET etapa = $sol.etapa_destino WHERE id = $sol.caso_id;
+          UPDATE caso_social SET
+            etapa = $sol.etapa_destino,
+            fecha_cierre = IF $sol.etapa_destino = 'resuelto' { time::now() } ELSE { fecha_cierre }
+          WHERE id = $sol.caso_id;
         };`, {
         codigo: sid,
         por: autorizador?.nombre || 'Dirección y Coordinación General',
