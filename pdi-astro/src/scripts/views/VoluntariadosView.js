@@ -38,27 +38,6 @@ const FILTROS_VOLUNTARIOS = {
   estado:   { valor: "all", valores: ["all", "Activo", "En Pausa"] },
 };
 
-/**
- * Reparte 100% entre varios conteos con el metodo del mayor resto. Evita que
- * la barra muestre 50 + 38 + 13 = 101% o que tres porcentajes sumen 99%.
- */
-function repartirPorcentajes(valores) {
-  const total = valores.reduce((suma, valor) => suma + (Number(valor) || 0), 0);
-  if (!total) return valores.map(() => 0);
-
-  const exactos = valores.map((valor) => ((Number(valor) || 0) / total) * 100);
-  const base = exactos.map((valor) => Math.floor(valor));
-  let resto = 100 - base.reduce((suma, valor) => suma + valor, 0);
-  const orden = exactos
-    .map((valor, indice) => ({ indice, fraccion: valor - Math.floor(valor) }))
-    .sort((a, b) => b.fraccion - a.fraccion);
-
-  for (let i = 0; i < resto; i += 1) {
-    base[orden[i % orden.length].indice] += 1;
-  }
-  return base;
-}
-
 const FACETAS_VOLUNTARIOS = {
   distrito: { tipo: "multi", opciones: Object.keys(SEDES_POR_DISTRITO), defecto: [] },
   servicio: { tipo: "multi", opciones: SERVICIOS_VOLUNTARIADO, defecto: [] },
@@ -338,7 +317,6 @@ export const VoluntariadosView = {
     this._leerFiltrosDeURL();
     this._initSort();
     this._voluntarios = VoluntarioModel.getAll();
-    this._renderReparto(esPrimeraEntrada);
     this._renderActiveChips();
     this._vigilarVariante();
     this.applyFilters(esPrimeraEntrada);
@@ -353,63 +331,6 @@ export const VoluntariadosView = {
     if (this._vigilaVariante) return;
     this._vigilaVariante = true;
     Responsive.alCambiarDeVariante(() => this.applyFilters(false));
-  },
-
-  _renderReparto(animar = false) {
-    const stats = VoluntarioModel.getStats();
-
-    // Reparto en campo: el dato se lee como asignacion operativa, no como metrica de gestion.
-    const escribir = (id, valor, formato) => AnimationEngine.escribir(id, valor, { formato });
-
-    escribir("volRepartoTotal", stats.total, (n) => String(Math.round(n)));
-    escribir("volRepartoPausa", stats.enPausa, (n) => String(Math.round(n)));
-
-    const valores = [stats.desayuno, stats.casita, stats.pastoral, stats.otros];
-    const pcts = repartirPorcentajes(valores);
-    const grupos = [
-      { count: stats.desayuno, barId: "volRepartoBarFood",   countId: "volRepartoDesayuno", pctId: "volRepartoPctDesayuno" },
-      { count: stats.casita,   barId: "volRepartoBarCasita", countId: "volRepartoCasita",   pctId: "volRepartoPctCasita" },
-      { count: stats.pastoral, barId: "volRepartoBarAsp",    countId: "volRepartoAsp",      pctId: "volRepartoPctAsp" },
-      { count: stats.otros,    barId: "volRepartoBarOtros",  countId: "volRepartoOtros",    pctId: "volRepartoPctOtros" },
-    ];
-
-    grupos.forEach((grupo, indice) => {
-      escribir(grupo.countId, grupo.count, (n) => String(Math.round(n)));
-      escribir(grupo.pctId, pcts[indice], (n) => `${Math.round(n)}%`);
-
-      const el = document.getElementById(grupo.barId);
-      if (!el) return;
-      const ancho = stats.total > 0 ? (grupo.count / stats.total) * 100 : 0;
-      if (animar) {
-        el.style.width = "0%";
-        requestAnimationFrame(() => { el.style.width = `${ancho}%`; });
-      } else {
-        el.style.width = `${ancho}%`;
-      }
-    });
-
-    // "Otros" solo ocupa espacio cuando hay servicios fuera de los tres
-    // programas principales; si no, la barra y la lista mantienen su forma.
-    const hayOtros = stats.otros > 0;
-    const filaOtros = document.getElementById("volRepartoRowOtros");
-    if (filaOtros) filaOtros.hidden = !hayOtros;
-    const barraOtros = document.getElementById("volRepartoBarOtros");
-    if (barraOtros) barraOtros.hidden = !hayOtros;
-
-    const barra = document.querySelector(".vol-reparto-bar");
-    if (barra) {
-      const detalle = [
-        `${pcts[0]}% Desayuno Infantil`,
-        `${pcts[1]}% Casita del Saber`,
-        `${pcts[2]}% Área Social Pastoral`,
-        hayOtros ? `${pcts[3]}% otros servicios` : "",
-      ].filter(Boolean).join(", ");
-      barra.setAttribute("aria-label", `Composición del voluntariado por servicio: ${detalle}.`);
-    }
-
-    escribir("volRepartoComas", stats.comas, (n) => String(Math.round(n)));
-    escribir("volRepartoCarabayllo", stats.carabayllo, (n) => String(Math.round(n)));
-    escribir("volRepartoCanastas", stats.canastasTotal, (n) => String(Math.round(n)));
   },
 
   /** Busqueda comun a la lista y a los contadores de faceta. */

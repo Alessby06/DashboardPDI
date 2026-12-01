@@ -79,7 +79,7 @@ const OPCIONES_ORDEN = [
     <div class="card" id="cardColaboradores">
       <div class="card-header" style="display:flex; align-items:center; justify-content:space-between;">
         <div class="card-title" id="colaboradoresHeaderTitle">Directorio de Colegios Aliados</div>
-        <span class="text-muted" id="colaboradoresCount" style="font-size:12px; font-weight:600;">No disponible</span>
+        <span id="colaboradoresCount" style="font-size:12px; font-weight:600; color: var(--text-muted);">No disponible</span>
       </div>
 
       <!-- Barra de Filtros y Búsqueda -->
@@ -226,7 +226,7 @@ const OPCIONES_ORDEN = [
       </div>
 
       <div class="empty-state" id="emptyColaboradores" style="display:none; padding: 40px 20px; text-align: center;">
-        <Icon name="nav.grupo" size={32} class="text-muted" style="margin-bottom: 12px; opacity: 0.5;" />
+        <Icon name="nav.grupo" size={32} style="margin-bottom: 12px; opacity: 0.5; color: var(--text-muted);" />
         <h3 id="emptyColaboradoresTitle" style="margin: 0 0 6px 0; color: var(--text-main);">No se encontraron registros</h3>
         <p id="emptyColaboradoresText" style="margin: 0; font-size: 13px; color: var(--text-muted);">Prueba ajustando los filtros o registra un nuevo colaborador para esta categoría.</p>
         <div id="emptyColaboradoresActions" style="margin-top: 14px;"></div>

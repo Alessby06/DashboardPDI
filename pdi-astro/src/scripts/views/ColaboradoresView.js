@@ -546,7 +546,7 @@ export const ColaboradoresView = {
                   ${iconHtml('comunicacion.llamar', { size: 13 })}
                   <span>${escapar(telefonoPrincipal)}</span>
                 </a>
-              ` : '<span class="text-muted" style="font-size:11.5px;">Sin teléfono</span>'}
+              ` : '<span style="font-size:11.5px; color: var(--text-muted);">Sin teléfono</span>'}
 
               ${tieneCelular ? `
                 <a href="https://wa.me/51${escapar(c.celular)}?text=Hola%20${encodeURIComponent(c.nombres)}%2C%20le%20escribimos%20del%20Programa%20Desarrollo%20Infantil%20PDI" target="_blank" rel="noopener noreferrer" class="btn-contact-action btn-contact-wa" title="Escribir por WhatsApp">

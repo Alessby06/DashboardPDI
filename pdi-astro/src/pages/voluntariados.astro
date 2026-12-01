@@ -55,57 +55,6 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
             </div>
           </div>
 
-          <!-- Reparto en campo: asignación del voluntariado por servicio y territorio.
-               Sustituye a la banda de KPIs, que es lenguaje exclusivo del /dashboard. -->
-          <section class="vol-reparto" aria-labelledby="volRepartoTitle">
-            <header class="vol-reparto-head">
-              <div>
-                <h2 class="vol-reparto-title" id="volRepartoTitle">Reparto en campo</h2>
-                <p class="vol-reparto-sub">Voluntariado asignado por servicio y distrito</p>
-              </div>
-              <p class="vol-reparto-total"><span id="volRepartoTotal">8</span> en el padrón · <span id="volRepartoPausa">0</span> en pausa</p>
-            </header>
-            <div class="vol-reparto-bar" role="img" aria-label="Composición del voluntariado por servicio">
-              <span class="vol-reparto-seg vol-reparto-seg--food" id="volRepartoBarFood" style="width: 50%;"></span>
-              <span class="vol-reparto-seg vol-reparto-seg--casita" id="volRepartoBarCasita" style="width: 37.5%;"></span>
-              <span class="vol-reparto-seg vol-reparto-seg--asp" id="volRepartoBarAsp" style="width: 12.5%;"></span>
-              <span class="vol-reparto-seg vol-reparto-seg--otros" id="volRepartoBarOtros" style="width: 0%;" hidden></span>
-            </div>
-            <ul class="vol-reparto-list">
-              <li class="vol-reparto-row">
-                <span class="vol-reparto-dot vol-reparto-dot--food" aria-hidden="true"></span>
-                <span class="vol-reparto-name">Desayuno Infantil</span>
-                <span class="vol-reparto-detail">Desayunos e iglesias aliadas</span>
-                <span class="vol-reparto-count"><strong class="vol-reparto-pct" id="volRepartoPctDesayuno">No disponible</strong> · <span id="volRepartoDesayuno">4</span> asignadas</span>
-              </li>
-              <li class="vol-reparto-row">
-                <span class="vol-reparto-dot vol-reparto-dot--casita" aria-hidden="true"></span>
-                <span class="vol-reparto-name">Casita del Saber</span>
-                <span class="vol-reparto-detail">Acompañamiento y biblioteca</span>
-                <span class="vol-reparto-count"><strong class="vol-reparto-pct" id="volRepartoPctCasita">No disponible</strong> · <span id="volRepartoCasita">3</span> asignadas</span>
-              </li>
-              <li class="vol-reparto-row">
-                <span class="vol-reparto-dot vol-reparto-dot--asp" aria-hidden="true"></span>
-                <span class="vol-reparto-name">Área Social Pastoral</span>
-                <span class="vol-reparto-detail">Derivaciones y visitas</span>
-                <span class="vol-reparto-count"><strong class="vol-reparto-pct" id="volRepartoPctAsp">No disponible</strong> · <span id="volRepartoAsp">1</span> asignada</span>
-              </li>
-              <li class="vol-reparto-row" id="volRepartoRowOtros" hidden>
-                <span class="vol-reparto-dot vol-reparto-dot--otros" aria-hidden="true"></span>
-                <span class="vol-reparto-name">Otros servicios</span>
-                <span class="vol-reparto-detail">Talleres y otros</span>
-                <span class="vol-reparto-count"><strong class="vol-reparto-pct" id="volRepartoPctOtros">0%</strong> · <span id="volRepartoOtros">0</span> asignadas</span>
-              </li>
-            </ul>
-            <footer class="vol-reparto-foot">
-              <dl class="vol-reparto-terr">
-                <div><dt>Comas</dt><dd id="volRepartoComas">5</dd></div>
-                <div><dt>Carabayllo</dt><dd id="volRepartoCarabayllo">3</dd></div>
-              </dl>
-              <p class="vol-reparto-note"><span id="volRepartoCanastas">18</span> canastas de estímulo por labor comunitaria</p>
-            </footer>
-          </section>
-
           <!-- Panel de Talleres Productivos de Repostería -->
           <section class="card rep-panel" id="panelTalleresReposteria" hidden aria-labelledby="repPanelTitle">
             <div class="rep-panel-header">
