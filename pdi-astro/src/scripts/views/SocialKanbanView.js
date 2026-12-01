@@ -16,7 +16,7 @@ import { TalleresBtfView } from './TalleresBtfView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
-import { fetchEvaluacionesPendientes, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
+import { fetchEvaluaciones, fetchEvaluacionesPendientes, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
 import { moverFocoFueraDeModal } from '../utils/focoModal.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
@@ -100,6 +100,9 @@ export const SocialKanbanView = {
   _infBound: false,
   _atencionesInforme: null,
   _evaluacionInforme: null,
+  _redApoyoInforme: null,
+  _economiaInforme: null,
+  _fichaInforme: null,
   _casosCargados: false,
   _filteredCasos: [],
   _mobileActiveStage: "pendiente",
@@ -445,7 +448,7 @@ export const SocialKanbanView = {
         actionsHtml = `
           <div class="kanban-actions-row">
             <button type="button" class="kanban-btn primary full-width"
-              ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion'))`)}>
+              ${attrsDe(`event.stopPropagation(); window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(c))}')`)}>
               ${iconHtml("accion.editar", { size: 13 })}
               <span>Iniciar Evaluación</span>
             </button>
@@ -950,7 +953,7 @@ export const SocialKanbanView = {
         }
       } else if (caso.etapa === "pendiente") {
         dynamicBox.innerHTML = `
-          <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('evaluacion')`)}>
+          <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
             ${iconHtml("accion.editar", { size: 15 })}
             <span>Iniciar Evaluación</span>
           </button>
@@ -1198,6 +1201,21 @@ export const SocialKanbanView = {
     window.openExpedienteByCodigo(codigo);
   },
 
+  /** Abre la evaluación desde la tarjeta o el modal del caso. */
+  abrirEvaluacionDeCaso(casoId) {
+    const caso = (CasoSocialModel.getAll?.() || [])
+      .find((c) => String(c._casoId) === String(casoId) || String(c.id) === String(casoId));
+    if (!caso) return;
+    this._activeCaso = caso;
+    const rol = localStorage.getItem("pdi_active_role") || "social";
+    // Coordinación/Administración mueven la tarjeta al empezar; Trabajo Social
+    // abre el instrumento sin pedir autorización para su propio trabajo.
+    if ((rol === "coord" || rol === "admin") && caso.etapa === "pendiente") {
+      void window.PDI?.SocialController?.moverCasoInmediato?.(caso._casoId, "evaluacion");
+    }
+    this.abrirEvaluacionCaso();
+  },
+
   /** Abre la evaluación socioeconómica del caso activo dentro de Social. */
   abrirEvaluacionCaso() {
     if (!this._activeCaso) return;
@@ -1387,7 +1405,7 @@ export const SocialKanbanView = {
   },
 
   /** Abre el informe social de cierre del caso activo. */
-  abrirInformeSocial() {
+  async abrirInformeSocial() {
     const caso = this._activeCaso;
     const modal = document.getElementById("modalInformeSocial");
     if (!caso || !modal) return;
@@ -1411,6 +1429,25 @@ export const SocialKanbanView = {
         }
       : null;
     this._evaluacionInforme = inf.evaluacion || evalActual;
+    this._fichaInforme = window.PDI?.DerivacionView?._normalizarFicha?.(caso) || {};
+    const soporte = caso.soporteFamiliar || {};
+    this._redApoyoInforme = inf.redApoyo || (
+      (soporte.tiene || soporte.nombre || soporte.detalle)
+        ? [soporte.nombre || "Familiar", soporte.parentesco ? `(${soporte.parentesco})` : "", soporte.detalle]
+            .filter(Boolean).join(" ")
+        : "Sin red de apoyo registrada."
+    );
+    this._economiaInforme = inf.economia || null;
+    if (!this._economiaInforme && caso.evaluacion && caso._personaId) {
+      try {
+        const lista = await fetchEvaluaciones(caso._personaId);
+        const aprobada = lista.find((e) => e.estado === "aprobada"
+          && (e._evalId === caso.evaluacion.id || String(e.casoId) === String(caso._casoId)));
+        if (aprobada) this._economiaInforme = this._resumenEconomia(aprobada.datos);
+      } catch {
+        /* sin conexión: el informe se abre con lo que haya */
+      }
+    }
     const set = (id, txt) => {
       const el = document.getElementById(id);
       if (el) el.textContent = txt || "";
@@ -1423,6 +1460,16 @@ export const SocialKanbanView = {
     set("informeMotivo", [caso.situacionEncontrada || caso.detalle || "Sin detalle registrado."]
       .concat(caso.accionesPrevias ? [`Acciones previas: ${caso.accionesPrevias}`] : [])
       .join("\n"));
+    const ficha = this._fichaInforme;
+    const domicilio = [ficha.direccion, ficha.distrito, ficha.referencia ? `Ref. ${ficha.referencia}` : ""]
+      .filter(Boolean).join(" · ");
+    const apoderado = [ficha.apoderado, ficha.apoderadoParentesco ? `(${ficha.apoderadoParentesco})` : "", ficha.apoderadoTelefono]
+      .filter(Boolean).join(" · ");
+    set("informeDomicilio", domicilio || "No registrado.");
+    set("informeApoderado", apoderado || "No registrado.");
+    set("informeRedApoyo", this._redApoyoInforme);
+    set("informeEconomia", this._economiaInforme?.texto
+      || (caso.evaluacion ? "No se pudo cargar la evaluación." : "Sin evaluación aprobada."));
 
     const atenciones = this._atencionesInforme || [];
     const listaAtenciones = document.getElementById("informeAtenciones");
@@ -1496,6 +1543,31 @@ export const SocialKanbanView = {
     if (reabrir && caso) this.openDetalleCaso(caso._casoId);
   },
 
+  /** Resumen legible de la economía del hogar a partir de los datos de la evaluación. */
+  _resumenEconomia(datos) {
+    const economia = datos?.economia || {};
+    const factor = { diario: 30, semanal: 4.33, quincenal: 2, mensual: 1 };
+    const ingresos = Object.values(economia.ingresos || {}).reduce((total, item) => {
+      const monto = Number(item?.monto) || 0;
+      return total + monto * (factor[item?.frecuencia] || 1);
+    }, 0);
+    const egresos = Object.values(economia.egresos || {}).reduce(
+      (total, valor) => total + (Number(valor) || 0),
+      0,
+    );
+    const dependientes = Number(economia.dependientes) || 0;
+    const perCapita = dependientes > 0 ? ingresos / dependientes : ingresos;
+    const fmt = (n) => `S/ ${Math.round(n).toLocaleString("es-PE")}`;
+    return {
+      ingresos: Math.round(ingresos),
+      egresos: Math.round(egresos),
+      dependientes,
+      perCapita: Math.round(perCapita),
+      texto: `Ingreso mensual estimado: ${fmt(ingresos)} · Egresos: ${fmt(egresos)} · `
+        + `Personas dependientes: ${dependientes || "no registradas"} · Ingreso per cápita: ${fmt(perCapita)}`,
+    };
+  },
+
   _leerInformeSocial() {
     const valor = (id) => String(document.getElementById(id)?.value || "").trim();
     const sintesis = valor("infSintesis");
@@ -1516,6 +1588,11 @@ export const SocialKanbanView = {
     if (!fecha) return fallo("Indica la fecha del informe.", "infFecha");
 
     const caso = this._casoInforme;
+    const ficha = this._fichaInforme || {};
+    const domicilio = [ficha.direccion, ficha.distrito, ficha.referencia ? `Ref. ${ficha.referencia}` : ""]
+      .filter(Boolean).join(" · ");
+    const apoderado = [ficha.apoderado, ficha.apoderadoParentesco ? `(${ficha.apoderadoParentesco})` : "", ficha.apoderadoTelefono]
+      .filter(Boolean).join(" · ");
     return {
       v: 1,
       sintesis,
@@ -1528,6 +1605,10 @@ export const SocialKanbanView = {
       codigo: caso?.codigo || "",
       usuario: caso?.usuario || "",
       sede: caso?.sede || "",
+      domicilio,
+      apoderado,
+      redApoyo: this._redApoyoInforme || "",
+      economia: this._economiaInforme || null,
       atenciones: (this._atencionesInforme || []).map((ev) => ({
         tipo: ev.tipo || "Atención",
         fecha: ev.fecha || "",
@@ -1645,6 +1726,8 @@ export const SocialKanbanView = {
     <tr><th>Usuario</th><td>${escapar(datos.usuario || c.usuario || "")}</td><th>Código</th><td>${escapar(datos.codigo || c.codigo || "")}</td></tr>
     <tr><th>Ámbito</th><td>${escapar(c.ambito || c.tipoProblematica || "")}</td><th>Urgencia</th><td>${escapar(c.urgencia || "")}</td></tr>
     <tr><th>Derivado por</th><td>${escapar(c.quienDeriva?.nombre || "")}</td><th>Fecha de derivación</th><td>${escapar(c.fechaDerivacion || "")}</td></tr>
+    <tr><th>Dirección</th><td colspan="3">${escapar(datos.domicilio || "No registrada")}</td></tr>
+    <tr><th>Apoderado</th><td colspan="3">${escapar(datos.apoderado || "No registrado")}</td></tr>
   </table>
 
   ${bloque("Motivo de la derivación", c.situacionEncontrada || c.detalle || "")}
@@ -1657,6 +1740,9 @@ export const SocialKanbanView = {
 
   <h2>Evaluación socioeconómica</h2>
   <div class="box">${evaluacion}</div>
+
+  ${bloque("Red de apoyo", datos.redApoyo || "Sin red de apoyo registrada.")}
+  ${bloque("Situación económica", datos.economia?.texto || "Sin evaluación aprobada.")}
 
   ${bloque("Síntesis del caso", datos.sintesis)}
   ${bloque("Acciones y resultados", datos.acciones)}
