@@ -40,31 +40,24 @@
 }
 
 .settings-card-icon-box {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-md);
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.settings-card-icon-box.green {
-  background: var(--gt-green-bg);
-  color: var(--text-brand);
-  border: 1px solid var(--gt-green-border);
-}
-
-.settings-card-icon-box.yellow {
-  background: var(--gt-yellow-bg);
-  color: var(--text-warning);
-  border: 1px solid var(--gt-yellow-border);
-}
-
+.settings-card-icon-box.green,
+.settings-card-icon-box.yellow,
 .settings-card-icon-box.amber {
-  background: rgba(180, 83, 9, 0.16);
-  color: var(--text-warning);
-  border: 1px solid rgba(180, 83, 9, 0.38);
+  background: var(--surface-2);
+  color: var(--text-main);
+  border-color: var(--border-subtle);
 }
 
 .settings-card-title {

@@ -719,22 +719,17 @@ body[data-page="dashboard"] #mainContent {
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-md);
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
 }
 
-.dash-servicio-icon.is-alim {
-  background: var(--chart-butter-bg);
-  color: var(--chart-butter-ink);
-}
-
-.dash-servicio-icon.is-edu {
-  background: var(--chart-blue-bg);
-  color: var(--chart-blue-ink);
-}
-
+.dash-servicio-icon.is-alim,
+.dash-servicio-icon.is-edu,
 .dash-servicio-icon.is-social {
-  background: var(--chart-blush-bg);
-  color: var(--chart-blush-ink);
+  background: var(--surface-2);
+  color: var(--text-main);
 }
 
 .dash-servicio-cab h3 {

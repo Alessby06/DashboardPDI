@@ -893,25 +893,23 @@
     }
 
     .social-subview-icon-box {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    .social-subview-icon-box.amber {
-      background: var(--gt-yellow-bg);
-      border: 1px solid var(--gt-yellow-border);
-      color: var(--text-warning);
-    }
-
+    .social-subview-icon-box.amber,
     .social-subview-icon-box.blue {
-      background: rgba(59, 130, 246, 0.15);
-      border: 1px solid rgba(59, 130, 246, 0.3);
-      color: #60a5fa;
+      background: var(--surface-2);
+      border-color: var(--border-subtle);
+      color: var(--text-main);
     }
 
     .social-stats-row {
@@ -1081,12 +1079,12 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: var(--gt-yellow-bg);
-      border: 1px solid var(--gt-yellow-border);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-warning);
+      color: var(--text-main);
       flex-shrink: 0;
     }
 
@@ -2037,16 +2035,16 @@
 }
 
 .deriv-modal-icon {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-md);
-  background: rgba(var(--brand-rgb), 0.12);
-  border: 1px solid var(--gt-green-border);
-  color: var(--text-brand);
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
 }
 
 .deriv-modal-title h3 {
@@ -3391,12 +3389,12 @@ body.pdi-derivacion-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: var(--surface-2);
-  color: var(--text-brand);
+  color: var(--text-main);
   flex-shrink: 0;
 }
 

@@ -1923,9 +1923,9 @@ input[type="range"] {
     box-shadow: none;
   }
 .settings-card-icon-box.blue {
-    background: var(--gt-blue-bg);
-    color: var(--text-info);
-    border: 1px solid var(--gt-blue-border);
+    background: var(--surface-2);
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
   }
 html.pdi-cambiando-tema::view-transition-group(root) {
     animation-duration: var(--dur-norm);

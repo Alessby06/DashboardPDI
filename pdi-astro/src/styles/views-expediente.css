@@ -181,15 +181,15 @@
        el marco de la pagina vive en css/expediente.css. === */
 
     .expediente-icon-box {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 8px;
-      background: rgba(var(--brand-rgb), 0.12);
-      border: 1px solid var(--gt-green-border);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-brand);
+      color: var(--text-main);
       flex-shrink: 0;
     }
 
