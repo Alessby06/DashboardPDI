@@ -132,6 +132,25 @@ test('normalizarColaborador limpia espacios y asegura estrategias válidas', () 
   assert.ok(!normal.estrategias.includes('Jóvenes en Acción Comunitaria (JAC)'));
 });
 
+test('normalizarColaborador limpia la institución sin tocar la sede', () => {
+  const normal = normalizarColaborador({
+    nombres: 'Ana',
+    apellidos: 'Gómez',
+    sedeInstitucion: '  Año Nuevo  ',
+    institucion: '  I.E.   N.° 3058   Virgen de las Mercedes  ',
+  });
+  assert.equal(normal.sedeInstitucion, 'Año Nuevo');
+  assert.equal(normal.institucion, 'I.E. N.° 3058 Virgen de las Mercedes');
+
+  const larga = normalizarColaborador({
+    nombres: 'Ana',
+    apellidos: 'Gómez',
+    sedeInstitucion: 'Año Nuevo',
+    institucion: 'I'.repeat(200),
+  });
+  assert.equal(larga.institucion.length, 120);
+});
+
 test('mapearColaboradores transforma registros crudos de SurrealDB con tipos canónicos', () => {
   const crudos = [
     {
@@ -154,7 +173,8 @@ test('mapearColaboradores transforma registros crudos de SurrealDB con tipos can
       apellidos: 'Quispe',
       numero_documento: '10987654',
       telefono_celular: '+51 987 111 222',
-      sede_nombre: 'I.E. 3088 Los Ángeles',
+      sede_nombre: 'Año Nuevo',
+      institucion: '  I.E. 3088 Los Ángeles  ',
       tipo_colaborador: 'Director(a) I.E.',
       codigo_modular: '0584920',
       nivel: 'Primaria',
@@ -175,11 +195,14 @@ test('mapearColaboradores transforma registros crudos de SurrealDB con tipos can
   assert.equal(col1.dni, '40123456');
   assert.equal(col1.celular, '999888777');
   assert.equal(col1.sedeInstitucion, 'Casita El Ángel');
+  assert.equal(col1.institucion, '');
   assert.equal(col1.categoria, CATEGORIAS_COLABORADOR.PDI);
   assert.ok(col1.estrategias.includes('Juntos Aprendemos en Cristo (JAC)'));
 
   const col2 = mapeados[1];
   assert.equal(col2.celular, '987111222');
+  assert.equal(col2.sedeInstitucion, 'Año Nuevo');
+  assert.equal(col2.institucion, 'I.E. 3088 Los Ángeles');
   assert.equal(col2.codigoModular, '0584920');
   assert.equal(col2.nivel, 'Primaria');
   assert.equal(col2.turno, 'Mañana');

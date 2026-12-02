@@ -599,6 +599,13 @@
   min-width: 0;
 }
 
+/* Un campo que necesita todo el ancho dentro de la rejilla de dos columnas
+   (la dirección, por ejemplo). Fuera de la rejilla el control no hereda el
+   width:100% que sí reciben los hijos de la rejilla. */
+.colab-form-grid-2 > .colab-form-span {
+  grid-column: 1 / -1;
+}
+
 /* Un `<select>` mide 3 px menos que un `<input>` con el mismo relleno, y en la
    rejilla de dos columnas los bajos dejan de coincidir. */
 .colab-modal-body .form-control {

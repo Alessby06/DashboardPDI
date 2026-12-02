@@ -54,7 +54,10 @@ async function cargarEmisorDeToken() {
 
 /** Lee el .env del proyecto: acepta PUBLIC_ y las variables del servidor. */
 export function leerEnv() {
-  const env = {};
+  // Las variables del proceso mandan cuando el archivo no las define: así se
+  // puede ejecutar una migración con credenciales de administración puntuales
+  // sin escribirlas en .env.
+  const env = { ...process.env };
   const texto = readFileSync(resolve(RAIZ, '.env'), 'utf8');
   for (const linea of texto.split(/\r?\n/)) {
     const m = linea.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);

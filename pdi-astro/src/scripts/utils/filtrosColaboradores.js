@@ -33,6 +33,7 @@ export function filtrarColaboradores(lista, {
       c.celular,
       c.telefonoFijo,
       c.sedeInstitucion,
+      c.institucion,
       c.codigo,
       c.codigoModular,
       c.tipoColaborador,

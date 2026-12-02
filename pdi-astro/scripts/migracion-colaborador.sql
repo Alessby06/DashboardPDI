@@ -22,6 +22,9 @@ DEFINE FIELD IF NOT EXISTS fecha_nacimiento ON colaborador TYPE none | datetime;
 DEFINE FIELD IF NOT EXISTS direccion ON colaborador TYPE none | string;
 DEFINE FIELD IF NOT EXISTS distrito ON colaborador TYPE string DEFAULT 'Comas';
 DEFINE FIELD IF NOT EXISTS sede_nombre ON colaborador TYPE string;
+-- Nombre propio de la I.E. o iglesia. La sede sigue siendo sede_nombre: son
+-- dos datos distintos y antes se guardaban mezclados en el mismo campo.
+DEFINE FIELD IF NOT EXISTS institucion ON colaborador TYPE none | string;
 DEFINE FIELD IF NOT EXISTS tipo_colaborador ON colaborador TYPE string;
 DEFINE FIELD IF NOT EXISTS categoria ON colaborador TYPE string;
 DEFINE FIELD IF NOT EXISTS codigo_modular ON colaborador TYPE none | string;

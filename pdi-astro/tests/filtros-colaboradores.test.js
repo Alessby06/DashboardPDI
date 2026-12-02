@@ -32,6 +32,17 @@ test('busca por DNI y por rol sin distinguir tildes', () => {
   assert.deepEqual(filtrarColaboradores(LISTA, { categoria: 'pdi', q: 'facilitador' }).map((c) => c.nombres), ['Rosa']);
 });
 
+test('busca también por el nombre de la institución', () => {
+  const lista = [
+    { ...LISTA[0], institucion: 'I.E. 3058 Virgen de las Mercedes' },
+    LISTA[1],
+  ];
+  assert.deepEqual(
+    filtrarColaboradores(lista, { categoria: 'colegios', q: 'mercedes' }).map((c) => c.nombres),
+    ['Ana'],
+  );
+});
+
 const LISTA2 = [
   ...LISTA,
   { nombres: 'Eva', apellidos: 'Ruiz', dni: '11223344', tipoColaborador: 'Docente Enlace', categoria: 'colegios', distrito: 'Comas', estrategias: ['Desayuno Infantil'], estado: 'Activo', sedeInstitucion: 'I.E. Comas' },

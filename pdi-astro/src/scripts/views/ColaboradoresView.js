@@ -11,6 +11,9 @@ import { escapar } from '../utils/HtmlHelper.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { initSortMenu } from '../ui/SortMenu.js';
 import { iconHtml } from '../../data/iconos.js';
+import { distritoDeSede, SEDES_NOMBRES } from '../core/catalogos.js';
+
+const DISTRITOS = ['Comas', 'Carabayllo', 'El Agustino'];
 
 let busquedaActual = '';
 let categoriaTabActual = 'colegios';
@@ -33,7 +36,7 @@ function esCelularValido(num) {
 export const ColaboradoresView = {
   init() {
     this.enlazarEventos();
-    this.actualizarDatalistSedes();
+    this.actualizarOpcionesSede();
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab') || params.get('categoria');
@@ -136,32 +139,16 @@ export const ColaboradoresView = {
       };
     }
 
-    // Autocompletar distrito al seleccionar o escribir sede en el modal
-    const inputSede = document.getElementById('colabSede');
+    // La sede es una lista cerrada: al elegirla se propone su distrito, que
+    // sigue siendo editable. Antes se adivinaba por substring sobre un texto
+    // libre, y "I.E. Santa Rosa" acababa asignada a Carabayllo.
+    const selectSede = document.getElementById('colabSede');
     const selectDistrito = document.getElementById('colabDistrito');
-    if (inputSede && selectDistrito) {
-      const mapeoSedesDistrito = {
-        'año nuevo': 'Comas',
-        'ano nuevo': 'Comas',
-        'carmen alto': 'Comas',
-        'la libertad': 'Comas',
-        'el progreso': 'Carabayllo',
-        'los bendecidos': 'Carabayllo',
-        'san pedro': 'Carabayllo',
-        'santa rosa': 'Carabayllo',
-        'el agustino': 'El Agustino'
+    if (selectSede && selectDistrito) {
+      selectSede.onchange = () => {
+        const distrito = this.distritoDeSedeSeleccionada(selectSede.value);
+        if (distrito) selectDistrito.value = distrito;
       };
-      const autoSyncDistrito = () => {
-        const val = inputSede.value.toLowerCase().trim();
-        for (const [sNombre, dist] of Object.entries(mapeoSedesDistrito)) {
-          if (val.includes(sNombre)) {
-            selectDistrito.value = dist;
-            break;
-          }
-        }
-      };
-      inputSede.oninput = autoSyncDistrito;
-      inputSede.onchange = autoSyncDistrito;
     }
 
     // Submit del formulario
@@ -496,6 +483,7 @@ export const ColaboradoresView = {
       const telefonoPrincipal = c.celular || c.telefonoFijo || '';
 
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
+      const entidadNombre = c.institucion || sedeNombre;
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
 
       return `
@@ -506,7 +494,7 @@ export const ColaboradoresView = {
                 ${iniciales || 'IE'}
               </div>
               <div class="colab-name-group">
-                <strong class="colab-entity-name">${escapar(sedeNombre)}</strong>
+                <strong class="colab-entity-name">${escapar(entidadNombre)}</strong>
                 <span class="colab-person-name">${escapar(c.apellidos)}, ${escapar(c.nombres)}</span>
                 <span class="colab-meta-info">DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</span>
               </div>
@@ -580,6 +568,7 @@ export const ColaboradoresView = {
       const cat = c.categoria || clasificarCategoria(c.tipoColaborador);
       const iniciales = `${(c.nombres || '')[0] || ''}${(c.apellidos || '')[0] || ''}`.toUpperCase();
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
+      const entidadNombre = c.institucion || sedeNombre;
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
       const tieneCelular = esCelularValido(c.celular);
       const telefonoPrincipal = c.celular || c.telefonoFijo || '';
@@ -600,7 +589,7 @@ export const ColaboradoresView = {
                 ${iniciales || 'IE'}
               </div>
               <div>
-                <h4 class="colab-card-title">${escapar(sedeNombre)}</h4>
+                <h4 class="colab-card-title">${escapar(entidadNombre)}</h4>
                 <div class="colab-card-subtitle">${escapar(c.apellidos)}, ${escapar(c.nombres)}</div>
               </div>
             </div>
@@ -726,28 +715,43 @@ export const ColaboradoresView = {
     this.aplicarFiltrosYOrden();
   },
 
-  actualizarDatalistSedes() {
-    const datalist = document.getElementById('listaSedesDisponibles');
-    if (!datalist) return;
-    let sedes = window.PDI?.SedeModel?.getAll?.() || [];
-    if (!sedes || sedes.length === 0) {
-      sedes = [
-        { nombre: 'Año Nuevo', distrito: 'Comas' },
-        { nombre: 'Carmen Alto', distrito: 'Comas' },
-        { nombre: 'El Progreso', distrito: 'Carabayllo' },
-        { nombre: 'La Libertad', distrito: 'Comas' },
-        { nombre: 'Los Bendecidos', distrito: 'Carabayllo' },
-        { nombre: 'San Pedro', distrito: 'Carabayllo' },
-        { nombre: 'Santa Rosa', distrito: 'Carabayllo' }
-      ];
-    }
-    datalist.innerHTML = sedes.map(s =>
-      `<option value="${escapar(s.nombre)}">Sede ${escapar(s.nombre)} (${escapar(s.distrito || '')})</option>`
-    ).join('');
+  /** Opciones del select de sede: catálogo, directorio de sedes y valores ya
+   *  usados en el padrón. Hay sedes fuera del catálogo (El Agustino) que solo
+   *  se conocen por los registros existentes. */
+  actualizarOpcionesSede() {
+    const select = document.getElementById('colabSede');
+    if (!select) return;
+    const actual = select.value;
+    const nombres = new Set(SEDES_NOMBRES);
+    (window.PDI?.SedeModel?.getAll?.() || []).forEach((s) => {
+      const nombre = String(s?.nombre || '').trim();
+      if (nombre) nombres.add(nombre);
+    });
+    ColaboradorModel.getAll().forEach((c) => {
+      const nombre = String(c?.sedeInstitucion || '').trim();
+      if (nombre) nombres.add(nombre);
+    });
+    if (actual) nombres.add(actual);
+    const ordenadas = [...nombres].sort((a, b) => a.localeCompare(b, 'es'));
+    select.innerHTML = '<option value="">-- Seleccionar --</option>'
+      + ordenadas.map((n) => `<option value="${escapar(n)}">${escapar(n)}</option>`).join('');
+    if (actual) select.value = actual;
+  },
+
+  /** Distrito de una sede: catálogo, directorio o nombre de distrito. */
+  distritoDeSedeSeleccionada(nombre) {
+    const valor = String(nombre || '').trim();
+    if (!valor) return '';
+    const delCatalogo = distritoDeSede(valor);
+    if (delCatalogo) return delCatalogo;
+    const sede = (window.PDI?.SedeModel?.getAll?.() || [])
+      .find((s) => String(s?.nombre || '').trim() === valor);
+    if (sede?.distrito) return sede.distrito;
+    return DISTRITOS.includes(valor) ? valor : '';
   },
 
   openModalNuevo() {
-    this.actualizarDatalistSedes();
+    this.actualizarOpcionesSede();
     const modal = document.getElementById('modalColaborador');
     const form = document.getElementById('formColaborador');
     const title = document.getElementById('modalColabTitle');
@@ -794,7 +798,7 @@ export const ColaboradoresView = {
   },
 
   openModalEditar(id) {
-    this.actualizarDatalistSedes();
+    this.actualizarOpcionesSede();
     const colab = ColaboradorModel.getById(id);
     if (!colab) return;
 
@@ -816,6 +820,7 @@ export const ColaboradoresView = {
     document.getElementById('colabEmail').value = colab.email || '';
     document.getElementById('colabDistrito').value = colab.distrito || 'Comas';
     document.getElementById('colabSede').value = colab.sedeInstitucion || '';
+    document.getElementById('colabInstitucion').value = colab.institucion || '';
     document.getElementById('colabDenominacion').value = colab.denominacion || '';
     document.getElementById('colabDireccion').value = colab.direccion || '';
     document.getElementById('colabTipo').value = colab.tipoColaborador || 'Director(a) I.E.';
@@ -896,6 +901,7 @@ export const ColaboradoresView = {
     const email = document.getElementById('colabEmail').value.trim();
     const distrito = document.getElementById('colabDistrito').value;
     const sedeInstitucion = document.getElementById('colabSede').value.trim();
+    const institucion = document.getElementById('colabInstitucion').value.trim();
     const denominacion = document.getElementById('colabDenominacion').value.trim();
     const direccion = document.getElementById('colabDireccion').value.trim();
     const tipoColaborador = document.getElementById('colabTipo').value;
@@ -922,6 +928,7 @@ export const ColaboradoresView = {
       email,
       distrito,
       sedeInstitucion,
+      institucion,
       denominacion,
       direccion,
       tipoColaborador,
@@ -988,7 +995,7 @@ export const ColaboradoresView = {
     }
 
     const encabezados = [
-      'Codigo', 'Categoria', 'Rol_Institucional', 'Entidad_Sede', 'Codigo_Modular',
+      'Codigo', 'Categoria', 'Rol_Institucional', 'Entidad_Sede', 'Institucion_IE', 'Codigo_Modular',
       'Nivel', 'Turno', 'Apellidos', 'Nombres', 'DNI', 'Distrito',
       'Celular_WhatsApp', 'Telefono_Fijo', 'Email', 'Programas_Articulados', 'Estado'
     ];
@@ -998,6 +1005,7 @@ export const ColaboradoresView = {
       c.categoria || clasificarCategoria(c.tipoColaborador),
       c.tipoColaborador,
       c.sedeInstitucion,
+      c.institucion || '',
       c.codigoModular || '',
       c.nivel || '',
       c.turno || '',
