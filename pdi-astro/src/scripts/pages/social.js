@@ -132,9 +132,9 @@ function montar() {
   const sedeParam = urlParams.get("sede") || "";
   const rol = localStorage.getItem("pdi_active_role") || "coord";
 
-  TalleresBtfView.init();
-  EncuentrosJacView.init(sedeParam);
-
+  // Cargar y migrar es asíncrono; la vista pinta cuando tiene los datos.
+  void TalleresBtfView.init();
+  void EncuentrosJacView.init(sedeParam);
   if (tab === "evaluacion" && (rol === "coord" || rol === "social" || rol === "admin")) {
     SocialKanbanView.activarPanelDirecto("evaluacion");
     void SocialKanbanView.abrirEvaluacion({

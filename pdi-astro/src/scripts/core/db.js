@@ -1431,6 +1431,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
       soporteNombre: c.soporte_nombre || ficha.soporteNombre || '',
       soporteParentesco: c.soporte_parentesco || ficha.soporteParentesco || '',
       snapshot: c.snapshot || ficha.snapshot || null,
+      casoAnteriorId: c.caso_anterior ? String(c.caso_anterior) : '',
       origen: c.origen || ficha.origen || 'social',
       creadoPor: c.creado_por || ficha.creadoPor || '',
       faseDocumental: c.fase_documental || ficha.faseDocumental || 'derivacion',
@@ -1476,6 +1477,218 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
     if (historial.length) retorna.historialSolicitudes = historial;
     return retorna;
   });
+}
+
+// ---------------------------------------------------------------------------
+//  ACTIVIDADES ASP: TALLERES BTF Y ENCUENTROS JAC
+// ---------------------------------------------------------------------------
+//  Antes vivían solo en localStorage. La nube es ahora la fuente de verdad;
+//  la migración de los registros locales se hace una vez desde los modelos.
+
+function mapearTallerBtf(t) {
+  if (!t) return null;
+  return {
+    _id: String(t.id),
+    id: t.origen_id || String(t.id),
+    origenId: t.origen_id || '',
+    fecha: isoFecha(t.fecha),
+    sede: t.sede || '',
+    distrito: t.distrito || '',
+    aliado: t.aliado || '',
+    sesionNumero: Number(t.sesion_numero) || 1,
+    sesionTitulo: t.sesion_titulo || '',
+    participantesPadres: Number(t.participantes_padres) || 0,
+    familiasPadron: Number(t.familias_padron) || 0,
+    responsable: t.responsable || '',
+    observaciones: t.observaciones || '',
+    casoId: t.caso_id ? String(t.caso_id) : '',
+    activo: t.activo !== false,
+    creadoPor: t.creado_por || '',
+    creadoEn: isoFecha(t.creado_el),
+  };
+}
+
+function mapearEncuentroJac(e) {
+  if (!e) return null;
+  return {
+    _id: String(e.id),
+    id: e.origen_id || String(e.id),
+    origenId: e.origen_id || '',
+    fecha: isoFecha(e.fecha),
+    sede: e.sede || '',
+    distrito: e.distrito || '',
+    iglesiaAliada: e.iglesia_aliada || '',
+    tipoClave: e.tipo_clave || '',
+    tipoTitulo: e.tipo_titulo || '',
+    participantesNinos: Number(e.participantes_ninos) || 0,
+    participantesPreadolescentes: Number(e.participantes_preadolescentes) || 0,
+    lideresIglesia: Number(e.lideres_iglesia) || 0,
+    facilitadora: e.facilitadora || '',
+    observaciones: e.observaciones || '',
+    activo: e.activo !== false,
+    creadoPor: e.creado_por || '',
+    creadoEn: isoFecha(e.creado_el),
+  };
+}
+
+/** Talleres BTF activos, del más reciente al más antiguo. */
+export async function fetchTalleresBtf() {
+  const filas = comoLista(await ejecutar(
+    `SELECT * FROM taller_btf WHERE activo = true ORDER BY fecha DESC, creado_el DESC;`,
+  ));
+  return filas.map(mapearTallerBtf).filter(Boolean);
+}
+
+/**
+ * Crea un taller BTF. `origenId` conserva el identificador del registro local
+ * que se migra; si falta, se genera uno estable para la nube.
+ */
+export async function crearTallerBtf(ui = {}) {
+  const sede = String(ui.sede || '').trim();
+  if (!sede) return { ok: false, error: 'Indica la sede del taller.' };
+  const sesion = Math.min(4, Math.max(1, Number(ui.sesionNumero) || 1));
+  const origen = String(ui.origenId || ui.id || `BTF-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).trim();
+  const caso = claveRegistro(ui.casoId);
+  const fecha = ui.fecha || new Date().toISOString().slice(0, 10);
+  try {
+    const res = await ejecutar(`CREATE taller_btf CONTENT {
+      origen_id: $origen,
+      fecha: type::datetime($fecha),
+      sede: $sede,
+      distrito: $distrito,
+      aliado: $aliado,
+      aliado_id: NONE,
+      sesion_numero: $sesion,
+      sesion_titulo: $titulo,
+      participantes_padres: $padres,
+      familias_padron: $familias,
+      responsable: $responsable,
+      observaciones: $obs,
+      caso_id: IF string::len($caso) > 0 { type::record('caso_social', $caso) } ELSE { NONE },
+      activo: true,
+      creado_por: $por
+    } RETURN AFTER;`, {
+      origen,
+      fecha,
+      sede,
+      distrito: String(ui.distrito || '').trim() || 'Comas',
+      aliado: String(ui.aliado || '').trim() || 'Local Comunal PDI',
+      sesion,
+      titulo: String(ui.sesionTitulo || '').trim() || `Sesión ${sesion}`,
+      padres: Math.max(0, Number(ui.participantesPadres) || 0),
+      familias: Math.max(0, Number(ui.familiasPadron) || 0),
+      responsable: String(ui.responsable || nombreActivo()).trim(),
+      obs: String(ui.observaciones || '').trim(),
+      caso,
+      por: String(ui.creadoPor || nombreActivo()).trim(),
+    });
+    const fila = comoLista(res)[0];
+    if (!fila) return { ok: false, error: 'No se pudo crear el taller.' };
+    return { ok: true, registro: mapearTallerBtf(fila) };
+  } catch (err) {
+    const error = String(err?.message || 'No se pudo guardar el taller BTF.');
+    avisarFallo('Registro de taller BTF', err);
+    return { ok: false, error };
+  }
+}
+
+/** Sube una vez los talleres que quedaron en localStorage. */
+export async function migrarTalleresBtf(lista = []) {
+  const resumen = { migrados: 0, omitidos: 0, errores: 0 };
+  for (const item of Array.isArray(lista) ? lista : []) {
+    const origen = String(item?.id || item?.origenId || '').trim();
+    if (!origen) { resumen.errores += 1; continue; }
+    try {
+      const existe = comoLista(await ejecutar(
+        `SELECT VALUE id FROM taller_btf WHERE origen_id = $origen LIMIT 1;`, { origen },
+      ));
+      if (existe.length) { resumen.omitidos += 1; continue; }
+      const res = await crearTallerBtf({ ...item, origenId: origen });
+      if (res.ok) resumen.migrados += 1;
+      else resumen.errores += 1;
+    } catch {
+      resumen.errores += 1;
+    }
+  }
+  return resumen;
+}
+
+/** Encuentros JAC activos, del más reciente al más antiguo. */
+export async function fetchEncuentrosJac() {
+  const filas = comoLista(await ejecutar(
+    `SELECT * FROM encuentro_jac WHERE activo = true ORDER BY fecha DESC, creado_el DESC;`,
+  ));
+  return filas.map(mapearEncuentroJac).filter(Boolean);
+}
+
+export async function crearEncuentroJac(ui = {}) {
+  const sede = String(ui.sede || '').trim();
+  if (!sede) return { ok: false, error: 'Indica la sede del encuentro.' };
+  const origen = String(ui.origenId || ui.id || `JAC-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).trim();
+  const fecha = ui.fecha || new Date().toISOString().slice(0, 10);
+  const tipoClave = String(ui.tipoClave || '').trim() || 'circulo_formativo';
+  const tipoTitulo = String(ui.tipoTitulo || '').trim() || 'Círculo Formativo y Valores';
+  try {
+    const res = await ejecutar(`CREATE encuentro_jac CONTENT {
+      origen_id: $origen,
+      fecha: type::datetime($fecha),
+      sede: $sede,
+      distrito: $distrito,
+      iglesia_aliada: $iglesia,
+      iglesia_id: NONE,
+      tipo_clave: $tipoClave,
+      tipo_titulo: $tipoTitulo,
+      participantes_ninos: $ninos,
+      participantes_preadolescentes: $preadolescentes,
+      lideres_iglesia: $lideres,
+      facilitadora: $facilitadora,
+      observaciones: $obs,
+      activo: true,
+      creado_por: $por
+    } RETURN AFTER;`, {
+      origen,
+      fecha,
+      sede,
+      distrito: String(ui.distrito || '').trim() || 'Comas',
+      iglesia: String(ui.iglesiaAliada || '').trim() || 'Iglesia Aliada Territorial',
+      tipoClave,
+      tipoTitulo,
+      ninos: Math.max(0, Number(ui.participantesNinos) || 0),
+      preadolescentes: Math.max(0, Number(ui.participantesPreadolescentes) || 0),
+      lideres: Math.max(0, Number(ui.lideresIglesia) || 0),
+      facilitadora: String(ui.facilitadora || nombreActivo()).trim(),
+      obs: String(ui.observaciones || '').trim(),
+      por: String(ui.creadoPor || nombreActivo()).trim(),
+    });
+    const fila = comoLista(res)[0];
+    if (!fila) return { ok: false, error: 'No se pudo crear el encuentro.' };
+    return { ok: true, registro: mapearEncuentroJac(fila) };
+  } catch (err) {
+    const error = String(err?.message || 'No se pudo guardar el encuentro JAC.');
+    avisarFallo('Registro de encuentro JAC', err);
+    return { ok: false, error };
+  }
+}
+
+/** Sube una vez los encuentros que quedaron en localStorage. */
+export async function migrarEncuentrosJac(lista = []) {
+  const resumen = { migrados: 0, omitidos: 0, errores: 0 };
+  for (const item of Array.isArray(lista) ? lista : []) {
+    const origen = String(item?.id || item?.origenId || '').trim();
+    if (!origen) { resumen.errores += 1; continue; }
+    try {
+      const existe = comoLista(await ejecutar(
+        `SELECT VALUE id FROM encuentro_jac WHERE origen_id = $origen LIMIT 1;`, { origen },
+      ));
+      if (existe.length) { resumen.omitidos += 1; continue; }
+      const res = await crearEncuentroJac({ ...item, origenId: origen });
+      if (res.ok) resumen.migrados += 1;
+      else resumen.errores += 1;
+    } catch {
+      resumen.errores += 1;
+    }
+  }
+  return resumen;
 }
 
 /** Padrón de voluntariados. */
@@ -2859,6 +3072,7 @@ export async function crearDerivacion(ui = {}) {
       origen: ui.origen || 'social',
       creadoPor: ui.creadoPor || nombreActivo(),
       servicio: ui.servicioOrigen || null,
+      casoAnteriorId: anterior ? claveRegistro(anterior._casoId) : '',
       snapshot,
     };
 
@@ -2888,6 +3102,7 @@ export async function crearDerivacion(ui = {}) {
           origen: $origen,
           creado_por: $creadoPor,
           servicio_origen: $servicio ?? NONE,
+          caso_anterior: IF string::len($casoAnteriorId) > 0 { type::record('caso_social', $casoAnteriorId) } ELSE { NONE },
           fase_documental: 'derivacion',
           puntaje_origen: 'sin_evaluacion',
           activo: true
