@@ -459,6 +459,17 @@ import Icon from '../components/Icon.astro';
           setTxt("anemiaPctMod", pctMod + " %");
           setTxt("anemiaCasosMod", moderadas + " " + (moderadas === 1 ? "caso" : "casos"));
 
+          [
+            ["anemiaPctNormal", pctNormal],
+            ["anemiaPctRiesgo", pctRiesgo],
+            ["anemiaPctLeve", pctLeve],
+            ["anemiaPctMod", pctMod],
+          ].forEach(function (par) {
+            var elPct = document.getElementById(par[0]);
+            var row = elPct && elPct.closest ? elPct.closest(".dash-banda") : null;
+            if (row) row.classList.toggle("is-cero", par[1] === 0);
+          });
+
           setFlex("segAnemiaNormal", pctNormal);
           setFlex("segAnemiaRiesgo", pctRiesgo);
           setFlex("segAnemiaLeve", pctLeve);
@@ -471,6 +482,137 @@ import Icon from '../components/Icon.astro';
           setFlex("dashBarraOtras", otras);
 
           setTxt("dashVolTotal", String(voluntarios.length));
+
+          // Pre-render de Prioridades del día desde el mismo snapshot.
+          var claveVol = function (serv) {
+            var low = String(serv || "").toLowerCase();
+            if (low.indexOf("desayuno") !== -1) return "desayuno";
+            if (low.indexOf("lonchera") !== -1) return "lonchera";
+            if (low.indexOf("casita") !== -1) return "casita";
+            if (low.indexOf("biblioteca") !== -1) return "biblioteca";
+            if (low.indexOf("pastoral") !== -1 || low.indexOf("asp") !== -1) return "asp";
+            if (low.indexOf("reposter") !== -1) return "reposteria";
+            return "otros";
+          };
+          var volGrupos = {};
+          for (var vi = 0; vi < voluntarios.length; vi++) {
+            var vk = claveVol(voluntarios[vi] && voluntarios[vi].servicio);
+            volGrupos[vk] = (volGrupos[vk] || 0) + 1;
+          }
+          var demanda = { desayuno: 0, lonchera: 0, casita: 0, biblioteca: 0, asp: 0, reposteria: 0 };
+          var personasAsp = {};
+          for (var ci = 0; ci < casos.length; ci++) {
+            var c = casos[ci];
+            if (c && c.etapa !== "cerrado") {
+              var pid = String(c._personaId || c.beneficiarioId || "");
+              if (pid) personasAsp[pid] = true;
+            }
+          }
+          for (var bi = 0; bi < total; bi++) {
+            var bu = bList[bi];
+            var uid = String(bu._personaId || bu.id || "");
+            if (uid && personasAsp[uid]) demanda.asp++;
+            var fuentes = []
+              .concat(Array.isArray(bu.estrategias) ? bu.estrategias : [])
+              .concat(Array.isArray(bu.servicios) ? bu.servicios : [])
+              .concat([bu.estrategia || ""]);
+            var vistas = {};
+            for (var fi = 0; fi < fuentes.length; fi++) {
+              var lowF = String(fuentes[fi] || "").toLowerCase();
+              if (!lowF) continue;
+              if (lowF.indexOf("desayuno") !== -1) vistas.desayuno = true;
+              if (lowF.indexOf("lonchera") !== -1) vistas.lonchera = true;
+              if (lowF.indexOf("casita") !== -1) vistas.casita = true;
+              if (lowF.indexOf("biblioteca") !== -1) vistas.biblioteca = true;
+              if (lowF.indexOf("reposter") !== -1) vistas.reposteria = true;
+            }
+            if (vistas.desayuno) demanda.desayuno++;
+            if (vistas.lonchera) demanda.lonchera++;
+            if (vistas.casita) demanda.casita++;
+            if (vistas.biblioteca) demanda.biblioteca++;
+            if (vistas.reposteria) demanda.reposteria++;
+          }
+          var servDefs = [
+            { clave: "desayuno", nombre: "Desayuno infantil" },
+            { clave: "lonchera", nombre: "Lonchera infantil" },
+            { clave: "casita", nombre: "Casita del Saber" },
+            { clave: "biblioteca", nombre: "Biblioteca comunitaria" },
+            { clave: "asp", nombre: "Social pastoral (ASP)" },
+            { clave: "reposteria", nombre: "Talleres de repostería" },
+          ];
+          var servConDemanda = servDefs.filter(function (s) { return (demanda[s.clave] || 0) > 0; });
+          var servSinVol = servConDemanda.filter(function (s) { return (volGrupos[s.clave] || 0) === 0; });
+          var brecha = servSinVol.length;
+          var baseEquipo = servConDemanda.length;
+
+          var pctDe = function (parte, base) { return base > 0 ? Math.round((parte / base) * 100) : 0; };
+          var pctAnemiaMod = pctDe(moderadas, tamizados);
+          var pctSinTam = pctDe(sinTamizaje, total);
+          var pctBrecha = pctDe(brecha, baseEquipo);
+
+          var setBarra = function (id, val) {
+            var el = document.getElementById(id);
+            if (el) el.style.width = Math.max(0, Math.min(100, val)) + "%";
+          };
+
+          setTxt("atencionAnemiaTexto", String(moderadas));
+          setTxt("atencionAnemiaUnidad", moderadas === 1 ? "usuario" : "usuarios");
+          setTxt("atencionAnemiaMeta", tamizados > 0 ? (pctAnemiaMod + " % de los " + tamizados + " usuarios tamizados") : "Sin tamizajes registrados");
+          setBarra("atencionAnemiaBarra", pctAnemiaMod);
+
+          setTxt("atencionSinTamizajeTexto", String(sinTamizaje));
+          setTxt("atencionSinTamizajeUnidad", sinTamizaje === 1 ? "usuario" : "usuarios");
+          setTxt("atencionSinTamizajeMeta", total > 0 ? (pctSinTam + " % de los " + total + " usuarios del padrón") : "Sin padrón registrado");
+          setBarra("atencionSinTamizajeBarra", pctSinTam);
+
+          setTxt("atencionVoluntariosTexto", String(brecha));
+          setTxt("atencionVoluntariosUnidad", brecha === 1 ? "servicio" : "servicios");
+          setTxt("atencionVoluntariosMeta", baseEquipo > 0 ? (brecha + " de " + baseEquipo + " servicios con demanda") : "Sin servicios con demanda");
+          setBarra("atencionVoluntariosBarra", pctBrecha);
+
+          var detEl = document.getElementById("atencionVoluntariosDetalle");
+          if (detEl) {
+            var nombres = servSinVol.map(function (s) { return s.nombre; });
+            var vis = nombres.slice(0, 2);
+            var rest = nombres.length - vis.length;
+            detEl.textContent = vis.join(" · ") + (rest > 0 ? " · +" + rest : "");
+            detEl.hidden = vis.length === 0;
+          }
+
+          var filasPrio = [
+            ["atencionFilaAnemia", moderadas],
+            ["atencionFilaSinTamizaje", sinTamizaje],
+            ["atencionFilaVoluntarios", brecha],
+          ];
+          var frentes = 0;
+          var primerVisible = null;
+          for (var pi = 0; pi < filasPrio.length; pi++) {
+            var fEl = document.getElementById(filasPrio[pi][0]);
+            var activo = filasPrio[pi][1] > 0;
+            if (fEl) {
+              fEl.hidden = !activo;
+              fEl.classList.remove("is-urgente");
+              if (activo && !primerVisible) primerVisible = fEl;
+            }
+            if (activo) frentes++;
+          }
+          if (primerVisible) primerVisible.classList.add("is-urgente");
+
+          var vacioEl = document.getElementById("atencionVacio");
+          var vacioTxtEl = document.getElementById("atencionVacioTexto");
+          if (vacioEl && vacioTxtEl) {
+            vacioEl.hidden = frentes > 0;
+            vacioEl.dataset.estado = "ok";
+            if (frentes <= 0) {
+              if (total === 0 && baseEquipo === 0) {
+                vacioTxtEl.textContent = "Aún no hay datos del padrón para priorizar.";
+              } else {
+                var conEquipo = Math.max(0, baseEquipo - brecha);
+                vacioTxtEl.innerHTML = "Todo al día: <b>" + tamizados + " de " + total + "</b> usuarios tamizados"
+                  + (baseEquipo > 0 ? " y <b>" + conEquipo + " de " + baseEquipo + "</b> servicios con equipo." : ".");
+              }
+            }
+          }
         } catch (e) {
           // Pre-hidratación silenciosa.
         }
