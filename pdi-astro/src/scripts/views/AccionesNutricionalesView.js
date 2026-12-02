@@ -55,6 +55,32 @@ export const AccionesNutricionalesView = {
       if (subview === 'campanas') this.cambiarSubseccion('campanas');
       if (subview === 'capacitaciones') this.cambiarSubseccion('capacitaciones');
     }
+
+    // Mientras la nube responde se muestra lo que haya; al hidratar o migrar
+    // se vuelve a pintar con la copia confirmada.
+    if (!this._escuchaDatos) {
+      this._escuchaDatos = true;
+      document.addEventListener('pdi:datos-actualizados', () => this.renderTodasLasTablas());
+    }
+    void this.sincronizar();
+  },
+
+  /** Sube lo viejo de localStorage y refresca la copia de la nube. */
+  async sincronizar() {
+    try {
+      const migracion = await AccionNutricionalModel.migrarLocales();
+      if (migracion.errores > 0) {
+        ToastView.show(
+          'Migración parcial',
+          `Se subieron ${migracion.migrados} registros; ${migracion.errores} quedaron pendientes en este equipo.`,
+          'warning',
+        );
+      }
+      await AccionNutricionalModel.recargar();
+    } catch (err) {
+      console.warn('[AccionesNutricionalesView] No se pudieron cargar las acciones:', err?.message || err);
+    }
+    this.renderTodasLasTablas();
   },
 
   enlazarPestanasPrincipales() {
@@ -194,23 +220,34 @@ export const AccionesNutricionalesView = {
       const familias = parseInt(porId('monRepFamiliasOrientadas')?.value || '0', 10);
       const obs = porId('monRepObservaciones')?.value || '';
 
-      AccionNutricionalModel.guardarMonitoreo({
-        fecha,
-        sede,
-        distrito,
-        modalidad,
-        estrategia,
-        facilitadora,
-        items,
-        familiasOrientadas: familias,
-        observacionesDetalle: obs,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Monitoreo registrado', `Supervisión de reparto en ${sede} guardada exitosamente`, 'success');
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      if (inputFac) inputFac.value = usuarioActivo().nombre;
-      this.renderTablaMonitoreos();
+      try {
+        const registro = await AccionNutricionalModel.guardarMonitoreo({
+          fecha,
+          sede,
+          distrito,
+          modalidad,
+          estrategia,
+          facilitadora,
+          items,
+          familiasOrientadas: familias,
+          observacionesDetalle: obs,
+        });
+        if (!registro) return;
+
+        ToastView.show('Monitoreo registrado', `Supervisión de reparto en ${sede} guardada exitosamente`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        if (inputFac) inputFac.value = usuarioActivo().nombre;
+        this.renderTablaMonitoreos();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 
@@ -248,21 +285,32 @@ export const AccionesNutricionalesView = {
       const lugares = porId('capVolLugaresParticipantes')?.value || sede;
       const obs = porId('capVolObservaciones')?.value || '';
 
-      AccionNutricionalModel.guardarCapacitacion({
-        fecha,
-        sede,
-        distrito,
-        tematicas,
-        participantes,
-        lugaresParticipantes: lugares,
-        canastas,
-        observaciones: obs,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Capacitación registrada', `Jornada para voluntarias en ${sede} guardada con éxito`, 'success');
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      this.renderTablaCapacitaciones();
+      try {
+        const registro = await AccionNutricionalModel.guardarCapacitacion({
+          fecha,
+          sede,
+          distrito,
+          tematicas,
+          participantes,
+          lugaresParticipantes: lugares,
+          canastas,
+          observaciones: obs,
+        });
+        if (!registro) return;
+
+        ToastView.show('Capacitación registrada', `Jornada para voluntarias en ${sede} guardada con éxito`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        this.renderTablaCapacitaciones();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 
@@ -306,25 +354,36 @@ export const AccionesNutricionalesView = {
       const canastas = parseInt(porId('sesFamCanastas')?.value || '0', 10);
       const obs = porId('sesFamObservaciones')?.value || '';
 
-      AccionNutricionalModel.guardarSesionFamilia({
-        fecha,
-        sede,
-        distrito,
-        modalidad,
-        estrategia,
-        facilitadora,
-        tematicas,
-        participantesAdultos: adultos,
-        participantesNinos: ninos,
-        canastas,
-        observaciones: obs,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Sesión guardada', `Taller con ${adultos} adultos y ${canastas} canastas en ${sede}`, 'success');
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      if (inputFac) inputFac.value = usuarioActivo().nombre;
-      this.renderTablaSesionesFamilias();
+      try {
+        const registro = await AccionNutricionalModel.guardarSesionFamilia({
+          fecha,
+          sede,
+          distrito,
+          modalidad,
+          estrategia,
+          facilitadora,
+          tematicas,
+          participantesAdultos: adultos,
+          participantesNinos: ninos,
+          canastas,
+          observaciones: obs,
+        });
+        if (!registro) return;
+
+        ToastView.show('Sesión guardada', `Taller con ${adultos} adultos y ${canastas} canastas en ${sede}`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        if (inputFac) inputFac.value = usuarioActivo().nombre;
+        this.renderTablaSesionesFamilias();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 
@@ -363,43 +422,54 @@ export const AccionesNutricionalesView = {
       const resultadoHb = porId('camSalResultadoHb')?.value || 'Regular';
       const obs = porId('camSalObservaciones')?.value || '';
 
-      AccionNutricionalModel.guardarCampanaSalud({
-        fecha,
-        sede,
-        distrito,
-        modalidad,
-        estrategia,
-        establecimientoSalud: eess,
-        beneficiarioId: benefId,
-        beneficiarioNombre: benefNombre,
-        resultadoHb,
-        intervenciones,
-        observaciones: obs,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Atención registrada', `Evaluación en campaña para ${benefNombre} guardada con éxito`, 'success');
-
-      // Si incluye derivación ASP, activar flujo
-      if (intervenciones.includes('Derivación ASP')) {
-        const confirmarDeriv = await confirmar({
-          titulo: 'Derivación ASP',
-          mensaje: `Has seleccionado "Derivación ASP" para ${benefNombre}.\n¿Deseas abrir la ficha de derivación formal ahora?`,
-          confirmar: 'Abrir derivación',
-          cancelar: 'En otro momento',
+      try {
+        const registro = await AccionNutricionalModel.guardarCampanaSalud({
+          fecha,
+          sede,
+          distrito,
+          modalidad,
+          estrategia,
+          establecimientoSalud: eess,
+          beneficiarioId: benefId,
+          beneficiarioNombre: benefNombre,
+          resultadoHb,
+          intervenciones,
+          observaciones: obs,
         });
-        if (confirmarDeriv) {
-          const btnDerivar = porId('btnNuevaDerivacion');
-          if (btnDerivar) {
-            btnDerivar.click();
-          } else if (window.PDI?.DerivacionView?.abrir) {
-            window.PDI.DerivacionView.abrir(benefId);
+        if (!registro) return;
+
+        ToastView.show('Atención registrada', `Evaluación en campaña para ${benefNombre} guardada con éxito`, 'success');
+
+        // Si incluye derivación ASP, activar flujo
+        if (intervenciones.includes('Derivación ASP')) {
+          const confirmarDeriv = await confirmar({
+            titulo: 'Derivación ASP',
+            mensaje: `Has seleccionado "Derivación ASP" para ${benefNombre}.\n¿Deseas abrir la ficha de derivación formal ahora?`,
+            confirmar: 'Abrir derivación',
+            cancelar: 'En otro momento',
+          });
+          if (confirmarDeriv) {
+            const btnDerivar = porId('btnNuevaDerivacion');
+            if (btnDerivar) {
+              btnDerivar.click();
+            } else if (window.PDI?.DerivacionView?.abrir) {
+              window.PDI.DerivacionView.abrir(benefId);
+            }
           }
         }
-      }
 
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      this.renderTablaCampanasSalud();
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        this.renderTablaCampanasSalud();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 

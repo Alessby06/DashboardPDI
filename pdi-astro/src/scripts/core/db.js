@@ -57,6 +57,7 @@ import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
 import { elegirEvaluacionFlujo, elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
 import { mapearColaboradores } from '../models/ColaboradorModel.js';
+import { mapearAccion, aplicarDatos as aplicarAccionesPrograma } from './accionesProgramaStore.js';
 
 const URL = import.meta.env.PUBLIC_SURREAL_URL;
 const NS = import.meta.env.PUBLIC_SURREAL_NS;
@@ -600,6 +601,10 @@ const SQL_LOTE_HIDRATACION = [
    FROM evaluacion_socioeconomica
    WHERE activo = true
    ORDER BY fecha_evaluacion DESC;`,
+  // 9 · acciones de programa (Casita del Saber y Desayuno Infantil). Antes
+  //     vivían solo en localStorage; ahora una tabla única las respalda.
+  `SELECT * FROM accion_programa WHERE activo = true
+   ORDER BY fecha DESC, creado_el DESC;`,
 ].join('\n');
 
 export async function hidratar(promedioSilencioso = false) {
@@ -633,7 +638,7 @@ export async function hidratar(promedioSilencioso = false) {
             return null;
           }),
       ]);
-      const [sedesRaw, personasRaw, casosRaw, solicitudesRaw, voluntariosRaw, asistenciaRaw, sedesTodasRaw, retiradosRaw, evaluacionesRaw] = lote;
+      const [sedesRaw, personasRaw, casosRaw, solicitudesRaw, voluntariosRaw, asistenciaRaw, sedesTodasRaw, retiradosRaw, evaluacionesRaw, accionesRaw] = lote;
 
       const sedes = mapearSedes(sedesRaw);
       // El alcance por sede recorta después de mapear: los nombres de sede se
@@ -674,6 +679,10 @@ export async function hidratar(promedioSilencioso = false) {
       // propia consulta por día y sede y no se sobrescribe con esta.
       const asistencia = mapearAsistencia(asistenciaRaw, beneficiarios);
 
+      // Acciones de programa: una sola cocina para las siete hojas de
+      // /educativo y /salud. El KPI de biblioteca del panel también las lee.
+      const accionesPrograma = aplicarAccionesPrograma(accionesRaw);
+
       // Segunda comprobacion: la escritura pudo empezar (o terminar) durante
       // el viaje. En cualquier caso este snapshot es anterior a ella.
       if (_escriturasEnVuelo > 0 || _versionEscrituras !== versionAlSalir) {
@@ -702,7 +711,8 @@ export async function hidratar(promedioSilencioso = false) {
         console.log('[PDI] Sincronización completa con SurrealDB Cloud.',
           beneficiarios.length, 'usuarios ·', sedes.length, 'sedes ·',
           casos.length, 'casos ·', voluntarios.length, 'voluntarios ·',
-          colaboradores.length, colaboradoresDeNube ? 'colaboradores.' : 'colaboradores locales.');
+          colaboradores.length, colaboradoresDeNube ? 'colaboradores ·' : 'colaboradores locales ·',
+          accionesPrograma, 'acciones de programa.');
       }
     } catch (err) {
       _ultimoError = {
@@ -4204,6 +4214,130 @@ export async function darBajaColaborador(c) {
   } catch (err) {
     return avisarFallo('Baja de colaborador', err) !== null;
   }
+}
+
+// ---------------------------------------------------------------------------
+//  Acciones de programa (Casita del Saber y Desayuno Infantil)
+// ---------------------------------------------------------------------------
+/**
+ * Guarda una hoja operativa en `accion_programa`. Devuelve el registro
+ * mapeado o `{ ok: false }`; el llamador no debe pintar éxito sin `ok`.
+ */
+export async function crearAccionPrograma(registro = {}) {
+  const programa = String(registro.programa || '').trim();
+  const tipo = String(registro.tipo || '').trim();
+  if (!programa || !tipo) {
+    return { ok: false, error: 'Falta el programa o el tipo de acción.' };
+  }
+  const origen = String(
+    registro.origenId || registro.id
+    || `${tipo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  ).trim();
+  const fecha = registro.fecha || new Date().toISOString().slice(0, 10);
+  try {
+    const res = await ejecutar(`CREATE accion_programa CONTENT {
+      programa: $programa,
+      tipo: $tipo,
+      origen_id: $origen,
+      fecha: type::datetime($fecha),
+      sede: $sede,
+      distrito: $distrito,
+      modalidad: $modalidad,
+      estrategia: $estrategia,
+      facilitadora: $facilitadora,
+      grupo_etario: $grupo ?? NONE,
+      establecimiento_salud: $establecimiento ?? NONE,
+      resultado_hb: $resultado ?? NONE,
+      beneficiario_id: $beneficiarioId ?? NONE,
+      beneficiario_nombre: $beneficiarioNombre ?? NONE,
+      participantes_adultos: $adultos,
+      participantes_ninos: $ninos,
+      participantes: $participantes,
+      lugares_participantes: $lugares,
+      familias_orientadas: $familias,
+      libros: $libros,
+      canastas: $canastas,
+      acciones: $acciones,
+      tematicas: $tematicas,
+      intervenciones: $intervenciones,
+      items: $items,
+      observaciones: $observaciones,
+      observaciones_detalle: $detalle,
+      notas: $notas,
+      creado_por: $por,
+      activo: true,
+      creado_el: time::now()
+    } RETURN AFTER;`, {
+      programa,
+      tipo,
+      origen,
+      fecha,
+      sede: String(registro.sede || '').trim() || 'Sin sede',
+      distrito: String(registro.distrito || '').trim() || 'Comas',
+      modalidad: String(registro.modalidad || '').trim() || 'Comunitaria',
+      estrategia: String(registro.estrategia || '').trim(),
+      facilitadora: String(registro.facilitadora || '').trim() || nombreActivo(),
+      grupo: registro.grupoEtario ? String(registro.grupoEtario).trim() : null,
+      establecimiento: registro.establecimientoSalud ? String(registro.establecimientoSalud).trim() : null,
+      resultado: registro.resultadoHb ? String(registro.resultadoHb).trim() : null,
+      beneficiarioId: registro.beneficiarioId ? String(registro.beneficiarioId) : null,
+      beneficiarioNombre: registro.beneficiarioNombre ? String(registro.beneficiarioNombre).trim() : null,
+      adultos: Math.max(0, Number(registro.participantesAdultos) || 0),
+      ninos: Math.max(0, Number(registro.participantesNinos) || 0),
+      participantes: Math.max(0, Number(registro.participantes) || 0),
+      lugares: String(registro.lugaresParticipantes || '').trim(),
+      familias: Math.max(0, Number(registro.familiasOrientadas) || 0),
+      libros: Math.max(0, Number(registro.libros) || 0),
+      canastas: Math.max(0, Number(registro.canastas) || 0),
+      acciones: Array.isArray(registro.acciones) ? registro.acciones.map(String) : [],
+      tematicas: Array.isArray(registro.tematicas) ? registro.tematicas.map(String) : [],
+      intervenciones: Array.isArray(registro.intervenciones) ? registro.intervenciones.map(String) : [],
+      items: registro.observacionesItems && typeof registro.observacionesItems === 'object'
+        ? registro.observacionesItems
+        : {},
+      observaciones: String(registro.observaciones || '').trim(),
+      detalle: String(registro.observacionesDetalle || '').trim(),
+      notas: String(registro.notas || '').trim(),
+      por: String(registro.creadoPor || nombreActivo()).trim(),
+    });
+    const fila = comoLista(res)[0];
+    if (!fila) return { ok: false, error: 'No se pudo guardar la acción.' };
+    return { ok: true, registro: mapearAccion(fila) };
+  } catch (err) {
+    const error = String(err?.message || 'No se pudo guardar la acción.');
+    avisarFallo('Registro de acción de programa', err);
+    return { ok: false, error };
+  }
+}
+
+/** Todas las acciones activas, de la más reciente a la más antigua. */
+export async function fetchAccionesPrograma() {
+  const filas = comoLista(await ejecutar(
+    `SELECT * FROM accion_programa WHERE activo = true ORDER BY fecha DESC, creado_el DESC;`,
+  ));
+  return filas.map(mapearAccion).filter((registro) => registro.id);
+}
+
+/** Sube una sola vez las hojas que quedaron en localStorage. */
+export async function migrarAccionesPrograma(lista = []) {
+  const resumen = { migrados: 0, omitidos: 0, errores: 0 };
+  for (const item of Array.isArray(lista) ? lista : []) {
+    const origen = String(item?.id || item?.origenId || '').trim();
+    if (!origen) { resumen.errores += 1; continue; }
+    try {
+      const existe = comoLista(await ejecutar(
+        `SELECT VALUE id FROM accion_programa WHERE origen_id = $origen LIMIT 1;`,
+        { origen },
+      ));
+      if (existe.length) { resumen.omitidos += 1; continue; }
+      const res = await crearAccionPrograma({ ...item, origenId: origen });
+      if (res.ok) resumen.migrados += 1;
+      else resumen.errores += 1;
+    } catch {
+      resumen.errores += 1;
+    }
+  }
+  return resumen;
 }
 
 if (typeof window !== 'undefined') {

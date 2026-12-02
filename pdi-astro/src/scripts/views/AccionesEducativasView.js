@@ -76,6 +76,32 @@ export const AccionesEducativasView = {
         this.cambiarSubseccion(sub);
       }
     }
+
+    // La nube puede tardar: se pinta lo que haya (local o caché) y, cuando
+    // llega la hidratación o termina la migración, se vuelve a pintar.
+    if (!this._escuchaDatos) {
+      this._escuchaDatos = true;
+      document.addEventListener('pdi:datos-actualizados', () => this.renderTablas());
+    }
+    void this.sincronizar();
+  },
+
+  /** Sube lo viejo de localStorage y refresca la copia de la nube. */
+  async sincronizar() {
+    try {
+      const migracion = await AccionEducativaModel.migrarLocales();
+      if (migracion.errores > 0) {
+        ToastView.show(
+          'Migración parcial',
+          `Se subieron ${migracion.migrados} registros; ${migracion.errores} quedaron pendientes en este equipo.`,
+          'warning',
+        );
+      }
+      await AccionEducativaModel.recargar();
+    } catch (err) {
+      console.warn('[AccionesEducativasView] No se pudieron cargar las acciones:', err?.message || err);
+    }
+    this.renderTablas();
   },
 
   enlazarPestanas() {
@@ -354,28 +380,40 @@ export const AccionesEducativasView = {
       const fecha = porId('aseFecha')?.value || hoyISO();
       const obs = porId('aseObservaciones')?.value || '';
 
-      AccionEducativaModel.guardarAccion({
-        fecha,
-        sede,
-        distrito,
-        modalidad,
-        estrategia,
-        grupoEtario,
-        facilitadora,
-        acciones,
-        participantesAdultos: adultos,
-        participantesNinos: ninos,
-        libros,
-        canastas,
-        observaciones: obs,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      const detalleLibros = libros > 0 ? ` (${libros} libros prestados)` : '';
-      ToastView.show('Acción registrada', `Se guardó la actividad en ${sede} con ${ninos} niños${detalleLibros} y ${canastas} canastas`, 'success');
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      if (inputFac) inputFac.value = usuarioActivo().nombre;
-      this.renderTablaAcciones();
+      try {
+        const registro = await AccionEducativaModel.guardarAccion({
+          fecha,
+          sede,
+          distrito,
+          modalidad,
+          estrategia,
+          grupoEtario,
+          facilitadora,
+          acciones,
+          participantesAdultos: adultos,
+          participantesNinos: ninos,
+          libros,
+          canastas,
+          observaciones: obs,
+        });
+        // Sin confirmación de la nube no hay éxito: la capa de datos ya avisó.
+        if (!registro) return;
+
+        const detalleLibros = libros > 0 ? ` (${libros} libros prestados)` : '';
+        ToastView.show('Acción registrada', `Se guardó la actividad en ${sede} con ${ninos} niños${detalleLibros} y ${canastas} canastas`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        if (inputFac) inputFac.value = usuarioActivo().nombre;
+        this.renderTablaAcciones();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 
@@ -411,20 +449,31 @@ export const AccionesEducativasView = {
       const fecha = porId('monFecha')?.value || hoyISO();
       const detalle = porId('monDetalle')?.value || '';
 
-      AccionEducativaModel.guardarMonitoreo({
-        fecha,
-        sede,
-        distrito,
-        facilitadora,
-        items,
-        observacionesDetalle: detalle,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Monitoreo guardado', `Supervisión de ${sede} registrada correctamente`, 'success');
-      form.reset();
-      if (inputFecha) inputFecha.value = hoyISO();
-      if (inputFac) inputFac.value = usuarioActivo().nombre;
-      this.renderTablaMonitoreos();
+      try {
+        const registro = await AccionEducativaModel.guardarMonitoreo({
+          fecha,
+          sede,
+          distrito,
+          facilitadora,
+          items,
+          observacionesDetalle: detalle,
+        });
+        if (!registro) return;
+
+        ToastView.show('Monitoreo guardado', `Supervisión de ${sede} registrada correctamente`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        if (inputFac) inputFac.value = usuarioActivo().nombre;
+        this.renderTablaMonitoreos();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 
@@ -467,41 +516,52 @@ export const AccionesEducativasView = {
       const facilitadora = porId('segFacilitadora')?.value || usuarioActivo().nombre;
       const notas = porId('segNotas')?.value || '';
 
-      AccionEducativaModel.guardarSeguimiento({
-        fecha,
-        sede,
-        distrito,
-        modalidad,
-        estrategia,
-        facilitadora,
-        beneficiarioId: benefId,
-        beneficiarioNombre: benefNombre,
-        acciones,
-        notas,
-      });
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
 
-      ToastView.show('Seguimiento guardado', `Acciones registradas para ${benefNombre}`, 'success');
-
-      // Si incluye derivación ASP, ofrecer abrir el flujo formal de derivación
-      if (acciones.includes('Derivación ASP')) {
-        const confirmarDerivacion = await confirmar({
-          titulo: 'Derivación ASP',
-          mensaje: `Has marcado "Derivación ASP" para ${benefNombre}.\n¿Deseas abrir la ficha de derivación formal ahora?`,
-          confirmar: 'Abrir derivación',
-          cancelar: 'En otro momento',
+      try {
+        const registro = await AccionEducativaModel.guardarSeguimiento({
+          fecha,
+          sede,
+          distrito,
+          modalidad,
+          estrategia,
+          facilitadora,
+          beneficiarioId: benefId,
+          beneficiarioNombre: benefNombre,
+          acciones,
+          notas,
         });
-        if (confirmarDerivacion) {
-          const btnDerivar = porId('btnNuevaDerivacion');
-          if (btnDerivar) {
-            btnDerivar.click();
-          } else if (window.PDI?.DerivacionView?.abrir) {
-            window.PDI.DerivacionView.abrir(benefId);
+        if (!registro) return;
+
+        ToastView.show('Seguimiento guardado', `Acciones registradas para ${benefNombre}`, 'success');
+
+        // Si incluye derivación ASP, ofrecer abrir el flujo formal de derivación
+        if (acciones.includes('Derivación ASP')) {
+          const confirmarDerivacion = await confirmar({
+            titulo: 'Derivación ASP',
+            mensaje: `Has marcado "Derivación ASP" para ${benefNombre}.\n¿Deseas abrir la ficha de derivación formal ahora?`,
+            confirmar: 'Abrir derivación',
+            cancelar: 'En otro momento',
+          });
+          if (confirmarDerivacion) {
+            const btnDerivar = porId('btnNuevaDerivacion');
+            if (btnDerivar) {
+              btnDerivar.click();
+            } else if (window.PDI?.DerivacionView?.abrir) {
+              window.PDI.DerivacionView.abrir(benefId);
+            }
           }
         }
-      }
 
-      form.reset();
-      this.renderTablaSeguimiento();
+        form.reset();
+        this.renderTablaSeguimiento();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
     });
   },
 

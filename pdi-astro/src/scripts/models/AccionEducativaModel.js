@@ -5,13 +5,24 @@
 //  1. Acciones socio-educativas comunitarias (talleres, consejería, cuentacuentos, canastas).
 //  2. Monitoreo de lugares de atención / infraestructura de sede.
 //  3. Seguimiento individual socio-educativo y enlace con ASP.
+//
+//  La fuente de verdad es la tabla `accion_programa` de SurrealDB. El modelo
+//  conserva en memoria lo que confirma la nube y, mientras haya registros
+//  viejos en localStorage, los muestra y los sube una sola vez.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
 import { AuditModel } from './AuditModel.js';
+import {
+  crearAccionPrograma,
+  migrarAccionesPrograma,
+  fetchAccionesPrograma,
+} from '../core/db.js';
+import { agregar, aplicarDatos, porTipo } from '../core/accionesProgramaStore.js';
 
 const STORAGE_KEY_ACCIONES = 'pdi_acciones_educativas';
 const STORAGE_KEY_MONITOREO = 'pdi_monitoreos_educativos';
 const STORAGE_KEY_SEGUIMIENTO = 'pdi_seguimientos_educativos';
+const PROGRAMA = 'educativa';
 
 function usuarioActivo() {
   try {
@@ -24,24 +35,40 @@ function usuarioActivo() {
   }
 }
 
+/** Une la nube con lo que todavía no se migró de este navegador. */
+function fusionar(clave, tipo) {
+  const nube = porTipo(tipo);
+  const locales = StorageService.getItem(clave, []);
+  if (!nube.length) return Array.isArray(locales) ? locales : [];
+  const ids = new Set(nube.map((registro) => String(registro.id)));
+  return [
+    ...nube,
+    ...(Array.isArray(locales) ? locales.filter((registro) => !ids.has(String(registro.id))) : []),
+  ];
+}
+
+function nuevoId(prefijo) {
+  return `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export const AccionEducativaModel = {
   // --- 1. ACCIONES SOCIO-EDUCATIVAS COLECTIVAS ---
   getAllAcciones() {
-    return StorageService.getItem(STORAGE_KEY_ACCIONES, []);
+    return fusionar(STORAGE_KEY_ACCIONES, 'accion_colectiva');
   },
 
   getAccionesPorSede(sede) {
     const list = this.getAllAcciones();
     if (!sede) return list;
-    return list.filter(item => item.sede === sede);
+    return list.filter((item) => item.sede === sede);
   },
 
-  guardarAccion(data) {
-    const list = this.getAllAcciones();
+  async guardarAccion(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'ASE-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('ASE'),
+      programa: PROGRAMA,
+      tipo: 'accion_colectiva',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
@@ -59,8 +86,9 @@ export const AccionEducativaModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_ACCIONES, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -77,26 +105,26 @@ export const AccionEducativaModel = {
       console.warn('[AccionEducativaModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
   },
 
   // --- 2. MONITOREO DE LUGARES DE ATENCIÓN ---
   getAllMonitoreos() {
-    return StorageService.getItem(STORAGE_KEY_MONITOREO, []);
+    return fusionar(STORAGE_KEY_MONITOREO, 'monitoreo_sede');
   },
 
   getMonitoreosPorSede(sede) {
     const list = this.getAllMonitoreos();
     if (!sede) return list;
-    return list.filter(item => item.sede === sede);
+    return list.filter((item) => item.sede === sede);
   },
 
-  guardarMonitoreo(data) {
-    const list = this.getAllMonitoreos();
+  async guardarMonitoreo(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'MON-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('MON'),
+      programa: PROGRAMA,
+      tipo: 'monitoreo_sede',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
@@ -112,8 +140,9 @@ export const AccionEducativaModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_MONITOREO, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -130,26 +159,26 @@ export const AccionEducativaModel = {
       console.warn('[AccionEducativaModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
   },
 
   // --- 3. SEGUIMIENTO INDIVIDUAL SOCIO-EDUCATIVO ---
   getAllSeguimientos() {
-    return StorageService.getItem(STORAGE_KEY_SEGUIMIENTO, []);
+    return fusionar(STORAGE_KEY_SEGUIMIENTO, 'seguimiento');
   },
 
   getSeguimientosPorBeneficiario(beneficiarioId) {
     const list = this.getAllSeguimientos();
     if (!beneficiarioId) return list;
-    return list.filter(item => String(item.beneficiarioId) === String(beneficiarioId));
+    return list.filter((item) => String(item.beneficiarioId) === String(beneficiarioId));
   },
 
-  guardarSeguimiento(data) {
-    const list = this.getAllSeguimientos();
+  async guardarSeguimiento(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'SEG-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('SEG'),
+      programa: PROGRAMA,
+      tipo: 'seguimiento',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
@@ -164,8 +193,9 @@ export const AccionEducativaModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_SEGUIMIENTO, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -182,7 +212,38 @@ export const AccionEducativaModel = {
       console.warn('[AccionEducativaModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
+  },
+
+  /** Sube las hojas que quedaron en localStorage. Devuelve el resumen. */
+  async migrarLocales() {
+    const grupos = [
+      [STORAGE_KEY_ACCIONES, 'accion_colectiva'],
+      [STORAGE_KEY_MONITOREO, 'monitoreo_sede'],
+      [STORAGE_KEY_SEGUIMIENTO, 'seguimiento'],
+    ];
+    const total = { migrados: 0, omitidos: 0, errores: 0 };
+
+    for (const [clave, tipo] of grupos) {
+      const locales = StorageService.getItem(clave, []);
+      if (!Array.isArray(locales) || !locales.length) continue;
+      const res = await migrarAccionesPrograma(
+        locales.map((registro) => ({ ...registro, programa: PROGRAMA, tipo })),
+      );
+      total.migrados += res.migrados;
+      total.omitidos += res.omitidos;
+      total.errores += res.errores;
+      if (res.errores === 0) StorageService.removeItem(clave);
+    }
+
+    return total;
+  },
+
+  /** Vuelve a leer la nube y reemplaza la copia en memoria. */
+  async recargar() {
+    const filas = await fetchAccionesPrograma();
+    aplicarDatos(filas);
+    return filas.length;
   },
 };
 

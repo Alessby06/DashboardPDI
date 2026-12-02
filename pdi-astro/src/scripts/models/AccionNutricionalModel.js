@@ -6,14 +6,24 @@
 //  2. Capacitaciones técnicas a madres voluntarias de cocina.
 //  3. Sesiones educativas formativas a familias usuarias.
 //  4. Campañas integrales de salud CRED en articulación con postas/MINSA.
+//
+//  Igual que la Ficha A5, la fuente de verdad es `accion_programa`; lo que
+//  quede en localStorage se sube una vez y se deja de leer.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
 import { AuditModel } from './AuditModel.js';
+import {
+  crearAccionPrograma,
+  migrarAccionesPrograma,
+  fetchAccionesPrograma,
+} from '../core/db.js';
+import { agregar, aplicarDatos, porTipo } from '../core/accionesProgramaStore.js';
 
 const STORAGE_KEY_MONITOREO_REPARTO = 'pdi_monitoreo_reparto_di';
 const STORAGE_KEY_CAPACITACIONES = 'pdi_capacitaciones_voluntarias_di';
 const STORAGE_KEY_SESIONES_FAMILIAS = 'pdi_sesiones_familias_di';
 const STORAGE_KEY_CAMPANAS_SALUD = 'pdi_campanas_salud_cred_di';
+const PROGRAMA = 'nutricional';
 
 function usuarioActivo() {
   try {
@@ -26,18 +36,33 @@ function usuarioActivo() {
   }
 }
 
+function fusionar(clave, tipo) {
+  const nube = porTipo(tipo);
+  const locales = StorageService.getItem(clave, []);
+  if (!nube.length) return Array.isArray(locales) ? locales : [];
+  const ids = new Set(nube.map((registro) => String(registro.id)));
+  return [
+    ...nube,
+    ...(Array.isArray(locales) ? locales.filter((registro) => !ids.has(String(registro.id))) : []),
+  ];
+}
+
+function nuevoId(prefijo) {
+  return `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export const AccionNutricionalModel = {
   // --- 1. MONITOREO DE LUGARES DE REPARTO (Hoja 1) ---
   getAllMonitoreos() {
-    return StorageService.getItem(STORAGE_KEY_MONITOREO_REPARTO, []);
+    return fusionar(STORAGE_KEY_MONITOREO_REPARTO, 'monitoreo_reparto');
   },
 
-  guardarMonitoreo(data) {
-    const list = this.getAllMonitoreos();
+  async guardarMonitoreo(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'MON-DI-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('MON-DI'),
+      programa: PROGRAMA,
+      tipo: 'monitoreo_reparto',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
@@ -57,8 +82,9 @@ export const AccionNutricionalModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_MONITOREO_REPARTO, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -75,23 +101,24 @@ export const AccionNutricionalModel = {
       console.warn('[AccionNutricionalModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
   },
 
   // --- 2. CAPACITACIONES A VOLUNTARIAS (Hoja 2) ---
   getAllCapacitaciones() {
-    return StorageService.getItem(STORAGE_KEY_CAPACITACIONES, []);
+    return fusionar(STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias');
   },
 
-  guardarCapacitacion(data) {
-    const list = this.getAllCapacitaciones();
+  async guardarCapacitacion(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'CAP-VOL-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('CAP-VOL'),
+      programa: PROGRAMA,
+      tipo: 'capacitacion_voluntarias',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       distrito: data.distrito || 'Comas',
       sede: data.sede || 'Sin sede',
+      facilitadora: data.facilitadora || nombre,
       tematicas: Array.isArray(data.tematicas) ? data.tematicas : [],
       participantes: Number(data.participantes) || 0,
       lugaresParticipantes: String(data.lugaresParticipantes || '').trim(),
@@ -101,8 +128,9 @@ export const AccionNutricionalModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_CAPACITACIONES, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -119,20 +147,20 @@ export const AccionNutricionalModel = {
       console.warn('[AccionNutricionalModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
   },
 
   // --- 3. SESIONES EDUCATIVAS A FAMILIAS (Hoja 3) ---
   getAllSesionesFamilias() {
-    return StorageService.getItem(STORAGE_KEY_SESIONES_FAMILIAS, []);
+    return fusionar(STORAGE_KEY_SESIONES_FAMILIAS, 'sesion_familias');
   },
 
-  guardarSesionFamilia(data) {
-    const list = this.getAllSesionesFamilias();
+  async guardarSesionFamilia(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'SES-FAM-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('SES-FAM'),
+      programa: PROGRAMA,
+      tipo: 'sesion_familias',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
@@ -148,8 +176,9 @@ export const AccionNutricionalModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_SESIONES_FAMILIAS, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -166,25 +195,26 @@ export const AccionNutricionalModel = {
       console.warn('[AccionNutricionalModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
   },
 
   // --- 4. CAMPAÑAS INTEGRALES DE SALUD CRED (Hoja 4) ---
   getAllCampanasSalud() {
-    return StorageService.getItem(STORAGE_KEY_CAMPANAS_SALUD, []);
+    return fusionar(STORAGE_KEY_CAMPANAS_SALUD, 'campana_salud');
   },
 
-  guardarCampanaSalud(data) {
-    const list = this.getAllCampanasSalud();
+  async guardarCampanaSalud(data) {
     const { nombre, rol } = usuarioActivo();
-    const id = 'CAM-CRED-' + Date.now();
     const registro = {
-      id,
+      id: nuevoId('CAM-CRED'),
+      programa: PROGRAMA,
+      tipo: 'campana_salud',
       fecha: data.fecha || new Date().toISOString().slice(0, 10),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
       estrategia: data.estrategia || 'Desayuno Infantil',
       sede: data.sede || 'Sin sede',
+      facilitadora: data.facilitadora || nombre,
       establecimientoSalud: String(data.establecimientoSalud || '').trim(),
       beneficiarioId: data.beneficiarioId || null,
       beneficiarioNombre: String(data.beneficiarioNombre || 'Usuario').trim(),
@@ -195,8 +225,9 @@ export const AccionNutricionalModel = {
       creadoEn: new Date().toISOString(),
     };
 
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY_CAMPANAS_SALUD, list);
+    const res = await crearAccionPrograma(registro);
+    if (!res.ok) return null;
+    agregar(res.registro);
 
     try {
       AuditModel?.log?.(
@@ -213,7 +244,38 @@ export const AccionNutricionalModel = {
       console.warn('[AccionNutricionalModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return res.registro;
+  },
+
+  /** Sube las hojas que quedaron en localStorage. Devuelve el resumen. */
+  async migrarLocales() {
+    const grupos = [
+      [STORAGE_KEY_MONITOREO_REPARTO, 'monitoreo_reparto'],
+      [STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias'],
+      [STORAGE_KEY_SESIONES_FAMILIAS, 'sesion_familias'],
+      [STORAGE_KEY_CAMPANAS_SALUD, 'campana_salud'],
+    ];
+    const total = { migrados: 0, omitidos: 0, errores: 0 };
+
+    for (const [clave, tipo] of grupos) {
+      const locales = StorageService.getItem(clave, []);
+      if (!Array.isArray(locales) || !locales.length) continue;
+      const res = await migrarAccionesPrograma(
+        locales.map((registro) => ({ ...registro, programa: PROGRAMA, tipo })),
+      );
+      total.migrados += res.migrados;
+      total.omitidos += res.omitidos;
+      total.errores += res.errores;
+      if (res.errores === 0) StorageService.removeItem(clave);
+    }
+
+    return total;
+  },
+
+  async recargar() {
+    const filas = await fetchAccionesPrograma();
+    aplicarDatos(filas);
+    return filas.length;
   },
 };
 
