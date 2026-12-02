@@ -8,7 +8,8 @@
 //  `sede_nombre`, que sigue siendo la sede territorial. Los registros
 //  existentes quedan con el campo vacío: su sede actual no se reinterpreta.
 //
-//  Requiere la cuenta de administración (pdi_app).
+//  Requiere la cuenta de administración (pdi_app) o un token con permiso de
+//  Owner sobre el namespace/database. El token se lee de SURREAL_ADMIN_TOKEN.
 //
 //  Uso:
 //    node scripts/migrar-colaborador-institucion.mjs           # dry-run
@@ -17,7 +18,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { conectarMigracion } from './conexion-migracion.mjs';
+import { Surreal } from 'surrealdb';
+import { conectarMigracion, leerEnv } from './conexion-migracion.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(__dirname, '..');
@@ -39,8 +41,28 @@ function camposDe(info) {
   return fields && typeof fields === 'object' ? fields : {};
 }
 
+/** Entra con pdi_app o, si existe, con un token de administración. */
+async function conectarAdmin() {
+  const env = leerEnv();
+  const token = String(env.SURREAL_ADMIN_TOKEN || '').trim();
+  if (!token) return conectarMigracion({ esquema: true });
+
+  const url = env.PUBLIC_SURREAL_URL;
+  const ns = env.PUBLIC_SURREAL_NS;
+  const base = env.PUBLIC_SURREAL_DB;
+  if (!url || !ns || !base) {
+    throw new Error('Faltan PUBLIC_SURREAL_URL / PUBLIC_SURREAL_NS / PUBLIC_SURREAL_DB en el .env');
+  }
+
+  console.log('Autenticando con SURREAL_ADMIN_TOKEN…');
+  const db = new Surreal();
+  await db.connect(url);
+  await db.authenticate(token, { namespace: ns, database: base });
+  return db;
+}
+
 async function main() {
-  const db = await conectarMigracion({ esquema: true });
+  const db = await conectarAdmin();
   try {
     console.log('');
     console.log('=== Colaborador · institución · ' + (APPLY ? 'APPLY' : 'DRY-RUN') + ' ===');
