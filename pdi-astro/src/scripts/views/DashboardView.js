@@ -392,7 +392,7 @@ export const DashboardView = {
     const casos = window.PDI?.CasoSocialModel?.getAll?.() || [];
     const claves = new Map(usuarios.map(b => [b, this._clavesServicio(b)]));
     const estado = window.PDI?.DB?.estadoActual?.() || "ok";
-    const datosOk = estado === "ok";
+    const datosOk = estado === "ok" || usuarios.length > 0;
     const valor = (n) => (datosOk ? String(n) : "0");
     const contar = (clave) => usuarios.filter(b => claves.get(b).has(clave)).length;
 
@@ -584,7 +584,7 @@ export const DashboardView = {
         brecha: serviciosSinVoluntarios.length,
         base: datosOk ? serviciosConDemanda.length : 0,
         nombres: serviciosSinVoluntarios.map((f) => f.nombre),
-      });
+      }, datosOk);
     }
 
     // Línea de conciliación de población y servicios
@@ -599,16 +599,18 @@ export const DashboardView = {
   },
 
   /** Prioridades del día: tres frentes accionables con su proporción real. */
-  _renderAtencion(stats = {}, equipo = {}) {
+  _renderAtencion(stats = {}, equipo = {}, datosOkOverride) {
     const estado = window.PDI?.DB?.estadoActual?.() || "ok";
-    const datosOk = estado === "ok";
+    const padron = Number(stats?.total) || 0;
+    const baseEquipo = Number(equipo?.base) || 0;
+    const datosOk = typeof datosOkOverride === "boolean"
+      ? datosOkOverride
+      : estado === "ok" || padron > 0 || baseEquipo > 0;
 
     const anemia = Number(stats?.moderadas) || 0;
     const tamizados = Number(stats?.tamizados) || 0;
     const sinTamizaje = Number(stats?.sinTamizaje) || 0;
-    const padron = Number(stats?.total) || 0;
     const brecha = Number(equipo?.brecha) || 0;
-    const baseEquipo = Number(equipo?.base) || 0;
 
     const pct = (parte, base) => (base > 0 ? Math.round((parte / base) * 100) : 0);
     const pctAnemia = pct(anemia, tamizados);
@@ -764,7 +766,7 @@ export const DashboardView = {
     if (!container) return;
 
     const estado = window.PDI?.DB?.estadoActual?.() || "ok";
-    if (estado !== "ok" || !usuarios.length) {
+    if (!usuarios.length) {
       const notaVacia = document.getElementById("dashMatrixNote");
       if (notaVacia) notaVacia.textContent = "";
       const mensaje = this._mensajeSinDatos("Sin usuarios registrados en el padrón.");
