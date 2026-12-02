@@ -539,15 +539,29 @@ export const ColaboradorModel = {
   async create(colabData) {
     if (!this._data) this.init();
     const maxId = this._data.reduce((max, c) => Math.max(max, Number(c.id) || 0), 0);
-    const nextId = maxId + 1;
     const year = new Date().getFullYear();
-    const padded = String(nextId).padStart(3, '0');
+
+    // El correlativo lo asigna la base con una secuencia: los registros
+    // inactivos también lo consumen y dos pestañas no pueden repetirlo.
+    let codigo = '';
+    if (typeof window !== 'undefined' && window.PDI?.DB?.siguienteCodigoColaborador) {
+      try { codigo = await window.PDI.DB.siguienteCodigoColaborador(); } catch {}
+    }
+    if (!codigo) {
+      // Respaldo sin conexión: solo se conocen los códigos de los activos.
+      const maxCodigo = this._data.reduce(
+        (max, c) => Math.max(max, extraerNumeroId(c.codigo, null, 0)),
+        0,
+      );
+      const siguiente = Math.max(maxId, maxCodigo) + 1;
+      codigo = `COL-${year}-${String(siguiente).padStart(3, '0')}`;
+    }
 
     const normal = normalizarColaborador(colabData);
     const nuevo = {
       ...normal,
-      id: nextId,
-      codigo: normal.codigo || `COL-${year}-${padded}`,
+      id: extraerNumeroId(codigo, null, maxId + 1),
+      codigo,
     };
 
     this._data.unshift(nuevo);

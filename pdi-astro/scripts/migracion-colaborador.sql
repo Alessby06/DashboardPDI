@@ -44,4 +44,10 @@ DEFINE INDEX IF NOT EXISTS idx_colaborador_activo ON colaborador FIELDS activo, 
 DEFINE INDEX IF NOT EXISTS idx_colaborador_categoria ON colaborador FIELDS categoria, activo;
 DEFINE INDEX IF NOT EXISTS idx_colaborador_sede ON colaborador FIELDS sede_nombre;
 
+-- El código correlativo lo emite una secuencia, no el navegador: así los
+-- registros inactivos también consumen número y dos pestañas no repiten.
+-- En una base con datos, `migrar-colaborador-codigo.mjs` ajusta el START.
+DEFINE SEQUENCE IF NOT EXISTS colaborador_codigo BATCH 1 START 1;
+DEFINE INDEX IF NOT EXISTS idx_colaborador_codigo ON colaborador FIELDS codigo UNIQUE;
+
 ALTER TABLE colaborador PERMISSIONS FULL;

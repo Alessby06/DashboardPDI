@@ -294,6 +294,51 @@ test('ColaboradorModel.getBySede es insensible a tildes y mayúsculas', () => {
   assert.equal(matchConTilde[0].codigo, 'COL-2026-010');
 });
 
+test('ColaboradorModel.create usa el código de la secuencia y alinea el id', async () => {
+  ColaboradorModel.aplicarDatos([
+    {
+      id: 19,
+      codigo: 'COL-2026-019',
+      nombres: 'Base',
+      apellidos: 'Activa',
+      sedeInstitucion: 'Año Nuevo',
+      tipoColaborador: 'Director(a) I.E.',
+      categoria: 'colegios',
+      estado: 'Activo',
+    },
+  ]);
+
+  const capturado = [];
+  const previo = globalThis.window;
+  globalThis.window = {
+    PDI: {
+      DB: {
+        siguienteCodigoColaborador: async () => 'COL-2026-042',
+        crearColaborador: async (payload) => {
+          capturado.push(payload);
+          return { ok: true, qid: 'colaborador:prueba' };
+        },
+      },
+    },
+  };
+
+  try {
+    const nuevo = await ColaboradorModel.create({
+      nombres: 'Ana',
+      apellidos: 'Secuencia',
+      sedeInstitucion: 'El Progreso',
+      tipoColaborador: 'Director(a) I.E.',
+    });
+    assert.equal(nuevo.codigo, 'COL-2026-042');
+    assert.equal(nuevo.id, 42);
+    assert.equal(capturado[0].codigo, 'COL-2026-042');
+    assert.equal(capturado[0].id, 42);
+  } finally {
+    if (previo === undefined) delete globalThis.window;
+    else globalThis.window = previo;
+  }
+});
+
 test('ColaboradorModel.delete y update gestionan el estado en memoria y preservan _qid', async () => {
   ColaboradorModel.aplicarDatos([
     {

@@ -4035,6 +4035,30 @@ export async function crearBitacora(entry) {
 // ---------------------------------------------------------------------------
 //  Colaboradores e Instituciones Aliadas (Fichas A4 y A5)
 // ---------------------------------------------------------------------------
+
+/**
+ * Siguiente código correlativo, asignado por la secuencia de la base.
+ *
+ * El modelo solo hidrata colaboradores activos, así que numerar sobre esa
+ * lista reutilizaba códigos de registros dados de baja. La secuencia cuenta
+ * todos los emitidos y no depende de lo que haya en memoria.
+ */
+export async function siguienteCodigoColaborador() {
+  try {
+    const res = await ejecutar("RETURN sequence::nextval('colaborador_codigo');");
+    const primero = Array.isArray(res) ? res[0] : res;
+    const valor = primero && typeof primero === 'object' && 'result' in primero
+      ? primero.result
+      : primero;
+    const n = Number(valor);
+    if (!Number.isFinite(n)) return '';
+    return `COL-${new Date().getFullYear()}-${String(n).padStart(3, '0')}`;
+  } catch (err) {
+    avisarFallo('Código de colaborador', err);
+    return '';
+  }
+}
+
 export async function crearColaborador(c) {
   try {
     if (c.dni) {
@@ -4187,6 +4211,6 @@ if (typeof window !== 'undefined') {
   window.PDI.DB = {
     iniciarCapaDatos, suscribirEstado, estadoActual, aplicarSnapshotInicial,
     hidratarDesdeSurreal, refrescarDesdeNube, reintentarAhora, ultimoError, ultimaHidratacion,
-    crearColaborador, actualizarColaborador, darBajaColaborador
+    crearColaborador, actualizarColaborador, darBajaColaborador, siguienteCodigoColaborador
   };
 }
