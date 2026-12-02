@@ -1,21 +1,20 @@
 // ===========================================================================
-//  Modelo: Encuentros JAC — Juntos Aprendemos en Cristo (Área Social Pastoral)
+//  Modelo: Encuentros JAC — Juntos Aprendemos en Cristo
 // ===========================================================================
 //  Registra círculos formativos, discipulado infantil y encuentros barriales
 //  articulados con pastores y líderes de iglesias aliadas (quienes no tienen
 //  cuenta en el sistema; registra la Facilitadora PDI o el equipo ASP).
+//
+//  La nube es la fuente de verdad. La primera vez se suben los registros que
+//  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { distritoDeSede } from '../core/catalogos.js';
+import { fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac } from '../core/db.js';
+import { resumenEncuentrosJac, prepararEncuentroJac, TIPOS_JAC } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_encuentros_jac';
 
-export const TIPOS_JAC = [
-  { clave: 'circulo_formativo', titulo: 'Círculo Formativo y Valores', corto: 'Círculo Formativo y Valores' },
-  { clave: 'discipulado', titulo: 'Discipulado Infantil / Bíblico', corto: 'Discipulado Infantil' },
-  { clave: 'escuela_biblica', titulo: 'Escuela Bíblica / Vacacional', corto: 'Escuela Bíblica' },
-  { clave: 'integracion_familiar', titulo: 'Integración Comunitaria y Familia', corto: 'Integración Comunitaria' },
-];
+export { TIPOS_JAC };
 
 function usuarioActivo() {
   try {
@@ -29,37 +28,45 @@ function usuarioActivo() {
 }
 
 export const EncuentroJacModel = {
-  getAll() {
-    const data = StorageService.getItem(STORAGE_KEY, []);
-    return Array.isArray(data) ? data : [];
+  _cache: null,
+
+  async cargar() {
+    if (this._cache) return this._cache;
+    this._cache = await fetchEncuentrosJac();
+    return this._cache;
   },
 
-  guardarEncuentro(data = {}) {
-    const list = this.getAll();
+  async recargar() {
+    this._cache = await fetchEncuentrosJac();
+    return this._cache;
+  },
+
+  getAll() {
+    return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  async migrarLocales() {
+    const locales = StorageService.getItem(STORAGE_KEY, []);
+    if (!Array.isArray(locales) || locales.length === 0) {
+      return { migrados: 0, omitidos: 0, errores: 0 };
+    }
+    const resumen = await migrarEncuentrosJac(locales);
+    if (resumen.errores === 0) {
+      StorageService.removeItem(STORAGE_KEY);
+      await this.recargar();
+    } else {
+      console.warn('[EncuentroJacModel] Migración parcial; se conservan los registros locales:', resumen);
+    }
+    return resumen;
+  },
+
+  async guardarEncuentro(data = {}) {
     const { nombre, rol } = usuarioActivo();
-    const sede = String(data.sede || '').trim() || 'Sin sede';
-    const distrito = String(data.distrito || '').trim() || distritoDeSede(sede) || 'Comas';
-    const tipoMeta = TIPOS_JAC.find(t => t.clave === data.tipoClave || t.titulo === data.tipoTitulo) || TIPOS_JAC[0];
+    const res = await crearEncuentroJac(prepararEncuentroJac(data, { nombre }));
+    if (!res.ok) return res;
 
-    const registro = {
-      id: 'JAC-' + Date.now(),
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
-      sede,
-      distrito,
-      iglesiaAliada: String(data.iglesiaAliada || '').trim() || 'Iglesia Aliada Territorial',
-      tipoClave: tipoMeta.clave,
-      tipoTitulo: tipoMeta.titulo,
-      participantesNinos: Math.max(0, Number(data.participantesNinos) || 0),
-      participantesPreadolescentes: Math.max(0, Number(data.participantesPreadolescentes) || 0),
-      lideresIglesia: Math.max(0, Number(data.lideresIglesia) || 0),
-      facilitadora: String(data.facilitadora || '').trim() || nombre,
-      observaciones: String(data.observaciones || '').trim(),
-      creadoPor: nombre,
-      creadoEn: new Date().toISOString(),
-    };
-
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY, list);
+    const registro = res.registro;
+    this._cache = [registro, ...this.getAll()];
 
     try {
       const audit = typeof window !== 'undefined' ? window.PDI?.AuditModel : null;
@@ -76,37 +83,11 @@ export const EncuentroJacModel = {
       console.warn('[EncuentroJacModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return { ok: true, registro };
   },
 
   resumenPorDistrito() {
-    const list = this.getAll();
-    const resumen = {
-      comas: 0,
-      carabayllo: 0,
-      otras: 0,
-      totalEncuentros: list.length,
-      totalNinos: 0,
-      totalPreadolescentes: 0,
-      totalParticipantes: 0,
-    };
-
-    list.forEach(item => {
-      const dist = String(item.distrito || distritoDeSede(item.sede) || '').trim().toLowerCase();
-      const ninos = Math.max(0, Number(item.participantesNinos) || 0);
-      const pre = Math.max(0, Number(item.participantesPreadolescentes) || 0);
-      const total = ninos + pre;
-
-      resumen.totalNinos += ninos;
-      resumen.totalPreadolescentes += pre;
-      resumen.totalParticipantes += total;
-
-      if (dist === 'comas') resumen.comas += total;
-      else if (dist === 'carabayllo') resumen.carabayllo += total;
-      else resumen.otras += total;
-    });
-
-    return resumen;
+    return resumenEncuentrosJac(this.getAll());
   },
 };
 

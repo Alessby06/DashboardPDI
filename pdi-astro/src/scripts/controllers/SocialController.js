@@ -8,6 +8,7 @@ import { ToastView } from '../views/ToastView.js';
 
 import { AnimationEngine } from '../utils/AnimationEngine.js';
 import { esTransicionValida } from '../utils/transicionesCaso.js';
+import { esAutorresolucion } from '../core/integridad.js';
 
 /** La canalización solo se pide con la evaluación aprobada. */
 function faltaEvaluacionParaCanalizar(caso, nuevaEtapa) {
@@ -204,14 +205,18 @@ export const SocialController = {
     const accionTitulo = aprobada ? "Autorización de Transición Kanban" : "Rechazo de Transición Kanban";
 
     if (audit) {
+      const autoria = esAutorresolucion(solicitud, userName)
+        ? ' Resuelto por el solicitante.'
+        : '';
       audit.log(
         userName,
         cargo,
         accionTitulo,
         caso.codigo,
-        aprobada
+        (aprobada
           ? `Coordinación APROBÓ cambio a ${solicitud.etapaDestino.toUpperCase()} para ${caso.usuario}. Observación: ${comentario || 'Aprobado sin observaciones'}`
-          : `Coordinación RECHAZÓ cambio a ${solicitud.etapaDestino.toUpperCase()} para ${caso.usuario}. Se mantiene en ${caso.etapa.toUpperCase()}. Motivo: ${comentario || 'Falta documentación de sustento'}`,
+          : `Coordinación RECHAZÓ cambio a ${solicitud.etapaDestino.toUpperCase()} para ${caso.usuario}. Se mantiene en ${caso.etapa.toUpperCase()}. Motivo: ${comentario || 'Falta documentación de sustento'}`)
+          + autoria,
         auditStatus
       );
     }

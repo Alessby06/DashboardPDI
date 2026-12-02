@@ -12,7 +12,7 @@ import {
   enviarEvaluacion,
   resolverEvaluacion,
 } from '../core/db.js';
-import { calcularEvaluacion, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
+import { calcularEvaluacion, evaluarCompletitud, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { ToastView } from './ToastView.js';
@@ -241,7 +241,7 @@ function datosIniciales() {
       tipo: '', ambientes: '', personas: '', tenencia: '', piso: '', pared: '',
       techo: '', agua: '', desague: '', equipamiento: '', equipos: [], bienes: [], electricidad: true,
     },
-    salud: { enfermedadCronica: false, miembros: [], ayudas: [] },
+    salud: { enfermedadCronica: false, sinAntecedentes: false, miembros: [], ayudas: [] },
     observaciones: {
       tipoFamilia: '', riesgos: [], problematicaFamiliar: [], problematicaEducativa: [],
       identificacion: '', notas: '',
@@ -511,6 +511,7 @@ const SECCIONES = [
       return `<div class="eval-section-block">
         <h4>Salud del hogar</h4>
         ${check('Hay miembros con enfermedad crónica o discapacidad', 'salud.enfermedadCronica', s.enfermedadCronica)}
+        ${check('Confirmo que no hay enfermedades crónicas ni discapacidad en el hogar', 'salud.sinAntecedentes', s.sinAntecedentes)}
         ${bloques || '<p class="eval-empty">Sin miembros registrados.</p>'}
         <button type="button" class="eval-add" data-action="add-salud"${miembros.length >= 3 ? ' disabled' : ''}>+ Agregar miembro</button>
       </div>
@@ -962,12 +963,16 @@ export const EvaluacionView = {
   renderScore() {
     const r = this.calculo || calcularEvaluacion(this.datos);
     const vacio = r.dimensiones.every(d => d.puntaje === 0);
+    const sinDatos = Boolean(r.sinDatos) || vacio;
     const valor = document.getElementById('evalScoreValor');
     const clase = document.getElementById('evalScoreClase');
     const exo = document.getElementById('evalScoreExoneracion');
-    if (valor) valor.textContent = vacio ? 'No disponible' : `${r.puntaje}`;
-    if (clase) clase.textContent = vacio ? 'Sin evaluar' : r.clasificacion;
-    if (exo) exo.textContent = vacio ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
+    if (valor) {
+      valor.textContent = sinDatos ? 'Sin datos' : `${r.puntaje}`;
+      valor.title = sinDatos && r.faltan?.length ? `Falta: ${r.faltan.join(', ')}` : '';
+    }
+    if (clase) clase.textContent = sinDatos ? 'Sin datos' : r.clasificacion;
+    if (exo) exo.textContent = sinDatos ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
     const contenedor = document.getElementById('evalDimensions');
     if (contenedor) {
       contenedor.innerHTML = r.dimensiones.map(d => `
@@ -1127,6 +1132,11 @@ export const EvaluacionView = {
 
   async enviar() {
     if (!this.persona || this.soloLectura) return;
+    const completitud = evaluarCompletitud(this.datos);
+    if (!completitud.completa) {
+      this._feedback(`Faltan datos para enviar: ${completitud.faltan.join(', ')}.`, 'error');
+      return;
+    }
     const guardado = await this.guardar();
     if (!guardado || !this.evalId) return;
     const res = await enviarEvaluacion(this.evalId);

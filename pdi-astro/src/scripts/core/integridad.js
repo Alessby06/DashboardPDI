@@ -73,6 +73,29 @@ export function puedeVerIntegridad(rol) {
   return rol === 'coord' || rol === 'admin';
 }
 
+function normalizarNombre(valor) {
+  return String(valor ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * ¿Quien resuelve la solicitud es la misma persona que la solicitó? Se usa
+ * para dejar constancia en auditoría; no bloquea la resolución.
+ */
+export function esAutorresolucion(solicitud = {}, actor = '') {
+  const solicitante = normalizarNombre(
+    solicitud?.solicitadoPor || solicitud?.solicitado_por || solicitud?.solicitante || '',
+  );
+  const quienResuelve = normalizarNombre(
+    typeof actor === 'string' ? actor : actor?.nombre || actor?.usuario || '',
+  );
+  return Boolean(solicitante && quienResuelve && solicitante === quienResuelve);
+}
+
 /**
  * Personas activas con codigo de beneficiario que no tienen inscripcion activa.
  * Es el listado que Ajustes > Integridad muestra para reparar.

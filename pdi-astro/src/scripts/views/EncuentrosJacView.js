@@ -47,7 +47,20 @@ function obtenerAliadosJac() {
 }
 
 export const EncuentrosJacView = {
-  init(sedeInicial = '') {
+  async init(sedeInicial = '') {
+    try {
+      await EncuentroJacModel.cargar();
+      const migracion = await EncuentroJacModel.migrarLocales();
+      if (migracion.errores > 0) {
+        ToastView.show(
+          'Migración parcial de JAC',
+          `Se subieron ${migracion.migrados} encuentros; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
+          'warning'
+        );
+      }
+    } catch (err) {
+      console.warn('[EncuentrosJacView] No se pudieron cargar los encuentros:', err?.message || err);
+    }
     this.enlazarFormulario();
     this.poblarAliados();
     if (sedeInicial) {
@@ -91,7 +104,7 @@ export const EncuentrosJacView = {
     const inputFac = porId('jacFacilitadora');
     if (inputFac && !inputFac.value) inputFac.value = usuarioActivo().nombre;
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const sede = porId('jacSede')?.value;
       if (!sede) {
@@ -115,7 +128,11 @@ export const EncuentrosJacView = {
       const observaciones = porId('jacObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
 
-      const registro = EncuentroJacModel.guardarEncuentro({
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton?.disabled) return;
+      if (boton) boton.disabled = true;
+
+      const res = await EncuentroJacModel.guardarEncuentro({
         fecha,
         sede,
         distrito,
@@ -128,6 +145,13 @@ export const EncuentrosJacView = {
         observaciones,
       });
 
+      if (boton) boton.disabled = false;
+      if (!res.ok) {
+        ToastView.show('No se pudo registrar el encuentro', res.error || 'Revisa la conexión e inténtalo de nuevo.', 'danger');
+        return;
+      }
+
+      const registro = res.registro;
       const totalNna = registro.participantesNinos + registro.participantesPreadolescentes;
       ToastView.show(
         'Encuentro JAC registrado',

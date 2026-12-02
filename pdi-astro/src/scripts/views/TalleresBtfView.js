@@ -49,7 +49,20 @@ function obtenerAliadosBtf() {
 export const TalleresBtfView = {
   _bound: false,
 
-  init() {
+  async init() {
+    try {
+      await TallerBtfModel.cargar();
+      const migracion = await TallerBtfModel.migrarLocales();
+      if (migracion.errores > 0) {
+        ToastView.show(
+          'Migración parcial de BTF',
+          `Se subieron ${migracion.migrados} talleres; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
+          'warning'
+        );
+      }
+    } catch (err) {
+      console.warn('[TalleresBtfView] No se pudieron cargar los talleres:', err?.message || err);
+    }
     this.enlazarFormulario();
     this.poblarAliados();
     this.render();
@@ -86,7 +99,7 @@ export const TalleresBtfView = {
     const inputResp = porId('btfResponsable');
     if (inputResp && !inputResp.value) inputResp.value = usuarioActivo().nombre;
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const sede = porId('btfSede')?.value;
       if (!sede) {
@@ -109,7 +122,11 @@ export const TalleresBtfView = {
       const observaciones = porId('btfObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
 
-      const registro = TallerBtfModel.guardarTaller({
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton?.disabled) return;
+      if (boton) boton.disabled = true;
+
+      const res = await TallerBtfModel.guardarTaller({
         fecha,
         sede,
         distrito,
@@ -121,6 +138,13 @@ export const TalleresBtfView = {
         observaciones,
       });
 
+      if (boton) boton.disabled = false;
+      if (!res.ok) {
+        ToastView.show('No se pudo registrar el taller', res.error || 'Revisa la conexión e inténtalo de nuevo.', 'danger');
+        return;
+      }
+
+      const registro = res.registro;
       ToastView.show(
         'Taller BTF registrado',
         `Sesión ${registro.sesionNumero} en ${sede} con ${padres} padres/cuidadores.`,

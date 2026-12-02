@@ -60,14 +60,17 @@ test('una familia en vulnerabilidad extrema obtiene 100 %', () => {
   const datos = {
     padres: {
       madre: {
+        nombres: 'Ana', apellidos: 'Pérez', fechaNacimiento: '1956-01-01',
         edad: 70, instruccion: 'primaria-incompleta', ocupacion: 'sin-actividad',
         tiempoServicio: 'informal-inestable', seguro: 'Ninguno',
       },
       padre: {
+        nombres: 'Luis', apellidos: 'Pérez', fechaNacimiento: '1956-01-01',
         edad: 70, instruccion: 'primaria-incompleta', ocupacion: 'sin-actividad',
         tiempoServicio: 'informal-inestable', seguro: 'Ninguno',
       },
     },
+    composicion: [{ nombres: 'Ana Pérez', parentesco: 'Madre', fechaNacimiento: '1956-01-01' }],
     economia: {
       ingresos: { padre: { monto: 100, frecuencia: 'mensual' } },
       egresos: { alimentacion: 100 },
@@ -83,7 +86,7 @@ test('una familia en vulnerabilidad extrema obtiene 100 %', () => {
       miembros: [{ parentesco: 'Madre', tipo: 'discapacidad-mental' }],
       ayudas: [],
     },
-    observaciones: { identificacion: 'deficiente' },
+    observaciones: { tipoFamilia: 'nuclear', identificacion: 'deficiente' },
   };
   const r = calcularEvaluacion(datos);
   assert.ok(r.puntaje >= 90, `puntaje ${r.puntaje}`);
@@ -94,9 +97,10 @@ test('una familia en vulnerabilidad extrema obtiene 100 %', () => {
 test('una familia estable queda por debajo de 40 y sin exoneración', () => {
   const datos = {
     padres: {
-      madre: { edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', tiempoServicio: 'formal-largo', seguro: 'EsSalud' },
-      padre: { edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', tiempoServicio: 'formal-largo', seguro: 'EsSalud' },
+      madre: { nombres: 'Ana', apellidos: 'Pérez', fechaNacimiento: '1990-01-01', edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', tiempoServicio: 'formal-largo', seguro: 'EsSalud' },
+      padre: { nombres: 'Luis', apellidos: 'Pérez', fechaNacimiento: '1990-01-01', edad: 35, instruccion: 'universidad-completo', ocupacion: 'dependiente', tiempoServicio: 'formal-largo', seguro: 'EsSalud' },
     },
+    composicion: [{ nombres: 'Ana Pérez', parentesco: 'Madre', fechaNacimiento: '1990-01-01' }],
     economia: {
       ingresos: { padre: { monto: 3000, frecuencia: 'mensual' }, madre: { monto: 2500, frecuencia: 'mensual' } },
       egresos: { alimentacion: 1200, alquiler: 900 },
@@ -107,8 +111,8 @@ test('una familia estable queda por debajo de 40 y sin exoneración', () => {
       piso: 'vinilicos', pared: 'ladrillo-acabado', techo: 'concreto', agua: 'red-dentro',
       desague: 'red-dentro', equipamiento: '10+', bienes: ['propiedades'], electricidad: true,
     },
-    salud: { enfermedadCronica: false, miembros: [], ayudas: [] },
-    observaciones: { identificacion: 'bueno' },
+    salud: { enfermedadCronica: false, sinAntecedentes: true, miembros: [], ayudas: [] },
+    observaciones: { tipoFamilia: 'nuclear', identificacion: 'bueno' },
   };
   const r = calcularEvaluacion(datos);
   assert.ok(r.puntaje < 40, `puntaje ${r.puntaje}`);

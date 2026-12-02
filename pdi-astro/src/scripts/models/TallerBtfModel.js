@@ -3,18 +3,17 @@
 // ===========================================================================
 //  Gestiona el ciclo formativo de 4 sesiones de Escuelas para Padres (BTF)
 //  dictadas en sedes PDI, iglesias y colegios aliados.
+//
+//  La nube es la fuente de verdad. La primera vez se suben los registros que
+//  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { distritoDeSede } from '../core/catalogos.js';
+import { fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf } from '../core/db.js';
+import { resumenTalleresBtf, prepararTallerBtf, SESIONES_BTF } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_talleres_btf';
 
-export const SESIONES_BTF = [
-  { numero: 1, clave: 'sesion_1', titulo: 'Crianza Positiva y Apego', corto: 'S1 · Crianza Positiva' },
-  { numero: 2, clave: 'sesion_2', titulo: 'Disciplina sin Violencia', corto: 'S2 · Disciplina sin Violencia' },
-  { numero: 3, clave: 'sesion_3', titulo: 'Comunicación en el Hogar', corto: 'S3 · Comunicación Familiar' },
-  { numero: 4, clave: 'sesion_4', titulo: 'Prevención y Red de Protección', corto: 'S4 · Prevención y Cierre' },
-];
+export { SESIONES_BTF };
 
 function usuarioActivo() {
   try {
@@ -28,37 +27,51 @@ function usuarioActivo() {
 }
 
 export const TallerBtfModel = {
-  getAll() {
-    const data = StorageService.getItem(STORAGE_KEY, []);
-    return Array.isArray(data) ? data : [];
+  _cache: null,
+
+  /** Carga los talleres desde la nube una vez por sesión. */
+  async cargar() {
+    if (this._cache) return this._cache;
+    this._cache = await fetchTalleresBtf();
+    return this._cache;
   },
 
-  guardarTaller(data = {}) {
-    const list = this.getAll();
+  async recargar() {
+    this._cache = await fetchTalleresBtf();
+    return this._cache;
+  },
+
+  getAll() {
+    return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  /**
+   * Sube una vez los talleres que quedaron en localStorage. Si algún registro
+   * falla, la clave local se conserva para no perder el dato.
+   */
+  async migrarLocales() {
+    const locales = StorageService.getItem(STORAGE_KEY, []);
+    if (!Array.isArray(locales) || locales.length === 0) {
+      return { migrados: 0, omitidos: 0, errores: 0 };
+    }
+    const resumen = await migrarTalleresBtf(locales);
+    if (resumen.errores === 0) {
+      StorageService.removeItem(STORAGE_KEY);
+      await this.recargar();
+    } else {
+      console.warn('[TallerBtfModel] Migración parcial; se conservan los registros locales:', resumen);
+    }
+    return resumen;
+  },
+
+  /** Registra un taller en la nube y actualiza la caché. */
+  async guardarTaller(data = {}) {
     const { nombre, rol } = usuarioActivo();
-    const sede = String(data.sede || '').trim() || 'Sin sede';
-    const distrito = String(data.distrito || '').trim() || distritoDeSede(sede) || 'Comas';
-    const sesionNum = Math.min(4, Math.max(1, Number(data.sesionNumero) || 1));
-    const sesionMeta = SESIONES_BTF.find(s => s.numero === sesionNum) || SESIONES_BTF[0];
+    const res = await crearTallerBtf(prepararTallerBtf(data, { nombre }));
+    if (!res.ok) return res;
 
-    const registro = {
-      id: 'BTF-' + Date.now(),
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
-      sede,
-      distrito,
-      aliado: String(data.aliado || '').trim() || 'Local Comunal PDI',
-      sesionNumero: sesionMeta.numero,
-      sesionTitulo: sesionMeta.titulo,
-      participantesPadres: Math.max(0, Number(data.participantesPadres) || 0),
-      familiasPadron: Math.max(0, Number(data.familiasPadron) || 0),
-      responsable: String(data.responsable || '').trim() || nombre,
-      observaciones: String(data.observaciones || '').trim(),
-      creadoPor: nombre,
-      creadoEn: new Date().toISOString(),
-    };
-
-    list.unshift(registro);
-    StorageService.setItem(STORAGE_KEY, list);
+    const registro = res.registro;
+    this._cache = [registro, ...this.getAll()];
 
     try {
       const audit = typeof window !== 'undefined' ? window.PDI?.AuditModel : null;
@@ -74,33 +87,11 @@ export const TallerBtfModel = {
       console.warn('[TallerBtfModel] Error en auditoría:', e);
     }
 
-    return registro;
+    return { ok: true, registro };
   },
 
   resumenPorDistrito() {
-    const list = this.getAll();
-    const resumen = {
-      comas: 0,
-      carabayllo: 0,
-      otras: 0,
-      totalSesiones: list.length,
-      totalPadres: 0,
-      totalFamilias: 0,
-    };
-
-    list.forEach(item => {
-      const dist = String(item.distrito || distritoDeSede(item.sede) || '').trim().toLowerCase();
-      const padres = Math.max(0, Number(item.participantesPadres) || 0);
-      const familias = Math.max(0, Number(item.familiasPadron) || 0);
-      resumen.totalPadres += padres;
-      resumen.totalFamilias += familias;
-
-      if (dist === 'comas') resumen.comas += padres;
-      else if (dist === 'carabayllo') resumen.carabayllo += padres;
-      else resumen.otras += padres;
-    });
-
-    return resumen;
+    return resumenTalleresBtf(this.getAll());
   },
 };
 
