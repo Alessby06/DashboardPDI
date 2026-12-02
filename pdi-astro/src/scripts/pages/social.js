@@ -96,24 +96,10 @@ function enlazar() {
     SocialKanbanView.volverDeEvaluacion();
   });
 
-  const btnIrBtf = document.getElementById("btnIrTalleresBtf");
-  if (btnIrBtf) {
-    btnIrBtf.addEventListener("click", () => {
-      SocialKanbanView.switchSocialTab("btf");
-    });
-  }
-
   const btnVolverBtf = document.getElementById("btnVolverKanbanDesdeBtf");
   if (btnVolverBtf) {
     btnVolverBtf.addEventListener("click", () => {
       SocialKanbanView.switchSocialTab("kanban");
-    });
-  }
-
-  const btnIrJac = document.getElementById("btnIrEncuentrosJac");
-  if (btnIrJac) {
-    btnIrJac.addEventListener("click", () => {
-      SocialKanbanView.switchSocialTab("jac");
     });
   }
 

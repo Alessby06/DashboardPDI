@@ -95,6 +95,24 @@ export const PAGINAS = {
     allowedRoles: ["social"],
   },
 
+  btf: {
+    ruta: "/btf",
+    etiqueta: "Talleres BTF (ASP)",
+    view: "view-btf",
+    grupo: "Operación",
+    enMenu: true,
+    allowedRoles: ["coord", "social", "admin", "facilitadora"],
+  },
+
+  jac: {
+    ruta: "/jac",
+    etiqueta: "Encuentros JAC",
+    view: "view-jac",
+    grupo: "Operación",
+    enMenu: true,
+    allowedRoles: ["coord", "facilitadora", "social", "admin"],
+  },
+
   sedes: {
     ruta: "/sedes",
     etiqueta: "Sedes e Iglesias",

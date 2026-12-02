@@ -1,0 +1,15 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import EncuentrosJacPanel from '../components/EncuentrosJacPanel.astro';
+import '../styles/views-social.css';
+---
+
+<AppLayout title="Encuentros JAC" currentPage="jac">
+  <section class="app-view active" id="view-jac">
+    <EncuentrosJacPanel />
+  </section>
+
+  <script>
+    import '../scripts/pages/jac.js';
+  </script>
+</AppLayout>

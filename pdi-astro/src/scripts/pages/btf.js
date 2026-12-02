@@ -1,0 +1,31 @@
+// ===========================================================================
+//  Talleres BTF — página propia dentro del Área Social Pastoral
+// ===========================================================================
+import "../core/legacy-globals.js";
+import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
+import { TalleresBtfView } from "../views/TalleresBtfView.js";
+
+let enlazado = false;
+
+function enlazar() {
+  if (enlazado) return;
+  enlazado = true;
+}
+
+function montar() {
+  void TalleresBtfView.init();
+}
+
+async function iniciar() {
+  if (!(await arrancarComun())) return;
+  enlazar();
+  montar();
+  publicarRefresco(montar);
+  console.log("[PDI] Talleres BTF listos (btf.astro).");
+}
+
+document.addEventListener("astro:page-load", () => {
+  if (document.body && document.body.getAttribute("data-page") === "btf") {
+    void iniciar();
+  }
+});
