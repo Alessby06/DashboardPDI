@@ -72,6 +72,29 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
 
+                <div class="btf-form-row-3">
+                  <div class="form-group">
+                    <label for="btfEstado" class="form-label">Estado de la sesión</label>
+                    <select id="btfEstado" class="form-control">
+                      <option value="programada">Programada</option>
+                      <option value="realizada" selected>Realizada</option>
+                      <option value="cancelada">Cancelada</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="btfCiclo" class="form-label">Ciclo BTF</label>
+                    <select id="btfCiclo" class="form-control">
+                      <option value="">Cargando ciclos...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="btfCaso" class="form-label">Caso ASP vinculado</label>
+                    <select id="btfCaso" class="form-control">
+                      <option value="">Cargando casos...</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div class="form-group">
                   <label class="form-label">Sesión del Ciclo BTF (4 módulos) <span class="req">*</span></label>
                   <div class="btf-sesiones-grid">

@@ -2672,6 +2672,12 @@ body.pdi-derivacion-open {
   gap: 12px;
 }
 
+.btf-form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .btf-sesiones-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2742,6 +2748,7 @@ body.pdi-derivacion-open {
 
 @media (max-width: 768px) {
   .btf-form-row-3,
+  .btf-form-row-2,
   .btf-sesiones-grid {
     grid-template-columns: 1fr;
   }

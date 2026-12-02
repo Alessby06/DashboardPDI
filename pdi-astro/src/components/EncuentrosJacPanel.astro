@@ -72,6 +72,24 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
 
+                <div class="btf-form-row-2">
+                  <div class="form-group">
+                    <label for="jacEstado" class="form-label">Estado del encuentro</label>
+                    <select id="jacEstado" class="form-control">
+                      <option value="programada">Programada</option>
+                      <option value="realizada" selected>Realizada</option>
+                      <option value="cancelada">Cancelada</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Consentimiento</label>
+                    <label class="btf-sesion-pill">
+                      <input type="checkbox" id="jacConsentimiento" />
+                      <span>Imagen y datos autorizados</span>
+                    </label>
+                  </div>
+                </div>
+
                 <div class="form-group">
                   <label class="form-label">Modalidad del Encuentro JAC <span class="req">*</span></label>
                   <div class="btf-sesiones-grid">

@@ -9,7 +9,10 @@
 //  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac } from '../core/db.js';
+import {
+  fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac,
+  fetchAsistentesJac, guardarAsistenciaJac, actualizarEstadoEncuentroJac,
+} from '../core/db.js';
 import { resumenEncuentrosJac, prepararEncuentroJac, TIPOS_JAC } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_encuentros_jac';
@@ -43,6 +46,21 @@ export const EncuentroJacModel = {
 
   getAll() {
     return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  async cargarAsistentes(encuentroId) {
+    return fetchAsistentesJac(encuentroId);
+  },
+
+  async guardarAsistentes(encuentroId, lista) {
+    return guardarAsistenciaJac(encuentroId, lista);
+  },
+
+  async cambiarEstado(encuentroId, estado, motivo = '') {
+    const res = await actualizarEstadoEncuentroJac(encuentroId, { estado, motivo });
+    if (!res.ok) return res;
+    this._cache = this.getAll().map((e) => (String(e._id) === String(res.registro._id) ? res.registro : e));
+    return res;
   },
 
   async migrarLocales() {

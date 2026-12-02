@@ -127,6 +127,8 @@ export const EncuentrosJacView = {
       const facilitadora = porId('jacFacilitadora')?.value || usuarioActivo().nombre;
       const observaciones = porId('jacObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
+      const estado = porId('jacEstado')?.value || 'realizada';
+      const consentimiento = porId('jacConsentimiento')?.checked === true;
 
       const boton = form.querySelector('button[type="submit"]');
       if (boton?.disabled) return;
@@ -143,6 +145,8 @@ export const EncuentrosJacView = {
         lideresIglesia: lideres,
         facilitadora,
         observaciones,
+        estado,
+        consentimiento,
       });
 
       if (boton) boton.disabled = false;
@@ -183,7 +187,7 @@ export const EncuentrosJacView = {
       if (el) el.textContent = String(val);
     };
 
-    setTxt('statJacEncuentros', resumen.totalEncuentros);
+    setTxt('statJacEncuentros', resumen.totalRealizados);
     setTxt('statJacParticipantes', resumen.totalParticipantes);
     setTxt('statJacPreadolescentes', resumen.totalPreadolescentes);
     setTxt('statJacAliados', aliadosCount);
@@ -206,7 +210,7 @@ export const EncuentrosJacView = {
       const totalNna = (item.participantesNinos || 0) + (item.participantesPreadolescentes || 0);
       return `
         <tr class="padron-tr">
-          <td style="font-weight: 600; color: var(--text-main);">${escapar(item.fecha)}</td>
+          <td style="font-weight: 600; color: var(--text-main); white-space: nowrap;">${escapar(item.fecha)}</td>
           <td>
             <span class="padron-tag padron-tag-sede">${escapar(item.sede)}</span>
             <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">${escapar(item.distrito)}</div>
@@ -216,6 +220,9 @@ export const EncuentrosJacView = {
               <span class="badge" style="background: var(--chart-blue-bg); color: var(--chart-blue-ink); border: 1px solid var(--chart-blue-border); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">
                 ${escapar(item.tipoTitulo)}
               </span>
+              ${item.estado === 'programada' ? '<span class="badge" style="background: var(--gt-yellow-bg, #fdf3d8); color: var(--text-main); border: 1px solid var(--gt-yellow, #d9a400); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Programada</span>' : ''}
+              ${item.estado === 'cancelada' ? '<span class="badge" style="background: var(--gt-red-bg, #fbe4e4); color: var(--gt-red, #b42318); border: 1px solid var(--gt-red, #b42318); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Cancelada</span>' : ''}
+              ${item.consentimiento ? '<span class="badge" style="background: var(--gt-green-bg, #e7f6ec); color: var(--text-brand); border: 1px solid var(--gt-green, #2e7d32); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Consentimiento</span>' : ''}
             </div>
             ${item.observaciones ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; font-style: italic;">${escapar(item.observaciones)}</div>` : ''}
           </td>

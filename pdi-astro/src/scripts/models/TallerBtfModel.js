@@ -8,7 +8,11 @@
 //  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf } from '../core/db.js';
+import {
+  fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf,
+  fetchCiclosBtf, crearCicloBtf,
+  fetchAsistentesBtf, guardarAsistenciaBtf, actualizarEstadoTallerBtf,
+} from '../core/db.js';
 import { resumenTalleresBtf, prepararTallerBtf, SESIONES_BTF } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_talleres_btf';
@@ -43,6 +47,38 @@ export const TallerBtfModel = {
 
   getAll() {
     return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  async cargarCiclos({ sede = '' } = {}) {
+    if (this._ciclos) return this._ciclos;
+    this._ciclos = await fetchCiclosBtf({ sede });
+    return this._ciclos;
+  },
+
+  getCiclos() {
+    return Array.isArray(this._ciclos) ? this._ciclos : [];
+  },
+
+  async crearCiclo(data = {}) {
+    const res = await crearCicloBtf(data);
+    if (!res.ok) return res;
+    this._ciclos = [res.ciclo, ...this.getCiclos()];
+    return res;
+  },
+
+  async cargarAsistentes(tallerId) {
+    return fetchAsistentesBtf(tallerId);
+  },
+
+  async guardarAsistentes(tallerId, lista) {
+    return guardarAsistenciaBtf(tallerId, lista);
+  },
+
+  async cambiarEstado(tallerId, estado, motivo = '') {
+    const res = await actualizarEstadoTallerBtf(tallerId, { estado, motivo });
+    if (!res.ok) return res;
+    this._cache = this.getAll().map((t) => (String(t._id) === String(res.registro._id) ? res.registro : t));
+    return res;
   },
 
   /**

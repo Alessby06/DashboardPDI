@@ -6,6 +6,7 @@
 // ===========================================================================
 import { TallerBtfModel } from '../models/TallerBtfModel.js';
 import { ColaboradorModel } from '../models/ColaboradorModel.js';
+import { CasoSocialModel } from '../models/CasoSocialModel.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -52,6 +53,7 @@ export const TalleresBtfView = {
   async init() {
     try {
       await TallerBtfModel.cargar();
+      await TallerBtfModel.cargarCiclos();
       const migracion = await TallerBtfModel.migrarLocales();
       if (migracion.errores > 0) {
         ToastView.show(
@@ -65,7 +67,31 @@ export const TalleresBtfView = {
     }
     this.enlazarFormulario();
     this.poblarAliados();
+    this.poblarCiclos();
+    this.poblarCasos();
     this.render();
+  },
+
+  /** Ciclos disponibles para agrupar las sesiones. */
+  poblarCiclos() {
+    const select = porId('btfCiclo');
+    if (!select) return;
+    const actual = select.value;
+    const ciclos = TallerBtfModel.getCiclos();
+    select.innerHTML = '<option value="">Sin ciclo</option>'
+      + ciclos.map((c) => `<option value="${escapar(c._id)}">${escapar(c.nombre)} · ${escapar(c.sede)}</option>`).join('');
+    if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
+  },
+
+  /** Casos ASP abiertos que pueden recibir la sesión como atención. */
+  poblarCasos() {
+    const select = porId('btfCaso');
+    if (!select) return;
+    const actual = select.value;
+    const casos = (CasoSocialModel.getAll?.() || []).filter((c) => c.etapa !== 'cerrado');
+    select.innerHTML = '<option value="">Sin caso</option>'
+      + casos.map((c) => `<option value="${escapar(c._casoId)}">${escapar(c.usuario || 'Sin nombre')} · ${escapar(c.codigo || '')}</option>`).join('');
+    if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
   },
 
   poblarAliados() {
@@ -121,6 +147,9 @@ export const TalleresBtfView = {
       const responsable = porId('btfResponsable')?.value || usuarioActivo().nombre;
       const observaciones = porId('btfObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
+      const estado = porId('btfEstado')?.value || 'realizada';
+      const cicloId = porId('btfCiclo')?.value || '';
+      const casoId = porId('btfCaso')?.value || '';
 
       const boton = form.querySelector('button[type="submit"]');
       if (boton?.disabled) return;
@@ -136,6 +165,9 @@ export const TalleresBtfView = {
         familiasPadron: familias,
         responsable,
         observaciones,
+        estado,
+        cicloId,
+        casoId,
       });
 
       if (boton) boton.disabled = false;
@@ -174,7 +206,7 @@ export const TalleresBtfView = {
       if (el) el.textContent = String(val);
     };
 
-    setTxt('statBtfSesiones', resumen.totalSesiones);
+    setTxt('statBtfSesiones', resumen.totalRealizadas);
     setTxt('statBtfPadres', resumen.totalPadres);
     setTxt('statBtfFamilias', resumen.totalFamilias);
     setTxt('statBtfAliados', aliadosCount);
@@ -195,7 +227,7 @@ export const TalleresBtfView = {
 
     pintarFilas(tbody, lista.map(item => `
       <tr class="padron-tr">
-        <td style="font-weight: 600; color: var(--text-main);">${escapar(item.fecha)}</td>
+        <td style="font-weight: 600; color: var(--text-main); white-space: nowrap;">${escapar(item.fecha)}</td>
         <td>
           <span class="padron-tag padron-tag-sede">${escapar(item.sede)}</span>
           <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">${escapar(item.distrito)}</div>
@@ -205,6 +237,8 @@ export const TalleresBtfView = {
             <span class="badge" style="background: var(--chart-blue-bg); color: var(--chart-blue-ink); border: 1px solid var(--chart-blue-border); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">
               Sesión ${escapar(String(item.sesionNumero))}: ${escapar(item.sesionTitulo)}
             </span>
+            ${item.estado === 'programada' ? '<span class="badge" style="background: var(--gt-yellow-bg, #fdf3d8); color: var(--text-main); border: 1px solid var(--gt-yellow, #d9a400); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Programada</span>' : ''}
+            ${item.estado === 'cancelada' ? '<span class="badge" style="background: var(--gt-red-bg, #fbe4e4); color: var(--gt-red, #b42318); border: 1px solid var(--gt-red, #b42318); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Cancelada</span>' : ''}
           </div>
           ${item.observaciones ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; font-style: italic;">${escapar(item.observaciones)}</div>` : ''}
         </td>
