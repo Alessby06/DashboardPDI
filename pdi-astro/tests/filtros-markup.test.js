@@ -14,10 +14,11 @@ test('Social expone orden, rango de fechas y DNI en el buscador', () => {
   assert.match(pagina, /DNI/);
 });
 
-test('Colaboradores expone rol e incluir inactivos', () => {
+test('Colaboradores expone rol y filtro de estado con inactivos', () => {
   const pagina = leer('src/pages/colaboradores.astro');
   assert.match(pagina, /menuId="menuColabRol"/);
-  assert.match(pagina, /id="chkColabInactivos"/);
+  assert.match(pagina, /id="dropdownColabEstado"/);
+  assert.match(pagina, /valor: 'Inactivo'/);
 });
 
 test('Padrón expone modalidad y seguro', () => {
