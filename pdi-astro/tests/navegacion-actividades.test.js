@@ -26,10 +26,10 @@ test('las páginas propias montan el panel y su script', () => {
   const btf = leer('src/pages/btf.astro');
   const jac = leer('src/pages/jac.astro');
   assert.match(btf, /import TalleresBtfPanel/);
-  assert.match(btf, /<TalleresBtfPanel \/>/);
+  assert.match(btf, /<TalleresBtfPanel active \/>/);
   assert.match(btf, /scripts\/pages\/btf\.js/);
   assert.match(jac, /import EncuentrosJacPanel/);
-  assert.match(jac, /<EncuentrosJacPanel \/>/);
+  assert.match(jac, /<EncuentrosJacPanel active \/>/);
   assert.match(jac, /scripts\/pages\/jac\.js/);
 });
 

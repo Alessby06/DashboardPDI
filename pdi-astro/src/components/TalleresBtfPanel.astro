@@ -1,9 +1,11 @@
 ---
 import Icon from './Icon.astro';
 import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
+
+const { active = false } = Astro.props;
 ---
 
-<div class="social-subview-panel active" id="viewSocialBtf">
+<div class={`social-subview-panel${active ? ' active' : ''}`} id="viewSocialBtf">
             <div class="social-subview-card">
               <div class="social-subview-header">
                 <div class="social-subview-title-group">
