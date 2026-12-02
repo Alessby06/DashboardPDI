@@ -1992,17 +1992,17 @@ html.pdi-cambiando-tema::view-transition-new(root) {
     margin-bottom: 12px !important;
   }
 .check-apoderado-label {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 11.5px !important;
-    color: var(--text-main) !important;
-    cursor: pointer !important;
-    font-weight: 600 !important;
-    background: var(--surface-2) !important;
-    padding: 4px 10px !important;
-    border-radius: var(--radius-sm) !important;
-    border: 1px solid var(--border-subtle) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-main);
+    cursor: pointer;
+    font-weight: 600;
+    background: var(--surface-2);
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
   }
 @media (hover: hover) and (pointer: fine) {
   .check-apoderado-label:hover {
