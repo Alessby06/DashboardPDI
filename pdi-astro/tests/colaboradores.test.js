@@ -138,9 +138,11 @@ test('normalizarColaborador limpia la institución sin tocar la sede', () => {
     apellidos: 'Gómez',
     sedeInstitucion: '  Año Nuevo  ',
     institucion: '  I.E.   N.° 3058   Virgen de las Mercedes  ',
+    fotoUrl: '  data:image/png;base64,abc  ',
   });
   assert.equal(normal.sedeInstitucion, 'Año Nuevo');
   assert.equal(normal.institucion, 'I.E. N.° 3058 Virgen de las Mercedes');
+  assert.equal(normal.fotoUrl, 'data:image/png;base64,abc');
 
   const larga = normalizarColaborador({
     nombres: 'Ana',
@@ -175,6 +177,7 @@ test('mapearColaboradores transforma registros crudos de SurrealDB con tipos can
       telefono_celular: '+51 987 111 222',
       sede_nombre: 'Año Nuevo',
       institucion: '  I.E. 3088 Los Ángeles  ',
+      foto_url: 'data:image/jpeg;base64,retrato',
       tipo_colaborador: 'Director(a) I.E.',
       codigo_modular: '0584920',
       nivel: 'Primaria',
@@ -203,6 +206,7 @@ test('mapearColaboradores transforma registros crudos de SurrealDB con tipos can
   assert.equal(col2.celular, '987111222');
   assert.equal(col2.sedeInstitucion, 'Año Nuevo');
   assert.equal(col2.institucion, 'I.E. 3088 Los Ángeles');
+  assert.equal(col2.fotoUrl, 'data:image/jpeg;base64,retrato');
   assert.equal(col2.codigoModular, '0584920');
   assert.equal(col2.nivel, 'Primaria');
   assert.equal(col2.turno, 'Mañana');
@@ -328,11 +332,14 @@ test('ColaboradorModel.create usa el código de la secuencia y alinea el id', as
       apellidos: 'Secuencia',
       sedeInstitucion: 'El Progreso',
       tipoColaborador: 'Director(a) I.E.',
+      fotoUrl: 'data:image/png;base64,secuencia',
     });
     assert.equal(nuevo.codigo, 'COL-2026-042');
     assert.equal(nuevo.id, 42);
+    assert.equal(nuevo.fotoUrl, 'data:image/png;base64,secuencia');
     assert.equal(capturado[0].codigo, 'COL-2026-042');
     assert.equal(capturado[0].id, 42);
+    assert.equal(capturado[0].fotoUrl, 'data:image/png;base64,secuencia');
   } finally {
     if (previo === undefined) delete globalThis.window;
     else globalThis.window = previo;

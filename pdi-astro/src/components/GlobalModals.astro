@@ -2207,6 +2207,33 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         <div class="modal-body colab-modal-body" id="modalColabBody">
           <input type="hidden" id="colabEditId" value="" />
 
+          <!-- Foto del colaborador: mismo patrón que Voluntariados (avatar clicable) -->
+          <div class="colab-photo-row">
+            <div
+              class="colab-photo-avatar"
+              id="colabFotoBox"
+              data-caja-archivo="colabFotoInput"
+              role="button"
+              tabindex="0"
+              aria-label="Subir foto del colaborador"
+              title="Subir o cambiar la foto del colaborador"
+            >
+              <button type="button" class="colab-photo-clear" id="colabFotoQuitarBtn"
+                aria-label="Quitar foto del colaborador" title="Quitar foto" hidden>
+                <Icon name="accion.cerrar" size={12} />
+              </button>
+              <div class="colab-photo-preview" id="colabFotoPreview"></div>
+              <span class="colab-photo-cam" aria-hidden="true">
+                <Icon name="accion.foto" size={14} />
+              </span>
+              <input type="file" id="colabFotoInput" accept="image/*" style="display:none;" />
+            </div>
+            <div class="colab-photo-copy">
+              <span class="colab-photo-title">Foto del colaborador</span>
+              <span class="colab-photo-hint">Opcional · se muestra en el directorio</span>
+            </div>
+          </div>
+
           <section class="colab-form-group" aria-labelledby="colabGrupoEntidad">
             <h4 class="colab-form-group-title" id="colabGrupoEntidad">
               <Icon name="educacion.libro" size={14} /> Rol y entidad vinculada

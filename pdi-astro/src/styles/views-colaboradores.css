@@ -83,16 +83,213 @@
    ELEMENTOS DE TABLA Y JERARQUÍA
    =========================================================================== */
 .colab-avatar {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12.5px;
   flex-shrink: 0;
   border: 1px solid transparent;
+}
+
+/* Retrato del colaborador: mismo círculo, con la imagen recortada. */
+.colab-avatar.is-retrato {
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.colab-avatar.is-retrato img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Foto en el drawer: avatar clicable, como el de Voluntariados. */
+.colab-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 4px;
+}
+
+.colab-photo-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.colab-photo-avatar:focus-visible {
+  outline: 2px solid var(--text-brand);
+  outline-offset: 2px;
+}
+
+.colab-photo-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.colab-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.colab-photo-initials {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.colab-photo-cam {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  background: rgba(27, 26, 23, 0.58);
+  color: #fbf8f1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-out);
+}
+
+.colab-photo-avatar:focus-within .colab-photo-cam {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-photo-avatar:hover .colab-photo-cam {
+    opacity: 1;
+  }
+}
+
+.colab-photo-clear {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-photo-clear:hover {
+    background: var(--surface-2);
+    color: var(--text-main);
+  }
+}
+
+.colab-photo-clear[hidden] { display: none; }
+
+.colab-photo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.colab-photo-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.colab-photo-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Estado operativo en la tabla. */
+.colab-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.colab-status.is-active {
+  background: var(--gt-green-bg, var(--surface-2));
+  color: var(--gt-green, var(--text-muted));
+}
+
+.colab-status.is-off {
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.colab-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+/* Contacto en texto, como Padrón y Voluntariados. */
+.colab-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.colab-contact-main {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-main);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-contact-main:hover { color: var(--text-brand); }
+}
+
+.colab-contact-sub {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-contact-sub:hover {
+    color: var(--text-muted);
+    text-decoration: underline;
+  }
 }
 
 .colab-avatar--colegios {
@@ -111,6 +308,43 @@
   background: var(--colab-pdi-bg);
   color: var(--colab-pdi-text);
   border-color: var(--border-subtle);
+}
+
+#tablaColaboradores {
+  table-layout: fixed;
+  min-width: 760px;
+}
+
+#tablaColaboradores .row-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #tablaColaboradores .row-action--danger:hover {
+    color: var(--text-danger);
+  }
+}
+
+.colab-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.colab-entity-name,
+.colab-person-name,
+.colab-meta-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.colab-photo-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
 }
 
 .colab-name-group {

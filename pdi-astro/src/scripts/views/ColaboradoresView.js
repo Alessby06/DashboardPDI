@@ -11,6 +11,7 @@ import { escapar } from '../utils/HtmlHelper.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { initSortMenu } from '../ui/SortMenu.js';
 import { iconHtml } from '../../data/iconos.js';
+import { comprimirImagen } from '../utils/ImagenHelper.js';
 import { distritoDeSede, SEDES_NOMBRES } from '../core/catalogos.js';
 
 const DISTRITOS = ['Comas', 'Carabayllo', 'El Agustino'];
@@ -31,6 +32,15 @@ function quitarDiacriticos(str) {
 function esCelularValido(num) {
   const limpio = String(num || '').replace(/\D/g, '');
   return limpio.length === 9 && limpio.startsWith('9');
+}
+
+/** 982113355 → 982 113 355; deja intactos los fijos y los valores raros. */
+function formatearTelefono(valor) {
+  const limpio = String(valor || '').replace(/\D/g, '');
+  if (limpio.length === 9 && limpio.startsWith('9')) {
+    return `${limpio.slice(0, 3)} ${limpio.slice(3, 6)} ${limpio.slice(6)}`;
+  }
+  return String(valor || '');
 }
 
 export const ColaboradoresView = {
@@ -158,6 +168,25 @@ export const ColaboradoresView = {
         e.preventDefault();
         this.guardar();
       };
+    }
+
+    // Foto del colaborador: mismo gesto que en Voluntariados.
+    const fotoBox = document.getElementById('colabFotoBox');
+    const fotoInput = document.getElementById('colabFotoInput');
+    const fotoQuitar = document.getElementById('colabFotoQuitarBtn');
+    if (fotoBox && fotoInput && !fotoBox.dataset.pdiFoto) {
+      fotoBox.dataset.pdiFoto = '1';
+      fotoBox.addEventListener('click', () => fotoInput.click());
+      fotoInput.addEventListener('change', (e) => this._subirFoto(e.target));
+    }
+    if (fotoQuitar && !fotoQuitar.dataset.pdiFoto) {
+      fotoQuitar.dataset.pdiFoto = '1';
+      fotoQuitar.addEventListener('click', (e) => {
+        // El boton vive dentro del avatar clicable: no debe abrir el selector.
+        e.preventDefault();
+        e.stopPropagation();
+        this._quitarFoto();
+      });
     }
 
     // Cerrar drawer al hacer clic fuera de la caja o presionar Escape
@@ -479,43 +508,40 @@ export const ColaboradoresView = {
         `<span class="badge-estrategia-mini">${escapar(est)}</span>`
       ).join('');
 
-      const tieneCelular = esCelularValido(c.celular);
       const telefonoPrincipal = c.celular || c.telefonoFijo || '';
+      const telefonoVisible = formatearTelefono(telefonoPrincipal);
 
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
       const entidadNombre = c.institucion || sedeNombre;
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
+      const estado = c.estado || 'Activo';
+      const avatar = c.fotoUrl
+        ? `<div class="user-avatar colab-avatar colab-avatar--${cat} is-retrato"><img src="${escapar(c.fotoUrl)}" alt=""></div>`
+        : `<div class="user-avatar colab-avatar colab-avatar--${cat}">${iniciales || 'IE'}</div>`;
 
       return `
         <tr data-id="${escapar(c.id)}">
           <td>
-            <div style="display: flex; align-items: flex-start; gap: 12px;">
-              <div class="user-avatar colab-avatar colab-avatar--${cat}">
-                ${iniciales || 'IE'}
-              </div>
+            <div class="colab-user-cell">
+              ${avatar}
               <div class="colab-name-group">
-                <strong class="colab-entity-name">${escapar(entidadNombre)}</strong>
-                <span class="colab-person-name">${escapar(c.apellidos)}, ${escapar(c.nombres)}</span>
+                <strong class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</strong>
+                <span class="colab-person-name" title="${escapar(c.apellidos)}, ${escapar(c.nombres)}">${escapar(c.apellidos)}, ${escapar(c.nombres)}</span>
                 <span class="colab-meta-info">DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</span>
               </div>
             </div>
+          </td>
+          <td>
+            <a href="${sedeUrl}" class="colab-sede-link" title="Ver sede territorial">
+              <strong>${escapar(c.sedeInstitucion || 'Sede sin asignar')}</strong>
+            </a>
+            <div class="colab-district-tag">${escapar(c.distrito || '')}</div>
           </td>
           <td>
             <span class="chip-colab ${chipClase}">
               ${escapar(c.tipoColaborador)}
             </span>
             ${c.denominacion ? `<div class="colab-subdetail">${escapar(c.denominacion)}</div>` : ''}
-            ${c.turno ? `<div class="colab-subdetail">Turno: ${escapar(c.turno)}</div>` : ''}
-            ${c.codigoModular ? `<div class="colab-subdetail">Modular: ${escapar(c.codigoModular)}</div>` : ''}
-          </td>
-          <td>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <a href="${sedeUrl}" class="colab-sede-link" title="Ver sede territorial">
-                <strong>${escapar(c.sedeInstitucion || 'Sede sin asignar')}</strong>
-              </a>
-              <span class="colab-district-tag">${escapar(c.distrito || '')}</span>
-              ${c.direccion ? `<span class="colab-subdetail">${escapar(c.direccion)}</span>` : ''}
-            </div>
           </td>
           <td>
             <div class="colab-estrategias">
@@ -523,29 +549,25 @@ export const ColaboradoresView = {
             </div>
           </td>
           <td>
-            <div class="colab-contact-actions">
-              ${telefonoPrincipal ? `
-                <a href="tel:${escapar(telefonoPrincipal)}" class="btn-contact-action btn-contact-call" title="Llamar a ${escapar(telefonoPrincipal)}">
-                  ${iconHtml('comunicacion.llamar', { size: 13 })}
-                  <span>${escapar(telefonoPrincipal)}</span>
-                </a>
-              ` : '<span style="font-size:11.5px; color: var(--text-muted);">Sin teléfono</span>'}
-
-              ${tieneCelular ? `
-                <a href="https://wa.me/51${escapar(c.celular)}?text=Hola%20${encodeURIComponent(c.nombres)}%2C%20le%20escribimos%20del%20Programa%20Desarrollo%20Infantil%20PDI" target="_blank" rel="noopener noreferrer" class="btn-contact-action btn-contact-wa" title="Escribir por WhatsApp">
-                  ${iconHtml('dispositivo.movil', { size: 13 })}
-                  <span>WhatsApp</span>
-                </a>
-              ` : ''}
+            <div class="colab-contact">
+              ${telefonoPrincipal
+                ? `<a href="tel:${escapar(telefonoPrincipal)}" class="colab-contact-main">${escapar(telefonoVisible)}</a>`
+                : '<span class="colab-contact-main">Sin teléfono</span>'}
+              ${c.email ? `<a href="mailto:${escapar(c.email)}" class="colab-contact-sub" title="${escapar(c.email)}">${escapar(c.email)}</a>` : ''}
             </div>
           </td>
-          <td style="text-align: right;">
-            <div style="display: inline-flex; align-items: center; gap: 6px;">
-              <button type="button" class="btn-action-icon" ${attrsDe(`window.editarColaborador('${escapar(c.id)}')`)} title="Editar ficha del colaborador">
-                ${iconHtml('accion.editar', { size: 14 })}
+          <td>
+            <span class="colab-status ${estado === 'Activo' ? 'is-active' : 'is-off'}">
+              <span class="colab-status-dot"></span>${escapar(estado)}
+            </span>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="row-action" ${attrsDe(`window.editarColaborador('${escapar(c.id)}')`)} title="Editar ficha del colaborador" aria-label="Editar ficha del colaborador">
+                ${iconHtml('accion.editar', { size: 15 })}
               </button>
-              <button type="button" class="btn-action-icon text-danger" ${attrsDe(`window.eliminarColaborador('${escapar(c.id)}')`)} title="Eliminar del directorio">
-                ${iconHtml('accion.eliminar', { size: 14 })}
+              <button type="button" class="row-action row-action--danger" ${attrsDe(`window.eliminarColaborador('${escapar(c.id)}')`)} title="Dar de baja del directorio" aria-label="Dar de baja del directorio">
+                ${iconHtml('accion.eliminar', { size: 15 })}
               </button>
             </div>
           </td>
@@ -585,8 +607,8 @@ export const ColaboradoresView = {
         <article class="colab-mobile-card" data-id="${escapar(c.id)}">
           <div class="colab-card-header">
             <div style="display: flex; align-items: center; gap: 10px;">
-              <div class="user-avatar colab-avatar colab-avatar--${cat}" style="width: 38px; height: 38px; font-size: 13px;">
-                ${iniciales || 'IE'}
+              <div class="user-avatar colab-avatar colab-avatar--${cat} ${c.fotoUrl ? 'is-retrato' : ''}" style="width: 38px; height: 38px; font-size: 13px;">
+                ${c.fotoUrl ? `<img src="${escapar(c.fotoUrl)}" alt="">` : (iniciales || 'IE')}
               </div>
               <div>
                 <h4 class="colab-card-title">${escapar(entidadNombre)}</h4>
@@ -750,6 +772,51 @@ export const ColaboradoresView = {
     return DISTRITOS.includes(valor) ? valor : '';
   },
 
+  /** Comprime y previsualiza la foto elegida en el drawer. */
+  async _subirFoto(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const token = (this._fotoToken || 0) + 1;
+    this._fotoToken = token;
+    try {
+      const comprimida = await comprimirImagen(file, 'perfil');
+      if (this._fotoToken !== token) return;
+      this._fotoTemp = comprimida;
+      this._renderFoto(comprimida);
+    } catch (err) {
+      if (input) input.value = '';
+      ToastView.show('Imagen no válida', err?.message || 'No se pudo procesar la imagen.', 'error');
+    }
+  },
+
+  _quitarFoto() {
+    this._fotoToken = (this._fotoToken || 0) + 1;
+    this._fotoTemp = null;
+    const input = document.getElementById('colabFotoInput');
+    if (input) input.value = '';
+    this._renderFoto(null, this._inicialesColaborador());
+  },
+
+  _inicialesColaborador() {
+    const nombres = document.getElementById('colabNombres')?.value || '';
+    const apellidos = document.getElementById('colabApellidos')?.value || '';
+    return `${nombres.trim().charAt(0)}${apellidos.trim().charAt(0)}`.toUpperCase();
+  },
+
+  _renderFoto(fotoUrl, iniciales = '') {
+    const preview = document.getElementById('colabFotoPreview');
+    const quitar = document.getElementById('colabFotoQuitarBtn');
+    if (!preview) return;
+    if (fotoUrl) {
+      preview.innerHTML = `<img src="${escapar(fotoUrl)}" alt="">`;
+    } else if (iniciales) {
+      preview.innerHTML = `<span class="colab-photo-initials">${escapar(iniciales)}</span>`;
+    } else {
+      preview.innerHTML = `<span class="colab-photo-icon" aria-hidden="true">${iconHtml('persona.usuario', { size: 22 })}</span>`;
+    }
+    if (quitar) quitar.hidden = !fotoUrl;
+  },
+
   openModalNuevo() {
     this.actualizarOpcionesSede();
     const modal = document.getElementById('modalColaborador');
@@ -774,6 +841,10 @@ export const ColaboradoresView = {
         : 'Director(a) I.E.';
       this.actualizarCamposContextualesModal(selectTipo.value);
     }
+
+    this._fotoToken = (this._fotoToken || 0) + 1;
+    this._fotoTemp = null;
+    this._renderFoto(null);
 
     modal.removeAttribute('inert');
     modal.removeAttribute('aria-hidden');
@@ -831,6 +902,9 @@ export const ColaboradoresView = {
     document.getElementById('colabObservaciones').value = colab.observaciones || '';
 
     this.actualizarCamposContextualesModal(colab.tipoColaborador);
+
+    this._fotoTemp = colab.fotoUrl || null;
+    this._renderFoto(this._fotoTemp, this._inicialesColaborador());
 
     // Marcar estrategias
     const ests = Array.isArray(colab.estrategias) ? colab.estrategias : [];
@@ -933,6 +1007,7 @@ export const ColaboradoresView = {
       distrito,
       sedeInstitucion,
       institucion,
+      fotoUrl: this._fotoTemp || '',
       denominacion,
       direccion,
       tipoColaborador,
