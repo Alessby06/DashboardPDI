@@ -136,3 +136,14 @@ test('la asistencia BTF actualiza conteos y marca la sesión como realizada', ()
   assert.match(db, /CREATE asistente_btf CONTENT/);
 });
 
+test('JAC usa iglesia del catálogo y actualiza la asistencia nominal', () => {
+  const vista = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'views', 'EncuentrosJacView.js'), 'utf8');
+  const panel = fs.readFileSync(path.join(RAIZ, 'src', 'components', 'EncuentrosJacPanel.astro'), 'utf8');
+  const db = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'core', 'db.js'), 'utf8');
+  assert.match(panel, /<select id="jacIglesia"/);
+  assert.match(vista, /a\._qid/);
+  assert.match(db, /participantes_ninos = \$ninos/);
+  assert.match(db, /participantes_preadolescentes = \$preadolescentes/);
+  assert.match(db, /CREATE asistente_jac CONTENT/);
+});
+

@@ -53,7 +53,21 @@ export const EncuentroJacModel = {
   },
 
   async guardarAsistentes(encuentroId, lista) {
-    return guardarAsistenciaJac(encuentroId, lista);
+    const res = await guardarAsistenciaJac(encuentroId, lista);
+    if (res.ok) {
+      this._cache = this.getAll().map((e) => (
+        String(e._id) === String(encuentroId)
+          ? {
+            ...e,
+            participantesNinos: res.ninos,
+            participantesPreadolescentes: res.preadolescentes,
+            lideresIglesia: res.lideres,
+            estado: (res.ninos + res.preadolescentes + res.lideres) > 0 && e.estado !== 'cancelada' ? 'realizada' : e.estado,
+          }
+          : e
+      ));
+    }
+    return res;
   },
 
   async cambiarEstado(encuentroId, estado, motivo = '') {

@@ -1932,7 +1932,19 @@ export async function guardarAsistenciaJac(encuentroId, lista = []) {
         edad: a.edad, consentimiento: a.consentimiento,
       });
     }
-    return { ok: true, asistentes: await fetchAsistentesJac(eid) };
+    const ninos = asistentes.filter((a) => a.tipo === 'nino').length;
+    const preadolescentes = asistentes.filter((a) => a.tipo === 'preadolescente').length;
+    const lideres = asistentes.filter((a) => a.tipo === 'lider').length;
+    await ejecutar(
+      `UPDATE type::record('encuentro_jac', $eid) SET
+        participantes_ninos = $ninos,
+        participantes_preadolescentes = $preadolescentes,
+        lideres_iglesia = $lideres,
+        estado = IF ($ninos + $preadolescentes + $lideres) > 0 AND estado != 'cancelada' { 'realizada' } ELSE { estado },
+        actualizado_el = time::now();`,
+      { eid, ninos, preadolescentes, lideres },
+    );
+    return { ok: true, asistentes: await fetchAsistentesJac(eid), ninos, preadolescentes, lideres };
   } catch (err) {
     const error = String(err?.message || 'No se pudo guardar la asistencia JAC.');
     avisarFallo('Asistencia JAC', err);

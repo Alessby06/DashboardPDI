@@ -6,6 +6,8 @@
 // ===========================================================================
 import { EncuentroJacModel } from '../models/EncuentroJacModel.js';
 import { ColaboradorModel } from '../models/ColaboradorModel.js';
+import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
+import { fetchBeneficiarios } from '../core/db.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -13,6 +15,34 @@ import { distritoDeSede } from '../core/catalogos.js';
 
 function porId(id) {
   return document.getElementById(id);
+}
+
+function abrirDrawer(id) {
+  const modal = porId(id);
+  if (!modal) return;
+  modal.removeAttribute('inert');
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('open');
+  const caja = modal.querySelector('.modal-box');
+  if (caja) caja.focus({ preventScroll: true });
+}
+
+function cerrarDrawer(id) {
+  const modal = porId(id);
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('inert', '');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function edadDe(beneficiario) {
+  const directa = Number(beneficiario?.edad);
+  if (Number.isFinite(directa) && directa > 0) return directa;
+  const fecha = beneficiario?.fechaNacimiento;
+  if (!fecha) return null;
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return null;
+  return Math.max(0, new Date().getFullYear() - d.getFullYear());
 }
 
 function hoyISO() {
@@ -47,6 +77,12 @@ function obtenerAliadosJac() {
 }
 
 export const EncuentrosJacView = {
+  _boundAux: false,
+  _beneficiarios: [],
+  _seleccionados: null,
+  _invitados: [],
+  _encuentroAsistencia: null,
+
   async init(sedeInicial = '') {
     try {
       await EncuentroJacModel.cargar();
@@ -62,6 +98,7 @@ export const EncuentrosJacView = {
       console.warn('[EncuentrosJacView] No se pudieron cargar los encuentros:', err?.message || err);
     }
     this.enlazarFormulario();
+    this.enlazarAuxiliares();
     this.poblarAliados();
     if (sedeInicial) {
       const selSede = porId('jacSede');
@@ -73,24 +110,190 @@ export const EncuentrosJacView = {
     this.render();
   },
 
+  enlazarAuxiliares() {
+    if (this._boundAux) return;
+    this._boundAux = true;
+
+    porId('btnCerrarAsistenciaJac')?.addEventListener('click', () => cerrarDrawer('drawerAsistenciaJac'));
+    porId('btnCancelarAsistenciaJac')?.addEventListener('click', () => cerrarDrawer('drawerAsistenciaJac'));
+    porId('btnGuardarAsistenciaJac')?.addEventListener('click', () => { void this.guardarAsistencia(); });
+    porId('buscarAsistenteJac')?.addEventListener('input', (e) => this.renderBeneficiarios(e.target.value));
+    porId('btnAgregarInvitadoJac')?.addEventListener('click', () => this.agregarInvitado());
+
+    porId('listaBeneficiariosJac')?.addEventListener('change', (e) => {
+      const check = e.target.closest('input[data-persona]');
+      if (!check || !this._seleccionados) return;
+      const key = check.dataset.persona;
+      if (!key) return;
+      if (check.checked) this._seleccionados.add(key);
+      else this._seleccionados.delete(key);
+    });
+
+    porId('invitadosJac')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('button[data-quitar-invitado]');
+      if (!boton) return;
+      const i = Number(boton.dataset.quitarInvitado);
+      if (Number.isInteger(i)) this._invitados.splice(i, 1);
+      this.renderInvitados();
+    });
+
+    porId('tbodyEncuentrosJac')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('button[data-asistencia-jac]');
+      if (!boton) return;
+      void this.abrirAsistencia(boton.dataset.asistenciaJac);
+    });
+  },
+
+  async abrirAsistencia(encuentroId) {
+    const encuentro = EncuentroJacModel.getAll().find((e) => String(e._id) === String(encuentroId));
+    if (!encuentro) return;
+    this._encuentroAsistencia = encuentro;
+    this._seleccionados = new Set();
+    this._invitados = [];
+    const label = porId('asistenciaSesionJacLabel');
+    if (label) label.textContent = `${encuentro.tipoTitulo} · ${encuentro.fecha} · ${encuentro.sede}`;
+
+    try {
+      if (!BeneficiarioModel.getAll().length) {
+        BeneficiarioModel.aplicarDatos(await fetchBeneficiarios());
+      }
+    } catch (err) {
+      console.warn('[EncuentrosJacView] No se pudo cargar el padrón:', err?.message || err);
+    }
+    this._beneficiarios = BeneficiarioModel.getAll() || [];
+
+    try {
+      const asistentes = await EncuentroJacModel.cargarAsistentes(encuentro._id);
+      asistentes.forEach((a) => {
+        if (a.personaId) this._seleccionados.add(a.personaId);
+        else this._invitados.push({ nombre: a.nombre, tipo: a.tipo, edad: a.edad });
+      });
+    } catch (err) {
+      console.warn('[EncuentrosJacView] No se pudo cargar la asistencia:', err?.message || err);
+    }
+
+    const buscar = porId('buscarAsistenteJac');
+    if (buscar) buscar.value = '';
+    this.renderBeneficiarios('');
+    this.renderInvitados();
+    abrirDrawer('drawerAsistenciaJac');
+  },
+
+  renderBeneficiarios(filtro = '') {
+    const cont = porId('listaBeneficiariosJac');
+    if (!cont) return;
+    const texto = String(filtro || '').trim().toLowerCase();
+    const lista = this._beneficiarios.filter((b) => {
+      if (!texto) return true;
+      const heno = `${b.nombres || ''} ${b.apellidos || ''} ${b.codigo || ''} ${b.dni || ''} ${b.sede || ''}`.toLowerCase();
+      return heno.includes(texto);
+    }).slice(0, 60);
+
+    if (!lista.length) {
+      cont.innerHTML = '<p class="eval-empty" style="margin: 0; padding: 12px;">No hay NNA que coincidan.</p>';
+      return;
+    }
+
+    cont.innerHTML = lista.map((b) => {
+      const persona = b._personaId || '';
+      const marcado = persona && this._seleccionados?.has(persona) ? ' checked' : '';
+      const nombre = `${b.nombres || ''} ${b.apellidos || ''}`.trim();
+      const edad = edadDe(b);
+      const tipo = edad != null && edad >= 13 ? 'preadolescente' : 'nino';
+      return `<label class="btf-asistencia-item">
+        <input type="checkbox" data-persona="${escapar(persona)}" data-edad="${edad ?? ''}" data-tipo="${tipo}"${marcado} />
+        <span>${escapar(nombre)}<small>${escapar(b.codigo || '')} · ${edad != null ? `${edad} años · ` : ''}${escapar(b.sede || '')}</small></span>
+      </label>`;
+    }).join('');
+  },
+
+  renderInvitados() {
+    const cont = porId('invitadosJac');
+    if (!cont) return;
+    if (!this._invitados.length) {
+      cont.innerHTML = '<span style="font-size: 11.5px; color: var(--text-dim);">Sin invitados agregados.</span>';
+      return;
+    }
+    const etiquetas = { nino: 'Niño/a', preadolescente: 'Preadolescente', lider: 'Líder' };
+    cont.innerHTML = this._invitados.map((inv, i) => `<span class="btf-invitado-chip">
+      ${escapar(inv.nombre)} · ${escapar(etiquetas[inv.tipo] || inv.tipo)}${inv.edad != null ? ` · ${inv.edad} años` : ''}
+      <button type="button" data-quitar-invitado="${i}" aria-label="Quitar ${escapar(inv.nombre)}">×</button>
+    </span>`).join('');
+  },
+
+  agregarInvitado() {
+    const nombre = String(porId('invitadoNombreJac')?.value || '').trim();
+    if (!nombre) {
+      ToastView.show('Falta el nombre', 'Escribe el nombre del invitado.', 'warning');
+      return;
+    }
+    const tipo = porId('invitadoTipoJac')?.value || 'nino';
+    const edadRaw = porId('invitadoEdadJac')?.value;
+    const edad = edadRaw === '' || edadRaw == null ? null : Number(edadRaw);
+    this._invitados.push({ nombre, tipo, edad });
+    porId('invitadoNombreJac').value = '';
+    porId('invitadoEdadJac').value = '';
+    this.renderInvitados();
+  },
+
+  async guardarAsistencia() {
+    if (!this._encuentroAsistencia) return;
+    const encuentro = this._encuentroAsistencia;
+    const lista = [];
+    (this._beneficiarios || []).forEach((b) => {
+      const persona = b._personaId || '';
+      if (persona && this._seleccionados?.has(persona)) {
+        const edad = edadDe(b);
+        lista.push({
+          personaId: persona,
+          nombre: `${b.nombres || ''} ${b.apellidos || ''}`.trim(),
+          tipo: edad != null && edad >= 13 ? 'preadolescente' : 'nino',
+          edad,
+          consentimiento: encuentro.consentimiento === true,
+        });
+      }
+    });
+    this._invitados.forEach((inv) => lista.push({
+      personaId: '',
+      nombre: inv.nombre,
+      tipo: inv.tipo,
+      edad: inv.edad,
+      consentimiento: encuentro.consentimiento === true,
+    }));
+
+    const boton = porId('btnGuardarAsistenciaJac');
+    if (boton) boton.disabled = true;
+    const res = await EncuentroJacModel.guardarAsistentes(encuentro._id, lista);
+    if (boton) boton.disabled = false;
+    if (!res.ok) {
+      ToastView.show('No se pudo guardar la asistencia', res.error || 'Revisa la conexión.', 'danger');
+      return;
+    }
+    ToastView.show('Asistencia guardada', `${res.asistentes.length} asistentes en el encuentro.`, 'success');
+    cerrarDrawer('drawerAsistenciaJac');
+    this.render();
+  },
+
   poblarAliados() {
-    const datalist = porId('datalistAliadosJac');
-    if (!datalist) return;
+    const select = porId('jacIglesia');
+    if (!select) return;
+    const actual = select.value;
     const aliados = obtenerAliadosJac();
     const vistos = new Set();
-    const opciones = [];
+    const opciones = ['<option value="">Seleccionar iglesia...</option>'];
 
     aliados.forEach(a => {
+      const valor = a._qid || '';
       const nombre = `${a.nombres || ''} ${a.apellidos || ''}`.trim();
-      const sede = a.sedeInstitucion || a.distrito || '';
-      const etiqueta = sede ? `${sede} — ${nombre}` : nombre;
-      if (etiqueta && !vistos.has(etiqueta.toLowerCase())) {
+      const etiqueta = [nombre, a.denominacion, a.sedeInstitucion].filter(Boolean).join(' · ');
+      if (valor && etiqueta && !vistos.has(etiqueta.toLowerCase())) {
         vistos.add(etiqueta.toLowerCase());
-        opciones.push(`<option value="${escapar(etiqueta)}">${escapar(a.tipoColaborador || 'Iglesia Aliada')} · ${escapar(a.distrito || '')}</option>`);
+        opciones.push(`<option value="${escapar(valor)}" data-nombre="${escapar(nombre)}" data-denominacion="${escapar(a.denominacion || '')}">${escapar(etiqueta)}</option>`);
       }
     });
 
-    datalist.innerHTML = opciones.join('');
+    select.innerHTML = opciones.join('');
+    if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
   },
 
   enlazarFormulario() {
@@ -120,7 +323,12 @@ export const EncuentrosJacView = {
       }
 
       const fecha = porId('jacFecha')?.value || hoyISO();
-      const iglesiaAliada = porId('jacIglesia')?.value || 'Iglesia Aliada Territorial';
+      const iglesiaSelect = porId('jacIglesia');
+      const iglesiaId = iglesiaSelect?.value || '';
+      const opcionIglesia = iglesiaSelect?.selectedOptions?.[0];
+      const iglesiaAliada = opcionIglesia?.dataset?.denominacion
+        || opcionIglesia?.dataset?.nombre
+        || 'Iglesia Aliada Territorial';
       const ninos = Math.max(0, parseInt(porId('jacNinos')?.value, 10) || 0);
       const preadolescentes = Math.max(0, parseInt(porId('jacPreadolescentes')?.value, 10) || 0);
       const lideres = Math.max(0, parseInt(porId('jacLideres')?.value, 10) || 0);
@@ -139,6 +347,7 @@ export const EncuentrosJacView = {
         sede,
         distrito,
         iglesiaAliada,
+        iglesiaId,
         tipoClave: tipoRadio.value,
         participantesNinos: ninos,
         participantesPreadolescentes: preadolescentes,
@@ -233,6 +442,7 @@ export const EncuentrosJacView = {
           <td style="text-align: center;">
             <span style="font-weight: 700; color: var(--chart-blue-ink);">${totalNna} NNA</span>
             <span style="font-size: 11px; color: var(--text-dim); display: block;">${item.participantesNinos} niños · ${item.participantesPreadolescentes} pread.</span>
+            <button type="button" class="btn-text-subtle" style="font-size: 11px; margin-top: 4px;" data-asistencia-jac="${escapar(item._id)}">Ver lista</button>
           </td>
           <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.facilitadora)}</td>
         </tr>

@@ -2775,6 +2775,10 @@ body.pdi-derivacion-open {
   align-items: center;
 }
 
+.btf-asistencia-invitado--4 {
+  grid-template-columns: 1.2fr 0.9fr 0.5fr auto;
+}
+
 .btf-invitados {
   display: flex;
   flex-wrap: wrap;
@@ -2803,7 +2807,8 @@ body.pdi-derivacion-open {
 }
 
 @media (max-width: 640px) {
-  .btf-asistencia-invitado {
+  .btf-asistencia-invitado,
+  .btf-asistencia-invitado--4 {
     grid-template-columns: 1fr;
   }
 }
