@@ -140,9 +140,38 @@ const sincronizar = (select) => {
   }
 };
 
+// El menú se mueve a <body> para que ningún overflow lo recorte, pero eso lo
+// saca del drawer que contiene al select: si el drawer se cierra con el menú
+// abierto, el listbox seguiría flotando sobre la página. Mientras hay un menú
+// abierto se vigila al dueño y se cierra con él.
+let observadorDueno = null;
+
+const soltarDueno = () => {
+  observadorDueno?.disconnect();
+  observadorDueno = null;
+};
+
+const vigilarDueno = (select) => {
+  soltarDueno();
+  if (typeof MutationObserver !== 'function') return;
+  const dueno = select.closest('.modal-backdrop');
+  if (!dueno) return;
+  const cerrado = () => dueno.hasAttribute('inert')
+    || dueno.getAttribute('aria-hidden') === 'true'
+    || (!dueno.classList.contains('open') && !dueno.classList.contains('active'));
+  observadorDueno = new MutationObserver(() => {
+    if (cerrado()) cerrar(select);
+  });
+  observadorDueno.observe(dueno, {
+    attributes: true,
+    attributeFilter: ['inert', 'aria-hidden', 'class'],
+  });
+};
+
 const cerrar = (select) => {
   const wrap = select.closest(`.${CLASE_WRAP}`);
   if (!wrap) return;
+  soltarDueno();
   wrap.classList.remove(CLASE_ABIERTO);
   wrap.querySelector('.pdi-select-trigger')?.setAttribute('aria-expanded', 'false');
   wrap.__pdiMenu?.classList.remove('is-open');
@@ -214,6 +243,7 @@ const abrir = (select) => {
   wrap.classList.add(CLASE_ABIERTO);
   trigger.setAttribute('aria-expanded', 'true');
   posicionar(wrap);
+  vigilarDueno(select);
 
   const activa = menu.querySelector('[aria-selected="true"]:not(:disabled)')
     || menu.querySelector('.pdi-select-option:not(:disabled)');
@@ -228,6 +258,47 @@ const elegir = (select, indice) => {
   sincronizar(select);
   cerrar(select);
   select.closest(`.${CLASE_WRAP}`)?.querySelector('.pdi-select-trigger')?.focus();
+};
+
+const FOCUSABLES = [
+  'a[href]',
+  'button:not(:disabled)',
+  'input:not(:disabled):not([type="hidden"])',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+const esVisible = (elemento) => (
+  typeof elemento.checkVisibility === 'function'
+    ? elemento.checkVisibility()
+    : elemento.offsetParent !== null
+);
+
+/**
+ * Tab dentro del menú. Como el menú vive en <body>, el orden natural del
+ * navegador no lleva al campo siguiente del formulario: hay que devolver el
+ * foco al disparador y avanzar al control contiguo del drawer.
+ */
+const avanzarFoco = (select, haciaAtras) => {
+  const wrap = select.closest(`.${CLASE_WRAP}`);
+  const trigger = wrap?.querySelector('.pdi-select-trigger');
+  if (!trigger) return;
+  const raiz = trigger.closest('.modal-backdrop') || document;
+  const lista = [...raiz.querySelectorAll(FOCUSABLES)].filter((elemento) => (
+    elemento !== select
+    && !elemento.hasAttribute(MARCA)
+    && elemento.tabIndex >= 0
+    && !elemento.closest('[inert]')
+    && esVisible(elemento)
+  ));
+  const indice = lista.indexOf(trigger);
+  if (indice < 0) {
+    trigger.focus();
+    return;
+  }
+  const destino = lista[indice + (haciaAtras ? -1 : 1)];
+  (destino || trigger).focus();
 };
 
 const tecladoMenu = (evento, select) => {
@@ -257,7 +328,7 @@ const tecladoMenu = (evento, select) => {
   } else if (evento.key === 'Tab') {
     evento.preventDefault();
     cerrar(select);
-    select.closest(`.${CLASE_WRAP}`)?.querySelector('.pdi-select-trigger')?.focus();
+    avanzarFoco(select, evento.shiftKey);
   }
 };
 
@@ -431,5 +502,20 @@ if (typeof document !== 'undefined') {
     const select = evento.target;
     if (!(select instanceof HTMLSelectElement) || !select.hasAttribute(MARCA)) return;
     select.closest(`.${CLASE_WRAP}`)?.classList.remove('is-invalid');
+  }, true);
+
+  // form.reset() no dispara change ni pasa por los setters de value: sin esto
+  // el <select> vuelve al valor por defecto y el botón sigue mostrando el
+  // anterior (se vería «El Agustino» y se guardaría «Comas»). El reset se
+  // aplica después del evento, así que se repinta en el microtask siguiente.
+  document.addEventListener('reset', (evento) => {
+    const form = evento.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    queueMicrotask(() => {
+      form.querySelectorAll(`select[${MARCA}]`).forEach((select) => {
+        sincronizar(select);
+        select.closest(`.${CLASE_WRAP}`)?.classList.remove('is-invalid');
+      });
+    });
   }, true);
 }

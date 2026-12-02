@@ -790,10 +790,7 @@ export const ColaboradoresView = {
     requestAnimationFrame(resetScroll);
     setTimeout(resetScroll, 60);
 
-    const primerCampo = document.getElementById('colabTipo');
-    if (primerCampo) {
-      primerCampo.focus({ preventScroll: true });
-    }
+    this.enfocarPrimerCampo();
   },
 
   openModalEditar(id) {
@@ -855,10 +852,19 @@ export const ColaboradoresView = {
     requestAnimationFrame(resetScroll);
     setTimeout(resetScroll, 60);
 
-    const primerCampo = document.getElementById('colabTipo');
-    if (primerCampo) {
-      primerCampo.focus({ preventScroll: true });
-    }
+    this.enfocarPrimerCampo();
+  },
+
+  /**
+   * El <select> nativo está oculto y marcado aria-hidden por customSelect:
+   * enfocarlo no muestra nada y deja el teclado sin punto de partida. El foco
+   * va al disparador visible (y al select solo si aún no está mejorado).
+   */
+  enfocarPrimerCampo() {
+    const select = document.getElementById('colabTipo');
+    if (!select) return;
+    const trigger = select.closest('.pdi-select')?.querySelector('.pdi-select-trigger');
+    (trigger || select).focus({ preventScroll: true });
   },
 
   cerrarModal() {
