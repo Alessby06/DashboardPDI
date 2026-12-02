@@ -128,3 +128,11 @@ test('los constructores conservan estado y consentimiento', () => {
   assert.equal(jac.iglesiaId, 'colaborador:1');
 });
 
+test('la asistencia BTF actualiza conteos y marca la sesión como realizada', () => {
+  const db = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'core', 'db.js'), 'utf8');
+  assert.match(db, /participantes_padres = \$padres/);
+  assert.match(db, /familias_padron = \$familias/);
+  assert.match(db, /estado = IF \$padres > 0 AND estado != 'cancelada' \{ 'realizada' \}/);
+  assert.match(db, /CREATE asistente_btf CONTENT/);
+});
+

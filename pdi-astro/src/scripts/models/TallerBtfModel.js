@@ -71,7 +71,20 @@ export const TallerBtfModel = {
   },
 
   async guardarAsistentes(tallerId, lista) {
-    return guardarAsistenciaBtf(tallerId, lista);
+    const res = await guardarAsistenciaBtf(tallerId, lista);
+    if (res.ok) {
+      this._cache = this.getAll().map((t) => (
+        String(t._id) === String(tallerId)
+          ? {
+            ...t,
+            participantesPadres: res.padres,
+            familiasPadron: res.familias,
+            estado: res.padres > 0 && t.estado !== 'cancelada' ? 'realizada' : t.estado,
+          }
+          : t
+      ));
+    }
+    return res;
   },
 
   async cambiarEstado(tallerId, estado, motivo = '') {

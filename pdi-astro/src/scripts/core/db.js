@@ -1870,7 +1870,17 @@ export async function guardarAsistenciaBtf(tallerId, lista = []) {
         parentesco: a.parentesco || null,
       });
     }
-    return { ok: true, asistentes: await fetchAsistentesBtf(tid) };
+    const padres = asistentes.length;
+    const familias = new Set(asistentes.map((a) => a.persona).filter(Boolean)).size;
+    await ejecutar(
+      `UPDATE type::record('taller_btf', $tid) SET
+        participantes_padres = $padres,
+        familias_padron = $familias,
+        estado = IF $padres > 0 AND estado != 'cancelada' { 'realizada' } ELSE { estado },
+        actualizado_el = time::now();`,
+      { tid, padres, familias },
+    );
+    return { ok: true, asistentes: await fetchAsistentesBtf(tid), padres, familias };
   } catch (err) {
     const error = String(err?.message || 'No se pudo guardar la asistencia BTF.');
     avisarFallo('Asistencia BTF', err);
