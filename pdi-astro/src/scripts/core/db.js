@@ -4310,12 +4310,17 @@ export async function crearAccionPrograma(registro = {}) {
   }
 }
 
-/** Todas las acciones activas, de la más reciente a la más antigua. */
+/**
+ * Filas crudas de las acciones activas, de la más reciente a la más antigua.
+ *
+ * Devuelve las filas tal cual: el mapeo lo hace `aplicarDatos()` del store.
+ * Mapearlas aquí y volver a mapearlas en el store borraba los campos
+ * específicos de cada hoja (`familias_orientadas`, `observaciones_detalle`…).
+ */
 export async function fetchAccionesPrograma() {
-  const filas = comoLista(await ejecutar(
+  return comoLista(await ejecutar(
     `SELECT * FROM accion_programa WHERE activo = true ORDER BY fecha DESC, creado_el DESC;`,
   ));
-  return filas.map(mapearAccion).filter((registro) => registro.id);
 }
 
 /** Sube una sola vez las hojas que quedaron en localStorage. */
