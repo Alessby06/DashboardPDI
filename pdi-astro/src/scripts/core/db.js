@@ -2426,25 +2426,67 @@ export async function actualizarBeneficiario(b) {
   }
 }
 
+/**
+ * Resuelve el id canónico de la persona a partir del beneficiario de la vista.
+ * Se opera por id, no por `codigo`: el código no es único en la base y una
+ * baja por código desactivaba también a cualquier otra persona que lo
+ * compartiera (12 → 10 registros en el Informe 13).
+ */
+async function resolverPersonaId(b) {
+  const directo = claveRegistro(b?._personaId);
+  if (directo) return directo;
+  const codigo = String(b?.codigo || '').trim();
+  if (!codigo) return '';
+  try {
+    const fila = comoLista(await ejecutar(
+      'SELECT VALUE id FROM persona WHERE codigo = $codigo LIMIT 1;', { codigo }))[0];
+    return claveRegistro(fila);
+  } catch (err) {
+    avisarFallo('Baja del usuario', err);
+    return '';
+  }
+}
+
+/**
+ * Cuenta lo que la baja va a tocar, consultando la nube: casos activos
+ * (incluidos los cerrados), solicitudes de fase pendientes y evaluaciones en
+ * revisión. Devuelve null si no se pudo verificar: la vista no debe inventar
+ * un cero cuando el dato falta.
+ */
+export async function resumenBajaUsuario(b) {
+  const pid = await resolverPersonaId(b);
+  if (!pid) return null;
+  try {
+    const fila = comoLista(await ejecutar(`
+      SELECT
+        array::len((SELECT VALUE id FROM caso_social
+          WHERE ${F_CASO} = type::record('persona', $pid) AND activo = true)) AS casos,
+        array::len((SELECT VALUE id FROM solicitud_caso
+          WHERE estado = 'pendiente' AND activo = true
+            AND caso_id IN (SELECT VALUE id FROM caso_social
+              WHERE ${F_CASO} = type::record('persona', $pid) AND activo = true))) AS solicitudes,
+        array::len((SELECT VALUE id FROM evaluacion_socioeconomica
+          WHERE estado = 'enviada' AND activo = true
+            AND (caso_id IN (SELECT VALUE id FROM caso_social
+              WHERE ${F_CASO} = type::record('persona', $pid) AND activo = true)
+              OR persona_id = type::record('persona', $pid)))) AS evaluaciones
+      FROM type::record('persona', $pid);`, { pid }))[0];
+    return {
+      casos: Number(fila?.casos || 0),
+      solicitudes: Number(fila?.solicitudes || 0),
+      evaluaciones: Number(fila?.evaluaciones || 0),
+    };
+  } catch (err) {
+    avisarFallo('Resumen de baja del usuario', err);
+    return null;
+  }
+}
+
 /** Baja del padrón: la Ley 29733 prohibe borrado físico; se retira con baja lógica. */
 export async function darBajaBeneficiario(b, motivo = 'Baja administrativa') {
   if (!b) return false;
 
-  // Se opera por el id de la persona, no por `codigo`: el código no es único en
-  // la base y una baja por código desactivaba también a cualquier otra persona
-  // que lo compartiera (12 → 10 registros en el Informe 13).
-  let pid = claveRegistro(b._personaId);
-  if (!pid) {
-    const codigo = String(b.codigo || '').trim();
-    if (!codigo) return false;
-    try {
-      const fila = comoLista(await ejecutar(
-        'SELECT VALUE id FROM persona WHERE codigo = $codigo LIMIT 1;', { codigo }))[0];
-      pid = claveRegistro(fila);
-    } catch (err) {
-      return avisarFallo('Baja del usuario', err) !== null ? false : false;
-    }
-  }
+  const pid = await resolverPersonaId(b);
   if (!pid) return false;
 
   try {
@@ -2460,6 +2502,23 @@ export async function darBajaBeneficiario(b, motivo = 'Baja administrativa') {
       IF array::len($baja) = 0 {
         THROW 'No hay inscripcion activa para esta persona: la baja no se aplico.';
       };
+      LET $casos = (SELECT VALUE id FROM caso_social
+        WHERE ${F_CASO} = $usuario AND activo = true);
+      UPDATE solicitud_caso SET
+        estado = 'rechazada',
+        fecha_resolucion = time::now(),
+        resuelto_por = $actorNombre ?? 'Sistema',
+        cargo_resuelve = $actorRol ?? 'Baja de usuario',
+        comentario_resolucion = 'Cancelada por baja del usuario.'
+      WHERE estado = 'pendiente' AND activo = true AND caso_id IN $casos;
+      UPDATE evaluacion_socioeconomica SET
+        estado = 'rechazada',
+        aprobado_el = time::now(),
+        aprobado_por = $actorNombre ?? 'Sistema',
+        comentario_resolucion = 'Cancelada por baja del usuario.'
+      WHERE estado = 'enviada' AND activo = true
+        AND (caso_id IN $casos OR persona_id = $usuario);
+      UPDATE caso_social SET activo = false WHERE id IN $casos;
       UPDATE $usuario SET activo = false;`, {
       pid, motivo, ...camposActor(b._actor),
     });

@@ -29,7 +29,7 @@ import { comprimirImagen } from "../utils/ImagenHelper.js";
 import { confirmar } from "../ui/confirmacion.js";
 import { confirmarEnToast } from "../ui/toastConfirmacion.js";
 import { crear as crearFiltros } from "../utils/Filters.js";
-import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente } from "../core/db.js";
+import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario } from "../core/db.js";
 import { guardarCacheSesion, leerCacheSesionDetalle, borrarCacheSesion } from "../core/snapshot.js";
 import { PARENTESCOS, PROGRAMAS, valoresDeGrado } from "../../data/opcionesBeneficiario.js";
 import {
@@ -2079,9 +2079,21 @@ export const ExpedienteView = {
     const b = BeneficiarioModel.getById(this._id);
     if (!b) return;
 
+    const resumen = await resumenBajaUsuario(b);
+    const casosBaja = resumen?.casos ?? null;
+    const solicitudesPend = resumen?.solicitudes ?? null;
+    const evaluacionesPend = resumen?.evaluaciones ?? null;
+    const resumenCasos = resumen
+      ? (casosBaja
+        ? `Tiene ${casosBaja} ${casosBaja === 1 ? "caso" : "casos"} en el tablero (incluidos los cerrados): se desactivarán y saldrán de Social.`
+          + (solicitudesPend ? ` Se cancelarán ${solicitudesPend} ${solicitudesPend === 1 ? "solicitud pendiente" : "solicitudes pendientes"}.` : "")
+          + (evaluacionesPend ? ` Se cancelarán ${evaluacionesPend} ${evaluacionesPend === 1 ? "evaluación en revisión" : "evaluaciones en revisión"}.` : "")
+        : "No tiene casos en Social.")
+      : "Se desactivarán sus casos en Social (incluidos los cerrados) y se cancelarán sus autorizaciones pendientes.";
+
     const acepta = await confirmar({
       titulo: "Desactivar usuario",
-      mensaje: `¿Desactivar a ${b.nombres} ${b.apellidos} (${b.codigo})? Pasará a Inactivo: dejará de aparecer en los servicios activos y podrá reactivarse después desde el filtro «Inactivo». La acción quedará registrada en la auditoría.`,
+      mensaje: `¿Desactivar a ${b.nombres} ${b.apellidos} (${b.codigo})? Pasará a Inactivo: dejará de aparecer en los servicios activos y podrá reactivarse después desde el filtro «Inactivo». ${resumenCasos} La acción quedará registrada en la auditoría.`,
       confirmar: "Desactivar",
       cancelar: "Cancelar",
       peligro: true,
@@ -2114,7 +2126,9 @@ export const ExpedienteView = {
         role: "Direccion / Admin",
         action: "Desactivación de Usuario",
         entity: b.codigo,
-        detail: `Desactivación del usuario ${b.nombres} ${b.apellidos} autorizada por rol directivo; queda Inactivo y puede reactivarse`,
+        detail: `Desactivación del usuario ${b.nombres} ${b.apellidos} autorizada por rol directivo; queda Inactivo y puede reactivarse. ${resumen
+          ? `Casos desactivados: ${casosBaja}. Solicitudes canceladas: ${solicitudesPend}. Evaluaciones canceladas: ${evaluacionesPend}.`
+          : 'El resumen de casos y autorizaciones no se pudo verificar antes de la baja.'}`,
         status: "Ejecutado",
         sede: [b.sede, b.distrito].filter(Boolean).join(' · '),
         entidad_tipo: 'beneficiario',
