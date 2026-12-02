@@ -564,22 +564,22 @@ export const ColaboradorModel = {
       codigo,
     };
 
-    this._data.unshift(nuevo);
-    this._guardar();
-
-    // Sincronizar con SurrealDB si la capa de datos está activa
+    // Primero la nube: si rechaza el alta, no se pinta una ficha que
+    // desaparecería al recargar. Antes se insertaba en memoria y el error se
+    // quedaba en un console.warn.
     if (typeof window !== 'undefined' && window.PDI?.DB?.crearColaborador) {
       try {
-        const ok = await window.PDI.DB.crearColaborador(nuevo);
-        if (ok && ok.qid) {
-          nuevo._qid = ok.qid;
-          this._guardar();
-        }
+        const respuesta = await window.PDI.DB.crearColaborador(nuevo);
+        if (!respuesta || respuesta.ok !== true) return null;
+        if (respuesta.qid) nuevo._qid = respuesta.qid;
       } catch (err) {
         console.warn('[PDI] Error al persistir colaborador en la nube:', err);
+        return null;
       }
     }
 
+    this._data.unshift(nuevo);
+    this._guardar();
     return nuevo;
   },
 
@@ -613,18 +613,20 @@ export const ColaboradorModel = {
     delete actualizado.cuentaUsuarioId;
     delete actualizado.usuarioLogin;
 
-    this._data[index] = actualizado;
-    this._guardar();
-
-    // Sincronizar con SurrealDB si la capa de datos está activa
+    // La edición solo se refleja si la nube confirma: si falla, la ficha
+    // visible seguiría mostrando datos que no se guardaron.
     if (typeof window !== 'undefined' && window.PDI?.DB?.actualizarColaborador) {
       try {
-        await window.PDI.DB.actualizarColaborador(actualizado);
+        const ok = await window.PDI.DB.actualizarColaborador(actualizado);
+        if (!ok) return null;
       } catch (err) {
         console.warn('[PDI] Error al actualizar colaborador en la nube:', err);
+        return null;
       }
     }
 
+    this._data[index] = actualizado;
+    this._guardar();
     return actualizado;
   },
 
@@ -634,18 +636,21 @@ export const ColaboradorModel = {
     if (index === -1) return false;
 
     const colab = this._data[index];
-    this._data.splice(index, 1);
-    this._guardar();
 
-    // Sincronizar baja lógica en SurrealDB si la capa de datos está activa
+    // La baja solo se aplica si la nube confirma. Si falla, la ficha
+    // reaparecería en la siguiente hidratación.
     if (typeof window !== 'undefined' && window.PDI?.DB?.darBajaColaborador) {
       try {
-        await window.PDI.DB.darBajaColaborador(colab);
+        const ok = await window.PDI.DB.darBajaColaborador(colab);
+        if (!ok) return false;
       } catch (err) {
         console.warn('[PDI] Error al dar de baja colaborador en la nube:', err);
+        return false;
       }
     }
 
+    this._data.splice(index, 1);
+    this._guardar();
     return true;
   }
 };

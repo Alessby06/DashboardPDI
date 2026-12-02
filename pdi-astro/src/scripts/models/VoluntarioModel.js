@@ -121,13 +121,16 @@ export const VoluntarioModel = {
    * Baja del padrón de voluntariados. La Ley 29733 prohibe el borrado físico:
    * en memoria se retira de la vista y en la nube pasa a Inactivo.
    */
-  delete(id) {
+  async delete(id) {
     if (!this._data) this.init();
     const index = this._data.findIndex(v => String(v.id) === String(id));
     if (index === -1) return false;
     const vol = this._data[index];
+    // Primero la nube: si la baja falla, la voluntaria sigue en el padrón.
+    // Antes se retiraba de memoria y la escritura se lanzaba sin esperar.
+    const ok = await darBajaVoluntario(vol);
+    if (!ok) return false;
     this._data.splice(index, 1);
-    darBajaVoluntario(vol);
     return true;
   },
 

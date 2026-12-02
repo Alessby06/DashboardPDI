@@ -890,6 +890,10 @@ export const ColaboradoresView = {
   },
 
   async guardar() {
+    // Un doble clic (o Enter repetido) no debe crear dos fichas: el botón
+    // queda deshabilitado mientras la nube responde.
+    if (this._guardando) return;
+
     const idInput = document.getElementById('colabEditId');
     const isEdit = idInput && idInput.value;
 
@@ -946,44 +950,66 @@ export const ColaboradoresView = {
       return;
     }
 
-    if (isEdit) {
-      const act = await ColaboradorModel.update(idInput.value, payload);
-      if (act) {
+    this._guardando = true;
+    const boton = document.getElementById('btnGuardarColab');
+    if (boton) boton.disabled = true;
+
+    try {
+      if (isEdit) {
+        const act = await ColaboradorModel.update(idInput.value, payload);
+        // La nube rechazó la edición: la capa de datos ya avisó el motivo y
+        // la ficha visible sigue intacta. No se cierra el drawer.
+        if (!act) return;
         ToastView.show('Ficha Actualizada', `${act.apellidos}, ${act.nombres} ha sido actualizado con éxito.`, 'success');
         if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
           AuditModel.registrarAccion('Edición Colaborador', `Modificó ficha de ${act.codigo} (${act.apellidos})`, act.codigo, [act.sedeInstitucion, act.distrito].filter(Boolean).join(' · '));
         }
+      } else {
+        const creado = await ColaboradorModel.create(payload);
+        if (!creado) return;
+        ToastView.show('Colaborador Registrado', `${creado.codigo}: ${creado.apellidos}, ${creado.nombres} fue añadido a la red.`, 'success');
+        if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
+          AuditModel.registrarAccion('Alta Colaborador', `Registró a ${creado.codigo} (${creado.apellidos})`, creado.codigo, [creado.sedeInstitucion, creado.distrito].filter(Boolean).join(' · '));
+        }
       }
-    } else {
-      const creado = await ColaboradorModel.create(payload);
-      ToastView.show('Colaborador Registrado', `${creado.codigo}: ${creado.apellidos}, ${creado.nombres} fue añadido a la red.`, 'success');
-      if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
-        AuditModel.registrarAccion('Alta Colaborador', `Registró a ${creado.codigo} (${creado.apellidos})`, creado.codigo, [creado.sedeInstitucion, creado.distrito].filter(Boolean).join(' · '));
-      }
-    }
 
-    this.cerrarModal();
-    this.render();
+      this.cerrarModal();
+      this.render();
+    } finally {
+      this._guardando = false;
+      if (boton) boton.disabled = false;
+    }
   },
 
   async eliminar(id) {
+    // Evita abrir dos confirmaciones si se hace doble clic en la papelera.
+    if (this._eliminando) return;
     const colab = ColaboradorModel.getById(id);
     if (!colab) return;
 
-    const aceptar = await confirmar({
-      titulo: 'Dar de baja colaborador',
-      mensaje: `¿Estás seguro de dar de baja la ficha de ${colab.apellidos}, ${colab.nombres}?`,
-      confirmar: 'Dar de baja',
-      cancelar: 'Cancelar',
-      peligro: true,
-    });
-    if (aceptar) {
-      await ColaboradorModel.delete(id);
+    this._eliminando = true;
+    try {
+      const aceptar = await confirmar({
+        titulo: 'Dar de baja colaborador',
+        mensaje: `¿Estás seguro de dar de baja la ficha de ${colab.apellidos}, ${colab.nombres}?`,
+        confirmar: 'Dar de baja',
+        cancelar: 'Cancelar',
+        peligro: true,
+      });
+      if (!aceptar) return;
+
+      const ok = await ColaboradorModel.delete(id);
+      // Si la nube falla, la ficha sigue en el directorio y la capa de datos
+      // ya mostró el motivo. No se anuncia una baja que no ocurrió.
+      if (!ok) return;
+
       ToastView.show('Ficha Eliminada', `Se dio de baja el registro de ${colab.codigo}.`, 'info');
       if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
         AuditModel.registrarAccion('Baja Colaborador', `Dio de baja la ficha de ${colab.codigo}`, colab.codigo, [colab.sedeInstitucion, colab.distrito].filter(Boolean).join(' · '));
       }
       this.render();
+    } finally {
+      this._eliminando = false;
     }
   },
 

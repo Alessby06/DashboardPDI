@@ -339,6 +339,96 @@ test('ColaboradorModel.create usa el código de la secuencia y alinea el id', as
   }
 });
 
+test('create no inserta nada si la nube rechaza el alta', async () => {
+  ColaboradorModel.aplicarDatos([
+    {
+      id: 1,
+      codigo: 'COL-2026-001',
+      nombres: 'Base',
+      apellidos: 'Uno',
+      sedeInstitucion: 'Año Nuevo',
+      tipoColaborador: 'Director(a) I.E.',
+      categoria: 'colegios',
+      estado: 'Activo',
+    },
+  ]);
+
+  const previo = globalThis.window;
+  globalThis.window = {
+    PDI: {
+      DB: {
+        siguienteCodigoColaborador: async () => 'COL-2026-099',
+        crearColaborador: async () => null,
+      },
+    },
+  };
+  try {
+    const nuevo = await ColaboradorModel.create({
+      nombres: 'No',
+      apellidos: 'Guardada',
+      sedeInstitucion: 'El Progreso',
+      tipoColaborador: 'Director(a) I.E.',
+    });
+    assert.equal(nuevo, null);
+    assert.equal(ColaboradorModel.getAll().some((c) => c.codigo === 'COL-2026-099'), false);
+  } finally {
+    if (previo === undefined) delete globalThis.window;
+    else globalThis.window = previo;
+  }
+});
+
+test('update no toca la ficha si la nube rechaza la edición', async () => {
+  ColaboradorModel.aplicarDatos([
+    {
+      id: 5,
+      codigo: 'COL-2026-005',
+      nombres: 'Original',
+      apellidos: 'Ficha',
+      sedeInstitucion: 'Año Nuevo',
+      tipoColaborador: 'Director(a) I.E.',
+      categoria: 'colegios',
+      estado: 'Activo',
+    },
+  ]);
+
+  const previo = globalThis.window;
+  globalThis.window = { PDI: { DB: { actualizarColaborador: async () => false } } };
+  try {
+    const res = await ColaboradorModel.update(5, { nombres: 'Cambiado' });
+    assert.equal(res, null);
+    assert.equal(ColaboradorModel.getById(5).nombres, 'Original');
+  } finally {
+    if (previo === undefined) delete globalThis.window;
+    else globalThis.window = previo;
+  }
+});
+
+test('delete conserva la ficha si la nube rechaza la baja', async () => {
+  ColaboradorModel.aplicarDatos([
+    {
+      id: 6,
+      codigo: 'COL-2026-006',
+      nombres: 'Sigue',
+      apellidos: 'Aquí',
+      sedeInstitucion: 'Año Nuevo',
+      tipoColaborador: 'Director(a) I.E.',
+      categoria: 'colegios',
+      estado: 'Activo',
+    },
+  ]);
+
+  const previo = globalThis.window;
+  globalThis.window = { PDI: { DB: { darBajaColaborador: async () => false } } };
+  try {
+    const res = await ColaboradorModel.delete(6);
+    assert.equal(res, false);
+    assert.ok(ColaboradorModel.getById(6));
+  } finally {
+    if (previo === undefined) delete globalThis.window;
+    else globalThis.window = previo;
+  }
+});
+
 test('ColaboradorModel.delete y update gestionan el estado en memoria y preservan _qid', async () => {
   ColaboradorModel.aplicarDatos([
     {
