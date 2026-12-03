@@ -80,6 +80,7 @@ export const AccionesNutricionalesView = {
         );
       }
       await AccionNutricionalModel.recargar();
+      await AccionNutricionalModel.cargarSesiones();
     } catch (err) {
       console.warn('[AccionesNutricionalesView] No se pudieron cargar las acciones:', err?.message || err);
     }

@@ -7,11 +7,14 @@
 //  3. Sesiones educativas formativas a familias usuarias.
 //  4. Campañas integrales de salud CRED en articulación con postas/MINSA.
 //
-//  Igual que la Ficha A5, la fuente de verdad es `accion_programa`; lo que
-//  quede en localStorage se sube una vez y se deja de leer.
+//  Monitoreo, sesiones a familias y campañas viven en `accion_programa`. Las
+//  capacitaciones a voluntarias viven en `sesion`, la misma tabla que usa el
+//  padrón de voluntariados: una sola fuente para la ficha A6.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
 import { AuditModel } from './AuditModel.js';
+import { SesionModel } from './SesionModel.js';
+import { normalizarLugares } from '../core/consultasSesion.js';
 import {
   crearAccionPrograma,
   migrarAccionesPrograma,
@@ -105,32 +108,64 @@ export const AccionNutricionalModel = {
   },
 
   // --- 2. CAPACITACIONES A VOLUNTARIAS (Hoja 2) ---
+  // La fuente es `sesion`; el formulario de salud no pide asistencia nominal,
+  // así que la sesión se guarda con el conteo de participantes y sin filas de
+  // asistencia. El listado conserva la forma que espera la vista.
   getAllCapacitaciones() {
-    return fusionar(STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias');
+    const nube = SesionModel.getAll()
+      .filter((sesion) => sesion.tipo === 'capacitacion' && !sesion.legado)
+      .map((sesion) => ({
+        id: sesion._qid,
+        fecha: sesion.fecha,
+        sede: sesion.sede,
+        distrito: sesion.distrito,
+        tematicas: String(sesion.tematica || "")
+          .split(" · ")
+          .map((tema) => tema.trim())
+          .filter(Boolean),
+        participantes: sesion.participantesAdultos,
+        lugaresParticipantes: (sesion.lugares || []).join(", "),
+        canastas: sesion.canastasDonadas,
+        observaciones: sesion.observaciones,
+        creadoPor: sesion.facilitadorNombre || "Equipo PDI",
+      }));
+
+    // Compatibilidad: lo que quedó en localStorage se muestra mientras no se
+    // haya subido. Al guardar, la nueva fuente es la sesión.
+    const locales = StorageService.getItem(STORAGE_KEY_CAPACITACIONES, []);
+    if (!nube.length) return Array.isArray(locales) ? locales : [];
+    const ids = new Set(nube.map((registro) => String(registro.id)));
+    return [
+      ...nube,
+      ...(Array.isArray(locales) ? locales.filter((registro) => !ids.has(String(registro.id))) : []),
+    ];
   },
 
   async guardarCapacitacion(data) {
     const { nombre, rol } = usuarioActivo();
-    const registro = {
-      id: nuevoId('CAP-VOL'),
-      programa: PROGRAMA,
-      tipo: 'capacitacion_voluntarias',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
-      distrito: data.distrito || 'Comas',
-      sede: data.sede || 'Sin sede',
-      facilitadora: data.facilitadora || nombre,
-      tematicas: Array.isArray(data.tematicas) ? data.tematicas : [],
-      participantes: Number(data.participantes) || 0,
-      lugaresParticipantes: String(data.lugaresParticipantes || '').trim(),
-      canastas: Number(data.canastas) || 0,
-      observaciones: String(data.observaciones || '').trim(),
-      creadoPor: nombre,
-      creadoEn: new Date().toISOString(),
-    };
+    const tematicas = Array.isArray(data.tematicas) ? data.tematicas.filter(Boolean) : [];
+    if (!tematicas.length) return null;
 
-    const res = await crearAccionPrograma(registro);
-    if (!res.ok) return null;
-    agregar(res.registro);
+    const fecha = data.fecha || new Date().toISOString().slice(0, 10);
+    const sede = data.sede || "Sin sede";
+    const participantes = Number(data.participantes) || 0;
+    const canastas = Number(data.canastas) || 0;
+
+    const res = await SesionModel.crear({
+      fecha,
+      sede,
+      distrito: data.distrito || "Comas",
+      lugares: normalizarLugares(data.lugaresParticipantes || sede),
+      tematica: tematicas.join(" · "),
+      facilitadorNombre: data.facilitadora || nombre,
+      adultos: participantes,
+      ninos: 0,
+      canastas,
+      observaciones: String(data.observaciones || "").trim(),
+      asistentes: [],
+      permitirSinAsistentes: true,
+    });
+    if (!res?.ok) return null;
 
     try {
       AuditModel?.log?.(
@@ -138,16 +173,27 @@ export const AccionNutricionalModel = {
         rol,
         'REGISTRAR_CAPACITACION_VOLUNTARIAS',
         'Desayuno Infantil',
-        `Capacitación a voluntarias en ${registro.sede} (${registro.tematicas.join(', ')}) - ${registro.participantes} participantes.`,
+        `Capacitación a voluntarias en ${sede} (${tematicas.join(', ')}) - ${participantes} participantes.`,
         null,
         '192.168.1.x',
-        registro.sede
+        sede
       );
     } catch (e) {
       console.warn('[AccionNutricionalModel] Error en auditoría:', e);
     }
 
-    return res.registro;
+    return {
+      id: "sesion",
+      fecha,
+      sede,
+      distrito: data.distrito || "Comas",
+      tematicas,
+      participantes,
+      lugaresParticipantes: data.lugaresParticipantes || "",
+      canastas,
+      observaciones: data.observaciones || "",
+      creadoPor: nombre,
+    };
   },
 
   // --- 3. SESIONES EDUCATIVAS A FAMILIAS (Hoja 3) ---
@@ -247,11 +293,18 @@ export const AccionNutricionalModel = {
     return res.registro;
   },
 
+  /** Carga las sesiones A6 que comparte el padrón de voluntariados. */
+  async cargarSesiones() {
+    await SesionModel.cargar();
+    return SesionModel.getAll().length;
+  },
+
   /** Sube las hojas que quedaron en localStorage. Devuelve el resumen. */
   async migrarLocales() {
+    await SesionModel.cargar();
+
     const grupos = [
       [STORAGE_KEY_MONITOREO_REPARTO, 'monitoreo_reparto'],
-      [STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias'],
       [STORAGE_KEY_SESIONES_FAMILIAS, 'sesion_familias'],
       [STORAGE_KEY_CAMPANAS_SALUD, 'campana_salud'],
     ];
@@ -267,6 +320,40 @@ export const AccionNutricionalModel = {
       total.omitidos += res.omitidos;
       total.errores += res.errores;
       if (res.errores === 0) StorageService.removeItem(clave);
+    }
+
+    // Las capacitaciones viejas van a `sesion`, no a `accion_programa`.
+    const capsLocales = StorageService.getItem(STORAGE_KEY_CAPACITACIONES, []);
+    if (Array.isArray(capsLocales) && capsLocales.length) {
+      let errores = 0;
+      for (const registro of capsLocales) {
+        const tematicas = Array.isArray(registro.tematicas) ? registro.tematicas : [];
+        const tematica = tematicas.join(" · ");
+        const yaExiste = SesionModel.getAll().some((sesion) =>
+          sesion.tipo === "capacitacion"
+          && sesion.fecha === registro.fecha
+          && sesion.sede === registro.sede
+          && sesion.tematica === tematica
+        );
+        if (yaExiste) {
+          total.omitidos += 1;
+          continue;
+        }
+        const guardado = await this.guardarCapacitacion({
+          fecha: registro.fecha,
+          sede: registro.sede,
+          distrito: registro.distrito,
+          tematicas,
+          participantes: registro.participantes,
+          lugaresParticipantes: registro.lugaresParticipantes,
+          canastas: registro.canastas,
+          observaciones: registro.observaciones,
+        });
+        if (guardado) total.migrados += 1;
+        else errores += 1;
+      }
+      total.errores += errores;
+      if (!errores) StorageService.removeItem(STORAGE_KEY_CAPACITACIONES);
     }
 
     return total;

@@ -62,6 +62,19 @@ test('el esquema define sesión y asistencia como tablas propias', () => {
   assert.match(sql, /idx_sesion_asistencia_unica/);
 });
 
+test('el módulo nutricional lee y escribe las capacitaciones en sesion', () => {
+  const modelo = leer('scripts/models/AccionNutricionalModel.js');
+  const vista = leer('scripts/views/AccionesNutricionalesView.js');
+  const db = leer('scripts/core/db.js');
+  assert.match(modelo, /SesionModel\.crear/);
+  assert.match(modelo, /permitirSinAsistentes: true/);
+  assert.match(modelo, /sesion\.tipo === "capacitacion"/);
+  assert.match(modelo, /cargarSesiones/);
+  assert.doesNotMatch(modelo, /\[STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias'\]/);
+  assert.match(vista, /cargarSesiones/);
+  assert.match(db, /permitirSinAsistentes/);
+});
+
 test('la migración de legado y el borrado del contador están guardados', () => {
   const migrar = readFileSync(new URL('../scripts/migrar-capacitaciones-a-sesiones.mjs', import.meta.url), 'utf8');
   const borrar = readFileSync(new URL('../scripts/borrar-canastas-voluntario.mjs', import.meta.url), 'utf8');

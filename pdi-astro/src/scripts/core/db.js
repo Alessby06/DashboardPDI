@@ -4124,7 +4124,9 @@ export async function crearSesion(ui = {}) {
 
   if (!fecha) return { ok: false, error: 'Indica la fecha de la sesión.' };
   if (!tematica) return { ok: false, error: 'Indica la temática de la sesión.' };
-  if (!asistentes.length) return { ok: false, error: 'Marca al menos una voluntaria asistente.' };
+  if (!asistentes.length && !ui.permitirSinAsistentes) {
+    return { ok: false, error: 'Marca al menos una voluntaria asistente.' };
+  }
 
   try {
     await ejecutar(consultaCrearSesion(), {
