@@ -299,6 +299,12 @@ export const BeneficiariosView = {
     const id = params.get("id");
     if (!exp && !persona && !codigo && !id) return;
 
+    // La URL puede llegar antes que la hidratación; se reintenta en el
+    // siguiente render en vez de borrar el enlace compartido.
+    const activos = BeneficiarioModel.getAll() || [];
+    const retirados = BeneficiarioModel.getRetirados?.() || [];
+    if (!activos.length && !retirados.length) return;
+
     this._autoExpedienteHecho = true;
     let href = "";
     if (exp && exp.startsWith("persona:")) {
