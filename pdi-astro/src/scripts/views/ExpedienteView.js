@@ -1766,6 +1766,7 @@ export const ExpedienteView = {
           <div class="croquis-fachada-placeholder">
             ${iconHtml("nav.inicio", { size: 24 })}
             <span>Sin foto de fachada</span>
+            <span style="font-size: 10.5px; color: var(--text-dim);">Clic para agregar</span>
           </div>`;
       }
     };
@@ -1783,14 +1784,6 @@ export const ExpedienteView = {
       vista.onclick = (e) => {
         e.stopPropagation();
         const actual = BeneficiarioModel.getById(this._id) || b;
-        if (!this._editando) {
-          if (actual.fotoFachada) {
-            this._abrirLightbox(actual.fotoFachada, `Fachada de vivienda de ${actual.nombres} ${actual.apellidos}`);
-          } else {
-            ToastView.show("Sin Fotografía", "Este usuario no tiene foto de fachada registrada.", "info");
-          }
-          return;
-        }
         if (!menu) return;
         const btnVer = menu.querySelector('[data-fachada-accion="ver"]');
         const btnEliminar = menu.querySelector('[data-fachada-accion="eliminar"]');

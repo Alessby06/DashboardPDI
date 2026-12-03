@@ -117,3 +117,10 @@ test('la fachada ocupa el mismo alto que el croquis y no lleva rótulo', () => {
   assert.doesNotMatch(global, /croquis-fachada-header/);
   assert.match(css, /\.croquis-fachada-preview-box \{[\s\S]{0,220}flex: 1/);
 });
+
+test('la fachada del expediente se gestiona desde el preview', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.match(vista, /Clic para agregar/);
+  assert.doesNotMatch(vista, /_editando/);
+  assert.match(vista, /accion === "cambiar"/);
+});
