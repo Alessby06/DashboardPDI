@@ -180,6 +180,8 @@ export const ExpedienteView = {
   _drawerHistorial: false,
   _drawerPopstate: false,
   _drawerNavApi: false,
+  _drawerReset: false,
+  _drawerFondo: null,
   _seccionActiva: "identidad",
 
   _obtenerFiltros() {
@@ -402,12 +404,28 @@ export const ExpedienteView = {
       id: params.get("id"),
       codigo: params.get("codigo"),
       persona: params.get("persona"),
+      archivo: params.get("archivo"),
     };
   },
 
   _resolverSolicitud(solicitud, { reescribirUrl = true } = {}) {
     const s = { ...solicitud };
     let codigoNoEncontrado = null;
+
+    // Un enlace del archivo manda sobre la coincidencia con un activo.
+    if (s.archivo === "1" && this._rolEsDirectivo()) {
+      const retirado = (s.persona && BeneficiarioModel.getRetiradoByPersonaId(s.persona))
+        || (s.codigo && BeneficiarioModel.getRetiradoByCodigo(s.codigo))
+        || (s.id && BeneficiarioModel.getRetiradoById(s.id));
+      if (retirado) {
+        return {
+          usuario: retirado,
+          codigoNoEncontrado: null,
+          f: { id: retirado.id, codigo: retirado.codigo },
+          solicitud: s,
+        };
+      }
+    }
 
     if (s.codigo) {
       if (s.id) {
@@ -576,7 +594,7 @@ export const ExpedienteView = {
 
     const meta = document.getElementById("expDrawerMeta");
     if (meta) {
-      const edad = usuario.edad ? `${usuario.edad} años` : "";
+      const edad = usuario.edad || "";
       const sede = usuario.sede || usuario.distrito || "";
       meta.textContent = [edad, sede].filter(Boolean).join(" · ");
     }
@@ -616,8 +634,6 @@ export const ExpedienteView = {
   },
 
   initDrawer() {
-    this._enDrawer = true;
-
     this._enlazarSecciones();
     conectarGrado(
       document.getElementById("expNivelEducativo"),
@@ -637,10 +653,25 @@ export const ExpedienteView = {
     if (abrirCompleto) {
       this._actualizarEnlaceCompleto();
       abrirCompleto.onclick = async (evento) => {
+        if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
         evento.preventDefault();
         if (!(await this._puedeCerrarDrawer())) return;
         window.location.href = this._enlaceCompleto();
       };
+    }
+
+    if (!this._drawerReset) {
+      this._drawerReset = true;
+      const limpiarSiNoHayDrawer = () => {
+        if (document.getElementById("modalExpedienteDrawer")) return;
+        this._enDrawer = false;
+        this._drawerHistorial = false;
+        this._drawerDisparador = null;
+        this._drawerHref = "";
+        this._inertarFondo(false);
+      };
+      document.addEventListener("astro:page-load", limpiarSiNoHayDrawer);
+      document.addEventListener("astro:after-swap", limpiarSiNoHayDrawer);
     }
 
     if (window.navigation?.addEventListener && !this._drawerNavApi) {
@@ -657,16 +688,23 @@ export const ExpedienteView = {
       window.addEventListener("popstate", () => {
         if (!this._enDrawer || !this._drawerHistorial) return;
         this._drawerHistorial = false;
-        this._cerrarDrawerDirecto();
+        void this._puedeCerrarDrawer().then((puede) => {
+          if (!puede) {
+            // Atrás no se puede cancelar aquí: se repone la entrada para no
+            // dejar la hoja abierta sin historial.
+            window.history.pushState({ pdiExpedienteDrawer: true }, "", window.location.href);
+            this._drawerHistorial = true;
+            return;
+          }
+          this._cerrarDrawerDirecto();
+        });
       }, true);
     }
   },
 
-  abrirEnDrawer(href) {
+  abrirEnDrawer(href, disparador = null) {
     const modal = document.getElementById("modalExpedienteDrawer");
     if (!modal) return false;
-
-    this.initDrawer();
 
     const url = new URL(href, window.location.origin);
     const solicitud = {
@@ -678,8 +716,11 @@ export const ExpedienteView = {
     if (!resultado.usuario) return false;
 
     this._drawerHref = href;
-    this._drawerDisparador = document.activeElement;
+    this._drawerDisparador = disparador || document.activeElement;
+    this._enDrawer = true;
+    this.initDrawer();
     this._actualizarEnlaceCompleto();
+    this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
 
     if (!this._drawerHistorial) {
@@ -741,33 +782,60 @@ export const ExpedienteView = {
     return true;
   },
 
+  _inertarFondo(activo) {
+    if (activo) {
+      this._drawerFondo = [
+        document.getElementById("mainContent"),
+        document.querySelector(".sidebar"),
+        document.querySelector(".topbar"),
+      ].filter(Boolean);
+      this._drawerFondo.forEach((el) => el.setAttribute("inert", ""));
+      return;
+    }
+    (this._drawerFondo || []).forEach((el) => {
+      if (el.isConnected) el.removeAttribute("inert");
+    });
+    this._drawerFondo = null;
+  },
+
   _cerrarDrawerDirecto() {
     const modal = document.getElementById("modalExpedienteDrawer");
-    if (!modal) return;
     const disparador = this._drawerDisparador;
     const href = this._drawerHref;
+    const teniaHistorial = this._drawerHistorial;
     this._drawerDisparador = null;
     this._enDrawer = false;
     this._drawerHistorial = false;
 
-    modal.classList.remove("open", "active");
-    modal.setAttribute("inert", "");
-    modal.setAttribute("aria-hidden", "true");
+    this._inertarFondo(false);
 
-    const area = modal.querySelector(".expediente-content-area");
-    if (area) area.scrollTop = 0;
+    if (modal) modal.classList.remove("open", "active");
 
     let destino = disparador;
     if (!destino?.isConnected && href) {
       destino = Array.from(document.querySelectorAll("#view-beneficiarios a[href]"))
         .find((a) => a.getAttribute("href") === href) || null;
     }
+    // El foco sale antes de inert/aria-hidden; si no, Chrome lo bloquea.
     if (destino?.isConnected && typeof destino.focus === "function") {
-      // El navegador reubica el foco al aplicar inert; se devuelve después.
-      requestAnimationFrame(() => {
-        if (destino.isConnected) destino.focus({ preventScroll: true });
-      });
+      destino.focus({ preventScroll: true });
     }
+
+    if (teniaHistorial) {
+      try {
+        window.history.replaceState(
+          { ...(window.history.state || {}), pdiExpedienteDrawerCerrado: true },
+          "",
+          window.location.href,
+        );
+      } catch (e) { /* sin History el cierre sigue funcionando */ }
+    }
+
+    if (!modal) return;
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+    const area = modal.querySelector(".expediente-content-area");
+    if (area) area.scrollTop = 0;
   },
 
   render() {
@@ -803,7 +871,7 @@ export const ExpedienteView = {
       fresco._trazVencida = false;
       const actual = BeneficiarioModel.reemplazarDesdeNube(fresco);
       guardarCacheSesion(clave, fresco, { ttlMs: TTL_EXPEDIENTE_MS, maxBytes: 512000 });
-      if (actual && this._id === actual.id) this._repintar();
+      if (actual && this._id === actual.id && !this.isEditing) this._repintar();
     } catch (err) {
       console.warn('[PDI] No se pudo refrescar el expediente puntual:', err?.message || err);
     }
@@ -879,6 +947,11 @@ export const ExpedienteView = {
     if (saveBtn) saveBtn.style.display = "none";
     if (delBtn) delBtn.style.display = !inactivo && this._rolEsDirectivo() ? "inline-flex" : "none";
     if (reBtn) reBtn.style.display = inactivo && this._rolEsDirectivo() ? "inline-flex" : "none";
+
+    const acciones = document.querySelector(".expediente-page-actions");
+    if (acciones) {
+      acciones.style.display = this._enDrawer && inactivo ? "none" : "";
+    }
   },
 
   _rolEsDirectivo() {

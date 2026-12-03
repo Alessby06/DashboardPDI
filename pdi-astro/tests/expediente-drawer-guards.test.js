@@ -1,13 +1,13 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// Guardas de la costura entre la página, el drawer y el padrón. No sustituyen
+// Guardas de la costura entre la pÃ¡gina, el drawer y el padrÃ³n. No sustituyen
 // la prueba de navegador; evitan que un refactor borre las piezas clave.
 const RAIZ = new URL('../src/', import.meta.url);
 const leer = (ruta) => readFileSync(new URL(ruta, RAIZ), 'utf8');
 
-test('ExpedienteView separa resolución de URL y pintado', () => {
+test('ExpedienteView separa resoluciÃ³n de URL y pintado', () => {
   const view = leer('scripts/views/ExpedienteView.js');
   assert.match(view, /_leerSolicitud\s*\(/);
   assert.match(view, /_resolverSolicitud\s*\(/);
@@ -53,7 +53,7 @@ test('el drawer se abre, se cierra y usa historial sin cambiar la URL', () => {
   assert.match(view, /removeAttribute\("inert"\)/);
 });
 
-test('el padrón intercepta los enlaces al expediente', () => {
+test('el padrÃ³n intercepta los enlaces al expediente', () => {
   const padronView = leer('scripts/views/BeneficiariosView.js');
   assert.match(padronView, /a\[href\^="\/expediente\?"\]/);
   assert.match(padronView, /closest\("#view-beneficiarios"\)/);
@@ -61,7 +61,7 @@ test('el padrón intercepta los enlaces al expediente', () => {
   assert.match(padronView, /abrirEnDrawer\(/);
 });
 
-test('el drawer protege cambios y abre la página completa', () => {
+test('el drawer protege cambios y abre la pÃ¡gina completa', () => {
   const view = leer('scripts/views/ExpedienteView.js');
   const body = leer('components/expediente/ExpedienteBody.astro');
   const padronView = leer('scripts/views/BeneficiariosView.js');
@@ -73,10 +73,30 @@ test('el drawer protege cambios y abre la página completa', () => {
   assert.match(padronView, /refrescarDesdeExpediente/);
 });
 
-test('la prueba e2e cubre escritorio, móvil y Atrás', () => {
+test('la prueba e2e cubre escritorio, mÃ³vil y AtrÃ¡s', () => {
   const e2e = readFileSync(new URL('../e2e/expediente-drawer.spec.js', RAIZ), 'utf8');
   assert.match(e2e, /history\.back\(\)/);
   assert.match(e2e, /setViewportSize\(\{ width: 390/);
   assert.match(e2e, /btnCerrarExpedienteDrawer/);
   assert.match(e2e, /expDrawerAbrirCompleto/);
 });
+
+test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
+  const view = leer('scripts/views/ExpedienteView.js');
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const padronView = leer('scripts/views/BeneficiariosView.js');
+  const page = leer('pages/expediente.astro');
+  assert.match(padronView, /this\._lastRenderSerial = ""/);
+  assert.match(view, /addEventListener\("popstate"[\s\S]{0,500}_puedeCerrarDrawer/);
+  assert.match(view, /_inertarFondo\(true\)/);
+  assert.match(view, /_inertarFondo\(false\)/);
+  assert.match(view, /_cerrarDrawerDirecto\(\) \{[\s\S]{0,260}this\._enDrawer = false/);
+  assert.match(view, /abrirEnDrawer\(href, disparador/);
+  assert.match(view, /evento\.metaKey[\s\S]{0,220}_puedeCerrarDrawer/);
+  assert.match(view, /this\._id === actual\.id && !this\.isEditing/);
+  assert.doesNotMatch(view, /`\$\{usuario\.edad\} aÃ±os`/);
+  assert.match(body, /class="expediente-tabs"/);
+  assert.match(padronView, /_abrirExpedienteDrawer\(enlace\.getAttribute\("href"\), enlace\)/);
+  assert.match(page, /expediente-print\.css/);
+});
+

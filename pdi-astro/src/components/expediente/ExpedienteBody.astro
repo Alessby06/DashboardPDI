@@ -18,7 +18,7 @@ const { modo = "pagina" } = Astro.props;
 
 <div class="modal-body-split expediente-page-body">
     <!-- Sidebar de Navegación Lateral con Iconos -->
-    <aside class="expediente-sidebar" role="tablist" aria-label="Secciones del Expediente">
+    <aside class="expediente-sidebar" aria-label="Secciones del Expediente">
       {modo === "drawer" && (
         <div class="exp-drawer-identity">
           <div class="read-photo" id="expDrawerFoto"></div>
@@ -30,6 +30,7 @@ const { modo = "pagina" } = Astro.props;
       )}
       <div class="expediente-sidebar-label" role="presentation">Secciones del Expediente</div>
 
+      <div class="expediente-tabs" role="tablist" aria-label="Secciones del Expediente">
       <button type="button" class="modal-tab-btn expediente-nav-item active" data-tab="tab-identidad"
         id="tabBtn-identidad" role="tab" aria-controls="tab-identidad" aria-selected="true" tabindex="0">
         <Icon name="archivo.documento" size={null} />
@@ -71,6 +72,7 @@ const { modo = "pagina" } = Astro.props;
         <Icon name="estado.pendiente" size={null} />
         <span>7. Trazabilidad</span>
       </button>
+      </div>
     </aside>
 
     <!-- Contenedor de Contenido de la Sección Activa -->

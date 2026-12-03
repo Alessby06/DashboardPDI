@@ -22,6 +22,8 @@ test.describe('expediente en drawer', () => {
     await expect(page.locator('#tbodyBeneficiarios tr[data-id]').first()).toBeVisible();
     await page.fill('#inputPadronSearch', 'a');
     await expect(page.locator('#tbodyBeneficiarios tr[data-id]').first()).toBeVisible();
+    await page.evaluate(() => { document.querySelector('.content-viewport').scrollTop = 200; });
+    const scroll = await page.evaluate(() => document.querySelector('.content-viewport').scrollTop);
 
     const ojo = page.locator('#tbodyBeneficiarios tr[data-id] .row-action[aria-label="Ver expediente"]').first();
     await ojo.click();
@@ -29,10 +31,13 @@ test.describe('expediente en drawer', () => {
     await expect(page).toHaveURL(/\/padron/);
     await expect(page.locator(CERRAR)).toBeFocused();
     await expect(page.locator('[id="view-expediente"]')).toHaveCount(1);
+    expect(await page.locator('#mainContent').getAttribute('inert')).not.toBeNull();
 
     await page.keyboard.press('Escape');
     await expect(page.locator(DRAWER)).not.toHaveClass(/open/);
     await expect(page.locator('#inputPadronSearch')).toHaveValue('a');
+    expect(await page.evaluate(() => document.querySelector('.content-viewport').scrollTop)).toBe(scroll);
+    expect(await page.locator('#mainContent').getAttribute('inert')).toBeNull();
     await expect(ojo).toBeFocused();
   });
 
@@ -43,7 +48,9 @@ test.describe('expediente en drawer', () => {
 
     const cta = page.locator('#mobileCardsBeneficiarios a[href^="/expediente?"]').first();
     await expect(cta).toHaveCount(1);
-    await cta.click({ force: true });
+    // En un viewport móvil la tarjeta puede estar fuera del área visible; el
+    // evento sigue pasando por el listener delegado en captura.
+    await cta.dispatchEvent('click');
     await expect(page.locator(DRAWER)).toHaveClass(/open/);
     await expect(page).toHaveURL(/\/padron/);
 
@@ -63,7 +70,9 @@ test.describe('expediente en drawer', () => {
 
   test('cerrar con cambios sin guardar pide confirmación', async ({ page }) => {
     await abrirExpediente(page);
+    await expect(page.locator('#btnToggleEditExp')).toBeVisible();
     await page.locator('#btnToggleEditExp').click();
+    await expect(page.locator('#expNombres')).toBeEditable();
     await page.fill('#expNombres', 'Cambio sin guardar');
     await page.locator(CERRAR).click();
 
@@ -72,6 +81,7 @@ test.describe('expediente en drawer', () => {
     await expect(page.locator(DRAWER)).toHaveClass(/open/);
 
     await page.locator(CERRAR).click();
+    await expect(page.locator('#modalConfirmacion')).toHaveClass(/open/);
     await page.locator('#btnConfirmacionAceptar').click();
     await expect(page.locator(DRAWER)).not.toHaveClass(/open/);
   });
@@ -79,11 +89,16 @@ test.describe('expediente en drawer', () => {
   test('un retirado conserva su identidad en el drawer', async ({ page }) => {
     await page.goto('/padron');
     await page.locator('#btnPadronArchivo').click();
-    const filas = page.locator('#tbodyBeneficiarios tr[data-id]');
-    if (!(await filas.count())) return;
+    await expect(page).toHaveURL(/vista=archivo/);
+    const filas = page.locator('#tbodyBeneficiarios tr[data-id]:has(.row-action[href*="archivo=1"])');
+    await expect(filas.first()).toBeVisible();
+    test.skip(!(await filas.count()), 'No hay usuarios en el archivo para probar');
 
-    const nombre = (await filas.first().locator('.padron-user-name').innerText()).trim();
-    await filas.first().locator('.row-action[aria-label="Ver expediente"]').click();
+    // Ancla la fila por id: el listado puede reordenarse entre leer y pulsar.
+    const id = await filas.first().getAttribute('data-id');
+    const fila = page.locator(`#tbodyBeneficiarios tr[data-id="${id}"]`);
+    const nombre = (await fila.locator('.padron-user-name').innerText()).trim();
+    await fila.locator('.row-action[aria-label="Ver expediente"]').click();
     await expect(page.locator(DRAWER)).toHaveClass(/open/);
     await expect(page.locator('#expDrawerNombre')).toContainText(nombre.split(' ')[0]);
   });

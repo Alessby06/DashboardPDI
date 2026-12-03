@@ -1,0 +1,122 @@
+@media print {
+
+     @page {
+       margin: 16mm 14mm;
+     }
+
+     /* Sin interfaz */
+     .topbar,
+     .sidebar,
+     .toast-container,
+     .modal-backdrop,
+     .expediente-sidebar,
+     .expediente-page-nav,
+     .expediente-page-actions,
+     .expediente-sin-expediente {
+       display: none !important;
+     }
+
+     /* Papel blanco, tinta negra, pase lo que pase con el tema */
+     html,
+     body,
+     .app-shell,
+     .main-wrapper,
+     .content-viewport,
+     #view-expediente,
+     #view-expediente .expediente-content-area,
+     #view-expediente .card,
+     #view-expediente .form-group,
+     #view-expediente .form-control,
+     #view-expediente .child-photo-card,
+     #view-expediente .child-photo-frame,
+     #view-expediente .modal-tab-pane {
+       background: #ffffff !important;
+       background-image: none !important;
+       color: #000000 !important;
+       box-shadow: none !important;
+     }
+
+     /* El marco no cabe en una hoja: se suelta entero */
+     #view-expediente {
+       display: block !important;
+       height: auto !important;
+       overflow: visible !important;
+     }
+
+     #view-expediente .expediente-page-body,
+     #view-expediente .expediente-content-area {
+       flex: initial !important;
+       height: auto !important;
+       max-height: none !important;
+       overflow: visible !important;
+     }
+
+     /* La cabecera se conserva: es el titulo del documento */
+     .expediente-page-header {
+       display: flex !important;
+       padding: 0 0 8mm !important;
+       border-bottom: 1.5pt solid #000000 !important;
+       background: transparent !important;
+     }
+
+     .expediente-page-sub {
+       color: #333333 !important;
+     }
+
+     /* Las seis secciones, seguidas y sin cortarse a mitad */
+     #view-expediente .modal-tab-pane {
+       display: block !important;
+       break-inside: auto;
+     }
+
+     /* Ningun bloque queda partido entre dos hojas */
+     #view-expediente .card,
+     #view-expediente .form-group,
+     #view-expediente .child-photo-card,
+     #view-expediente .exp-block,
+     #view-expediente table,
+     #view-expediente tr {
+       break-inside: avoid;
+     }
+
+     /* Un titulo no es la ultima linea de su pagina */
+     #view-expediente h3,
+     #view-expediente h4,
+     #view-expediente h5,
+     #view-expediente .form-label {
+       break-after: avoid;
+     }
+
+     /* Los bordes se notan en gris, no en color */
+     #view-expediente .card,
+     #view-expediente .form-group,
+     #view-expediente .form-control,
+     #view-expediente table,
+     #view-expediente td,
+     #view-expediente th {
+       border-color: #999999 !important;
+     }
+
+     /* Un enlace que no se ve es un enlace que no sirve. Se imprime su
+        destino, que es lo unico que el papel puede hacer con el. */
+     #view-expediente a[href^="http"]::after {
+       content: " (" attr(href) ")";
+       font-size: 8pt;
+       color: #555555;
+       word-break: break-all;
+     }
+
+     /* Pie de hoja: la institucion y el sistema. La fecha de emision la pone
+        el usuario al firmar, no el css.
+
+        flex-basis: 100% es lo que hace que esto baje a su propia linea: sin
+        eso el pseudo-elemento seria un tercer elemento flexible de la cabecera
+        y el pie se imprimiria en horizontal, junto al titulo. */
+     #view-expediente .expediente-page-header::after {
+       content: "Expediente integral del usuario - Sistema PDI, Asociación Cultural Johannes Gutenberg";
+       flex: 0 0 100%;
+       margin-top: 3mm;
+       font-size: 8pt;
+       color: #555555;
+     }
+   }

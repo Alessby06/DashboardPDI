@@ -82,6 +82,27 @@
     max-width: 100vw;
   }
 
+  /* La rail deja de ser una tira nowrap: identidad arriba y secciones en
+     una fila que se desplaza sola. */
+  #modalExpedienteDrawer .expediente-sidebar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  #modalExpedienteDrawer .expediente-tabs {
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .expediente-page-actions--drawer {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   .exp-drawer-identity {
     flex-direction: row;
     flex-wrap: wrap;

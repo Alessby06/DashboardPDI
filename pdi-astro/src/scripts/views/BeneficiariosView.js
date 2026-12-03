@@ -266,16 +266,15 @@ export const BeneficiariosView = {
       if (evento.defaultPrevented || evento.button !== 0
         || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
       evento.preventDefault();
-      void this._abrirExpedienteDrawer(enlace.getAttribute("href"));
+      void this._abrirExpedienteDrawer(enlace.getAttribute("href"), enlace);
     }, true);
   },
 
-  async _abrirExpedienteDrawer(href) {
+  async _abrirExpedienteDrawer(href, disparador = null) {
     if (!href) return;
     try {
       const { ExpedienteView } = await import("../views/ExpedienteView.js");
-      ExpedienteView.initDrawer();
-      if (ExpedienteView.abrirEnDrawer(href)) return;
+      if (ExpedienteView.abrirEnDrawer(href, disparador)) return;
     } catch (error) {
       // Si el módulo no carga, el enlace sigue siendo la salida.
     }
@@ -286,6 +285,10 @@ export const BeneficiariosView = {
   refrescarDesdeExpediente() {
     const lista = BeneficiarioModel.getAll();
     if (Array.isArray(lista) && lista.length) this._allBeneficiarios = lista;
+    // El serial de página solo mira id_estado: un nombre editado no lo cambia
+    // y el repintado se saltaba la fila. Se invalida a propósito.
+    this._lastRenderSerial = "";
+    this._pintadoPorPreSwap = null;
     this.applyFilters(false);
   },
 
@@ -739,10 +742,12 @@ export const BeneficiariosView = {
       return `/expediente?id=${encodeURIComponent(b.id)}`;
     }
     // El código y el id numérico pueden repetirse entre el archivo y el padrón.
-    // El id canónico de persona es el único que distingue al retirado correcto.
-    return b._personaId
-      ? `/expediente?persona=${encodeURIComponent(b._personaId)}`
-      : `/expediente?codigo=${encodeURIComponent(b.codigo)}`;
+    // `archivo=1` le dice a la página/drawer que ese código es del retirado y
+    // no debe ganar un activo homónimo.
+    const params = new URLSearchParams({ archivo: "1" });
+    if (b._personaId) params.set("persona", b._personaId);
+    else params.set("codigo", b.codigo);
+    return `/expediente?${params.toString()}`;
   },
 
   /** Refleja la vista actual en el botón, el título y el alta de usuarios. */
