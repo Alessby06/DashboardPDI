@@ -22,6 +22,10 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn-action secondary pdi-motion" id="btnReporteBtf">
+                    <Icon name="archivo.documento" size={14} />
+                    <span>Reportes</span>
+                  </button>
                   <button type="button" class="btn-action secondary pdi-motion" id="btnVolverKanbanDesdeBtf">
                     <Icon name="accion.volver" size={14} />
                     <span>Volver al Tablero</span>
@@ -30,7 +34,7 @@ const { active = false } = Astro.props;
               </div>
 
               <!-- Resumen de impacto BTF -->
-              <div class="social-stats-row">
+              <div class="social-stats-row social-stats-row--5">
                 <div class="social-stat-card">
                   <span class="social-stat-label">Sesiones BTF Realizadas</span>
                   <span class="social-stat-val" id="statBtfSesiones">0</span>
@@ -47,6 +51,34 @@ const { active = false } = Astro.props;
                   <span class="social-stat-label">Aliados BTF Activos</span>
                   <span class="social-stat-val" id="statBtfAliados">0</span>
                 </div>
+                <div class="social-stat-card">
+                  <span class="social-stat-label">Familias cubiertas</span>
+                  <span class="social-stat-val text-favorable" id="statBtfCobertura">0</span>
+                </div>
+              </div>
+
+              <!-- Ciclos BTF: agrupan las 4 sesiones por grupo de familias -->
+              <div class="social-subview-card" style="margin-top: 14px;">
+                <div class="social-subview-header">
+                  <div class="social-subview-title-group">
+                    <div class="social-subview-icon-box blue">
+                      <Icon name="nav.grupo" size={20} />
+                    </div>
+                    <div>
+                      <h3 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0;">
+                        Ciclos BTF
+                      </h3>
+                      <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
+                        Agrupa las cuatro sesiones de un mismo grupo y mide su avance.
+                      </p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-action secondary pdi-motion" id="btnNuevoCicloBtf">
+                    <Icon name="accion.agregar" size={14} />
+                    <span>Nuevo ciclo</span>
+                  </button>
+                </div>
+                <div id="listaCiclosBtf" class="btf-ciclos-grid"></div>
               </div>
 
               <!-- Formulario de registro de sesión BTF -->
@@ -69,6 +101,29 @@ const { active = false } = Astro.props;
                     <label for="btfAliado" class="form-label">Aliado / Local Anfitrión</label>
                     <input type="text" id="btfAliado" class="form-control" list="datalistAliadosBtf" placeholder="Buscar iglesia, colegio o local..." autocomplete="off" />
                     <datalist id="datalistAliadosBtf"></datalist>
+                  </div>
+                </div>
+
+                <div class="btf-form-row-3">
+                  <div class="form-group">
+                    <label for="btfEstado" class="form-label">Estado de la sesión</label>
+                    <select id="btfEstado" class="form-control">
+                      <option value="programada">Programada</option>
+                      <option value="realizada" selected>Realizada</option>
+                      <option value="cancelada">Cancelada</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="btfCiclo" class="form-label">Ciclo BTF</label>
+                    <select id="btfCiclo" class="form-control">
+                      <option value="">Cargando ciclos...</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="btfCaso" class="form-label">Caso ASP vinculado</label>
+                    <select id="btfCaso" class="form-control">
+                      <option value="">Cargando casos...</option>
+                    </select>
                   </div>
                 </div>
 
@@ -105,8 +160,15 @@ const { active = false } = Astro.props;
                   </div>
                   <div class="form-group">
                     <label for="btfResponsable" class="form-label">Responsable (ASP / Facilitadora)</label>
-                    <input type="text" id="btfResponsable" class="form-control" placeholder="Trabajadora social o facilitadora" />
+                    <select id="btfResponsable" class="form-control">
+                      <option value="">Seleccionar responsable...</option>
+                    </select>
                   </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="btfApoyos" class="form-label">Apoyos (opcional, varios con Ctrl/Cmd)</label>
+                  <select id="btfApoyos" class="form-control" multiple size="3" aria-label="Apoyos del taller BTF"></select>
                 </div>
 
                 <div class="form-group">
@@ -127,16 +189,190 @@ const { active = false } = Astro.props;
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width: 11%;">Fecha</th>
-                      <th style="width: 16%;">Sede & Distrito</th>
-                      <th style="width: 31%;">Sesión del Ciclo BTF</th>
-                      <th style="width: 18%;">Aliado / Anfitrión</th>
+                      <th style="width: 10%;">Fecha</th>
+                      <th style="width: 15%;">Sede & Distrito</th>
+                      <th style="width: 27%;">Sesión del Ciclo BTF</th>
+                      <th style="width: 16%;">Aliado / Anfitrión</th>
                       <th style="width: 12%; text-align: center;">Asistentes</th>
                       <th style="width: 12%;">Responsable</th>
+                      <th style="width: 8%; text-align: center;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyTalleresBtf"></tbody>
                 </table>
+              </div>
+
+              <!-- Drawer: nuevo ciclo -->
+              <div class="modal-backdrop drawer" id="drawerCicloBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Nuevo ciclo BTF</h3>
+                      <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Agrupa las sesiones de un mismo grupo de familias.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarCicloBtf" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="form-group">
+                      <label for="cicloNombre" class="form-label">Nombre del ciclo <span class="req">*</span></label>
+                      <input type="text" id="cicloNombre" class="form-control" placeholder="Ej. Escuela para Padres Santa Rosa 2026" maxlength="120" />
+                    </div>
+                    <div class="form-group">
+                      <label for="cicloSede" class="form-label">Sede <span class="req">*</span></label>
+                      <select id="cicloSede" class="form-control">
+                        <option value="">Seleccionar sede...</option>
+                        {SEDES_OPERATIVAS.map((s) => (
+                          <option value={s.nombre}>{s.etiqueta}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="cicloFecha" class="form-label">Fecha de inicio</label>
+                      <input type="date" id="cicloFecha" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                      <label for="cicloObs" class="form-label">Observaciones</label>
+                      <textarea id="cicloObs" class="form-control" rows="2" maxlength="300" placeholder="Grupo, alianza o acuerdos iniciales..."></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarCicloBtf">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarCicloBtf">Crear ciclo</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: asistencia nominal de una sesión -->
+              <div class="modal-backdrop drawer" id="drawerAsistenciaBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Asistencia de la sesión</h3>
+                      <p id="asistenciaSesionLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Selecciona cuidadores del padrón o agrega invitados.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarAsistenciaBtf" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="form-group">
+                      <label for="buscarAsistenteBtf" class="form-label">Buscar en el padrón</label>
+                      <input type="search" id="buscarAsistenteBtf" class="form-control" placeholder="Nombre, código o DNI..." autocomplete="off" />
+                    </div>
+                    <div id="listaBeneficiariosBtf" class="btf-asistencia-lista" role="group" aria-label="Cuidadores del padrón"></div>
+                    <div class="btf-asistencia-invitado">
+                      <input type="text" id="invitadoNombreBtf" class="form-control" placeholder="Invitado no registrado" maxlength="80" />
+                      <input type="text" id="invitadoParentescoBtf" class="form-control" placeholder="Parentesco" maxlength="40" />
+                      <button type="button" class="btn-action secondary" id="btnAgregarInvitadoBtf">Agregar</button>
+                    </div>
+                    <div id="invitadosBtf" class="btf-invitados" aria-live="polite"></div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarAsistenciaBtf">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarAsistenciaBtf">Guardar asistencia</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: estado y cancelación -->
+              <div class="modal-backdrop drawer" id="drawerEstadoBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Editar sesión</h3>
+                      <p id="estadoBtfLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Cambia el estado o deja una observación.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarEstadoBtf" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <input type="hidden" id="estadoBtfId" value="" />
+                    <div class="form-group">
+                      <label for="estadoBtfSelect" class="form-label">Estado</label>
+                      <select id="estadoBtfSelect" class="form-control">
+                        <option value="programada">Programada</option>
+                        <option value="realizada">Realizada</option>
+                        <option value="cancelada">Cancelada</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoBtfMotivo" class="form-label">Motivo de cancelación</label>
+                      <textarea id="estadoBtfMotivo" class="form-control" rows="2" maxlength="200" placeholder="Obligatorio si la sesión se cancela."></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoBtfObs" class="form-label">Observaciones</label>
+                      <textarea id="estadoBtfObs" class="form-control" rows="2" maxlength="300"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarEstadoBtf">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarEstadoBtf">Guardar</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: reportes por sede y mes -->
+              <div class="modal-backdrop drawer" id="drawerReporteBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Reportes BTF</h3>
+                      <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Sesiones, cobertura única y exportación por sede/mes.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarReporteBtf" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="btf-form-row-2">
+                      <div class="form-group">
+                        <label for="reporteBtfMes" class="form-label">Mes</label>
+                        <input type="month" id="reporteBtfMes" class="form-control" />
+                      </div>
+                      <div class="form-group">
+                        <label for="reporteBtfSede" class="form-label">Sede</label>
+                        <select id="reporteBtfSede" class="form-control">
+                          <option value="">Todas las sedes</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="social-stats-row" style="margin-bottom: 0;">
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Sesiones</span>
+                        <span class="social-stat-val" id="reporteBtfSesiones">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Familias únicas</span>
+                        <span class="social-stat-val text-favorable" id="reporteBtfCobertura">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Asistencias</span>
+                        <span class="social-stat-val" id="reporteBtfAsistencias">0</span>
+                      </div>
+                    </div>
+                    <div class="table-container" style="max-height: 320px; overflow: auto;">
+                      <table class="data-table" style="min-width: 560px;">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>Sede</th>
+                            <th>Sesión</th>
+                            <th style="text-align: center;">Asistentes</th>
+                            <th style="text-align: center;">Únicos</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tablaReporteBtf"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnReporteBtfCerrar">Cerrar</button>
+                    <button type="button" class="btn-action primary" id="btnExportarReporteBtf">Exportar CSV</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

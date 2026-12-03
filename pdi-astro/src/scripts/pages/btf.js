@@ -3,6 +3,8 @@
 // ===========================================================================
 import "../core/legacy-globals.js";
 import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
+import { fetchCasosSociales } from "../core/db.js";
+import { CasoSocialModel } from "../models/CasoSocialModel.js";
 import { TalleresBtfView } from "../views/TalleresBtfView.js";
 
 let enlazado = false;
@@ -19,6 +21,13 @@ function montar() {
 async function iniciar() {
   if (!(await arrancarComun())) return;
   enlazar();
+  if (!CasoSocialModel.getAll().length) {
+    try {
+      CasoSocialModel.aplicarDatos(await fetchCasosSociales());
+    } catch (err) {
+      console.warn("[PDI] No se pudieron cargar los casos para BTF:", err?.message || err);
+    }
+  }
   montar();
   publicarRefresco(montar);
   console.log("[PDI] Talleres BTF listos (btf.astro).");

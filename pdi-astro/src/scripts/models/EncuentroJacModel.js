@@ -9,7 +9,11 @@
 //  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac } from '../core/db.js';
+import {
+  fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac,
+  fetchAsistentesJac, guardarAsistenciaJac, actualizarEstadoEncuentroJac,
+  fetchAsistenciasJac,
+} from '../core/db.js';
 import { resumenEncuentrosJac, prepararEncuentroJac, TIPOS_JAC } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_encuentros_jac';
@@ -29,6 +33,7 @@ function usuarioActivo() {
 
 export const EncuentroJacModel = {
   _cache: null,
+  _asistencias: null,
 
   async cargar() {
     if (this._cache) return this._cache;
@@ -43,6 +48,47 @@ export const EncuentroJacModel = {
 
   getAll() {
     return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  async cargarAsistencias({ forzar = false } = {}) {
+    if (this._asistencias && !forzar) return this._asistencias;
+    this._asistencias = await fetchAsistenciasJac();
+    return this._asistencias;
+  },
+
+  getAsistencias() {
+    return Array.isArray(this._asistencias) ? this._asistencias : [];
+  },
+
+  async cargarAsistentes(encuentroId) {
+    return fetchAsistentesJac(encuentroId);
+  },
+
+  async guardarAsistentes(encuentroId, lista) {
+    const res = await guardarAsistenciaJac(encuentroId, lista);
+    if (res.ok) {
+      this._asistencias = null;
+      this._cache = this.getAll().map((e) => (
+        String(e._id) === String(encuentroId)
+          ? {
+            ...e,
+            participantesNinos: res.ninos,
+            participantesPreadolescentes: res.preadolescentes,
+            lideresIglesia: res.lideres,
+            estado: (res.ninos + res.preadolescentes + res.lideres) > 0 && e.estado !== 'cancelada' ? 'realizada' : e.estado,
+          }
+          : e
+      ));
+    }
+    return res;
+  },
+
+  async cambiarEstado(encuentroId, estado, motivo = '', observaciones = null) {
+    const res = await actualizarEstadoEncuentroJac(encuentroId, { estado, motivo, observaciones });
+    if (!res.ok) return res;
+    this._asistencias = null;
+    this._cache = this.getAll().map((e) => (String(e._id) === String(res.registro._id) ? res.registro : e));
+    return res;
   },
 
   async migrarLocales() {

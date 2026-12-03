@@ -22,6 +22,10 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn-action secondary pdi-motion" id="btnReporteJac">
+                    <Icon name="archivo.documento" size={14} />
+                    <span>Reportes</span>
+                  </button>
                   <button type="button" class="btn-action secondary pdi-motion" id="btnVolverKanbanDesdeJac">
                     <Icon name="accion.volver" size={14} />
                     <span>Volver al Tablero</span>
@@ -30,7 +34,7 @@ const { active = false } = Astro.props;
               </div>
 
               <!-- Resumen de impacto JAC -->
-              <div class="social-stats-row">
+              <div class="social-stats-row social-stats-row--5">
                 <div class="social-stat-card">
                   <span class="social-stat-label">Encuentros JAC Realizados</span>
                   <span class="social-stat-val" id="statJacEncuentros">0</span>
@@ -46,6 +50,10 @@ const { active = false } = Astro.props;
                 <div class="social-stat-card">
                   <span class="social-stat-label">Iglesias / Aliados JAC</span>
                   <span class="social-stat-val" id="statJacAliados">0</span>
+                </div>
+                <div class="social-stat-card">
+                  <span class="social-stat-label">NNA únicos</span>
+                  <span class="social-stat-val text-favorable" id="statJacCobertura">0</span>
                 </div>
               </div>
 
@@ -67,8 +75,27 @@ const { active = false } = Astro.props;
                   </div>
                   <div class="form-group">
                     <label for="jacIglesia" class="form-label">Iglesia / Pastor Aliado</label>
-                    <input type="text" id="jacIglesia" class="form-control" list="datalistAliadosJac" placeholder="Buscar iglesia o pastor aliado..." autocomplete="off" />
-                    <datalist id="datalistAliadosJac"></datalist>
+                    <select id="jacIglesia" class="form-control">
+                      <option value="">Seleccionar iglesia...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="btf-form-row-2">
+                  <div class="form-group">
+                    <label for="jacEstado" class="form-label">Estado del encuentro</label>
+                    <select id="jacEstado" class="form-control">
+                      <option value="programada">Programada</option>
+                      <option value="realizada" selected>Realizada</option>
+                      <option value="cancelada">Cancelada</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Consentimiento</label>
+                    <label class="btf-sesion-pill">
+                      <input type="checkbox" id="jacConsentimiento" />
+                      <span>Imagen y datos autorizados</span>
+                    </label>
                   </div>
                 </div>
 
@@ -111,7 +138,14 @@ const { active = false } = Astro.props;
 
                 <div class="form-group">
                   <label for="jacFacilitadora" class="form-label">Facilitadora PDI Enlace (Quien registra)</label>
-                  <input type="text" id="jacFacilitadora" class="form-control" placeholder="Facilitadora territorial o equipo ASP" />
+                  <select id="jacFacilitadora" class="form-control">
+                    <option value="">Seleccionar facilitadora...</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="jacApoyos" class="form-label">Apoyos (opcional, varios con Ctrl/Cmd)</label>
+                  <select id="jacApoyos" class="form-control" multiple size="3" aria-label="Apoyos del encuentro JAC"></select>
                 </div>
 
                 <div class="form-group">
@@ -132,16 +166,153 @@ const { active = false } = Astro.props;
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width: 11%;">Fecha</th>
-                      <th style="width: 16%;">Sede & Distrito</th>
-                      <th style="width: 30%;">Modalidad JAC</th>
-                      <th style="width: 19%;">Iglesia / Pastor Aliado</th>
+                      <th style="width: 10%;">Fecha</th>
+                      <th style="width: 15%;">Sede & Distrito</th>
+                      <th style="width: 27%;">Modalidad JAC</th>
+                      <th style="width: 17%;">Iglesia / Pastor Aliado</th>
                       <th style="width: 12%; text-align: center;">Asistentes NNA</th>
                       <th style="width: 12%;">Facilitadora</th>
+                      <th style="width: 7%; text-align: center;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyEncuentrosJac"></tbody>
                 </table>
+              </div>
+
+              <!-- Drawer: asistencia nominal de un encuentro -->
+              <div class="modal-backdrop drawer" id="drawerAsistenciaJac" inert aria-hidden="true">
+                <div class="modal-box drawer-box" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Asistencia del encuentro</h3>
+                      <p id="asistenciaSesionJacLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Selecciona NNA del padrón o agrega invitados.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarAsistenciaJac" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="form-group">
+                      <label for="buscarAsistenteJac" class="form-label">Buscar en el padrón</label>
+                      <input type="search" id="buscarAsistenteJac" class="form-control" placeholder="Nombre, código o DNI..." autocomplete="off" />
+                    </div>
+                    <div id="listaBeneficiariosJac" class="btf-asistencia-lista" role="group" aria-label="NNA del padrón"></div>
+                    <div class="btf-asistencia-invitado btf-asistencia-invitado--4">
+                      <input type="text" id="invitadoNombreJac" class="form-control" placeholder="Invitado no registrado" maxlength="80" />
+                      <select id="invitadoTipoJac" class="form-control" aria-label="Tipo de invitado">
+                        <option value="nino">Niño/a (3–12)</option>
+                        <option value="preadolescente">Preadolescente (13+)</option>
+                        <option value="lider">Líder / maestro</option>
+                      </select>
+                      <input type="number" id="invitadoEdadJac" class="form-control" min="0" max="99" placeholder="Edad" />
+                      <button type="button" class="btn-action secondary" id="btnAgregarInvitadoJac">Agregar</button>
+                    </div>
+                    <div id="invitadosJac" class="btf-invitados" aria-live="polite"></div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarAsistenciaJac">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarAsistenciaJac">Guardar asistencia</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: estado y cancelación JAC -->
+              <div class="modal-backdrop drawer" id="drawerEstadoJac" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Editar encuentro</h3>
+                      <p id="estadoJacLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Cambia el estado o deja una observación.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarEstadoJac" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <input type="hidden" id="estadoJacId" value="" />
+                    <div class="form-group">
+                      <label for="estadoJacSelect" class="form-label">Estado</label>
+                      <select id="estadoJacSelect" class="form-control">
+                        <option value="programada">Programada</option>
+                        <option value="realizada">Realizada</option>
+                        <option value="cancelada">Cancelada</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoJacMotivo" class="form-label">Motivo de cancelación</label>
+                      <textarea id="estadoJacMotivo" class="form-control" rows="2" maxlength="200" placeholder="Obligatorio si el encuentro se cancela."></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoJacObs" class="form-label">Observaciones</label>
+                      <textarea id="estadoJacObs" class="form-control" rows="2" maxlength="300"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarEstadoJac">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarEstadoJac">Guardar</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: reportes JAC por sede y mes -->
+              <div class="modal-backdrop drawer" id="drawerReporteJac" inert aria-hidden="true">
+                <div class="modal-box drawer-box" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Reportes JAC</h3>
+                      <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Encuentros, cobertura única de NNA y exportación por sede/mes.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarReporteJac" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="btf-form-row-2">
+                      <div class="form-group">
+                        <label for="reporteJacMes" class="form-label">Mes</label>
+                        <input type="month" id="reporteJacMes" class="form-control" />
+                      </div>
+                      <div class="form-group">
+                        <label for="reporteJacSede" class="form-label">Sede</label>
+                        <select id="reporteJacSede" class="form-control">
+                          <option value="">Todas las sedes</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="social-stats-row" style="margin-bottom: 0;">
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Encuentros</span>
+                        <span class="social-stat-val" id="reporteJacSesiones">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">NNA únicos</span>
+                        <span class="social-stat-val text-favorable" id="reporteJacCobertura">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Asistencias</span>
+                        <span class="social-stat-val" id="reporteJacAsistencias">0</span>
+                      </div>
+                    </div>
+                    <div class="table-container" style="max-height: 320px; overflow: auto;">
+                      <table class="data-table" style="min-width: 560px;">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>Sede</th>
+                            <th>Encuentro</th>
+                            <th style="text-align: center;">NNA</th>
+                            <th style="text-align: center;">Únicos</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tablaReporteJac"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnReporteJacCerrar">Cerrar</button>
+                    <button type="button" class="btn-action primary" id="btnExportarReporteJac">Exportar CSV</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -8,7 +8,12 @@
 //  quedaron en localStorage y, si todo se migra, la clave local se elimina.
 // ===========================================================================
 import { StorageService } from './StorageService.js';
-import { fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf } from '../core/db.js';
+import {
+  fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf,
+  fetchCiclosBtf, crearCicloBtf,
+  fetchAsistentesBtf, guardarAsistenciaBtf, actualizarEstadoTallerBtf,
+  fetchAsistenciasBtf,
+} from '../core/db.js';
 import { resumenTalleresBtf, prepararTallerBtf, SESIONES_BTF } from '../utils/actividades.js';
 
 const STORAGE_KEY = 'pdi_talleres_btf';
@@ -28,6 +33,8 @@ function usuarioActivo() {
 
 export const TallerBtfModel = {
   _cache: null,
+  _ciclos: null,
+  _asistencias: null,
 
   /** Carga los talleres desde la nube una vez por sesión. */
   async cargar() {
@@ -43,6 +50,63 @@ export const TallerBtfModel = {
 
   getAll() {
     return Array.isArray(this._cache) ? this._cache : [];
+  },
+
+  async cargarCiclos({ sede = '' } = {}) {
+    if (this._ciclos) return this._ciclos;
+    this._ciclos = await fetchCiclosBtf({ sede });
+    return this._ciclos;
+  },
+
+  getCiclos() {
+    return Array.isArray(this._ciclos) ? this._ciclos : [];
+  },
+
+  async cargarAsistencias({ forzar = false } = {}) {
+    if (this._asistencias && !forzar) return this._asistencias;
+    this._asistencias = await fetchAsistenciasBtf();
+    return this._asistencias;
+  },
+
+  getAsistencias() {
+    return Array.isArray(this._asistencias) ? this._asistencias : [];
+  },
+
+  async crearCiclo(data = {}) {
+    const res = await crearCicloBtf(data);
+    if (!res.ok) return res;
+    this._ciclos = [res.ciclo, ...this.getCiclos()];
+    return res;
+  },
+
+  async cargarAsistentes(tallerId) {
+    return fetchAsistentesBtf(tallerId);
+  },
+
+  async guardarAsistentes(tallerId, lista) {
+    const res = await guardarAsistenciaBtf(tallerId, lista);
+    if (res.ok) {
+      this._asistencias = null;
+      this._cache = this.getAll().map((t) => (
+        String(t._id) === String(tallerId)
+          ? {
+            ...t,
+            participantesPadres: res.padres,
+            familiasPadron: res.familias,
+            estado: res.padres > 0 && t.estado !== 'cancelada' ? 'realizada' : t.estado,
+          }
+          : t
+      ));
+    }
+    return res;
+  },
+
+  async cambiarEstado(tallerId, estado, motivo = '', observaciones = null) {
+    const res = await actualizarEstadoTallerBtf(tallerId, { estado, motivo, observaciones });
+    if (!res.ok) return res;
+    this._asistencias = null;
+    this._cache = this.getAll().map((t) => (String(t._id) === String(res.registro._id) ? res.registro : t));
+    return res;
   },
 
   /**
