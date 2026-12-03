@@ -638,7 +638,8 @@
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
-  overflow: hidden;
+  /* Sin recorte: el foco y cualquier realce del chip deben poder salir de la
+     línea. El ajuste horizontal lo hace el propio chip (min-width + ellipsis). */
 }
 
 #tablaColaboradores .badge-estrategia-mini {
@@ -678,6 +679,13 @@
 
 #tablaColaboradores .badge-estrategia-mas:active {
   background: var(--chart-blue-border);
+}
+
+/* Red de seguridad: aunque otro script vuelva a marcar el chip como botón,
+   la celda no se mueve (el id gana a las repeticiones de .pdi-motion).
+   El realce de color sigue siendo la señal. */
+#tablaColaboradores .colab-estrategias .pdi-motion {
+  transform: none;
 }
 
 #tablaColaboradores .badge-estrategia-mas:focus-visible {

@@ -82,7 +82,9 @@ function programasTablaHtml(colab) {
   if (!resto) return chips;
 
   const ocultos = `También: ${estrategias.slice(2).join(' · ')}`;
-  return `${chips}<button type="button" class="badge-estrategia-mini badge-estrategia-mas" ${attrsDe(`window.verColaborador('${escapar(colab.id)}')`)} title="${escapar(ocultos)}" aria-label="Ver ${resto} programa${resto === 1 ? '' : 's'} más">+${resto}</button>`;
+  // data-no-motion: es un chip, no un botón de acción. El contrato de botones
+  // lo levantaba 1.5 px y el borde superior quedaba recortado en la fila.
+  return `${chips}<button type="button" class="badge-estrategia-mini badge-estrategia-mas" data-no-motion ${attrsDe(`window.verColaborador('${escapar(colab.id)}')`)} title="${escapar(ocultos)}" aria-label="Ver ${resto} programa${resto === 1 ? '' : 's'} más">+${resto}</button>`;
 }
 
 export const ColaboradoresView = {
