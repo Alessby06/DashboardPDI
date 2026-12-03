@@ -378,54 +378,45 @@ export const ExpedienteView = {
    * listados: aqui releer la URL en cada repintado es justo lo que hace falta,
    * porque el boton de atras y el de siguiente cambian el id sin recargar.
    */
-  render() {
-    const estadoSinExpediente = document.getElementById("expSinExpediente");
-
-    // Un enlace puede venir por codigo (openExpedienteByCodigo) en vez de por
-    // id. Se resuelve y se reescribe la URL con replaceState: no es un paso
-    // que el usuario pueda deshacer, es la misma direccion en otra forma. Asi
-    // todo lo de aqui abajo trabaja con un solo criterio.
-    //
-    // El codigo se quita de la URL, no se deja al lado. Con las dos, la
-    // direccion que se comparte seria "?codigo=X&id=3", y bastaria con que
-    // alguien la tocara para que las dos dejaran de concordar sin que nada se
-    // avise. El codigo solo sobrevive en la barra cuando no se pudo resolver,
-    // que es justo cuando hace falta para poder explicar el error.
+  _leerSolicitud() {
     const params = new URLSearchParams(window.location.search);
-    const codigoPedido = params.get("codigo");
-    const personaPedida = params.get("persona");
+    return {
+      id: params.get("id"),
+      codigo: params.get("codigo"),
+      persona: params.get("persona"),
+    };
+  },
+
+  _resolverSolicitud(solicitud, { reescribirUrl = true } = {}) {
+    const s = { ...solicitud };
     let codigoNoEncontrado = null;
 
-    if (codigoPedido) {
-      if (params.get("id")) {
-        // Llegan las dos. Manda el id, que es la clave que la pagina sabe leer,
-        // y el codigo se va por redundante, diga o no lo que dijera.
-        this._obtenerFiltros().escribir({}, { quitar: ["codigo"] });
+    if (s.codigo) {
+      if (s.id) {
+        if (reescribirUrl) this._obtenerFiltros().escribir({}, { quitar: ["codigo"] });
+        s.codigo = null;
       } else {
-        const activoPorCodigo = BeneficiarioModel.getByCodigo(codigoPedido);
+        const activoPorCodigo = BeneficiarioModel.getByCodigo(s.codigo);
         const archivoPorCodigo = this._rolEsDirectivo()
-          ? BeneficiarioModel.getRetiradoByCodigo(codigoPedido)
+          ? BeneficiarioModel.getRetiradoByCodigo(s.codigo)
           : null;
-
         if (activoPorCodigo) {
-          // Entre activos el id es estable: se puede reescribir la URL.
-          this._obtenerFiltros().escribir({ id: activoPorCodigo.id }, { quitar: ["codigo"] });
-          return this.render();
+          if (reescribirUrl) this._obtenerFiltros().escribir({ id: activoPorCodigo.id }, { quitar: ["codigo"] });
+          s.id = String(activoPorCodigo.id);
+          s.codigo = null;
+        } else if (!archivoPorCodigo) {
+          codigoNoEncontrado = s.codigo;
         }
-        // Un inactivo conserva el código en la URL: su id puede chocar con el
-        // de un activo, y reescribirlo abriría a la persona equivocada.
-        if (!archivoPorCodigo) codigoNoEncontrado = codigoPedido;
       }
     }
 
-    const f = this._obtenerFiltros().leer();
-    // Un inactivo solo se abre desde el archivo, y solo para dirección. El
-    // resto del sistema sigue leyendo getById(), que no lo incluye.
-    // `persona` es el id canónico: a diferencia del código o del id numérico,
-    // no se repite entre el padrón activo y el archivo.
+    const f = reescribirUrl
+      ? this._obtenerFiltros().leer()
+      : { id: s.id || null, codigo: s.codigo || null };
+
     let usuario = null;
-    if (personaPedida && this._rolEsDirectivo()) {
-      usuario = BeneficiarioModel.getRetiradoByPersonaId(personaPedida);
+    if (s.persona && this._rolEsDirectivo()) {
+      usuario = BeneficiarioModel.getRetiradoByPersonaId(s.persona);
     } else {
       usuario = f.id
         ? (BeneficiarioModel.getById(f.id)
@@ -435,7 +426,16 @@ export const ExpedienteView = {
           : null);
     }
 
-    if (!usuario) {
+    return { usuario, codigoNoEncontrado, f, solicitud: s };
+  },
+
+  _pintarSinExpediente({ solicitud, resultado }) {
+    const estadoSinExpediente = document.getElementById("expSinExpediente");
+    const f = resultado.f;
+    const codigoNoEncontrado = resultado.codigoNoEncontrado;
+    const codigoPedido = solicitud.codigo;
+
+    if (!resultado.usuario) {
       this._id = null;
       this._pidHidratado = null;
       this._usuarioActual = null;
@@ -531,7 +531,10 @@ export const ExpedienteView = {
       }
       return;
     }
+  },
 
+  _pintarUsuario(usuario) {
+    const estadoSinExpediente = document.getElementById("expSinExpediente");
     const viewRoot = document.getElementById("view-expediente");
     if (viewRoot) {
       viewRoot.removeAttribute("data-cargando");
@@ -552,6 +555,21 @@ export const ExpedienteView = {
     this._hidratarExpediente(usuario);
     this._pintar(usuario, caso);
     this._pintarPosicion();
+  },
+
+  _repintar() {
+    if (this._usuarioActual) {
+      this._pintarUsuario(this._usuarioActual);
+      return;
+    }
+    this.render();
+  },
+
+  render() {
+    const solicitud = this._leerSolicitud();
+    const resultado = this._resolverSolicitud(solicitud, { reescribirUrl: true });
+    if (!resultado.usuario) return this._pintarSinExpediente({ solicitud, resultado });
+    this._pintarUsuario(resultado.usuario);
   },
 
   /** Aplica la copia de sesión sobre el objeto que se va a pintar. */
@@ -580,7 +598,7 @@ export const ExpedienteView = {
       fresco._trazVencida = false;
       const actual = BeneficiarioModel.reemplazarDesdeNube(fresco);
       guardarCacheSesion(clave, fresco, { ttlMs: TTL_EXPEDIENTE_MS, maxBytes: 512000 });
-      if (actual && this._id === actual.id) this.render();
+      if (actual && this._id === actual.id) this._repintar();
     } catch (err) {
       console.warn('[PDI] No se pudo refrescar el expediente puntual:', err?.message || err);
     }
@@ -1592,7 +1610,7 @@ export const ExpedienteView = {
     if (typeof document !== "undefined") {
       document.body.classList.remove("pdi-editando");
     }
-    this.render();
+    this._repintar();
   },
 
   /**
@@ -1984,7 +2002,7 @@ export const ExpedienteView = {
     if (typeof document !== "undefined") {
       document.body.classList.remove("pdi-editando");
     }
-    this.render();
+    this._repintar();
     ToastView.show("Expediente Actualizado", `Los cambios en ${b.nombres} ${b.apellidos} se guardaron y auditaron correctamente.`, "success");
     } finally {
       this._guardandoExpediente = false;
