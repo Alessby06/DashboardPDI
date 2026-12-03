@@ -7,7 +7,7 @@ import Icon from '../components/Icon.astro';
 <AppLayout title="Dashboard General" currentPage="dashboard">
   <section class="app-view active" id="view-dashboard">
     <div class="dash-page">
-      <header class="dash-cabecera">
+      <header class="dash-cabecera is-chips">
         <div class="dash-cabecera-texto">
           <p class="dash-eyebrow">
             <span class="dash-eyebrow-app">Infancia Saludable · </span>Comas y Carabayllo
@@ -16,7 +16,17 @@ import Icon from '../components/Icon.astro';
           </p>
           <h1 class="dash-titulo"><time id="dashFolioFecha">hoy</time></h1>
         </div>
-        <nav class="dash-ambito" id="dashChips" aria-label="Ámbito del tablero"></nav>
+        <nav class="dash-ambito" id="dashChips" aria-label="Ámbito del tablero">
+          <button type="button" class="dash-chip" data-value="all" aria-pressed="true">Todas</button>
+          <button type="button" class="dash-chip" data-value="Comas" aria-pressed="false">Comas</button>
+          <button type="button" class="dash-chip" data-value="Carabayllo" aria-pressed="false">Carabayllo</button>
+          <button type="button" class="dash-chip" data-value="San Pedro" aria-pressed="false">San Pedro</button>
+          <button type="button" class="dash-chip" data-value="El Progreso" aria-pressed="false">El Progreso</button>
+          <button type="button" class="dash-chip" data-value="Año Nuevo" aria-pressed="false">Año Nuevo</button>
+          <button type="button" class="dash-chip" data-value="Santa Rosa" aria-pressed="false">Santa Rosa</button>
+          <button type="button" class="dash-chip" data-value="Los Bendecidos" aria-pressed="false">Los Bendecidos</button>
+          <button type="button" class="dash-chip" data-value="La Libertad" aria-pressed="false">La Libertad</button>
+        </nav>
         <div class="dash-acciones">
           <div class="dash-selector-wrap">
             <label for="dashSelectSede" class="dash-sr-only">Filtrar por sede o distrito</label>
@@ -377,6 +387,10 @@ import Icon from '../components/Icon.astro';
             });
             var sel = document.getElementById("dashSelectSede");
             if (sel) sel.value = filtroSede;
+            var chips = document.querySelectorAll("#dashChips .dash-chip");
+            for (var ci = 0; ci < chips.length; ci++) {
+              chips[ci].setAttribute("aria-pressed", String(chips[ci].getAttribute("data-value") === filtroSede));
+            }
           }
 
           var total = bList.length;

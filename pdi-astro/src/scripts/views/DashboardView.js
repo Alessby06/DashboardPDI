@@ -316,12 +316,15 @@ export const DashboardView = {
       </button>
     `).join("");
 
-    host.addEventListener("click", (evento) => {
-      const chip = evento.target.closest(".dash-chip");
-      if (!chip || select.value === chip.dataset.value) return;
-      select.value = chip.dataset.value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    if (!host.dataset.chipsBound) {
+      host.dataset.chipsBound = "true";
+      host.addEventListener("click", (evento) => {
+        const chip = evento.target.closest(".dash-chip");
+        if (!chip || select.value === chip.dataset.value) return;
+        select.value = chip.dataset.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
 
     const cabecera = select.closest(".dash-cabecera");
     if (cabecera) cabecera.classList.add("is-chips");
