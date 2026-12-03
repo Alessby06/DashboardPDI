@@ -223,6 +223,15 @@ export const SocialKanbanView = {
         }
       });
     }
+    if (!this._cardClickInit) {
+      this._cardClickInit = true;
+      document.getElementById("viewSocialKanban")?.addEventListener("click", (e) => {
+        const card = e.target.closest(".kanban-card");
+        if (!card) return;
+        if (e.target.closest("button, a, input, select, textarea, label")) return;
+        this.openDetalleCaso(card.dataset.id);
+      });
+    }
     this.renderKanban();
   },
 
@@ -467,7 +476,6 @@ export const SocialKanbanView = {
         card.dataset.bloqueada = "1";
       }
       card.setAttribute("data-urgencia", c.urgencia || "Media");
-      card.setAttribute("onclick", `window.PDI?.SocialKanbanView ? window.PDI.SocialKanbanView.openDetalleCaso('${escaparEnManejador(claveCaso(c))}') : null`);
       card.title = tieneSolicitud ? "Solicitud en proceso de revisión por Coordinación. Clic para ver detalles." : "Haz clic para ver la ficha completa del caso";
 
       let actionsHtml = "";
