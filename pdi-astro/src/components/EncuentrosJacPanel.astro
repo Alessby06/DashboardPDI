@@ -130,7 +130,14 @@ const { active = false } = Astro.props;
 
                 <div class="form-group">
                   <label for="jacFacilitadora" class="form-label">Facilitadora PDI Enlace (Quien registra)</label>
-                  <input type="text" id="jacFacilitadora" class="form-control" placeholder="Facilitadora territorial o equipo ASP" />
+                  <select id="jacFacilitadora" class="form-control">
+                    <option value="">Seleccionar facilitadora...</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="jacApoyos" class="form-label">Apoyos (opcional, varios con Ctrl/Cmd)</label>
+                  <select id="jacApoyos" class="form-control" multiple size="3" aria-label="Apoyos del encuentro JAC"></select>
                 </div>
 
                 <div class="form-group">
@@ -151,12 +158,13 @@ const { active = false } = Astro.props;
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width: 11%;">Fecha</th>
-                      <th style="width: 16%;">Sede & Distrito</th>
-                      <th style="width: 30%;">Modalidad JAC</th>
-                      <th style="width: 19%;">Iglesia / Pastor Aliado</th>
+                      <th style="width: 10%;">Fecha</th>
+                      <th style="width: 15%;">Sede & Distrito</th>
+                      <th style="width: 27%;">Modalidad JAC</th>
+                      <th style="width: 17%;">Iglesia / Pastor Aliado</th>
                       <th style="width: 12%; text-align: center;">Asistentes NNA</th>
                       <th style="width: 12%;">Facilitadora</th>
+                      <th style="width: 7%; text-align: center;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyEncuentrosJac"></tbody>
@@ -196,6 +204,44 @@ const { active = false } = Astro.props;
                   <div class="modal-footer">
                     <button type="button" class="btn-action btn-secondary" id="btnCancelarAsistenciaJac">Cancelar</button>
                     <button type="button" class="btn-action primary" id="btnGuardarAsistenciaJac">Guardar asistencia</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: estado y cancelación JAC -->
+              <div class="modal-backdrop drawer" id="drawerEstadoJac" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Editar encuentro</h3>
+                      <p id="estadoJacLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Cambia el estado o deja una observación.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarEstadoJac" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <input type="hidden" id="estadoJacId" value="" />
+                    <div class="form-group">
+                      <label for="estadoJacSelect" class="form-label">Estado</label>
+                      <select id="estadoJacSelect" class="form-control">
+                        <option value="programada">Programada</option>
+                        <option value="realizada">Realizada</option>
+                        <option value="cancelada">Cancelada</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoJacMotivo" class="form-label">Motivo de cancelación</label>
+                      <textarea id="estadoJacMotivo" class="form-control" rows="2" maxlength="200" placeholder="Obligatorio si el encuentro se cancela."></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoJacObs" class="form-label">Observaciones</label>
+                      <textarea id="estadoJacObs" class="form-control" rows="2" maxlength="300"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarEstadoJac">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarEstadoJac">Guardar</button>
                   </div>
                 </div>
               </div>

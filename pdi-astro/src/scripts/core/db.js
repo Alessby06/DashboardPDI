@@ -1964,7 +1964,7 @@ export async function actualizarEstadoTallerBtf(tallerId, { estado, motivo = '',
     const res = await ejecutar(
       `UPDATE type::record('taller_btf', $tid) SET
         estado = $estado,
-        motivo_cancelacion = IF $motivo = NONE OR $motivo = NULL OR $motivo = '' { NONE } ELSE { $motivo },
+        motivo_cancelacion = IF $estado = 'cancelada' AND $motivo != NONE AND $motivo != NULL AND $motivo != '' { $motivo } ELSE { NONE },
         observaciones = IF $obs = NONE { observaciones } ELSE { $obs },
         actualizado_el = time::now()
        RETURN AFTER;`,
@@ -1986,7 +1986,7 @@ export async function actualizarEstadoEncuentroJac(encuentroId, { estado, motivo
     const res = await ejecutar(
       `UPDATE type::record('encuentro_jac', $eid) SET
         estado = $estado,
-        motivo_cancelacion = IF $motivo = NONE OR $motivo = NULL OR $motivo = '' { NONE } ELSE { $motivo },
+        motivo_cancelacion = IF $estado = 'cancelada' AND $motivo != NONE AND $motivo != NULL AND $motivo != '' { $motivo } ELSE { NONE },
         observaciones = IF $obs = NONE { observaciones } ELSE { $obs },
         actualizado_el = time::now()
        RETURN AFTER;`,

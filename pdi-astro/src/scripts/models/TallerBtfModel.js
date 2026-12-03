@@ -87,8 +87,8 @@ export const TallerBtfModel = {
     return res;
   },
 
-  async cambiarEstado(tallerId, estado, motivo = '') {
-    const res = await actualizarEstadoTallerBtf(tallerId, { estado, motivo });
+  async cambiarEstado(tallerId, estado, motivo = '', observaciones = null) {
+    const res = await actualizarEstadoTallerBtf(tallerId, { estado, motivo, observaciones });
     if (!res.ok) return res;
     this._cache = this.getAll().map((t) => (String(t._id) === String(res.registro._id) ? res.registro : t));
     return res;

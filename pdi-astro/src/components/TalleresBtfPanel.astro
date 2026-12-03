@@ -152,8 +152,15 @@ const { active = false } = Astro.props;
                   </div>
                   <div class="form-group">
                     <label for="btfResponsable" class="form-label">Responsable (ASP / Facilitadora)</label>
-                    <input type="text" id="btfResponsable" class="form-control" placeholder="Trabajadora social o facilitadora" />
+                    <select id="btfResponsable" class="form-control">
+                      <option value="">Seleccionar responsable...</option>
+                    </select>
                   </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="btfApoyos" class="form-label">Apoyos (opcional, varios con Ctrl/Cmd)</label>
+                  <select id="btfApoyos" class="form-control" multiple size="3" aria-label="Apoyos del taller BTF"></select>
                 </div>
 
                 <div class="form-group">
@@ -174,12 +181,13 @@ const { active = false } = Astro.props;
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width: 11%;">Fecha</th>
-                      <th style="width: 16%;">Sede & Distrito</th>
-                      <th style="width: 31%;">Sesión del Ciclo BTF</th>
-                      <th style="width: 18%;">Aliado / Anfitrión</th>
+                      <th style="width: 10%;">Fecha</th>
+                      <th style="width: 15%;">Sede & Distrito</th>
+                      <th style="width: 27%;">Sesión del Ciclo BTF</th>
+                      <th style="width: 16%;">Aliado / Anfitrión</th>
                       <th style="width: 12%; text-align: center;">Asistentes</th>
                       <th style="width: 12%;">Responsable</th>
+                      <th style="width: 8%; text-align: center;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyTalleresBtf"></tbody>
@@ -256,6 +264,44 @@ const { active = false } = Astro.props;
                   <div class="modal-footer">
                     <button type="button" class="btn-action btn-secondary" id="btnCancelarAsistenciaBtf">Cancelar</button>
                     <button type="button" class="btn-action primary" id="btnGuardarAsistenciaBtf">Guardar asistencia</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: estado y cancelación -->
+              <div class="modal-backdrop drawer" id="drawerEstadoBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Editar sesión</h3>
+                      <p id="estadoBtfLabel" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Cambia el estado o deja una observación.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarEstadoBtf" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <input type="hidden" id="estadoBtfId" value="" />
+                    <div class="form-group">
+                      <label for="estadoBtfSelect" class="form-label">Estado</label>
+                      <select id="estadoBtfSelect" class="form-control">
+                        <option value="programada">Programada</option>
+                        <option value="realizada">Realizada</option>
+                        <option value="cancelada">Cancelada</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoBtfMotivo" class="form-label">Motivo de cancelación</label>
+                      <textarea id="estadoBtfMotivo" class="form-control" rows="2" maxlength="200" placeholder="Obligatorio si la sesión se cancela."></textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="estadoBtfObs" class="form-label">Observaciones</label>
+                      <textarea id="estadoBtfObs" class="form-control" rows="2" maxlength="300"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnCancelarEstadoBtf">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnGuardarEstadoBtf">Guardar</button>
                   </div>
                 </div>
               </div>

@@ -8,7 +8,10 @@ import { TallerBtfModel } from '../models/TallerBtfModel.js';
 import { ColaboradorModel } from '../models/ColaboradorModel.js';
 import { CasoSocialModel } from '../models/CasoSocialModel.js';
 import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
+import { SedeModel } from '../models/SedeModel.js';
 import { fetchBeneficiarios } from '../core/db.js';
+import { alcanceCompleto, sedesDeCuenta } from '../auth/alcance.js';
+import { resumenTalleresBtf } from '../utils/actividades.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -67,6 +70,42 @@ function obtenerAliadosBtf() {
   }
 }
 
+function equipoPdi() {
+  try {
+    const lista = typeof ColaboradorModel?.getAll === 'function' ? ColaboradorModel.getAll() : [];
+    return lista.filter((c) => {
+      if (c.estado && c.estado !== 'Activo') return false;
+      return c.categoria === 'pdi' || /facilitador|promotor/i.test(String(c.tipoColaborador || ''));
+    });
+  } catch {
+    return [];
+  }
+}
+
+function opcionesEquipo(select, { incluirYo = false } = {}) {
+  if (!select) return;
+  const actual = select.value;
+  const yo = usuarioActivo().nombre;
+  const equipo = equipoPdi();
+  const vistos = new Set();
+  const opciones = [];
+
+  if (incluirYo) {
+    opciones.push(`<option value="">${escapar(yo)} (yo)</option>`);
+    vistos.add(yo.toLowerCase());
+  }
+  equipo.forEach((c) => {
+    const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+    const clave = `${c._qid || ''}`;
+    if (!nombre || !clave || vistos.has(nombre.toLowerCase())) return;
+    vistos.add(nombre.toLowerCase());
+    opciones.push(`<option value="${escapar(clave)}">${escapar(nombre)}</option>`);
+  });
+  select.innerHTML = opciones.join('');
+  if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
+  else if (incluirYo) select.selectedIndex = 0;
+}
+
 export const TalleresBtfView = {
   _bound: false,
   _boundAux: false,
@@ -93,10 +132,51 @@ export const TalleresBtfView = {
     this.enlazarFormulario();
     this.enlazarAuxiliares();
     this.poblarAliados();
+    this.poblarResponsables();
     this.poblarCiclos();
     this.poblarCasos();
     this.renderCiclos();
+    this.aplicarAlcanceSedes();
     this.render();
+  },
+
+  /** Nombres de sede que la cuenta puede ver; null = todas. */
+  sedesPermitidas() {
+    if (alcanceCompleto()) return null;
+    const ids = new Set(sedesDeCuenta());
+    return new Set(
+      (SedeModel.getAll() || [])
+        .filter((s) => ids.has(String(s._rawId || s.id || '')))
+        .map((s) => String(s.nombre || '')),
+    );
+  },
+
+  puedeUsarSede(nombre) {
+    const permitidas = this.sedesPermitidas();
+    return !permitidas || permitidas.has(String(nombre || ''));
+  },
+
+  /** Oculta las sedes no asignadas en los selectores. */
+  aplicarAlcanceSedes() {
+    const permitidas = this.sedesPermitidas();
+    if (!permitidas) return;
+    ['btfSede', 'cicloSede'].forEach((id) => {
+      const select = porId(id);
+      if (!select) return;
+      [...select.options].forEach((opcion) => {
+        if (opcion.value && !permitidas.has(opcion.value)) opcion.remove();
+      });
+      if (select.options.length === 2) select.selectedIndex = 1;
+    });
+  },
+
+  /** Autor y coordinación/admin pueden editar o cancelar. */
+  puedeEditar(item) {
+    const rol = usuarioActivo().rol;
+    if (rol === 'coord' || rol === 'admin') return true;
+    const autor = String(item?.creadoPor || '').trim().toLowerCase();
+    const actual = usuarioActivo().nombre.trim().toLowerCase();
+    return Boolean(autor && actual && autor === actual);
   },
 
   /** Ciclos disponibles para agrupar las sesiones. */
@@ -104,7 +184,9 @@ export const TalleresBtfView = {
     const select = porId('btfCiclo');
     if (!select) return;
     const actual = select.value;
-    const ciclos = TallerBtfModel.getCiclos();
+    const permitidas = this.sedesPermitidas();
+    const ciclos = TallerBtfModel.getCiclos()
+      .filter((c) => !permitidas || permitidas.has(String(c.sede || '')));
     select.innerHTML = '<option value="">Sin ciclo</option>'
       + ciclos.map((c) => `<option value="${escapar(c._id)}">${escapar(c.nombre)} · ${escapar(c.sede)}</option>`).join('');
     if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
@@ -115,7 +197,10 @@ export const TalleresBtfView = {
     const select = porId('btfCaso');
     if (!select) return;
     const actual = select.value;
-    const casos = (CasoSocialModel.getAll?.() || []).filter((c) => c.etapa !== 'cerrado');
+    const permitidas = this.sedesPermitidas();
+    const casos = (CasoSocialModel.getAll?.() || [])
+      .filter((c) => c.etapa !== 'cerrado')
+      .filter((c) => !permitidas || permitidas.has(String(c.sede || '')));
     select.innerHTML = '<option value="">Sin caso</option>'
       + casos.map((c) => `<option value="${escapar(c._casoId)}">${escapar(c.usuario || 'Sin nombre')} · ${escapar(c.codigo || '')}</option>`).join('');
     if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
@@ -125,7 +210,9 @@ export const TalleresBtfView = {
   renderCiclos() {
     const cont = porId('listaCiclosBtf');
     if (!cont) return;
-    const ciclos = TallerBtfModel.getCiclos();
+    const permitidas = this.sedesPermitidas();
+    const ciclos = TallerBtfModel.getCiclos()
+      .filter((c) => !permitidas || permitidas.has(String(c.sede || '')));
     if (!ciclos.length) {
       cont.innerHTML = '<p class="eval-empty" style="margin: 0; padding: 12px;">Aún no hay ciclos. Crea el primero para agrupar las cuatro sesiones.</p>';
       return;
@@ -167,6 +254,9 @@ export const TalleresBtfView = {
     porId('btnCerrarAsistenciaBtf')?.addEventListener('click', () => cerrarDrawer('drawerAsistenciaBtf'));
     porId('btnCancelarAsistenciaBtf')?.addEventListener('click', () => cerrarDrawer('drawerAsistenciaBtf'));
     porId('btnGuardarAsistenciaBtf')?.addEventListener('click', () => { void this.guardarAsistencia(); });
+    porId('btnCerrarEstadoBtf')?.addEventListener('click', () => cerrarDrawer('drawerEstadoBtf'));
+    porId('btnCancelarEstadoBtf')?.addEventListener('click', () => cerrarDrawer('drawerEstadoBtf'));
+    porId('btnGuardarEstadoBtf')?.addEventListener('click', () => { void this.guardarEstado(); });
     porId('buscarAsistenteBtf')?.addEventListener('input', (e) => this.renderBeneficiarios(e.target.value));
     porId('btnAgregarInvitadoBtf')?.addEventListener('click', () => this.agregarInvitado());
 
@@ -188,6 +278,11 @@ export const TalleresBtfView = {
     });
 
     porId('tbodyTalleresBtf')?.addEventListener('click', (e) => {
+      const editar = e.target.closest('button[data-editar]');
+      if (editar) {
+        void this.abrirEstado(editar.dataset.editar);
+        return;
+      }
       const boton = e.target.closest('button[data-asistencia]');
       if (!boton) return;
       void this.abrirAsistencia(boton.dataset.asistencia);
@@ -219,6 +314,42 @@ export const TalleresBtfView = {
     ['cicloNombre', 'cicloSede', 'cicloObs'].forEach((id) => { const el = porId(id); if (el) el.value = ''; });
     cerrarDrawer('drawerCicloBtf');
     this.poblarCiclos();
+    this.renderCiclos();
+  },
+
+  async abrirEstado(tallerId) {
+    const taller = TallerBtfModel.getAll().find((t) => String(t._id) === String(tallerId));
+    if (!taller || !this.puedeEditar(taller)) return;
+    porId('estadoBtfId').value = taller._id;
+    const label = porId('estadoBtfLabel');
+    if (label) label.textContent = `${taller.sesionTitulo} · ${taller.fecha} · ${taller.sede}`;
+    if (porId('estadoBtfSelect')) porId('estadoBtfSelect').value = taller.estado || 'realizada';
+    if (porId('estadoBtfMotivo')) porId('estadoBtfMotivo').value = taller.motivoCancelacion || '';
+    if (porId('estadoBtfObs')) porId('estadoBtfObs').value = taller.observaciones || '';
+    abrirDrawer('drawerEstadoBtf');
+  },
+
+  async guardarEstado() {
+    const id = porId('estadoBtfId')?.value || '';
+    const estado = porId('estadoBtfSelect')?.value || '';
+    const motivo = String(porId('estadoBtfMotivo')?.value || '').trim();
+    const observaciones = String(porId('estadoBtfObs')?.value || '').trim();
+    if (!id) return;
+    if (estado === 'cancelada' && !motivo) {
+      ToastView.show('Falta el motivo', 'Explica por qué se cancela la sesión.', 'warning');
+      return;
+    }
+    const boton = porId('btnGuardarEstadoBtf');
+    if (boton) boton.disabled = true;
+    const res = await TallerBtfModel.cambiarEstado(id, estado, motivo, observaciones);
+    if (boton) boton.disabled = false;
+    if (!res.ok) {
+      ToastView.show('No se pudo actualizar', res.error || 'Revisa la conexión.', 'danger');
+      return;
+    }
+    ToastView.show('Sesión actualizada', `Estado: ${estado}.`, 'success');
+    cerrarDrawer('drawerEstadoBtf');
+    this.render();
     this.renderCiclos();
   },
 
@@ -343,10 +474,17 @@ export const TalleresBtfView = {
     this.renderCiclos();
   },
 
+  poblarResponsables() {
+    opcionesEquipo(porId('btfResponsable'), { incluirYo: true });
+    opcionesEquipo(porId('btfApoyos'));
+  },
+
   poblarAliados() {
     const datalist = porId('datalistAliadosBtf');
     if (!datalist) return;
-    const aliados = obtenerAliadosBtf();
+    const permitidas = this.sedesPermitidas();
+    const aliados = obtenerAliadosBtf()
+      .filter((a) => !permitidas || permitidas.has(String(a.sedeInstitucion || a.distrito || '')));
     const vistos = new Set();
     const opciones = [];
 
@@ -371,15 +509,16 @@ export const TalleresBtfView = {
     const inputFecha = porId('btfFecha');
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
-    const inputResp = porId('btfResponsable');
-    if (inputResp && !inputResp.value) inputResp.value = usuarioActivo().nombre;
-
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const sede = porId('btfSede')?.value;
       if (!sede) {
         ToastView.show('Selecciona una sede', 'Indica la sede territorial donde se realizó el taller BTF.', 'warning');
         porId('btfSede')?.focus();
+        return;
+      }
+      if (!this.puedeUsarSede(sede)) {
+        ToastView.show('Sede no asignada', 'Tu cuenta solo puede registrar sesiones en sus sedes asignadas.', 'warning');
         return;
       }
 
@@ -393,7 +532,13 @@ export const TalleresBtfView = {
       const aliado = porId('btfAliado')?.value || 'Local Comunal PDI';
       const padres = Math.max(0, parseInt(porId('btfPadres')?.value, 10) || 0);
       const familias = Math.max(0, parseInt(porId('btfFamilias')?.value, 10) || 0);
-      const responsable = porId('btfResponsable')?.value || usuarioActivo().nombre;
+      const respSelect = porId('btfResponsable');
+      const responsable = respSelect?.selectedOptions?.[0]?.textContent?.replace(/\s*\(yo\)\s*$/i, '').trim()
+        || usuarioActivo().nombre;
+      const responsableId = respSelect?.value || '';
+      const apoyos = [...(porId('btfApoyos')?.selectedOptions || [])]
+        .map((o) => o.textContent.trim())
+        .filter(Boolean);
       const observaciones = porId('btfObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
       const estado = porId('btfEstado')?.value || 'realizada';
@@ -413,6 +558,8 @@ export const TalleresBtfView = {
         participantesPadres: padres,
         familiasPadron: familias,
         responsable,
+        responsableId,
+        apoyos,
         observaciones,
         estado,
         cicloId,
@@ -434,7 +581,7 @@ export const TalleresBtfView = {
 
       form.reset();
       if (inputFecha) inputFecha.value = hoyISO();
-      if (inputResp) inputResp.value = usuarioActivo().nombre;
+      this.poblarResponsables();
       if (porId('btfPadres')) porId('btfPadres').value = '0';
       if (porId('btfFamilias')) porId('btfFamilias').value = '0';
       const firstRadio = form.querySelector('input[name="btfSesion"][value="1"]');
@@ -446,9 +593,12 @@ export const TalleresBtfView = {
 
   render() {
     this.poblarAliados();
-    const lista = TallerBtfModel.getAll();
-    const resumen = TallerBtfModel.resumenPorDistrito();
-    const aliadosCount = obtenerAliadosBtf().length;
+    const permitidas = this.sedesPermitidas();
+    const lista = TallerBtfModel.getAll()
+      .filter((t) => !permitidas || permitidas.has(String(t.sede || '')));
+    const resumen = resumenTalleresBtf(lista);
+    const aliadosCount = obtenerAliadosBtf()
+      .filter((a) => !permitidas || permitidas.has(String(a.sedeInstitucion || a.distrito || ''))).length;
 
     const setTxt = (id, val) => {
       const el = porId(id);
@@ -497,11 +647,18 @@ export const TalleresBtfView = {
         </td>
         <td style="font-size: 12px; color: var(--text-main);">${escapar(item.aliado)}</td>
         <td style="text-align: center;">
-          <span style="font-weight: 700; color: var(--chart-blue-ink);">${item.participantesPadres}</span>
-          <span style="font-size: 11px; color: var(--text-dim); display: block;">(${item.familiasPadron} fam. PDI)</span>
+          ${item.estado === 'cancelada'
+            ? '<span style="font-size: 12px; color: var(--text-dim);">—</span>'
+            : `<span style="font-weight: 700; color: var(--chart-blue-ink);">${item.participantesPadres}</span>
+               <span style="font-size: 11px; color: var(--text-dim); display: block;">(${item.familiasPadron} fam. PDI)</span>`}
           <button type="button" class="btn-text-subtle" style="font-size: 11px; margin-top: 4px;" data-asistencia="${escapar(item._id)}">Ver lista</button>
         </td>
         <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.responsable)}</td>
+        <td style="text-align: center;">
+          ${this.puedeEditar(item)
+            ? `<button type="button" class="btn-text-subtle" style="font-size: 11px;" data-editar="${escapar(item._id)}">Editar</button>`
+            : '<span style="font-size: 11px; color: var(--text-dim);">—</span>'}
+        </td>
       </tr>
     `;
     }).join(''));

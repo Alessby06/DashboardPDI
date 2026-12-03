@@ -70,8 +70,8 @@ export const EncuentroJacModel = {
     return res;
   },
 
-  async cambiarEstado(encuentroId, estado, motivo = '') {
-    const res = await actualizarEstadoEncuentroJac(encuentroId, { estado, motivo });
+  async cambiarEstado(encuentroId, estado, motivo = '', observaciones = null) {
+    const res = await actualizarEstadoEncuentroJac(encuentroId, { estado, motivo, observaciones });
     if (!res.ok) return res;
     this._cache = this.getAll().map((e) => (String(e._id) === String(res.registro._id) ? res.registro : e));
     return res;
