@@ -292,6 +292,209 @@
   }
 }
 
+/* ===========================================================================
+   FICHA DE LECTURA (OJO)
+   =========================================================================== */
+.colab-ver-body {
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+.colab-ver-grid {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.colab-ver-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding-right: 18px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.colab-ver-photo {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-2);
+}
+
+.colab-ver-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.colab-ver-initials {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.colab-ver-name {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.colab-ver-code {
+  color: var(--text-dim);
+  font-family: var(--mono-font, monospace);
+  font-size: 10.5px;
+}
+
+.colab-ver-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.colab-ver-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.colab-ver-action.primary {
+  border-color: transparent;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.colab-ver-action[hidden] { display: none; }
+
+.colab-ver-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.colab-ver-label {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.colab-ver-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.colab-ver-table th,
+.colab-ver-table td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.colab-ver-table th {
+  width: 34%;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.colab-ver-table td {
+  color: var(--text);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.colab-ver-table tr:last-child th,
+.colab-ver-table tr:last-child td { border-bottom: 0; }
+
+.colab-ver-table td.colab-ver-mono {
+  color: var(--text-muted);
+  font-family: var(--mono-font, monospace);
+  font-size: 11.5px;
+}
+
+.colab-ver-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.colab-ver-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.colab-ver-table a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-ver-table a:hover {
+    color: var(--text-brand);
+    text-decoration: underline;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .colab-ver-action:hover { background: var(--surface-2); }
+  .colab-ver-action.primary:hover { background: var(--action-hover); }
+}
+
+@media (max-width: 640px) {
+  .colab-ver-grid { grid-template-columns: 1fr; }
+
+  .colab-ver-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0 0 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .colab-ver-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .colab-ver-action { width: auto; }
+  .colab-ver-name { flex: 1 1 120px; }
+}
+
 .colab-avatar--colegios {
   background: var(--colab-colegio-bg);
   color: var(--colab-colegio-text);

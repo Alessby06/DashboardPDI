@@ -189,6 +189,38 @@ export const ColaboradoresView = {
       });
     }
 
+    // Ficha de lectura (ojo): cierre, edicion y salida al cambiar de pagina.
+    const verModal = document.getElementById('modalColaboradorVer');
+    if (verModal && !verModal._pdiVerBound) {
+      verModal._pdiVerBound = true;
+      verModal.addEventListener('click', (e) => {
+        if (e.target === verModal) this.cerrarVer();
+      });
+    }
+    const cerrarVer = document.getElementById('btnCerrarColabVer');
+    if (cerrarVer && !cerrarVer.dataset.pdiVer) {
+      cerrarVer.dataset.pdiVer = '1';
+      cerrarVer.addEventListener('click', () => this.cerrarVer());
+    }
+    const cerrarVerPie = document.getElementById('btnCerrarColabVerPie');
+    if (cerrarVerPie && !cerrarVerPie.dataset.pdiVer) {
+      cerrarVerPie.dataset.pdiVer = '1';
+      cerrarVerPie.addEventListener('click', () => this.cerrarVer());
+    }
+    const editarDesdeVer = document.getElementById('btnEditarDesdeVer');
+    if (editarDesdeVer && !editarDesdeVer.dataset.pdiVer) {
+      editarDesdeVer.dataset.pdiVer = '1';
+      editarDesdeVer.addEventListener('click', () => this.editarDesdeVer());
+    }
+    if (!this._escuchaAntesDeCambiar) {
+      this._escuchaAntesDeCambiar = true;
+      document.addEventListener('astro:before-swap', () => {
+        if (document.getElementById('modalColaboradorVer')?.classList.contains('open')) {
+          this.cerrarVer();
+        }
+      });
+    }
+
     // Cerrar drawer al hacer clic fuera de la caja o presionar Escape
     const modalEl = document.getElementById('modalColaborador');
     if (modalEl && !modalEl._pdiDrawerBound) {
@@ -563,6 +595,9 @@ export const ColaboradoresView = {
           </td>
           <td>
             <div class="row-actions">
+              <button type="button" class="row-action" ${attrsDe(`window.verColaborador('${escapar(c.id)}')`)} title="Ver ficha del colaborador" aria-label="Ver ficha del colaborador">
+                ${iconHtml('accion.ver', { size: 15 })}
+              </button>
               <button type="button" class="row-action" ${attrsDe(`window.editarColaborador('${escapar(c.id)}')`)} title="Editar ficha del colaborador" aria-label="Editar ficha del colaborador">
                 ${iconHtml('accion.editar', { size: 15 })}
               </button>
@@ -963,6 +998,133 @@ export const ColaboradoresView = {
     }
   },
 
+  // --- Ficha de lectura (ojo) ----------------------------------------------
+
+  ver(id) {
+    const colab = ColaboradorModel.getById(id);
+    const modal = document.getElementById('modalColaboradorVer');
+    if (!colab || !modal) return;
+
+    this._verDisparador = document.activeElement;
+    this._colabVer = colab;
+    this._pintarVer(colab);
+
+    modal.removeAttribute('inert');
+    modal.removeAttribute('aria-hidden');
+    modal.classList.add('open', 'active');
+
+    requestAnimationFrame(() => {
+      const cerrar = document.getElementById('btnCerrarColabVer');
+      if (cerrar) cerrar.focus({ preventScroll: true });
+    });
+  },
+
+  _pintarVer(colab) {
+    const set = (id, texto) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = texto || '—';
+    };
+
+    const iniciales = `${(colab.nombres || '')[0] || ''}${(colab.apellidos || '')[0] || ''}`.toUpperCase();
+    const foto = document.getElementById('colabVerFoto');
+    if (foto) {
+      foto.innerHTML = colab.fotoUrl
+        ? `<img src="${escapar(colab.fotoUrl)}" alt="">`
+        : `<span class="colab-ver-initials">${escapar(iniciales || 'IE')}</span>`;
+    }
+
+    set('colabVerCodigo', [colab.codigo, colab.sedeInstitucion].filter(Boolean).join(' · '));
+    set('colabVerNombre', `${colab.nombres || ''} ${colab.apellidos || ''}`.trim());
+    set('colabVerCodigoRail', colab.codigo || '');
+
+    const estado = document.getElementById('colabVerEstado');
+    if (estado) {
+      const activo = (colab.estado || 'Activo') === 'Activo';
+      estado.className = `colab-status ${activo ? 'is-active' : 'is-off'}`;
+      estado.innerHTML = `<span class="colab-status-dot"></span>${escapar(colab.estado || 'Activo')}`;
+    }
+
+    set('colabVerInstitucion', colab.institucion || 'No registrada');
+    set('colabVerRol', [colab.tipoColaborador, colab.denominacion].filter(Boolean).join(' · '));
+    set('colabVerDni', colab.dni || 'Sin DNI');
+    set('colabVerIngreso', colab.fechaIngreso || 'No registrado');
+    set('colabVerSede', [colab.sedeInstitucion, colab.distrito].filter(Boolean).join(' · ') || 'Sin sede');
+
+    const programas = document.getElementById('colabVerProgramas');
+    if (programas) {
+      const estrategias = Array.isArray(colab.estrategias) ? colab.estrategias : [];
+      programas.innerHTML = estrategias.length
+        ? estrategias.map((e) => `<span class="badge-estrategia-mini">${escapar(e)}</span>`).join('')
+        : '<span class="colab-ver-text">No disponible</span>';
+    }
+
+    const celular = document.getElementById('colabVerCelular');
+    if (celular) {
+      celular.innerHTML = colab.celular
+        ? `<a href="tel:${escapar(colab.celular)}">${escapar(formatearTelefono(colab.celular))}</a>`
+        : 'Sin teléfono';
+    }
+
+    const email = document.getElementById('colabVerEmail');
+    if (email) {
+      email.innerHTML = colab.email
+        ? `<a href="mailto:${escapar(colab.email)}">${escapar(colab.email)}</a>`
+        : 'Sin correo';
+    }
+
+    set('colabVerDireccion', colab.direccion || 'No registrada');
+    set('colabVerNotas', colab.observaciones || 'Sin observaciones registradas.');
+
+    const whatsapp = document.getElementById('colabVerWhatsapp');
+    if (whatsapp) {
+      const cel = esCelularValido(colab.celular) ? String(colab.celular).replace(/\D/g, '') : '';
+      if (cel) {
+        const texto = encodeURIComponent(`Hola ${colab.nombres || ''}, le escribimos del Programa Desarrollo Infantil PDI`);
+        whatsapp.href = `https://wa.me/51${cel}?text=${texto}`;
+        whatsapp.hidden = false;
+      } else {
+        whatsapp.removeAttribute('href');
+        whatsapp.hidden = true;
+      }
+    }
+
+    const correo = document.getElementById('colabVerCorreo');
+    if (correo) {
+      if (colab.email) {
+        correo.href = `mailto:${colab.email}`;
+        correo.hidden = false;
+      } else {
+        correo.removeAttribute('href');
+        correo.hidden = true;
+      }
+    }
+  },
+
+  cerrarVer() {
+    const modal = document.getElementById('modalColaboradorVer');
+    if (!modal) return;
+
+    modal.classList.remove('active', 'open');
+    modal.setAttribute('inert', '');
+    modal.setAttribute('aria-hidden', 'true');
+
+    const body = modal.querySelector('.colab-ver-body');
+    if (body) body.scrollTop = 0;
+
+    const disparador = this._verDisparador;
+    this._verDisparador = null;
+    this._colabVer = null;
+    if (disparador?.isConnected && typeof disparador.focus === 'function') {
+      disparador.focus({ preventScroll: true });
+    }
+  },
+
+  editarDesdeVer() {
+    const id = this._colabVer?.id;
+    this.cerrarVer();
+    if (id) this.openModalEditar(id);
+  },
+
   async guardar() {
     // Un doble clic (o Enter repetido) no debe crear dos fichas: el botón
     // queda deshabilitado mientras la nube responde.
@@ -1145,6 +1307,7 @@ if (typeof window !== 'undefined') {
   window.filterColabSearch = val => ColaboradoresView.filterBySearch(val);
   window.clearColabSearch = () => ColaboradoresView.clearSearch();
   window.openNuevoColaborador = () => ColaboradoresView.openModalNuevo();
+  window.verColaborador = id => ColaboradoresView.ver(id);
   window.editarColaborador = id => ColaboradoresView.openModalEditar(id);
   window.eliminarColaborador = id => ColaboradoresView.eliminar(id);
   window.cerrarModalColaborador = () => ColaboradoresView.cerrarModal();

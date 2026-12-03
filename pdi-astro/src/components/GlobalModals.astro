@@ -2417,6 +2417,94 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     </div>
   </div>
 
+  <!-- Drawer de lectura: ficha del colaborador (ojo) -->
+  <div class="modal-backdrop drawer" id="modalColaboradorVer" role="dialog" aria-modal="true"
+    aria-labelledby="modalColabVerTitle" aria-hidden="true" inert>
+    <div class="modal-box drawer-box drawer-read" style="display:flex; flex-direction:column; overflow:hidden;">
+      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="modalColabVerTitle" class="colab-drawer-title">Ficha de colaborador</h3>
+          <p class="colab-drawer-sub" id="colabVerCodigo">—</p>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCerrarColabVer"
+          aria-label="Cerrar ficha del colaborador">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+
+      <div class="modal-body colab-ver-body">
+        <div class="colab-ver-grid">
+          <aside class="colab-ver-rail">
+            <div class="colab-ver-photo" id="colabVerFoto"></div>
+            <h4 class="colab-ver-name" id="colabVerNombre"></h4>
+            <span class="colab-status is-active" id="colabVerEstado"></span>
+            <span class="colab-ver-code" id="colabVerCodigoRail"></span>
+            <div class="colab-ver-actions">
+              <a class="colab-ver-action" id="colabVerWhatsapp" href="#" target="_blank"
+                rel="noopener noreferrer" hidden>
+                <Icon name="dispositivo.movil" size={14} />
+                <span>WhatsApp</span>
+              </a>
+              <a class="colab-ver-action" id="colabVerCorreo" href="#" hidden>
+                <Icon name="comunicacion.enviar" size={14} />
+                <span>Correo</span>
+              </a>
+              <button type="button" class="colab-ver-action primary" id="btnEditarDesdeVer">
+                <Icon name="accion.editar" size={14} />
+                <span>Editar ficha</span>
+              </button>
+            </div>
+          </aside>
+
+          <div class="colab-ver-main">
+            <section class="colab-ver-section">
+              <h5 class="colab-ver-label">Identidad</h5>
+              <table class="colab-ver-table">
+                <tbody>
+                  <tr><th scope="row">Institución</th><td id="colabVerInstitucion">—</td></tr>
+                  <tr><th scope="row">Rol</th><td id="colabVerRol">—</td></tr>
+                  <tr><th scope="row">DNI</th><td id="colabVerDni" class="colab-ver-mono">—</td></tr>
+                  <tr><th scope="row">Ingreso</th><td id="colabVerIngreso">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="colab-ver-section">
+              <h5 class="colab-ver-label">Sede y programas</h5>
+              <table class="colab-ver-table">
+                <tbody>
+                  <tr><th scope="row">Sede</th><td id="colabVerSede">—</td></tr>
+                  <tr><th scope="row">Programas</th><td><div class="colab-ver-chips" id="colabVerProgramas"></div></td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="colab-ver-section">
+              <h5 class="colab-ver-label">Contacto</h5>
+              <table class="colab-ver-table">
+                <tbody>
+                  <tr><th scope="row">Celular</th><td id="colabVerCelular">—</td></tr>
+                  <tr><th scope="row">Correo</th><td id="colabVerEmail">—</td></tr>
+                  <tr><th scope="row">Dirección</th><td id="colabVerDireccion">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="colab-ver-section">
+              <h5 class="colab-ver-label">Notas</h5>
+              <p class="colab-ver-text" id="colabVerNotas">—</p>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer colab-modal-footer">
+        <button type="button" class="btn-action secondary" id="btnCerrarColabVerPie">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Drawer: Nueva cuenta -->
   <div
     class="modal-backdrop drawer"
