@@ -481,7 +481,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
             <div class="ficha-fieldset" style="margin-top: 14px; margin-bottom: 14px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
                 <div>
-                  <legend class="ficha-legend" style="margin-bottom: 2px;">Persona que Realiza la Inscripción (Ficha A1 - Bloque III)</legend>
+                  <legend class="ficha-legend" style="margin-bottom: 2px;">Persona que Realiza la Inscripción</legend>
                   <p style="margin: 0; font-size: 11.5px; color: var(--text-muted);">
                     ¿La persona que inscribe físicamente al menor es el mismo apoderado registrado arriba?
                   </p>
@@ -524,7 +524,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
             <!-- Personas Acreditadas de Retiro -->
             <div class="ficha-retiro-container">
               <div class="ficha-retiro-section-label" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                <span>Acreditación de Personas para el Retiro en Sede (Ficha A2)</span>
+                <span>Acreditación de Personas para el Retiro en Sede</span>
               </div>
 
               <!-- Selector Modalidad de Salida (Ficha A2) -->
@@ -532,7 +532,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 <div class="alergia-toggle-row" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                   <div>
                     <span class="alergia-toggle-title" style="font-size: 13px; font-weight: 600; color: var(--text-main);">Modalidad de Salida de Sede</span>
-                    <span class="alergia-toggle-sub" style="display: block; font-size: 11.5px; color: var(--text-muted);">Declaración del padre/madre/cuidador según Ficha A2</span>
+                    <span class="alergia-toggle-sub" style="display: block; font-size: 11.5px; color: var(--text-muted);">Declaración del padre, madre o cuidador</span>
                   </div>
                   <div class="alergia-segmented" role="group" aria-label="Modalidad de retiro" style="display: inline-flex; border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2);">
                     <button type="button" class="alergia-seg-btn is-active" id="btnRetiroAcompanado" style="padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; background: var(--accent); color: var(--accent-contrast);" data-pdi-on="click" data-pdi-h="h013">
@@ -547,7 +547,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
               </div>
 
               <div id="avisoRetiroSolo" style="display:none; padding:12px 14px; background:var(--status-approved-bg); border:1px solid var(--status-approved-border); border-radius:var(--radius-sm); color:var(--status-approved); font-size:12.5px; margin-bottom:12px;">
-                <strong>Salida Individual Autorizada:</strong> El padre, madre o cuidador autorizó expresamente en la Ficha A2 que el menor puede retirarse solo de las instalaciones de Casita del Saber al culminar la sesión. No se requiere acreditación de terceros en puerta.
+                <strong>Salida Individual Autorizada:</strong> El padre, madre o cuidador autorizó expresamente que el menor puede retirarse solo de las instalaciones de Casita del Saber al culminar la sesión. No se requiere acreditación de terceros en puerta.
               </div>
 
               <div id="contenedorPersonasRetiro">
@@ -1464,7 +1464,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
       <div class="modal-header">
         <div>
           <h3 class="vol-drawer-title" id="modalInscripcionVoluntarioTitle">
-            Ficha de Inscripción de Voluntario(a) (Ficha A4/A5)
+            Ficha de Inscripción de Voluntario(a)
           </h3>
           <p class="vol-drawer-sub">
             Asociación Cultural Johannes Gutenberg &bull; Lima Norte
@@ -1754,7 +1754,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
           </div>
           <div>
             <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-main);">
-              Registrar Capacitación a Voluntaria (Ficha A6)
+              Registrar Capacitación a Voluntaria
             </h3>
             <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);" id="modalCapVoluntariaNombre">
               María Elena Gutiérrez Vega
@@ -1769,7 +1769,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
       <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
         <div>
           <label for="selectCapacitacionTematica" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">
-            Seleccionar Temática Oficial Impartida (Ficha A6):
+            Seleccionar Temática Oficial Impartida:
           </label>
           <select id="selectCapacitacionTematica" aria-label="Temática Oficial Impartida" style="width: 100%; height: 38px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
             <!-- Inyectado dinámicamente -->
@@ -2199,7 +2199,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
       <div class="modal-header">
         <div>
           <h3 id="modalColabTitle" class="colab-drawer-title">Ficha de Colaborador e Institución</h3>
-          <p class="colab-drawer-sub">Registro oficial de contrapartes territoriales (Fichas A4 y A5)</p>
+          <p class="colab-drawer-sub">Registro oficial de contrapartes territoriales</p>
         </div>
         <button type="button" class="btn-close-modal" data-pdi-on="click" data-pdi-h="h078" aria-label="Cerrar modal">
           <Icon name="accion.cerrar" size={18} />

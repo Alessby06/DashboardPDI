@@ -2725,7 +2725,7 @@ export const ExpedienteView = {
     const b = this._usuarioActual;
     if (!b) {
       if (typeof ToastView !== "undefined") {
-        ToastView.show("Ficha A1", "No hay un expediente activo para generar la Ficha A1.", "warning");
+        ToastView.show("Ficha de Inscripción", "No hay un expediente activo para generar la ficha de inscripción.", "warning");
       }
       return;
     }

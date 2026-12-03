@@ -498,7 +498,7 @@ export const BeneficiarioController = {
     // Datos de Persona Autorizada 1 (Ficha A2)
     const retiroNombre1 = saleSolo ? "Sale solo(a)" : (getVal("regRetiroNombre1") || apoderado);
     const retiroDni1 = saleSolo ? "-" : (getVal("regRetiroDni1") || apoderadoDni);
-    const retiroParentesco1 = saleSolo ? "Autorizado Ficha A2" : (getVal("regRetiroParentesco1") || parentesco);
+    const retiroParentesco1 = saleSolo ? "Salida individual autorizada" : (getVal("regRetiroParentesco1") || parentesco);
     const retiroTel1 = saleSolo ? "-" : (getVal("regRetiroTel1") || telefono);
 
     // Datos de Persona Autorizada 2 (Opcional)
@@ -668,7 +668,7 @@ export const BeneficiarioController = {
       anemia: "Sin tamizaje",
       canastaEntregada: exoneracionAporte.includes("100%"),
       orientacionFamiliar: true,
-      retiroAutorizado: saleSolo ? "Sale solo(a) (Autorizado Ficha A2)" : `${retiroNombre1} (${retiroParentesco1})`,
+      retiroAutorizado: saleSolo ? "Sale solo(a) (Salida autorizada)" : `${retiroNombre1} (${retiroParentesco1})`,
       retiroSolo: saleSolo,
       retiroPadron: saleSolo ? [] : padronRetiro,
       coordenadas: this.tempCoords || null,
@@ -711,7 +711,7 @@ export const BeneficiarioController = {
         role: alta.rol,
         action: "Inscripción de Usuario",
         entity: creado.codigo || nuevoObj.codigo,
-        detail: `Alta integral con Ficha A1/A3 Ley 29733: ${nombres} ${apellidos} (DNI ${dni})`,
+        detail: `Alta integral y consentimiento Ley 29733: ${nombres} ${apellidos} (DNI ${dni})`,
         status: "Ejecutado",
         modulo: "Padrón de Usuarios",
       });

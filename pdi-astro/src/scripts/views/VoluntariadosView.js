@@ -831,7 +831,7 @@ export const VoluntariadosView = {
         this._setVal("volInputObservaciones", vol.observaciones);
       }
     } else {
-      if (titleEl) titleEl.textContent = "Nueva Ficha de Inscripción de Voluntario(a) (Ficha A4/A5)";
+      if (titleEl) titleEl.textContent = "Nueva Ficha de Inscripción de Voluntario(a)";
       this._setVal("volSelectDistrito", "Comas");
       this.updateSedeSelectOptions("Comas", SEDES_POR_DISTRITO["Comas"][0]);
       this._setVal("volSelectServicio", "Desayuno Infantil");
