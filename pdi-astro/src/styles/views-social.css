@@ -801,6 +801,12 @@
 
     .social-subview-panel.active {
       display: block;
+    }
+
+    /* El nombre solo existe durante un cambio de pestaña intencional. Si queda
+       puesto siempre, cualquier View Transition (una recarga de datos, una
+       navegación) anima el panel y la página se desliza sin cambiar de sección. */
+    html[data-social-dir] .social-subview-panel.active {
       view-transition-name: social-subview-panel;
     }
 
@@ -3185,6 +3191,9 @@ body.pdi-derivacion-open {
 }
 
 .auth-bulk {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3196,6 +3205,7 @@ body.pdi-derivacion-open {
   background: var(--gt-yellow-bg);
   color: var(--text-warning);
   font-size: 12px;
+  box-shadow: var(--shadow-sm);
 }
 
 .auth-bulk-actions {

@@ -2417,6 +2417,8 @@ export const SocialKanbanView = {
   _renderAuthBody() {
     const body = document.getElementById('authBody');
     if (!body) return;
+    const scroller = document.querySelector('.content-viewport');
+    const scrollY = scroller?.scrollTop || 0;
     const resueltas = this._authVista === 'resueltas';
     const base = resueltas ? this._authResueltas : this._authPendientes;
     const filas = filtrarAutorizaciones(base, this._authFiltros, { resueltas });
@@ -2494,6 +2496,7 @@ export const SocialKanbanView = {
       const barra = body.querySelector('.auth-bulk');
       barra?.setAttribute('data-seleccion', String(seleccionados));
     }
+    if (scroller) scroller.scrollTop = scrollY;
   },
 
   async _authAprobarSeleccion() {

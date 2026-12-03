@@ -131,7 +131,15 @@ export const SocialController = {
     if (!caso) return;
 
     const view = window.PDI?.SocialKanbanView || SocialKanbanView;
-    view?.renderKanban(model.getAll());
+    // Enviar una solicitud no debe devolver al usuario al inicio del tablero:
+    // conserva su posición para que el siguiente caso siga a la vista.
+    const repintarKanban = () => {
+      const scroller = document.querySelector('.content-viewport');
+      const y = scroller?.scrollTop || 0;
+      view?.renderKanban(model.getAll());
+      if (scroller) scroller.scrollTop = y;
+    };
+    repintarKanban();
 
     const guardada = caso._solicitudPendiente ? await caso._solicitudPendiente : true;
     delete caso._solicitudPendiente;
@@ -141,7 +149,7 @@ export const SocialController = {
       // quede un "en proceso" que Coordinacion jamas podra resolver.
       delete caso.solicitudCambio;
       if (Array.isArray(caso.historialSolicitudes)) caso.historialSolicitudes.shift();
-      view?.renderKanban(model.getAll());
+      repintarKanban();
       return;
     }
 
