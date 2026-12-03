@@ -22,7 +22,7 @@ import Icon from './Icon.astro';
           <p id="evalMeta">Selecciona un caso social para comenzar.</p>
           <div class="eval-head-tools">
             <button type="button" class="eval-back" id="evalVolver">← Volver al tablero</button>
-            <button type="button" class="btn-action btn-secondary eval-print-btn" id="evalImprimir">Imprimir evaluación</button>
+            <button type="button" class="btn btn--ghost eval-print-btn" id="evalImprimir">Imprimir evaluación</button>
           </div>
         </div>
         <div class="eval-score" id="evalScore" aria-live="polite">
@@ -50,7 +50,7 @@ import Icon from './Icon.astro';
           </p>
 
           <div class="eval-empty-actions">
-            <a class="btn-action primary" href="/social" id="evalBtnVolverSocial">
+            <a class="btn btn--primary" href="/social" id="evalBtnVolverSocial">
               <Icon name="modulo.social" size={15} />
               <span>Volver a Casos Sociales (ASP)</span>
             </a>
@@ -76,10 +76,10 @@ import Icon from './Icon.astro';
             <footer class="eval-card-foot">
               <p class="eval-feedback" id="evalFeedback" role="status"></p>
               <div class="eval-foot-actions">
-                <button type="button" class="btn-action btn-secondary" id="evalPrev">Anterior</button>
-                <button type="button" class="btn-action btn-secondary" id="evalNext">Siguiente</button>
-                <button type="button" class="btn-action btn-secondary" id="evalSave">Guardar borrador</button>
-                <button type="button" class="btn-action primary" id="evalSend">Enviar a Coordinación</button>
+                <button type="button" class="btn btn--secondary" id="evalPrev">Anterior</button>
+                <button type="button" class="btn btn--secondary" id="evalNext">Siguiente</button>
+                <button type="button" class="btn btn--secondary" id="evalSave">Guardar borrador</button>
+                <button type="button" class="btn btn--primary" id="evalSend">Enviar a Coordinación</button>
               </div>
             </footer>
           </section>
