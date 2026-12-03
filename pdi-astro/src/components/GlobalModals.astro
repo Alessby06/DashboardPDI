@@ -759,7 +759,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         <div class="ficha-acciones">
           <button type="button" class="btn-action" data-pdi-on="click" data-pdi-h="h001">Cancelar</button>
           <button type="submit" class="btn-action primary" id="btnGuardarFicha"
-            form="formNuevoUsuario" aria-describedby="fichaEstadoDatos" disabled>Guardar Ficha de Inscripción</button>
+            form="formNuevoUsuario" aria-describedby="fichaEstadoDatos" disabled>Guardar Inscripción</button>
         </div>
       </div>
     </div>
@@ -3504,10 +3504,22 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    flex-wrap: nowrap;
+    gap: 12px;
     padding: 14px 20px;
     background: var(--surface-1);
     border-top: 1px solid var(--border-subtle);
+  }
+
+  .ficha-acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .ficha-acciones .btn-action {
+    white-space: nowrap;
   }
 
   .ficha-estado {
