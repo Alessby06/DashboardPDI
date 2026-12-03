@@ -1461,35 +1461,30 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   <!-- ==========================================
        MODAL: FICHA DE INSCRIPCIÓN DE VOLUNTARIO(A) (FICHAS A4 Y A5)
        ========================================== -->
-  <div class="modal-backdrop drawer" id="modalInscripcionVoluntario">
-    <div class="modal-box drawer-box" style="display: flex; flex-direction: column; overflow: hidden;">
+  <div class="modal-backdrop drawer" id="modalInscripcionVoluntario" role="dialog" aria-modal="true" aria-labelledby="modalInscripcionVoluntarioTitle" aria-hidden="true" inert>
+    <div class="modal-box drawer-box">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: rgba(var(--brand-rgb), 0.12); border: 1px solid var(--gt-green-border); display: flex; align-items: center; justify-content: center; color: var(--text-brand); flex-shrink: 0;">
-            <Icon name="persona.agregar" size={20} />
-          </div>
-          <div>
-            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);" id="modalInscripcionVoluntarioTitle">
-              Ficha de Inscripción de Voluntario(a) (Ficha A4/A5)
-            </h3>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
-              Asociación Cultural Johannes Gutenberg &bull; Lima Norte
-            </p>
-          </div>
+        <div>
+          <h3 class="vol-drawer-title" id="modalInscripcionVoluntarioTitle">
+            Ficha de Inscripción de Voluntario(a) (Ficha A4/A5)
+          </h3>
+          <p class="vol-drawer-sub">
+            Asociación Cultural Johannes Gutenberg &bull; Lima Norte
+          </p>
         </div>
         <button type="button" class="btn-close-modal" data-pdi-on="click" data-pdi-h="h041" aria-label="Cerrar ficha de inscripción de voluntario">
           <Icon name="accion.cerrar" size={18} />
         </button>
       </div>
 
-      <form id="formInscripcionVoluntario" data-pdi-on="submit" data-pdi-h="h042">
-        <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <form id="formInscripcionVoluntario" class="vol-modal-form" data-pdi-on="submit" data-pdi-h="h042">
+        <div class="modal-body vol-modal-body">
           <!-- Sección 1: Datos Personales -->
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
-            <div style="font-size: 12px; text-transform: uppercase; font-weight: 700; color: var(--text-brand); margin-bottom: 12px; letter-spacing: 0.5px;">
-              1. Datos Personales del Voluntario(a)
-            </div>
+          <section class="vol-form-group" aria-labelledby="volGrupoPersonal">
+            <h4 class="vol-form-group-title" id="volGrupoPersonal">
+              <Icon name="persona.usuario" size={14} /> Datos personales del voluntario(a)
+            </h4>
             <div class="ficha-identidad-row">
               <div class="ficha-photo-column">
                 <div id="volFotoBox" class="photo-uploader-box ficha-photo ficha-photo--profile" data-caja-archivo="volFotoInput" role="button" tabindex="0"
@@ -1509,69 +1504,69 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </div>
               </div>
               <div class="ficha-identidad-fields">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
+                <div class="vol-form-grid-2">
                   <div>
-                    <label for="volInputNombres" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Nombres *</label>
-                    <input type="text" id="volInputNombres" class="modal-input" placeholder="Ej. María Elena" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                    <label for="volInputNombres" class="vol-form-label">Nombres *</label>
+                    <input type="text" id="volInputNombres" class="form-control" placeholder="Ej. María Elena" required>
                   </div>
                   <div>
-                    <label for="volInputApellidos" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Apellidos *</label>
-                    <input type="text" id="volInputApellidos" class="modal-input" placeholder="Ej. Gutiérrez Vega" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                    <label for="volInputApellidos" class="vol-form-label">Apellidos *</label>
+                    <input type="text" id="volInputApellidos" class="form-control" placeholder="Ej. Gutiérrez Vega" required>
                   </div>
                   <div>
-                    <label for="volInputDni" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° DNI / Documento *</label>
-                    <input type="text" id="volInputDni" class="modal-input" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px; font-family: var(--mono-font);">
+                    <label for="volInputDni" class="vol-form-label">N° DNI / Documento *</label>
+                    <input type="text" id="volInputDni" class="form-control vol-mono" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required>
                   </div>
                   <div>
-                    <label for="volInputCelular" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">N° Celular / WhatsApp</label>
-                    <input type="text" id="volInputCelular" class="modal-input" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                    <label for="volInputCelular" class="vol-form-label">N° Celular / WhatsApp</label>
+                    <input type="text" id="volInputCelular" class="form-control" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}">
                   </div>
-                  <div>
-                    <label for="volInputFechaNac" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Fecha de Nacimiento</label>
-                    <input type="date" id="volInputFechaNac" class="modal-input" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                  <div class="vol-form-span">
+                    <label for="volInputFechaNac" class="vol-form-label">Fecha de Nacimiento</label>
+                    <input type="date" id="volInputFechaNac" class="form-control">
                   </div>
                 </div>
               </div>
             </div>
-            <div style="margin-top: 12px;">
-              <label for="volInputDomicilio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Domicilio Actual y Referencia</label>
-              <input type="text" id="volInputDomicilio" class="modal-input" placeholder="Mz., Lote, Comité, Asoc. de Vivienda" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+            <div>
+              <label for="volInputDomicilio" class="vol-form-label">Domicilio Actual y Referencia</label>
+              <input type="text" id="volInputDomicilio" class="form-control" placeholder="Mz., Lote, Comité, Asoc. de Vivienda">
             </div>
-          </div>
+          </section>
 
           <!-- Sección 2: Asignación Operativa y Territorial -->
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
-            <div style="font-size: 12px; text-transform: uppercase; font-weight: 700; color: var(--text-brand); margin-bottom: 12px; letter-spacing: 0.5px;">
-              2. Asignación Institucional y Territorial
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
+          <section class="vol-form-group" aria-labelledby="volGrupoAsignacion">
+            <h4 class="vol-form-group-title" id="volGrupoAsignacion">
+              <Icon name="educacion.libro" size={14} /> Asignación institucional y territorial
+            </h4>
+            <div class="vol-form-grid-2">
               <div>
-                <label for="volSelectDistrito" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Distrito de Intervención</label>
-                <select id="volSelectDistrito" aria-label="Distrito de Intervención" data-pdi-on="change" data-pdi-h="h043" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectDistrito" class="vol-form-label">Distrito de Intervención</label>
+                <select id="volSelectDistrito" class="form-control" aria-label="Distrito de Intervención" data-pdi-on="change" data-pdi-h="h043">
                   {Object.keys(SEDES_POR_DISTRITO).map((distrito) => (
                     <option value={distrito}>{distrito}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label for="volSelectSede" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Sede / Lugar de Reparto Asignado</label>
-                <select id="volSelectSede" aria-label="Sede o Lugar de Reparto Asignado" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectSede" class="vol-form-label">Sede / Lugar de Reparto Asignado</label>
+                <select id="volSelectSede" class="form-control" aria-label="Sede o Lugar de Reparto Asignado">
                   {SEDES_OPERATIVAS.map((sede) => (
                     <option value={sede.nombre}>{sede.etiqueta}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label for="volSelectServicio" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Servicio Principal</label>
-                <select id="volSelectServicio" aria-label="Servicio Principal del Voluntario" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectServicio" class="vol-form-label">Servicio Principal</label>
+                <select id="volSelectServicio" class="form-control" aria-label="Servicio Principal del Voluntario">
                   {OPCIONES_VOLUNTARIADO.map((opcion) => (
                     <option value={opcion.valor}>{opcion.etiqueta}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label for="volSelectRol" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Rol en Sede</label>
-                <select id="volSelectRol" aria-label="Rol en Sede del Voluntario" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectRol" class="vol-form-label">Rol en Sede</label>
+                <select id="volSelectRol" class="form-control" aria-label="Rol en Sede del Voluntario">
                   <option value="Voluntaria Responsable">Voluntaria Responsable de Sede</option>
                   <option value="Voluntaria de Apoyo">Voluntaria de Apoyo</option>
                   <option value="Acompañante Pedagógica">Acompañante Pedagógica</option>
@@ -1580,15 +1575,15 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </select>
               </div>
               <div>
-                <label for="volSelectEstrategia" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Estrategia de Intervención</label>
-                <select id="volSelectEstrategia" aria-label="Estrategia de Intervención" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectEstrategia" class="vol-form-label">Estrategia de Intervención</label>
+                <select id="volSelectEstrategia" class="form-control" aria-label="Estrategia de Intervención">
                   <option value="Atención Fija">Atención Fija (Espacio permanente)</option>
                   <option value="Atención Itinerante">Atención Itinerante (Comunitaria)</option>
                 </select>
               </div>
               <div>
-                <label for="volSelectTipo" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Tipo de Voluntariado</label>
-                <select id="volSelectTipo" aria-label="Tipo de Voluntariado" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectTipo" class="vol-form-label">Tipo de Voluntariado</label>
+                <select id="volSelectTipo" class="form-control" aria-label="Tipo de Voluntariado">
                   <option value="Distribución y Cocina">Distribución y Cocina de Alimentos</option>
                   <option value="Apoyo en Espacios Casita">Apoyo en Espacios Casita del Saber</option>
                   <option value="Biblioteca Comunitaria">Biblioteca Comunitaria / Cuentacuentos</option>
@@ -1596,26 +1591,26 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </select>
               </div>
               <div>
-                <label for="volSelectEstado" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Estado</label>
-                <select id="volSelectEstado" aria-label="Estado del Voluntario" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volSelectEstado" class="vol-form-label">Estado</label>
+                <select id="volSelectEstado" class="form-control" aria-label="Estado del Voluntario">
                   <option value="Activo">Activo</option>
                   <option value="En Pausa">En Pausa</option>
                   <option value="Inactivo">Inactivo</option>
                 </select>
               </div>
               <div>
-                <label for="volInputDisponibilidad" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Disponibilidad y Turnos</label>
-                <input type="text" id="volInputDisponibilidad" placeholder="Ej. Lunes a Viernes (7:00 - 10:30 AM)" style="width: 100%; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
+                <label for="volInputDisponibilidad" class="vol-form-label">Disponibilidad y Turnos</label>
+                <input type="text" id="volInputDisponibilidad" class="form-control" placeholder="Ej. Lunes a Viernes (7:00 - 10:30 AM)">
               </div>
-              <div style="grid-column: 1 / -1;">
-                <label for="volInputObservaciones" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Observaciones y Notas Operativas</label>
-                <textarea id="volInputObservaciones" rows="2" maxlength="300" placeholder="Experiencia previa, habilidades pedagógicas, notas de campo..." style="width: 100%; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px; resize: none; min-height: 54px; max-height: 120px; overflow-y: auto;"></textarea>
+              <div class="vol-form-span">
+                <label for="volInputObservaciones" class="vol-form-label">Observaciones y Notas Operativas</label>
+                <textarea id="volInputObservaciones" class="form-control vol-textarea" rows="2" maxlength="300" placeholder="Experiencia previa, habilidades pedagógicas, notas de campo..."></textarea>
               </div>
             </div>
-          </div>
+          </section>
         </div>
 
-        <div class="modal-footer" style="padding: 14px 20px; background: var(--surface-1); display: flex; justify-content: flex-end; gap: 10px;">
+        <div class="modal-footer vol-modal-footer">
           <button type="button" class="btn-action btn-secondary" data-pdi-on="click" data-pdi-h="h041">
             Cancelar
           </button>

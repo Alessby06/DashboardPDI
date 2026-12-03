@@ -1716,3 +1716,113 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
     transform: none;
   }
 }
+
+/* ===========================================================================
+   Drawer de Inscripción de Voluntario(a) — alineado al patrón de Colaboradores
+   =========================================================================== */
+
+.vol-drawer-title {
+  margin: 0;
+}
+
+.vol-drawer-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.vol-modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+}
+
+.vol-modal-body {
+  padding: 20px 22px 28px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  scroll-padding-bottom: 28px;
+}
+
+.vol-modal-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--border-subtle);
+  padding: 14px 22px;
+  background: var(--surface-1);
+}
+
+.vol-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.vol-form-group:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.vol-form-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--ui-font);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.vol-form-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.vol-form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+}
+
+.vol-form-grid-2 > * {
+  min-width: 0;
+}
+
+.vol-form-grid-2 > .vol-form-span {
+  grid-column: 1 / -1;
+}
+
+.vol-modal-body .form-control {
+  min-height: 41px;
+}
+
+.vol-mono {
+  font-family: var(--mono-font);
+}
+
+.vol-textarea {
+  resize: none;
+  min-height: 64px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .vol-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
