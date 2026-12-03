@@ -1,0 +1,81 @@
+---
+import Icon from '../Icon.astro';
+import ExpedienteBody from './ExpedienteBody.astro';
+
+const { modo = "pagina" } = Astro.props;
+---
+
+  <header class="expediente-page-header">
+    <div class="expediente-title-wrap">
+      <div class="expediente-icon-box">
+        <Icon name="archivo.documento" size={22} />
+      </div>
+      <div class="expediente-title-text-group">
+        <h1 id="expPageTitle">Expediente Integral del Usuario</h1>
+        <span class="expediente-page-sub" id="expPageSubtitle"></span>
+      </div>
+    </div>
+
+    <div class="expediente-page-nav">
+      <!-- Navegación secuencial entre usuarios (agrupada para móvil y desktop) -->
+      <div class="expediente-nav-group-paging">
+        <button type="button" class="btn-action btn-secondary btn-icon-mobile" id="expPrevBtn"
+          data-pdi-on="click" data-pdi-h="h094"
+          title="Expediente anterior" aria-label="Expediente anterior">
+          <Icon name="accion.volver" size={15} />
+          <span class="btn-text-responsive">Anterior</span>
+        </button>
+        <button type="button" class="btn-action btn-secondary btn-icon-mobile" id="expNextBtn"
+          data-pdi-on="click" data-pdi-h="h095"
+          title="Expediente siguiente" aria-label="Expediente siguiente">
+          <span class="btn-text-responsive">Siguiente</span>
+          <Icon name="accion.abrir" size={15} />
+        </button>
+      </div>
+
+      <!-- Acciones del expediente (imprimir y retorno al padrón) -->
+      <div class="expediente-nav-group-actions">
+        <button type="button" class="btn-action btn-secondary btn-icon-mobile" id="expPrintBtn"
+          data-pdi-on="click" data-pdi-h="h097" title="Imprimir el expediente completo" aria-label="Imprimir expediente">
+          <Icon name="accion.imprimir" size={15} />
+          <span class="btn-text-responsive">Imprimir</span>
+        </button>
+        <a class="btn-action btn-secondary" id="expBackToPadron" href="/padron" title="Volver al Padrón de Usuarios" data-astro-prefetch>
+          <Icon name="accion.volver" size={15} />
+          <span class="btn-back-text"><span class="desktop-only">Volver al Padrón</span><span class="mobile-only">Volver</span></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Estado sin expediente: tarjeta institucional cuando el id/código no existe o no se indicó -->
+  <div class="expediente-sin-expediente" id="expSinExpediente" style="display:none;" role="region" aria-live="polite">
+    <div class="expediente-empty-card">
+      <div class="expediente-empty-icon-wrap" aria-hidden="true">
+        <Icon name="archivo.documento" size={28} />
+      </div>
+
+      <div class="expediente-empty-badge-wrap" id="expSinExpedienteBadgeWrap" style="display: none;">
+        <span class="expediente-code-badge" id="expSinExpedienteBadge"></span>
+      </div>
+
+      <h2 class="expediente-empty-title" id="expSinExpedienteTitulo">Expediente no encontrado</h2>
+
+      <p class="expediente-empty-desc" id="expSinExpedienteDetalle">
+        No se encontró ningún usuario con los datos indicados. Es posible que el expediente haya sido dado de baja o que el enlace sea incorrecto.
+      </p>
+
+      <div class="expediente-empty-actions">
+        <a class="btn-action primary" href="/padron" id="expSinExpedienteBtnPadron">
+          <Icon name="persona.usuario" size={15} />
+          <span>Volver al Padrón de Usuarios</span>
+        </a>
+        <a class="btn-action btn-secondary" href="/auditoria" id="expSinExpedienteBtnAuditoria" style="display: none;">
+          <Icon name="accion.buscar" size={15} />
+          <span>Buscar en Auditoría</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+<ExpedienteBody modo={modo} />

@@ -1,0 +1,639 @@
+---
+import Icon from '../Icon.astro';
+import EstrategiaMultiSelect from '../EstrategiaMultiSelect.astro';
+import {
+  SEDES,
+  MODALIDADES,
+  EXONERACIONES,
+  SEGUROS,
+  NIVELES_EDUCATIVOS,
+  PARENTESCOS,
+  TIPOS_ALERGIA,
+  SEVERIDADES_ALERGIA,
+  gradosDeNivel,
+} from '../../data/opcionesBeneficiario.js';
+
+const { modo = "pagina" } = Astro.props;
+---
+
+<div class="modal-body-split expediente-page-body">
+    <!-- Sidebar de Navegación Lateral con Iconos -->
+    <aside class="expediente-sidebar" role="tablist" aria-label="Secciones del Expediente">
+      <div class="expediente-sidebar-label" role="presentation">Secciones del Expediente</div>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item active" data-tab="tab-identidad"
+        id="tabBtn-identidad" role="tab" aria-controls="tab-identidad" aria-selected="true" tabindex="0">
+        <Icon name="archivo.documento" size={null} />
+        <span>1. Identidad</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-salud"
+        id="tabBtn-salud" role="tab" aria-controls="tab-salud" aria-selected="false" tabindex="-1">
+        <Icon name="salud.corazon" size={null} />
+        <span>2. Salud CRED</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-escolar"
+        id="tabBtn-escolar" role="tab" aria-controls="tab-escolar" aria-selected="false" tabindex="-1">
+        <Icon name="educacion.grado" size={null} />
+        <span>3. Escolaridad</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-apoderado"
+        id="tabBtn-apoderado" role="tab" aria-controls="tab-apoderado" aria-selected="false" tabindex="-1">
+        <Icon name="persona.grupo" size={null} />
+        <span>4. Familia y Retiro</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-consentimiento"
+        id="tabBtn-consentimiento" role="tab" aria-controls="tab-consentimiento" aria-selected="false" tabindex="-1">
+        <Icon name="archivo.documento" size={null} />
+        <span>5. Ley N.° 29733</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-asp"
+        id="tabBtn-asp" role="tab" aria-controls="tab-asp" aria-selected="false" tabindex="-1">
+        <Icon name="salud.escudo" size={null} />
+        <span>6. Social ASP</span>
+      </button>
+
+      <button type="button" class="modal-tab-btn expediente-nav-item" data-tab="tab-trazabilidad"
+        id="tabBtn-trazabilidad" role="tab" aria-controls="tab-trazabilidad" aria-selected="false" tabindex="-1" style="display:none;">
+        <Icon name="estado.pendiente" size={null} />
+        <span>7. Trazabilidad</span>
+      </button>
+    </aside>
+
+    <!-- Contenedor de Contenido de la Sección Activa -->
+    <div class="expediente-content-area">
+
+      <!-- SECCIÓN 1: IDENTIDAD CON FOTO DEL USUARIO / ADOLESCENTE -->
+      <div class="modal-tab-pane" id="tab-identidad" role="tabpanel" aria-labelledby="tabBtn-identidad">
+        <div class="child-identity-layout">
+
+          <!-- Carnet Fotográfico del Usuario -->
+          <div class="child-photo-card">
+            <div class="child-photo-frame" id="expChildPhotoFrame">
+              <!-- SVG Avatar o Foto Dinámica -->
+            </div>
+            <div style="width:100%;">
+              <span class="status-mark status-mark--ok">
+                <span class="status-mark-dot" aria-hidden="true"></span>
+                <span>Usuario Activo</span>
+              </span>
+              <div id="expPhotoName"
+                style="font-size:13.5px; font-weight:700; color:var(--text-main); line-height:1.3;"></div>
+              <div id="expPhotoCode"
+                style="font-size:11.5px; font-family:var(--mono-font); color:var(--text-brand); font-weight:700; margin-top:2px;">
+              </div>
+              <div id="expPhotoMeta" style="font-size:11.5px; color:var(--text-dim); margin-top:3px;"></div>
+            </div>
+            <div style="border-top:1px dashed var(--border-subtle); width:100%; padding-top:8px; margin-top:4px;">
+              <div class="exp-foto-acciones">
+                <button type="button" class="btn-action"
+                  data-pdi-on="click" data-pdi-h="h098"
+                  style="font-size:11px; padding:5px 8px; width:100%; justify-content:center; cursor:pointer;"
+                  title="Ver la fotografia del usuario en una ventana grande">
+                  <Icon name="accion.ver" size={13} />
+                  <span>Ver Foto</span>
+                </button>
+                <label for="childPhotoInput" class="btn-action"
+                  style="font-size:11px; padding:5px 8px; width:100%; justify-content:center; cursor:pointer;"
+                  title="Cambiar la fotografia actual del usuario">
+                  <Icon name="accion.foto" size={13} />
+                  <span>Actualizar Foto</span>
+                </label>
+                <button type="button" class="btn-action"
+                  data-pdi-on="click" data-pdi-h="h099"
+                  style="font-size:11px; padding:5px 8px; width:100%; justify-content:center; cursor:pointer; color:var(--text-danger);"
+                  title="Eliminar la fotografia registrada de este usuario">
+                  <Icon name="accion.eliminar" size={13} />
+                  <span>Eliminar Foto</span>
+                </button>
+              </div>
+              <input type="file" id="childPhotoInput" accept="image/*" style="display:none;">
+            </div>
+          </div>
+
+          <!-- Formulario de Datos Normativos -->
+          <div style="flex:1;">
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:12px;">
+              <div class="form-group">
+                <label>Código Correlativo:</label>
+                <input type="text" class="form-control" id="expCodigo" aria-label="Código correlativo" readonly
+                  style="font-family: var(--mono-font); font-weight: bold; color: var(--text-brand);">
+              </div>
+              <div class="form-group">
+                <label>DNI:</label>
+                <input type="text" class="form-control" id="expDni" aria-label="DNI" data-tipo="dni" readonly maxlength="8" inputmode="numeric" pattern="[0-9]{8}">
+              </div>
+              <div class="form-group">
+                <label>Nombres Completos:</label>
+                <input type="text" class="form-control" id="expNombres" aria-label="Nombres completos" data-tipo="nombre" readonly maxlength="60">
+              </div>
+              <div class="form-group">
+                <label>Apellidos:</label>
+                <input type="text" class="form-control" id="expApellidos" aria-label="Apellidos" data-tipo="nombre" readonly maxlength="60">
+              </div>
+              <div class="form-group">
+                <label>Fecha de Nacimiento:</label>
+                <input type="date" class="form-control" id="expFechaNac" aria-label="Fecha de nacimiento" readonly>
+              </div>
+              <div class="form-group">
+                <label>Edad (calculada):</label>
+                <input type="text" class="form-control" id="expEdad" readonly
+                  title="La edad la calcula el sistema a partir de la fecha de nacimiento">
+              </div>
+              <div class="form-group">
+                <label>Sexo:</label>
+                <input type="text" class="form-control" id="expSexo" readonly
+                  style="color:var(--text-main); opacity:1; cursor:default;"
+                  title="Sexo registrado en la ficha de inscripción">
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label>Dirección Actual Domiciliaria:</label>
+                <input type="text" class="form-control" id="expDireccion" aria-label="Dirección actual domiciliaria" readonly maxlength="180"
+                  data-pdi-on="input" data-pdi-h="h100">
+              </div>
+              <div class="form-group">
+                <label>Referencia de Ubicación:</label>
+                <input type="text" class="form-control" id="expReferencia" readonly maxlength="120"
+                  placeholder="Sin referencia adicional">
+              </div>
+              <div class="form-group">
+                <label>Distrito y Sede:</label>
+                <select class="form-control" id="expDistritoSede" disabled style="opacity:1;"
+                  title="Las sedes son las mismas de la ficha de inscripcion">
+                  {SEDES.map((opcion) => (
+                    <option value={opcion.valor}>{opcion.etiqueta}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="form-group">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                  <label style="margin-bottom:0;">Exoneración de Aporte:</label>
+                  <div class="exoneracion-info-wrap">
+                    <button type="button" class="btn-exoneracion-info"
+                      title="Información sobre los porcentajes de exoneración">
+                      <Icon name="estado.info" size={13} />
+                    </button>
+                    <div class="exoneracion-tooltip">
+                      <div class="tooltip-title">Escalas de Exoneración de Aporte:</div>
+                      <div class="tooltip-item">
+                        <span class="tooltip-pct pct-100">100%</span>
+                        <span><strong>Exonerado Total:</strong> Casos de extrema pobreza, orfandad o alto riesgo
+                          social evaluado por ASP.</span>
+                      </div>
+                      <div class="tooltip-item">
+                        <span class="tooltip-pct pct-50">50%</span>
+                        <span><strong>Semi-exonerado:</strong> Familias con vulnerabilidad intermedia o carga
+                          familiar múltiple.</span>
+                      </div>
+                      <div class="tooltip-item">
+                        <span class="tooltip-pct pct-0">0%</span>
+                        <span><strong>Aporte Ordinario:</strong> Contribución simbólica regular según normativa
+                          interna PDI.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <select class="form-control" id="expExoneracion" disabled style="opacity:1;"
+                  title="Escalas identicas a la ficha de inscripcion">
+                  {EXONERACIONES.map((opcion) => (
+                    <option value={opcion.valor}>{opcion.etiqueta}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Modalidad de Intervención:</label>
+                <select class="form-control" id="expModalidad" disabled style="opacity:1;"
+                  title="Las mismas modalidades de la ficha de inscripcion">
+                  {MODALIDADES.map((opcion) => (
+                    <option value={opcion.valor}>{opcion.etiqueta}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1; min-width: 0;">
+                <EstrategiaMultiSelect id="expEstrategia" label="Estrategia Asignada" disabled />
+              </div>
+              <div class="form-group">
+                <label>Facilitadora Responsable de Sede:</label>
+                <input type="text" class="form-control" id="expFacilitadora" readonly placeholder="No asignada">
+              </div>
+              <div class="form-group" style="display:flex; align-items:center; padding-top:18px;">
+                <div id="expDerivadoAspBadge" style="display:none; padding:6px 12px; border-radius:var(--radius-sm); font-size:12px; font-weight:600; background:var(--status-approved-bg); color:var(--status-approved); border:1px solid var(--status-approved-border);">
+                  Derivación formal por ASP
+                </div>
+              </div>
+
+              <!-- Bloque de Croquis Georreferenciado y Fachada en el Expediente -->
+              <div class="form-group" style="grid-column: span 2; margin-top: 4px;">
+                <div class="croquis-box-header">
+                  <div class="croquis-box-title">
+                    <Icon name="lugar.ubicacion" size={15} />
+                    <span>Croquis y Acceso al Hogar (Google Maps)</span>
+                  </div>
+                  <div class="croquis-box-actions">
+                    <a id="expLinkGoogleMapsNav" target="_blank" aria-disabled="true"
+                      class="btn-action btn-maps-nav" title="Abrir ruta de navegación en la app de Google Maps">
+                      <Icon name="lugar.ruta" size={14} />
+                      <span>Ruta en Google Maps</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="croquis-embed-grid">
+                  <!-- Visor Google Maps Embed -->
+                  <div class="croquis-map-wrap">
+                    <iframe id="expGoogleMapIframe" class="croquis-map-iframe" title="Mapa de la ubicación del domicilio"
+                      src="about:blank"
+                      loading="lazy" allowfullscreen></iframe>
+                  </div>
+
+                  <!-- Visualizador / Subida de Fachada en Expediente -->
+                  <div class="croquis-fachada-card">
+                    <div class="croquis-fachada-header">
+                      <span>Fachada y Entorno Real</span>
+                    </div>
+                    <div class="croquis-fachada-preview-box" id="expFachadaPreview"
+                      title="Clic para ampliar o gestionar fotografía">
+                      <div class="croquis-fachada-placeholder">
+                        <Icon name="nav.inicio" size={24} />
+                        <span>Sin foto de fachada</span>
+                      </div>
+                    </div>
+                    <div class="croquis-fachada-menu" id="expFachadaMenu" role="menu" hidden>
+                      <button type="button" class="croquis-fachada-menu-item" data-fachada-accion="ver" role="menuitem">
+                        <Icon name="accion.ver" size={14} />
+                        <span>Ver foto</span>
+                      </button>
+                      <button type="button" class="croquis-fachada-menu-item" data-fachada-accion="cambiar" role="menuitem">
+                        <Icon name="accion.foto" size={14} />
+                        <span>Cambiar foto</span>
+                      </button>
+                      <button type="button" class="croquis-fachada-menu-item croquis-fachada-menu-item--danger" data-fachada-accion="eliminar" role="menuitem">
+                        <Icon name="accion.eliminar" size={14} />
+                        <span>Eliminar foto</span>
+                      </button>
+                    </div>
+                    <input type="file" id="expFotoFachadaInput" accept="image/*" style="display:none;">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: SALUD CRED -->
+      <div class="modal-tab-pane" id="tab-salud" role="tabpanel" aria-labelledby="tabBtn-salud" style="display: none;">
+        <div class="form-grid" style="grid-template-columns: repeat(3, 1fr); gap:12px;">
+          <div class="form-group">
+            <label>Tipo de Seguro:</label>
+            <select class="form-control" id="expSeguro" disabled style="opacity:1;"
+              title="Los mismos seguros de la ficha de inscripcion">
+              {SEGUROS.map((opcion) => (
+                <option value={opcion.valor}>{opcion.etiqueta}</option>
+              ))}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Centro de Salud de Referencia:</label>
+            <input type="text" class="form-control" id="expCentroSalud" readonly maxlength="80">
+          </div>
+          <div class="form-group">
+            <label>Alergia:</label>
+            <input type="text" class="form-control" id="expAlergiaDescripcion" readonly maxlength="120">
+          </div>
+          <div class="form-group">
+            <label>Tipo de alergia:</label>
+            <select class="form-control" id="expAlergiaTipo" disabled style="opacity:1;">
+              {TIPOS_ALERGIA.map((opcion) => (
+                <option value={opcion.valor}>{opcion.etiqueta}</option>
+              ))}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Gravedad:</label>
+            <select class="form-control" id="expAlergiaSeveridad" disabled style="opacity:1;">
+              {SEVERIDADES_ALERGIA.map((opcion) => (
+                <option value={opcion.valor}>{opcion.etiqueta}</option>
+              ))}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Peso (kg):</label>
+            <input type="number" class="form-control" id="expPeso" readonly min="1" max="150" step="0.1"
+              inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label>Talla (cm):</label>
+            <input type="number" class="form-control" id="expTalla" readonly min="30" max="220" step="0.1"
+              inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label>Hemoglobina (g/dL):</label>
+            <input type="number" class="form-control" id="expHb" readonly min="1" max="25" step="0.1"
+              inputmode="decimal" style="color:var(--text-brand); font-weight:700;">
+          </div>
+          <div class="form-group">
+            <label>Estado de Hemoglobina:</label>
+            <input type="text" class="form-control" id="expEstadoHb" readonly>
+          </div>
+          <div class="form-group">
+            <label>Canasta Alimentaria:</label>
+            <input type="text" class="form-control" id="expCanasta" readonly>
+          </div>
+          <div class="form-group" style="grid-column: span 3;">
+            <label>Orientación Familiar en Nutrición:</label>
+            <input type="text" class="form-control" id="expOrientacion" readonly>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 3: ESCOLARIDAD -->
+      <div class="modal-tab-pane" id="tab-escolar" role="tabpanel" aria-labelledby="tabBtn-escolar" style="display: none;">
+        <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); gap:12px;">
+          <div class="form-group">
+            <label>Nivel Educativo:</label>
+            <select class="form-control" id="expNivelEducativo" disabled style="opacity:1;"
+              title="Los mismos niveles de la ficha de inscripcion">
+              {NIVELES_EDUCATIVOS.map((opcion) => (
+                <option value={opcion.valor}>{opcion.etiqueta}</option>
+              ))}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Grado Escolar:</label>
+            <select class="form-control" id="expGrado" disabled style="opacity:1;"
+              title="Se elige de la lista del nivel educativo">
+              <option value="">Seleccione…</option>
+              {gradosDeNivel(NIVELES_EDUCATIVOS[0].valor).map((grado) => (
+                <option value={grado.valor}>{grado.etiqueta}</option>
+              ))}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Institución Educativa (I.E.):</label>
+            <input type="text" class="form-control" id="expColegio" readonly maxlength="80">
+          </div>
+          <div class="form-group">
+            <label>Monitoreo de Asistencia (Casitas):</label>
+            <input type="text" class="form-control" id="expAsistencia" readonly>
+          </div>
+          <div class="form-group">
+            <label>Entrega de Materiales y Kits:</label>
+            <input type="text" class="form-control" id="expKits" readonly>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 4: ENTORNO FAMILIAR Y RETIRO SEGURO CON FOTOS (ANEXO 2) -->
+      <div class="modal-tab-pane" id="tab-apoderado" role="tabpanel" aria-labelledby="tabBtn-apoderado" style="display: none;">
+        <!-- Datos del Apoderado Principal -->
+        <div
+          style="background:var(--surface-1); border:1px solid var(--border-subtle); border-radius:10px; padding:16px; margin-bottom:18px;">
+          <div
+            style="display:flex; align-items:center; gap:8px; margin-bottom:12px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px;">
+            <Icon name="persona.usuario" size={18} />
+            <h4 style="margin:0; font-size:13.5px; font-weight:700; color:var(--text-main);">Apoderado(a) Principal
+              Titular</h4>
+          </div>
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:12px;">
+            <div class="form-group">
+              <label>Nombres y Apellidos:</label>
+              <input type="text" class="form-control" id="expApoderadoNombre" data-tipo="nombre" readonly maxlength="80">
+            </div>
+            <div class="form-group">
+              <label>Parentesco:</label>
+              <select class="form-control" id="expApoderadoParentesco" disabled style="opacity:1;"
+                title="Los mismos parentescos de la ficha de inscripcion">
+                {PARENTESCOS.map((parentesco) => (
+                  <option value={parentesco}>{parentesco}</option>
+                ))}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Sexo del Apoderado:</label>
+              <select class="form-control" id="expApoderadoSexo" disabled style="opacity:1;">
+                <option value="">Sin dato</option>
+                <option value="F">Femenino (F)</option>
+                <option value="M">Masculino (M)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>DNI del Apoderado:</label>
+              <input type="text" class="form-control" id="expApoderadoDni" data-tipo="dni" readonly maxlength="8" inputmode="numeric">
+            </div>
+            <div class="form-group">
+              <label>Celular Principal del Apoderado:</label>
+              <input type="text" class="form-control" id="expApoderadoTel" data-tipo="celular" readonly maxlength="9" pattern="9[0-9]{8}" inputmode="numeric" placeholder="987654321">
+            </div>
+            <div class="form-group">
+              <label>Teléfono Alternativo / Emergencia:</label>
+              <input type="text" class="form-control" id="expTelefonoAlt" data-tipo="celular" readonly maxlength="9" pattern="9[0-9]{8}" inputmode="numeric" placeholder="912345678">
+            </div>
+          </div>
+        </div>
+
+        <!-- Ficha A1 Bloque III: Persona que Inscribe -->
+        <div id="expInscribeBox"
+          style="background:var(--surface-1); border:1px solid var(--border-subtle); border-radius:10px; padding:16px; margin-bottom:18px;">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <Icon name="persona.usuario" size={18} />
+              <h4 style="margin:0; font-size:13.5px; font-weight:700; color:var(--text-main);">Persona que Realizó la Inscripción (Ficha A1 - Bloque III)</h4>
+            </div>
+            <span id="expInscribeEsMismoBadge" style="font-size:11.5px; padding:2px 8px; border-radius:12px; background:var(--surface-2); color:var(--text-muted); font-weight:600;"></span>
+          </div>
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:12px;">
+            <div class="form-group">
+              <label>Nombres y Apellidos:</label>
+              <input type="text" class="form-control" id="expInscribeNombre" readonly>
+            </div>
+            <div class="form-group">
+              <label>DNI / Documento:</label>
+              <input type="text" class="form-control" id="expInscribeDni" readonly>
+            </div>
+            <div class="form-group">
+              <label>Parentesco / Relación con el Menor:</label>
+              <input type="text" class="form-control" id="expInscribeParentesco" readonly>
+            </div>
+            <div class="form-group">
+              <label>Teléfono de Contacto:</label>
+              <input type="text" class="form-control" id="expInscribeTelefono" readonly>
+            </div>
+          </div>
+        </div>
+
+        <!-- Padrón de Personas Autorizadas para Retiro con Fotografía -->
+        <div style="border-top:1px solid var(--border-subtle); padding-top:14px;">
+          <div style="margin-bottom:10px;">
+            <label
+              style="font-size:13px; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+              <Icon name="accion.confirmar" size={18} />
+              <span>Padrón de Personas Autorizadas para el Retiro del Usuario</span>
+            </label>
+            <span style="font-size:11.5px; color:var(--text-dim); display:block; margin-top:2px;">
+              Control biométrico visual y cotejo de DNI obligatorio para la entrega segura del usuario al término de
+              actividades.
+            </span>
+          </div>
+
+          <div id="expRetiroPadronContainer" class="retiro-padron-grid">
+            <!-- Tarjetas con foto de cada persona autorizada generadas dinámicamente -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 5: CONSENTIMIENTO LEY 29733 -->
+      <div class="modal-tab-pane" id="tab-consentimiento" role="tabpanel" aria-labelledby="tabBtn-consentimiento" style="display: none;">
+        <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px;">
+          Conforme a la <strong>Ley N.° 29733 (Ley de Protección de Datos Personales)</strong> y su Reglamento D.S.
+          N.° 016-2024-JUS, el apoderado otorgó las autorizaciones expresas para la atención integral y
+          sostenibilidad institucional:
+        </div>
+        <div id="expConsentimientoChecksContainer"></div>
+      </div>
+
+      <!-- SECCIÓN 6: SOCIAL PASTORAL ASP -->
+      <div class="modal-tab-pane" id="tab-asp" role="tabpanel" aria-labelledby="tabBtn-asp" style="display: none;">
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div class="form-group">
+            <label>Puntaje de Vulnerabilidad Socioeconómica (0-100):</label>
+            <input type="text" class="form-control" id="expVulnerabilidad" readonly
+              style="font-weight:700; color:var(--text-warning);">
+          </div>
+          <div class="form-group">
+            <label>Estado del Caso Social (ASP):</label>
+            <input type="text" class="form-control" id="expEstadoCasoSocial" readonly>
+          </div>
+        </div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">
+          Ficha de Derivación de Caso Social (ASP):
+        </label>
+        <div id="expCasoSocialDetail"></div>
+
+        <!-- Historial de Seguimiento: Visitas Domiciliarias y Atenciones Sociales (D-01) -->
+        <div style="margin-top: 20px; border-top: 1px solid var(--border-subtle); padding-top: 16px;">
+          <div style="margin-bottom: 12px;">
+            <h4 style="margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+              <Icon name="archivo.documento" size={16} />
+              <span>Historial de Visitas Domiciliarias y Atenciones Sociales (D-01)</span>
+            </h4>
+            <p style="margin: 2px 0 0 0; font-size: 11.5px; color: var(--text-muted);">
+              Seguimiento socio-educativo individualizado registrado por el equipo pastoral en campo.
+            </p>
+          </div>
+          <div id="expAtencionesTimeline" style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 8px;">
+            <div style="font-size:12.5px; color:var(--text-muted); text-align:center; padding:12px;">Cargando historial de atenciones...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 7: TRAZABILIDAD -->
+      <div class="modal-tab-pane" id="tab-trazabilidad" role="tabpanel" aria-labelledby="tabBtn-trazabilidad" style="display: none;">
+        <p id="expTrazAviso" style="display:none; font-size:12.5px; color:var(--text-warning); margin:0 0 12px;"></p>
+
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div class="form-group">
+            <label>Inscrito en el sistema por:</label>
+            <input type="text" class="form-control" id="expTrazCreadoPor" readonly>
+          </div>
+          <div class="form-group">
+            <label>Fecha de alta:</label>
+            <input type="text" class="form-control" id="expTrazCreadoFecha" readonly>
+          </div>
+          <div class="form-group">
+            <label>Última modificación por:</label>
+            <input type="text" class="form-control" id="expTrazActualizadoPor" readonly>
+          </div>
+          <div class="form-group">
+            <label>Fecha de última modificación:</label>
+            <input type="text" class="form-control" id="expTrazActualizadoFecha" readonly>
+          </div>
+          <div class="form-group">
+            <label>Estado del expediente:</label>
+            <input type="text" class="form-control" id="expTrazEstado" readonly>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border-subtle); padding-top:14px; margin-top:6px;">
+          <h4 style="margin:0 0 10px; font-size:13.5px; font-weight:700; color:var(--text-main);">Última baja</h4>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label>Fecha:</label>
+              <input type="text" class="form-control" id="expTrazBajaFecha" readonly>
+            </div>
+            <div class="form-group">
+              <label>Autorizada por:</label>
+              <input type="text" class="form-control" id="expTrazBajaPor" readonly>
+            </div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <label>Motivo:</label>
+              <input type="text" class="form-control" id="expTrazBajaMotivo" readonly>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border-subtle); padding-top:14px; margin-top:14px;">
+          <h4 style="margin:0 0 10px; font-size:13.5px; font-weight:700; color:var(--text-main);">Última reactivación</h4>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label>Fecha:</label>
+              <input type="text" class="form-control" id="expTrazReactivacionFecha" readonly>
+            </div>
+            <div class="form-group">
+              <label>Realizada por:</label>
+              <input type="text" class="form-control" id="expTrazReactivadoPor" readonly>
+            </div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <label>Motivo:</label>
+              <input type="text" class="form-control" id="expTrazReactivacionMotivo" readonly>
+            </div>
+          </div>
+        </div>
+
+        <p style="margin:16px 0 0; font-size:11.5px; color:var(--text-muted);">
+          La autoría definitiva de cada acción se conserva en la bitácora de auditoría, donde el servidor valida la sesión.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="expediente-page-actions">
+<div class="modal-footer modal-footer-pinned"
+    style="padding: 12px 22px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; background: var(--surface-1);">
+    <div>
+      <!-- Botón Eliminar: solo visible y permitido para Coordinador General o Admin TI -->
+      <button type="button" class="btn-action danger" id="btnDeleteBeneficiario"
+        data-pdi-on="click" data-pdi-h="h102" title="Desactivar al usuario; dejará de aparecer en el padrón (Solo Dirección / Admin)">
+        <Icon name="accion.desactivar" size={15} />
+        <span>Desactivar usuario</span>
+      </button>
+      <button type="button" class="btn-action" id="btnReactivarBeneficiario" style="display: none;"
+        data-pdi-on="click" data-pdi-h="h103" title="Devolver al usuario al padrón (Solo Dirección / Admin)">
+        <Icon name="accion.reactivar" size={15} />
+        <span>Reactivar usuario</span>
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <!-- Botón Editar Datos -->
+      <button type="button" class="btn-action" id="btnToggleEditExp" data-pdi-on="click" data-pdi-h="h104">
+        <Icon name="accion.editar" size={15} />
+        <span>Editar Datos</span>
+      </button>
+
+      <!-- Botón Guardar Cambios -->
+      <button type="button" class="btn-action primary" id="btnSaveExpChanges" style="display: none;"
+        data-pdi-on="click" data-pdi-h="h105">
+        <Icon name="accion.confirmar" size={15} />
+        <span>Guardar Cambios</span>
+      </button>
+    </div>
+  </div>
+  </div>
