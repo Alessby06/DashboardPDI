@@ -85,6 +85,11 @@ test('el formulario de Salud pide asistentes nominales', () => {
   assert.match(salud, /id="capVolParticipantes"[^>]*readonly/);
 });
 
+test('el toast sube cuando hay un drawer abierto', () => {
+  const css = leer('styles/components.css');
+  assert.match(css, /body:has\(\.modal-backdrop\.drawer\.open\) \.toast-container/);
+});
+
 test('la migración de legado y el borrado del contador están guardados', () => {
   const migrar = readFileSync(new URL('../scripts/migrar-capacitaciones-a-sesiones.mjs', import.meta.url), 'utf8');
   const borrar = readFileSync(new URL('../scripts/borrar-canastas-voluntario.mjs', import.meta.url), 'utf8');

@@ -1139,6 +1139,18 @@
       width: auto;
     }
 
+    /* Con un drawer abierto, el aviso sube para no tapar el pie de acciones:
+       el toast de validación caía justo encima de "Guardar sesión". */
+    body:has(.modal-backdrop.drawer.open) .toast-container {
+      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
+    }
+
+    @media (max-width: 768px) {
+      body:has(.modal-backdrop.drawer.open) .toast-container {
+        bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+      }
+    }
+
     /* ===========================================================================
        INTERACCIONES (IxD)
        ===========================================================================
