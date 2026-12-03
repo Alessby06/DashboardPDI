@@ -10,8 +10,6 @@ import '../styles/views-social.css';
 import '../styles/views-evaluacion.css';
 import '../styles/views-export-icon.css';
 import Icon from '../components/Icon.astro';
-import TalleresBtfPanel from '../components/TalleresBtfPanel.astro';
-import EncuentrosJacPanel from '../components/EncuentrosJacPanel.astro';
 
 const OPCIONES_URGENCIA = [
   { valor: 'Alta', etiqueta: 'Alta' },
@@ -28,24 +26,20 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
               try {
                 var tab = new URLSearchParams(window.location.search).get('tab');
                 var rol = localStorage.getItem('pdi_active_role') || 'coord';
+                if (tab === 'btf') { window.location.replace('/btf'); return; }
+                if (tab === 'jac') { window.location.replace('/jac'); return; }
                 var activeTab = 'kanban';
                 if (tab === 'autorizaciones' && (rol === 'coord' || rol === 'admin')) activeTab = 'autorizaciones';
                 if (tab === 'mis-solicitudes' && rol === 'social') activeTab = 'mis-solicitudes';
-                if (tab === 'btf') activeTab = 'btf';
-                if (tab === 'jac') activeTab = 'jac';
                 if (tab === 'evaluacion' && (rol === 'coord' || rol === 'social' || rol === 'admin')) activeTab = 'evaluacion';
 
                 var k = document.getElementById('viewSocialKanban');
                 var a = document.getElementById('viewSocialAutorizaciones');
                 var m = document.getElementById('viewSocialMisSolicitudes');
-                var b = document.getElementById('viewSocialBtf');
-                var j = document.getElementById('viewSocialJac');
                 var e = document.getElementById('viewSocialEvaluacion');
                 if (k) k.classList.toggle('active', activeTab === 'kanban');
                 if (a) a.classList.toggle('active', activeTab === 'autorizaciones');
                 if (m) m.classList.toggle('active', activeTab === 'mis-solicitudes');
-                if (b) b.classList.toggle('active', activeTab === 'btf');
-                if (j) j.classList.toggle('active', activeTab === 'jac');
                 if (e) e.classList.toggle('active', activeTab === 'evaluacion');
 
                 var btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
@@ -69,10 +63,6 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 <a class="btn-action secondary pdi-motion" href="/btf" id="btnIrTalleresBtf" style="text-decoration: none;">
                   <Icon name="nav.grupo" size={16} />
                   <span>Talleres BTF</span>
-                </a>
-                <a class="btn-action secondary pdi-motion" href="/jac" id="btnIrEncuentrosJac" style="text-decoration: none;">
-                  <Icon name="modulo.social" size={16} />
-                  <span>Encuentros JAC</span>
                 </a>
                 <button type="button" class="btn-action primary pdi-motion" id="btnNuevaDerivacion">
                   <Icon name="accion.agregar" size={16} />
@@ -362,15 +352,6 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
             </div>
           </div>
 
-          <!-- ======================================================== -->
-          <!-- SUBVISTA 4: Talleres BTF (Buen Trato en Familia)         -->
-          <!-- ======================================================== -->
-          <TalleresBtfPanel />
-
-          <!-- ======================================================== -->
-          <!-- SUBVISTA 5: Encuentros JAC (Juntos Aprendemos en Cristo) -->
-          <!-- ======================================================== -->
-          <EncuentrosJacPanel />
         </section>
 
           <script>

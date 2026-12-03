@@ -20,6 +20,10 @@ function montar() {
 
 async function iniciar() {
   if (!(await arrancarComun())) return;
+  const parent = document.querySelector('[data-parent-section]');
+  const rol = localStorage.getItem('pdi_active_role') || '';
+  if (parent) parent.hidden = !['coord', 'social', 'admin'].includes(rol);
+  document.querySelector('#sidebarNav .nav-btn[data-page="social"]')?.classList.add('active');
   enlazar();
   if (!CasoSocialModel.getAll().length) {
     try {

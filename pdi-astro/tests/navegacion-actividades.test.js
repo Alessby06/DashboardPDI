@@ -14,29 +14,45 @@ test('RouteMap expone BTF y JAC con sus roles', () => {
   assert.match(rutas, /jac:\s*\{[\s\S]*?ruta: "\/jac"[\s\S]*?allowedRoles: \["coord", "facilitadora", "social", "admin"\]/);
 });
 
-test('el sidebar muestra Talleres BTF y Encuentros JAC', () => {
+test('el sidebar no duplica BTF ni JAC: viven en su sección', () => {
   const sidebar = leer('src/components/Sidebar.astro');
-  assert.match(sidebar, /href: '\/btf'[\s\S]*?page: 'btf'/);
-  assert.match(sidebar, /href: '\/jac'[\s\S]*?page: 'jac'/);
-  assert.match(sidebar, /page: 'btf'[\s\S]*?facilitadora/);
-  assert.match(sidebar, /page: 'jac'[\s\S]*?facilitadora/);
+  assert.doesNotMatch(sidebar, /href: '\/btf'/);
+  assert.doesNotMatch(sidebar, /href: '\/jac'/);
 });
 
-test('las páginas propias montan el panel y su script', () => {
+test('las páginas propias se presentan como pestañas de su sección', () => {
   const btf = leer('src/pages/btf.astro');
   const jac = leer('src/pages/jac.astro');
   assert.match(btf, /import TalleresBtfPanel/);
   assert.match(btf, /<TalleresBtfPanel active \/>/);
-  assert.match(btf, /scripts\/pages\/btf\.js/);
+  assert.match(btf, /href="\/social"/);
+  assert.match(btf, /data-parent-section/);
   assert.match(jac, /import EncuentrosJacPanel/);
   assert.match(jac, /<EncuentrosJacPanel active \/>/);
-  assert.match(jac, /scripts\/pages\/jac\.js/);
+  assert.match(jac, /href="\/salud"/);
+  assert.match(jac, /data-parent-section/);
+  for (const pagina of [btf, jac]) {
+    assert.doesNotMatch(pagina, /Volver al Tablero/);
+  }
 });
 
-test('el tablero enlaza a las páginas nuevas', () => {
+test('BTF se abre desde ASP y JAC desde Servicio Alimentario', () => {
   const social = leer('src/pages/social.astro');
+  const salud = leer('src/pages/salud.astro');
   assert.match(social, /href="\/btf"/);
-  assert.match(social, /href="\/jac"/);
+  assert.doesNotMatch(social, /href="\/jac"/);
+  assert.match(social, /tab === 'jac'[\s\S]*?location\.replace\('\/jac'\)/);
+  assert.match(salud, /href="\/jac"/);
+});
+
+test('las pestañas no llevan botón Volver a…', () => {
+  for (const panel of ['TalleresBtfPanel.astro', 'EncuentrosJacPanel.astro']) {
+    const src = leer(`src/components/${panel}`);
+    assert.doesNotMatch(src, /btnVolverKanban/);
+    assert.doesNotMatch(src, /Volver al Tablero/);
+  }
+  const diseno = leer('DESIGN.md');
+  assert.match(diseno, /Don't.*Volver a/);
 });
 
 test('los scripts de página arrancan el chrome común', () => {
