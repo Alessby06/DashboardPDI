@@ -108,3 +108,12 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
 });
 
 
+
+test('la fachada ocupa el mismo alto que el croquis y no lleva rótulo', () => {
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const global = leer('components/GlobalModals.astro');
+  const css = leer('styles/views-comun.css');
+  assert.doesNotMatch(body, /Fachada y Entorno Real/);
+  assert.doesNotMatch(global, /croquis-fachada-header/);
+  assert.match(css, /\.croquis-fachada-preview-box \{[\s\S]{0,220}flex: 1/);
+});

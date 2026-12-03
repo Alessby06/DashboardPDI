@@ -2371,17 +2371,6 @@ html.pdi-cambiando-tema::view-transition-new(root) {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-left: 16px;
-  border-left: 1px solid var(--border-subtle);
-}
-
-.croquis-fachada-header {
-  margin-bottom: 8px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-dim);
 }
 
 .croquis-fachada-preview-box {
