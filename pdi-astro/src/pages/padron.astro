@@ -3,6 +3,7 @@ import AppLayout from '../layouts/AppLayout.astro';
 import FilterPanel from '../components/FilterPanel.astro';
 import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
+import ExpedienteDrawer from '../components/expediente/ExpedienteDrawer.astro';
 import { ESTRATEGIAS, SEDES_OPERATIVAS, MODALIDADES, SEGUROS } from '../data/opcionesBeneficiario.js';
 import '../styles/views-padron.css';
 import '../styles/views-actions-buttons.css';
@@ -319,6 +320,8 @@ const OPCIONES_ORDEN_PADRON = [
             </div>
           </div>
         </section>
+
+  <ExpedienteDrawer slot="overlay" />
 
   <script>
     import '../scripts/pages/padron.js';

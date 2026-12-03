@@ -15,3 +15,18 @@ test('ExpedienteView separa resolución de URL y pintado', () => {
   assert.match(view, /_pintarUsuario\s*\(/);
   assert.match(view, /_repintar\s*\(/);
 });
+
+test('el drawer del expediente se monta fuera de mainContent', () => {
+  const layout = leer('layouts/AppLayout.astro');
+  const padron = leer('pages/padron.astro');
+  const drawer = leer('components/expediente/ExpedienteDrawer.astro');
+  const css = leer('styles/expediente-drawer.css');
+
+  assert.match(layout, /<slot name="overlay" \/>/);
+  assert.match(padron, /<ExpedienteDrawer slot="overlay" \/>/);
+  assert.match(drawer, /id="modalExpedienteDrawer"/);
+  assert.match(drawer, /class="modal-box drawer-box drawer-exp"/);
+  assert.match(drawer, /aria-hidden="true"/);
+  assert.match(drawer, /inert/);
+  assert.match(css, /width: min\(960px, 94vw\)/);
+});

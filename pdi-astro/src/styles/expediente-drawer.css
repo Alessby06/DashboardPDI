@@ -1,0 +1,42 @@
+/* ===========================================================================
+   EXPEDIENTE EN DRAWER
+   ---------------------------------------------------------------------------
+   La ficha de colaboradores manda el lenguaje y el comportamiento; el
+   expediente necesita más ancho porque sus formularios tienen dos y tres
+   columnas. La página /expediente conserva su propio marco.
+   =========================================================================== */
+
+.modal-box.drawer-box.drawer-exp {
+  width: min(960px, 94vw);
+  max-width: min(960px, 94vw);
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+#modalExpedienteDrawer .expediente-drawer-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+#modalExpedienteDrawer .expediente-page-header {
+  flex: 0 0 auto;
+}
+
+#modalExpedienteDrawer .expediente-page-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#modalExpedienteDrawer .expediente-page-actions {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .modal-box.drawer-box.drawer-exp {
+    width: 100vw;
+    max-width: 100vw;
+  }
+}

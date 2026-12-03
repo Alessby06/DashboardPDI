@@ -1,0 +1,26 @@
+---
+import ExpedientePanel from './ExpedientePanel.astro';
+import '../../styles/ficha-read.css';
+import '../../styles/views-expediente.css';
+import '../../styles/expediente.css';
+import '../../styles/expediente-drawer.css';
+---
+
+<!-- El host repite #view-expediente: la página y el drawer nunca coexisten. -->
+<div
+  class="modal-backdrop drawer"
+  id="modalExpedienteDrawer"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="expPageTitle"
+  aria-hidden="true"
+  inert
+>
+  <div class="modal-box drawer-box drawer-exp" tabindex="-1"
+    style="display: flex; flex-direction: column; overflow: hidden;">
+    <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+    <section id="view-expediente" class="expediente-drawer-panel">
+      <ExpedientePanel modo="drawer" />
+    </section>
+  </div>
+</div>
