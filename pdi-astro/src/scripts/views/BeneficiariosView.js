@@ -1538,6 +1538,9 @@ export const BeneficiariosView = {
                 <a href="${this._urlExpediente(b)}" class="row-action" title="Ver expediente" aria-label="Ver expediente">
                   ${iconHtml("accion.ver", { size: 15 })}
                 </a>
+                <a href="${this._urlExpediente(b)}&editar=1" class="row-action" title="Editar expediente" aria-label="Editar expediente">
+                  ${iconHtml("accion.editar", { size: 15 })}
+                </a>
               </div>
             </td>
           </tr>
@@ -1608,10 +1611,14 @@ export const BeneficiariosView = {
                   <span class="datacard-label">Seguro de Salud</span>
                   <span class="datacard-value">${escapar(b.seguro || 'SIS Gratuito')}</span>
                 </div>
-                <div class="datacard-actions-footer">
-                  <a href="${this._urlExpediente(b)}" class="btn-action primary" style="width:100%; justify-content:center; text-decoration:none;" ${attrsDe(`event.stopPropagation();`)}>
+                <div class="datacard-actions-footer" style="display:flex; gap:8px;">
+                  <a href="${this._urlExpediente(b)}" class="btn-action primary" style="flex:1; justify-content:center; text-decoration:none;" ${attrsDe(`event.stopPropagation();`)}>
                     ${iconHtml("accion.ver", { size: 15, style: "margin-right:6px;" })}
-                    Ver Expediente Completo
+                    Ver Expediente
+                  </a>
+                  <a href="${this._urlExpediente(b)}&editar=1" class="btn-action btn-secondary" style="justify-content:center; text-decoration:none;" ${attrsDe(`event.stopPropagation();`)} title="Editar expediente" aria-label="Editar expediente">
+                    ${iconHtml("accion.editar", { size: 15 })}
+                    <span>Editar</span>
                   </a>
                 </div>
               </div>

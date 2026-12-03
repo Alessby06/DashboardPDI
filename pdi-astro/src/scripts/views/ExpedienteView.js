@@ -647,7 +647,7 @@ export const ExpedienteView = {
       }
     });
 
-    if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
+    if (false) { // solo clic/toque abre el menú, igual que en perfil.astro
       wrap.addEventListener("mouseenter", () => {
         if (!fijadoPorClic) this._abrirMenuFotoDrawer();
       });
@@ -864,6 +864,9 @@ export const ExpedienteView = {
     this.initDrawer();
     this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
+    if (typeof url !== "undefined" && url.searchParams.get("editar") === "1" && !this.isEditing) {
+      this.toggleEditMode();
+    }
 
     const urlCompartible = this._urlCompartible().toString();
     if (!this._drawerHistorial) {
@@ -997,6 +1000,9 @@ export const ExpedienteView = {
     const resultado = this._resolverSolicitud(solicitud, { reescribirUrl: true });
     if (!resultado.usuario) return this._pintarSinExpediente({ solicitud, resultado });
     this._pintarUsuario(resultado.usuario);
+    if (typeof url !== "undefined" && url.searchParams.get("editar") === "1" && !this.isEditing) {
+      this.toggleEditMode();
+    }
   },
 
   /** Aplica la copia de sesión sobre el objeto que se va a pintar. */

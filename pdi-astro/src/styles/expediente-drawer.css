@@ -389,6 +389,10 @@ body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > .exp-r
   margin-left: auto;
 }
 
+body:not(.pdi-editando) #modalExpedienteDrawer .expediente-page-actions--drawer {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .modal-box.drawer-box.drawer-exp {
     width: 100vw;
