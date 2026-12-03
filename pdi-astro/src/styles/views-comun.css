@@ -898,8 +898,9 @@
 .audit-search-clear {
   position: absolute;
   right: 9px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
   width: 22px;
   height: 22px;
   background: var(--surface-2);
@@ -1907,8 +1908,9 @@ input[type="range"] {
 .sedes-search-wrap .audit-search-clear {
     position: absolute;
     right: 9px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 0;
+    bottom: 0;
+    margin: auto 0;
   }
 .sedes-chip-btn.active {
     background: var(--brand-soft);
