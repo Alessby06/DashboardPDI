@@ -651,13 +651,15 @@
 
 #tablaColaboradores .badge-estrategia-mas {
   flex: 0 0 auto;
-  border-color: var(--border-medium);
+  border-color: var(--chart-blue-border);
   background: var(--surface);
   color: var(--text-brand);
   font-family: inherit;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .colab-programa-vacio {
@@ -666,10 +668,21 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* El contador se tiñe con la familia del texto, no con un borde oscuro:
+     sigue leyéndose como un chip más, no como un botón pegado encima. */
   #tablaColaboradores .badge-estrategia-mas:hover {
-    border-color: var(--text-brand);
-    background: var(--surface-hover);
+    border-color: var(--chart-blue);
+    background: var(--brand-soft);
   }
+}
+
+#tablaColaboradores .badge-estrategia-mas:active {
+  background: var(--chart-blue-border);
+}
+
+#tablaColaboradores .badge-estrategia-mas:focus-visible {
+  outline: 2px solid var(--chart-blue);
+  outline-offset: 2px;
 }
 
 .badge-estrategia-mini {
