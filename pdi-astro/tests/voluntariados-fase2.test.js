@@ -85,6 +85,15 @@ test('el formulario de Salud pide asistentes nominales', () => {
   assert.match(salud, /id="capVolParticipantes"[^>]*readonly/);
 });
 
+test('la tarjeta de sesiones tiene versión móvil en tarjetas', () => {
+  const pagina = leer('pages/voluntariados.astro');
+  const vista = leer('scripts/views/VoluntariadosView.js');
+  const css = leer('styles/views-voluntariados.css');
+  assert.match(pagina, /id="mobileCardsSesionesA6"/);
+  assert.match(vista, /sesion-a6-card/);
+  assert.match(css, /\.sesiones-a6-mobile/);
+});
+
 test('el toast sube cuando hay un drawer abierto', () => {
   const css = leer('styles/components.css');
   assert.match(css, /body:has\(\.modal-backdrop\.drawer\.open\) \.toast-container/);

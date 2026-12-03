@@ -1153,44 +1153,74 @@ export const VoluntariadosView = {
 
   _renderSesiones() {
     const tbody = document.getElementById("tbodySesionesA6");
-    if (!tbody) return;
+    const movil = document.getElementById("mobileCardsSesionesA6");
+    if (!tbody && !movil) return;
+
+    const mensaje = (texto, tono) => {
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(${tono});">${escapar(texto)}</td></tr>`;
+      }
+      if (movil) {
+        movil.innerHTML = `<div class="sesion-a6-card"><span class="read-text">${escapar(texto)}</span></div>`;
+      }
+    };
 
     const error = SesionModel.getError();
-    if (error) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">
-        No se pudieron cargar las sesiones: ${escapar(error)}
-      </td></tr>`;
-      return;
-    }
+    if (error) return mensaje(`No se pudieron cargar las sesiones: ${error}`, "--text-muted");
 
     // Las acreditaciones históricas (sin fecha ni sede) viven en la ficha de
     // cada voluntaria; aquí solo se listan sesiones reales.
     const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
     if (!sesiones.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);">
-        Sin sesiones registradas. Usa «Registrar sesión» para la primera.
-      </td></tr>`;
-      return;
+      return mensaje("Sin sesiones registradas. Usa «Registrar sesión» para la primera.", "--text-dim");
     }
 
-    tbody.innerHTML = sesiones.map((sesion) => {
+    const filas = sesiones.map((sesion) => {
       const asistentes = (sesion.asistentes || [])
         .map((a) => this._nombreVoluntario(a.codigo))
         .filter(Boolean);
-      const quien = asistentes.length
-        ? asistentes.join(", ")
-        : `${sesion.participantesAdultos} adulto(s)`;
-      return `
-        <tr>
-          <td>${escapar(this._fechaCorta(sesion.fecha))}</td>
-          <td>${escapar(sesion.sede || "—")}</td>
-          <td>${escapar(sesion.tematica)}</td>
-          <td>${escapar(sesion.facilitadorNombre || "—")}</td>
-          <td>${escapar(quien)}</td>
-          <td>${Number(sesion.canastasDonadas) || 0}</td>
-        </tr>
-      `;
-    }).join("");
+      return {
+        sesion,
+        asistentes,
+        fecha: this._fechaCorta(sesion.fecha),
+        canastas: Number(sesion.canastasDonadas) || 0,
+      };
+    });
+
+    if (tbody) {
+      tbody.innerHTML = filas.map(({ sesion, asistentes, fecha, canastas }) => {
+        const quien = asistentes.length
+          ? asistentes.join(", ")
+          : `${sesion.participantesAdultos} adulto(s)`;
+        return `
+          <tr>
+            <td>${escapar(fecha)}</td>
+            <td>${escapar(sesion.sede || "—")}</td>
+            <td>${escapar(sesion.tematica)}</td>
+            <td>${escapar(sesion.facilitadorNombre || "—")}</td>
+            <td>${escapar(quien)}</td>
+            <td>${canastas}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    if (movil) {
+      movil.innerHTML = filas.map(({ sesion, asistentes, fecha, canastas }) => `
+        <article class="sesion-a6-card">
+          <div class="sesion-a6-card-top">
+            <span>${escapar(fecha)}</span>
+            <span>${escapar(sesion.sede || "—")}</span>
+          </div>
+          <div class="sesion-a6-card-tema">${escapar(sesion.tematica)}</div>
+          <div class="sesion-a6-card-asistentes">${escapar(asistentes.length ? asistentes.join(", ") : `${sesion.participantesAdultos} adulto(s) sin detalle`)}</div>
+          <div class="sesion-a6-card-meta">
+            <span>Facilitador: ${escapar(sesion.facilitadorNombre || "—")}</span>
+            <span>${canastas} canasta${canastas === 1 ? "" : "s"}</span>
+          </div>
+        </article>
+      `).join("");
+    }
   },
 
   _sesionSedeChange() {
