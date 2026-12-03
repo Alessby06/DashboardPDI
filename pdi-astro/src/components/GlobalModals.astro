@@ -1346,8 +1346,8 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
           <textarea id="revisionEvalComentario" rows="2" maxlength="500"
             placeholder="Comentario de la decisión (opcional)" aria-label="Comentario de la decisión"></textarea>
           <div class="revision-eval-actions">
-            <button type="button" class="btn-action btn-secondary" id="btnRevisionRechazar" hidden>Rechazar</button>
-            <button type="button" class="btn-action primary" id="btnRevisionAprobar" hidden>Aprobar</button>
+            <button type="button" class="btn btn--danger" id="btnRevisionRechazar" hidden>Rechazar</button>
+            <button type="button" class="btn btn--primary" id="btnRevisionAprobar" hidden>Aprobar</button>
           </div>
         </div>
       </div>
@@ -1435,17 +1435,17 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
       </div>
 
       <div class="modal-footer modal-footer-split modal-footer-responsive">
-        <button type="button" class="btn-action btn-secondary"
+        <button type="button" class="btn btn--secondary"
           data-pdi-on="click" data-pdi-h="h038">
           Cancelar
         </button>
         <div class="modal-footer-acciones">
-          <button type="button" class="btn-action btn-danger"
+          <button type="button" class="btn btn--danger"
             data-pdi-on="click" data-pdi-h="h039">
             <Icon name="accion.cerrar" size={15} />
             <span>Rechazar Solicitud</span>
           </button>
-          <button type="button" class="btn-action success modal-footer-principal"
+          <button type="button" class="btn btn--primary modal-footer-principal"
             data-pdi-on="click" data-pdi-h="h040">
             <Icon name="accion.confirmar" size={15} />
             <span>Aprobar y Cambiar Fase</span>
@@ -1995,8 +1995,8 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
             <div class="modal-footer deriv-footer">
               <p class="deriv-feedback" id="derivFeedback" role="status"></p>
               <div class="deriv-footer-actions">
-                <button type="button" class="btn-action btn-secondary" id="btnCancelarNuevaDerivacion">Cancelar</button>
-                <button type="submit" form="formNuevaDerivacion" class="btn-action primary" id="btnGuardarDerivacion"
+                <button type="button" class="btn btn--secondary" id="btnCancelarNuevaDerivacion">Cancelar</button>
+                <button type="submit" form="formNuevaDerivacion" class="btn btn--primary" id="btnGuardarDerivacion"
                   disabled>Guardar y generar ficha</button>
               </div>
             </div>

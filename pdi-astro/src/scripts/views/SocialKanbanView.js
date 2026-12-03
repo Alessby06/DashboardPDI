@@ -328,7 +328,9 @@ export const SocialKanbanView = {
   _accionEvaluacion(caso) {
     const estado = caso?.evaluacionFlujo?.estado || "sin";
     const mapa = {
-      sin: { label: "Iniciar evaluación", icon: "accion.editar" },
+      sin: caso?.etapa === "evaluacion"
+        ? { label: "Registrar evaluación", icon: "archivo.lista" }
+        : { label: "Iniciar evaluación", icon: "accion.abrir" },
       borrador: { label: "Continuar evaluación", icon: "accion.editar" },
       enviada: { label: "Ver evaluación", icon: "accion.ver" },
       aprobada: { label: "Ver evaluación", icon: "accion.ver" },
@@ -489,7 +491,7 @@ export const SocialKanbanView = {
         if (solicitudInicio) {
           actionsHtml = `
             <div class="kanban-card-waiting">
-              <button type="button" class="kanban-btn is-waiting full-width" disabled
+              <button type="button" class="btn btn--secondary btn--sm btn--full" disabled
                 title="Coordinación debe aprobar el inicio de la evaluación">
                 ${iconHtml("estado.pendiente", { size: 13 })}
                 <span>Esperando autorización</span>
@@ -515,9 +517,9 @@ export const SocialKanbanView = {
           : "";
         actionsHtml = `${rechazo}
           <div class="kanban-actions-row">
-            <button type="button" class="kanban-btn primary full-width"
+            <button type="button" class="btn btn--primary btn--sm btn--full"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialKanbanView?.solicitarEvaluacion('${escaparEnManejador(claveCaso(c))}')`)}>
-              ${iconHtml("accion.editar", { size: 13 })}
+              ${iconHtml("accion.abrir", { size: 13 })}
               <span>Iniciar evaluación</span>
             </button>
           </div>
@@ -525,6 +527,7 @@ export const SocialKanbanView = {
       } else if (c.etapa === "evaluacion") {
         const accion = this._accionEvaluacion(c);
         const evalAprobada = Boolean(c.evaluacion);
+        const claseAccion = evalAprobada ? "btn--secondary" : "btn--primary";
         const avisoCanalizacion = rechazoCanalizacion
           ? `<div class="kanban-card-rechazo" title="${escapar(c.ultimaResolucion.comentarioResolucion || 'Sin comentario')}">
               ${iconHtml("estado.alerta", { size: 14 })}
@@ -536,21 +539,21 @@ export const SocialKanbanView = {
           : 'disabled title="Primero aprueba la evaluación"';
         actionsHtml = `${avisoCanalizacion}
           <div class="kanban-actions-col">
-            <button type="button" class="kanban-btn primary full-width"
+            <button type="button" class="btn ${claseAccion} btn--sm btn--full"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(c))}')`)}>
               ${iconHtml(accion.icon, { size: 13 })}
               <span>${escapar(accion.label)}</span>
             </button>
             <div class="kanban-actions-row kanban-actions-row--plain">
-              <button type="button" class="kanban-btn secondary flex-1"
+              <button type="button" class="btn btn--secondary btn--sm flex-1"
                 ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'pendiente') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'pendiente'))`)}>
                 ${iconHtml("accion.volver", { size: null })}
-                <span>Pendiente</span>
+                <span>Regresar</span>
               </button>
-              <button type="button" class="kanban-btn ${evalAprobada ? 'primary' : 'is-locked'} flex-1"
+              <button type="button" class="btn ${evalAprobada ? 'btn--primary' : 'btn--secondary'} btn--sm flex-1"
                 ${accionCanalizar}>
                 ${iconHtml("comunicacion.enviar", { size: null })}
-                <span>Canalizar</span>
+                <span>Canalizar caso</span>
               </button>
             </div>
             ${evalAprobada ? "" : '<p class="kanban-card-locked-hint">La canalización se habilita al aprobar la evaluación.</p>'}
@@ -559,15 +562,15 @@ export const SocialKanbanView = {
       } else if (c.etapa === "canalizado") {
         actionsHtml = `
           <div class="kanban-actions-row">
-            <button type="button" class="kanban-btn secondary flex-1" title="Regresar a En Evaluación"
+            <button type="button" class="btn btn--secondary btn--sm flex-1" title="Regresar a En Evaluación"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion'))`)}>
               ${iconHtml("accion.volver", { size: null })}
               <span>Regresar</span>
             </button>
-            <button type="button" class="kanban-btn success flex-1"
+            <button type="button" class="btn btn--primary btn--sm flex-1"
               ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado'))`)}>
               ${iconHtml("accion.confirmar", { size: null })}
-              <span>Cerrar</span>
+              <span>Cerrar caso</span>
             </button>
           </div>
         `;
@@ -1017,7 +1020,7 @@ export const SocialKanbanView = {
       if (tieneSolicitud) {
         if (puedeResolver) {
           dynamicBox.innerHTML = `
-            <button type="button" class="btn-action warning" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirModalResolverSolicitud('${escaparEnManejador(claveCaso(caso))}')`)}>
+            <button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirModalResolverSolicitud('${escaparEnManejador(claveCaso(caso))}')`)}>
               ${iconHtml("estado.ok", { size: 15 })}
               <span>Gestionar Autorización (Coordinación)</span>
             </button>
@@ -1039,14 +1042,15 @@ export const SocialKanbanView = {
           : "";
         dynamicBox.innerHTML = `
           ${rechazo}
-          <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.solicitarEvaluacion('${escaparEnManejador(claveCaso(caso))}')`)}>
-            ${iconHtml("accion.editar", { size: 15 })}
+          <button type="button" class="btn btn--primary" ${attrsDe(`window.PDI?.SocialKanbanView?.solicitarEvaluacion('${escaparEnManejador(claveCaso(caso))}')`)}>
+            ${iconHtml("accion.abrir", { size: 15 })}
             <span>Iniciar evaluación</span>
           </button>
         `;
       } else if (caso.etapa === "evaluacion") {
         const accion = this._accionEvaluacion(caso);
         const evalAprobada = Boolean(caso.evaluacion);
+        const claseAccion = evalAprobada ? "btn--secondary" : "btn--primary";
         const avisoCanalizacion = caso.ultimaResolucion
           && caso.ultimaResolucion.estado === "rechazada"
           && caso.ultimaResolucion.etapaDestino === "canalizado"
@@ -1055,43 +1059,43 @@ export const SocialKanbanView = {
         dynamicBox.innerHTML = `
           ${avisoCanalizacion}
           ${evalAprobada ? "" : '<span class="modal-caso-nota">La canalización se habilita al aprobar la evaluación.</span>'}
-          <button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
+          <button type="button" class="btn ${claseAccion}" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
             ${iconHtml(accion.icon, { size: 15 })}
             <span>${escapar(accion.label)}</span>
           </button>
-          <button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('pendiente')`)}>
+          <button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('pendiente')`)}>
             ${iconHtml("accion.volver", { size: 15 })}
             <span>Regresar a Pendiente</span>
           </button>
           ${evalAprobada
-            ? `<button type="button" class="btn-action primary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
+            ? `<button type="button" class="btn btn--primary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('canalizado')`)}>
                 ${iconHtml("comunicacion.enviar", { size: 15 })}
-                <span>Canalizar Caso</span>
+                <span>Canalizar caso</span>
               </button>`
-            : `<button type="button" class="btn-action is-locked" disabled title="Primero aprueba la evaluación">
+            : `<button type="button" class="btn btn--secondary" disabled title="Primero aprueba la evaluación">
                 ${iconHtml("comunicacion.enviar", { size: 15 })}
-                <span>Canalizar Caso</span>
+                <span>Canalizar caso</span>
               </button>`}
         `;
       } else if (caso.etapa === "canalizado") {
         dynamicBox.innerHTML = `
-          <button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('evaluacion')`)}>
+          <button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('evaluacion')`)}>
             ${iconHtml("accion.volver", { size: 15 })}
             <span>Regresar a Evaluación</span>
           </button>
-          <button type="button" class="btn-action success" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
+          <button type="button" class="btn ${caso.informeSocial ? "btn--secondary" : "btn--primary"}" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
             ${iconHtml("archivo.documento", { size: 15 })}
             <span>${caso.informeSocial ? "Ver informe de cierre" : "Redactar informe de cierre"}</span>
           </button>
         `;
       } else if (caso.etapa === "cerrado") {
         dynamicBox.innerHTML = `
-          ${caso.informeSocial ? `<button type="button" class="btn-action btn-secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
+          ${caso.informeSocial ? `<button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
             ${iconHtml("archivo.documento", { size: 15 })}
             <span>Ver informe de cierre</span>
           </button>` : ""}
           <span class="modal-caso-nota">Un caso cerrado no se reabre: para retomarlo, crea una nueva derivación.</span>
-          <button type="button" class="btn-action primary" ${attrsDe("window.PDI?.SocialKanbanView?.nuevaDerivacionDesdeCaso?.()")}>
+          <button type="button" class="btn btn--primary" ${attrsDe("window.PDI?.SocialKanbanView?.nuevaDerivacionDesdeCaso?.()")}>
             ${iconHtml("accion.actualizar", { size: 15 })}
             <span>Nueva derivación</span>
           </button>
@@ -2426,8 +2430,8 @@ export const SocialKanbanView = {
       ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
           <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
           <div class="auth-bulk-actions">
-            <button type="button" class="btn-action primary auth-bulk-btn" data-auth-bulk-aprobar>Aprobar seleccionadas</button>
-            <button type="button" class="btn-action auth-bulk-btn" data-auth-bulk-limpiar>Limpiar</button>
+            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar>Aprobar seleccionadas</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar>Limpiar</button>
           </div>
         </div>`
       : "";
@@ -2845,7 +2849,7 @@ export const SocialKanbanView = {
 
               <!-- Botón rápido para ver caso -->
               <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-                <button type="button" class="btn-action" style="font-size: 11.5px; padding: 4px 10px;"
+                <button type="button" class="btn btn--ghost btn--sm"
                   ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(sol.casoId)})`)}>
                   ${iconHtml("accion.ver", { size: 12 })}
                   <span>Ver Ficha del Caso</span>

@@ -9,6 +9,7 @@ import { ORDEN_SOCIAL } from '../scripts/utils/filtrosSocial.js';
 import '../styles/views-social.css';
 import '../styles/views-evaluacion.css';
 import '../styles/views-export-icon.css';
+import '../styles/buttons.css';
 import Icon from '../components/Icon.astro';
 
 const OPCIONES_URGENCIA = [
@@ -60,11 +61,11 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 <p>Bandeja de casos sociales, solicitudes de cambio de estado y evaluación socioeconómica del caso.</p>
               </div>
               <div class="view-actions">
-                <a class="btn-action secondary pdi-motion" href="/btf" id="btnIrTalleresBtf" style="text-decoration: none;">
+                <a class="btn btn--secondary" href="/btf" id="btnIrTalleresBtf">
                   <Icon name="nav.grupo" size={16} />
                   <span>Talleres BTF</span>
                 </a>
-                <button type="button" class="btn-action primary pdi-motion" id="btnNuevaDerivacion">
+                <button type="button" class="btn btn--primary" id="btnNuevaDerivacion">
                   <Icon name="accion.agregar" size={16} />
                   <span>Nueva Derivación</span>
                 </button>
@@ -146,7 +147,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                       </div>
               </FilterPanel>
 
-              <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportSocialCSV"
+              <button type="button" class="btn btn--ghost btn--icon" id="btnExportSocialCSV"
                 data-pdi-on="click" data-pdi-h="h151"
                 aria-label="Descargar la bandeja ASP filtrada" title="Descargar la bandeja filtrada">
                 <Icon name="accion.descargar" size={18} />
@@ -289,7 +290,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                   </div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <button type="button" class="btn-action" id="btnAuthVolverTablero">
+                  <button type="button" class="btn btn--secondary" id="btnAuthVolverTablero">
                     <Icon name="accion.volver" size={14} />
                     <span>Volver al Tablero</span>
                   </button>
@@ -320,7 +321,7 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                   </div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <button type="button" class="btn-action" data-pdi-on="click" data-pdi-h="h168">
+                  <button type="button" class="btn btn--secondary" data-pdi-on="click" data-pdi-h="h168">
                     <Icon name="accion.volver" size={14} />
                     <span>Volver al Tablero</span>
                   </button>
