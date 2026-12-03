@@ -239,6 +239,11 @@ export const EncuentrosJacView = {
     porId('btnPickerJacAplicar')?.addEventListener('click', () => this.aplicarPicker());
     porId('btnPickerJacLimpiar')?.addEventListener('click', () => this.limpiarPicker());
     porId('btnPickerJacYo')?.addEventListener('click', () => this.usarMiCuenta());
+    porId('drawerPickerJac')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      cerrarDrawer('drawerPickerJac');
+    });
 
     porId('listaPickerJac')?.addEventListener('change', (e) => {
       const check = e.target.closest('input[data-picker-id]');
@@ -552,7 +557,7 @@ export const EncuentrosJacView = {
         return {
           id: String(c._qid || ''),
           nombre,
-          meta: [c.tipoColaborador, c.sede].filter(Boolean).join(' · '),
+          meta: [c.sedeInstitucion, c.tipoColaborador].filter(Boolean).join(' · '),
         };
       })
       .filter((c) => c.id && c.nombre);
@@ -682,7 +687,11 @@ export const EncuentrosJacView = {
       buscar.placeholder = cfg.placeholder;
     }
     if (porId('btnPickerJacAplicar')) porId('btnPickerJacAplicar').hidden = !cfg.multiple;
-    if (porId('btnPickerJacLimpiar')) porId('btnPickerJacLimpiar').hidden = modo === 'facilitadora';
+    if (porId('btnPickerJacLimpiar')) {
+      porId('btnPickerJacLimpiar').hidden = modo === 'facilitadora'
+        || (modo === 'iglesia' && !this._iglesia)
+        || (modo === 'apoyos' && this._apoyos.length === 0);
+    }
     if (porId('btnPickerJacYo')) porId('btnPickerJacYo').hidden = modo !== 'facilitadora';
     if (porId('conteoPickerJac')) porId('conteoPickerJac').hidden = !cfg.multiple;
 

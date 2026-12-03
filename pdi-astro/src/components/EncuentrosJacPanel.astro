@@ -133,22 +133,24 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
 
-                <div class="form-group">
-                  <span class="form-label" id="labelJacFacilitadora">Facilitadora PDI Enlace</span>
-                  <div class="campo-selector campo-selector--estatico">
-                    <span class="campo-selector-texto" id="textoFacilitadoraJac">—</span>
-                    <button type="button" class="campo-selector-cambiar" id="btnCambiarFacilitadoraJac" aria-haspopup="dialog" aria-labelledby="labelJacFacilitadora" hidden>Cambiar</button>
+                <div class="btf-form-row-2">
+                  <div class="form-group">
+                    <span class="form-label" id="labelJacFacilitadora">Facilitadora PDI Enlace</span>
+                    <div class="campo-selector campo-selector--estatico">
+                      <span class="campo-selector-texto" id="textoFacilitadoraJac">—</span>
+                      <button type="button" class="campo-selector-cambiar" id="btnCambiarFacilitadoraJac" aria-haspopup="dialog" aria-labelledby="labelJacFacilitadora" hidden>Cambiar</button>
+                    </div>
+                    <p class="form-hint" id="ayudaFacilitadoraJac">Se registra con la cuenta en sesión.</p>
                   </div>
-                  <p class="form-hint" id="ayudaFacilitadoraJac">Se registra con la cuenta en sesión.</p>
-                </div>
 
-                <div class="form-group">
-                  <span class="form-label" id="labelJacApoyos">Apoyos <span class="form-hint-inline">(opcional)</span></span>
-                  <button type="button" class="campo-selector" id="btnElegirApoyosJac" aria-haspopup="dialog" aria-labelledby="labelJacApoyos">
-                    <span class="campo-selector-texto" id="textoApoyosJac">Sin apoyos</span>
-                    <Icon name="nav.desplegar" size={14} class="campo-selector-icono" />
-                  </button>
-                  <div class="jac-chips" id="chipsApoyosJac" hidden></div>
+                  <div class="form-group">
+                    <span class="form-label" id="labelJacApoyos">Apoyos <span class="form-hint-inline">(opcional)</span></span>
+                    <button type="button" class="campo-selector" id="btnElegirApoyosJac" aria-haspopup="dialog" aria-labelledby="labelJacApoyos">
+                      <span class="campo-selector-texto" id="textoApoyosJac">Sin apoyos</span>
+                      <Icon name="nav.desplegar" size={14} class="campo-selector-icono" />
+                    </button>
+                    <div class="jac-chips" id="chipsApoyosJac" hidden></div>
+                  </div>
                 </div>
 
                 <div class="form-group">
