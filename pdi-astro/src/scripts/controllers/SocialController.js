@@ -160,7 +160,7 @@ export const SocialController = {
         cargo,
         "Solicitud de Transición Kanban",
         caso.codigo,
-        `Solicitud de pase de etapa (${caso.etapa.toUpperCase()} → ${nuevaEtapa.toUpperCase()}) enviada a Coordinación para ${caso.usuario}. Motivo: ${motivo || 'Sin justificación adicional'}`,
+        `Solicitud de pase de etapa (${caso.etapa.toUpperCase()} → ${nuevaEtapa.toUpperCase()}) enviada para autorización de ${caso.usuario}. Motivo: ${motivo || 'Sin justificación adicional'}`,
         "Pendiente"
       );
     }
@@ -168,7 +168,7 @@ export const SocialController = {
     const toast = window.PDI?.ToastView || ToastView;
     if (toast && !opciones.diferirToast) {
       toast.show(
-        "Solicitud Enviada a Coordinación",
+        "Solicitud enviada",
         `Caso ${caso.codigo}: cambio a etapa "${nuevaEtapa.toUpperCase()}" en proceso de autorización.`,
         "info"
       );

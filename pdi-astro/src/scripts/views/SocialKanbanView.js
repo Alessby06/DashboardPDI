@@ -1139,7 +1139,27 @@ export const SocialKanbanView = {
   },
 
   /**
-   * Abre modal para que el operador justifique la solicitud de cambio de fase hacia Coordinación.
+   * Refleja en el botón si la solicitud ya tiene justificación. El botón sigue
+   * siendo enfocable y clicable a propósito: si se pulsa vacío, el aviso
+   * explica qué falta en lugar de no hacer nada.
+   */
+  _actualizarBotonSolicitud() {
+    const mot = document.getElementById("solicitudMotivoInput");
+    const btn = document.getElementById("btnEnviarSolicitudCambio");
+    const err = document.getElementById("solicitudMotivoError");
+    const valido = Boolean(String(mot?.value || "").trim());
+    if (btn) {
+      btn.setAttribute("aria-disabled", String(!valido));
+      btn.classList.toggle("is-disabled", !valido);
+    }
+    if (valido) {
+      if (err) err.hidden = true;
+      mot?.removeAttribute("aria-invalid");
+    }
+  },
+
+  /**
+   * Abre modal para que el operador justifique la solicitud de cambio de fase.
    */
   abrirModalSolicitarCambio(id, nuevaEtapa) {
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
@@ -1166,6 +1186,17 @@ export const SocialKanbanView = {
     if (cId) cId.value = caso._casoId || caso.id;
     if (nEt) nEt.value = nuevaEtapa;
     if (mot) mot.value = "";
+
+    const errorMotivo = document.getElementById("solicitudMotivoError");
+    if (errorMotivo) errorMotivo.hidden = true;
+    if (mot) {
+      mot.removeAttribute("aria-invalid");
+      if (!mot._solicitudBound) {
+        mot._solicitudBound = true;
+        mot.addEventListener("input", () => this._actualizarBotonSolicitud());
+      }
+    }
+    this._actualizarBotonSolicitud();
 
     setTxt("solicitudUsuarioNombre", caso.usuario);
     setTxt("solicitudCodigo", caso.codigo);
@@ -1206,17 +1237,23 @@ export const SocialKanbanView = {
     const mot = (inputMotivo?.value || "").trim();
 
     if (!cId || !nEt) return;
-    // La etiqueta dice "Requerido para Coordinación": no se puede enviar una
-    // solicitud sin justificación y dejar que el modelo ponga un texto genérico.
+    // La justificación es obligatoria: el botón se ve inactivo, pero sigue
+    // siendo clicable para explicar qué falta.
     if (!mot) {
+      const error = document.getElementById("solicitudMotivoError");
+      if (error) error.hidden = false;
+      inputMotivo?.setAttribute("aria-invalid", "true");
       window.PDI?.ToastView?.show?.(
-        "Falta la justificación",
-        "Escribe el motivo del cambio de fase antes de enviar la solicitud.",
+        "La justificación es obligatoria",
+        "Escribe el motivo del cambio antes de enviar la solicitud.",
         "warning",
       );
       inputMotivo?.focus();
       return;
     }
+    const error = document.getElementById("solicitudMotivoError");
+    if (error) error.hidden = true;
+    inputMotivo?.removeAttribute("aria-invalid");
 
     const controller = window.PDI?.SocialController;
     if (controller && controller.solicitarCambio) {

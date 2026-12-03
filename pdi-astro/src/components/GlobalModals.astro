@@ -4125,15 +4125,16 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   }
 
   #modalConfirmacion .confirm-aceptar.peligro {
-    background: var(--gt-red-bg);
+    background: transparent;
     border-color: var(--gt-red-border);
     color: var(--text-danger);
   }
 
     @media (hover: hover) and (pointer: fine) {
   #modalConfirmacion .confirm-aceptar.peligro:hover {
-      background: var(--gt-red-border);
-      color: var(--text-main);
+      background: transparent;
+      border-color: var(--gt-red);
+      color: var(--text-danger);
     }
   }
 </style>

@@ -52,11 +52,12 @@
   stroke-linejoin: round;
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled):not(.is-disabled) {
   transform: scale(0.97);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn.is-disabled {
   opacity: 0.48;
   cursor: not-allowed;
 }
@@ -67,7 +68,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled) {
+  .btn:hover:not(:disabled):not(.is-disabled) {
     background: var(--btn-hover-bg);
     color: var(--btn-hover-ink);
     border-color: var(--btn-hover-border);
