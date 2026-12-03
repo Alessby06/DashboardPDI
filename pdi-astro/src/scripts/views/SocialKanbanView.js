@@ -1196,6 +1196,17 @@ export const SocialKanbanView = {
         mot.addEventListener("input", () => this._actualizarBotonSolicitud());
       }
     }
+
+    const botonEnviar = document.getElementById("btnEnviarSolicitudCambio");
+    if (botonEnviar && !botonEnviar._solicitudBound) {
+      botonEnviar._solicitudBound = true;
+      // El botón se ve inactivo, pero sigue siendo clicable a propósito: el
+      // aviso explica qué falta en vez de dejar al usuario sin respuesta.
+      botonEnviar.addEventListener("click", (e) => {
+        e.preventDefault();
+        this.confirmarSolicitudCambio();
+      });
+    }
     this._actualizarBotonSolicitud();
 
     setTxt("solicitudUsuarioNombre", caso.usuario);
