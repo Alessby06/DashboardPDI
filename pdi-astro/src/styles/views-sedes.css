@@ -556,7 +556,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .sedes-people-tel:hover {
-    text-decoration: underline;
+    text-decoration: none;
     text-underline-offset: 3px;
   }
 }
@@ -1012,7 +1012,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .sede-tel-link:hover {
-    text-decoration: underline;
+    text-decoration: none;
     background: rgba(var(--brand-rgb), 0.22);
   }
 }

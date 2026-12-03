@@ -739,6 +739,8 @@
    para que la fila quede alineada. */
 .padron-sort-btn {
   height: 38px;
+  min-width: 215px;
+  justify-content: space-between;
   font-size: 13px;
 }
 
@@ -759,6 +761,8 @@
 }
 
 .padron-sort-value {
+  flex: 1;
+  text-align: left;
   max-width: 190px;
   overflow: hidden;
   text-overflow: ellipsis;

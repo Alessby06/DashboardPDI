@@ -534,6 +534,7 @@
       font-family: var(--ui-font);
       font-size: 14px;
       font-weight: 600;
+      text-decoration: none;
       cursor: pointer;
       /* El boton de menu es un <a>, y el navegador lo subrayaba. En un menu de
          navegacion ese subrayado no significa nada y ensuciaba los nueve
@@ -711,6 +712,7 @@
       font-family: var(--ui-font);
       font-size: 13.5px;
       font-weight: 600;
+      text-decoration: none;
       cursor: pointer;
       border: 1px solid var(--border-subtle);
       background: var(--surface-2);
