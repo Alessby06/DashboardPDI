@@ -713,21 +713,21 @@ export const CasitasView = {
     const info = this._estadoAsistenciaInfo(id);
     const ctrl = this._controlador();
     const bloqueado = !ctrl?.puedeEditar?.() || this._jornadaCargando || this._guardando;
-    return ["P", "T", "FJ", "FI"].map(clave => `
+    return ["P", "T", "FJ", "FI"].map(clave => {
+      const activo = clave === info.clave;
+      const titulo = bloqueado
+        ? "Jornada de solo lectura"
+        : (activo ? `${ESTADOS_ASISTENCIA[clave].label} (clic para quitar)` : ESTADOS_ASISTENCIA[clave].label);
+      return `
       <button type="button"
-        class="btn-asist${clave === info.clave ? " active-" + clave : ""}"
+        class="btn-asist${activo ? " active-" + clave : ""}"
         data-asist-btn="${clave}" data-asist-id="${escapar(id)}"
         ${bloqueado ? "disabled" : ""}
-        aria-pressed="${clave === info.clave ? "true" : "false"}"
+        aria-pressed="${activo ? "true" : "false"}"
         aria-label="${escapar(ESTADOS_ASISTENCIA[clave].label)}"
-        title="${bloqueado ? "Jornada de solo lectura" : ESTADOS_ASISTENCIA[clave].label}">${clave}</button>
-    `).join("") + (info.clave ? `
-      <button type="button" class="btn-asist btn-asist-clear"
-        data-asist-clear="${escapar(id)}"
-        ${bloqueado ? "disabled" : ""}
-        aria-label="Quitar la marca"
-        title="Quitar la marca">×</button>
-    ` : "");
+        title="${escapar(titulo)}">${clave}</button>
+    `;
+    }).join("");
   },
 
   /** Versión de la tabla nueva: punto de color + texto, como el estado del padrón. */
@@ -764,6 +764,13 @@ export const CasitasView = {
 
       const estado = e.target.getAttribute("data-asist-btn");
       if (!estado) return;
+
+      if (e.target.getAttribute("aria-pressed") === "true") {
+        const res = ctrl.limpiarMarca(id);
+        if (!res.ok) return this._avisarError(res.error);
+        this.renderJornada();
+        return;
+      }
 
       if (estado === "FJ") {
         this.abrirMotivoFJ(id);
