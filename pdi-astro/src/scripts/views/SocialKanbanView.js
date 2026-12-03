@@ -2278,6 +2278,61 @@ export const SocialKanbanView = {
     </article>`;
   },
 
+  _authV3CardHtml(fila, { resuelta = false } = {}) {
+    const urgencia = fila.urgencia || 'Media';
+    const urgClase = urgencia === 'Alta' ? 'alta' : (urgencia === 'Baja' ? 'baja' : 'media');
+    const check = !resuelta && fila.esInicio
+      ? `<input type="checkbox" class="auth-check" data-auth-check="${escapar(fila.key)}" ${this._authSeleccion?.has(fila.key) ? 'checked' : ''} aria-label="Seleccionar inicio de ${escapar(fila.usuario)}">`
+      : '';
+    const fechaBase = fila.estado === 'pendiente' ? fila.fecha : (fila.fechaResolucion || fila.fecha);
+    const fechaTxt = String(fechaBase || '').slice(0, 10) || '—';
+    const diasTxt = fila.estado === 'pendiente' && fila.dias ? ` · ${fila.dias} d` : '';
+    const motivoRaw = String(resuelta ? (fila.comentario || fila.motivo || '') : (fila.motivo || '')).trim();
+    const motivoHtml = motivoRaw ? `<p class="auth-v3-motivo">${escapar(motivoRaw)}</p>` : '';
+
+    let accionPrincipal = '';
+    if (fila.tipo === 'evaluacion') {
+      const label = fila.estado === 'pendiente' ? 'Revisar' : 'Ver evaluación';
+      accionPrincipal = `<button type="button" class="btn btn--primary btn--sm" data-auth-revisar="${escapar(fila.evalId)}" data-auth-caso="${escapar(fila.casoId)}">${label}</button>`;
+    } else if (fila.estado === 'pendiente') {
+      accionPrincipal = `<button type="button" class="btn btn--primary btn--sm" data-auth-resolver="${escapar(fila.casoId)}">Resolver</button>`;
+    }
+
+    const verBtn = `<button type="button" class="btn btn--secondary btn--sm" data-auth-ver="${escapar(fila.casoId)}">Ver caso</button>`;
+
+    return `<article class="auth-v3-card${resuelta ? ' is-resolved' : ''}" data-auth-key="${escapar(fila.key)}">
+      <div class="auth-v3-top">
+        <button type="button" class="auth-v3-name" data-auth-ver="${escapar(fila.casoId)}">${escapar(fila.usuario)}</button>
+        <div class="auth-v3-top-right">
+          ${resuelta ? this._authEstadoChip(fila) : `<span class="auth-v3-urg auth-v3-urg--${urgClase}"><i></i>${escapar(urgencia)}</span>`}
+          ${check}
+        </div>
+      </div>
+      <div class="auth-v3-meta">
+        <span class="auth-v3-code">${escapar(fila.codigo || 'Sin código')}</span>
+        <span class="auth-v3-sede">${iconHtml('lugar.ubicacion', { size: 11 })}${escapar(fila.sede || 'Sede')}</span>
+        <span class="auth-tipo auth-tipo--${fila.tipo}" title="${escapar(fila.tipoLabel)}">${escapar(this._authTipoCorto(fila.tipo))}</span>
+      </div>
+      <div class="auth-v3-flow">${this._authMovimiento(fila)}</div>
+      ${motivoHtml}
+      <div class="auth-v3-footer">
+        <span class="auth-v3-by" title="${escapar(fila.solicitante)}">${escapar(fila.solicitante)} · ${escapar(fechaTxt)}${diasTxt}</span>
+        <div class="auth-v3-actions">${verBtn}${accionPrincipal}</div>
+      </div>
+    </article>`;
+  },
+
+  _authFiltrosActivosCount() {
+    const f = this._authFiltros || FILTROS_AUTORIZACIONES;
+    const resueltas = this._authVista === 'resueltas';
+    let n = 0;
+    if (f.tipo && f.tipo !== 'all') n++;
+    if (f.sede && f.sede !== 'all') n++;
+    if (f.urgencia && f.urgencia !== 'all') n++;
+    if (!resueltas && f.antiguedad && f.antiguedad !== 'all') n++;
+    return n;
+  },
+
   _authShellHtml() {
     const f = this._authFiltros;
     const resueltas = this._authVista === 'resueltas';
@@ -2287,8 +2342,9 @@ export const SocialKanbanView = {
       const l = typeof o === 'string' ? o : o.l;
       return `<option value="${escapar(v)}"${String(valor) === String(v) ? ' selected' : ''}>${escapar(l)}</option>`;
     }).join('');
+    const countFiltros = this._authFiltrosActivosCount();
 
-    return `<div class="auth-toolbar">
+    return `<div class="auth-toolbar-wrap">
       <div class="auth-segment" role="tablist" aria-label="Estado de las autorizaciones">
         <button type="button" class="auth-seg-btn${resueltas ? '' : ' active'}" data-auth-vista="pendientes" role="tab" aria-selected="${!resueltas}">
           Pendientes <span>${this._authPendientes.length}</span>
@@ -2297,16 +2353,68 @@ export const SocialKanbanView = {
           Resueltas <span>${this._authResueltas.length}</span>
         </button>
       </div>
-      <div class="auth-filters">
-        <label class="auth-search">
-          <span class="sr-only">Buscar autorización</span>
-          <input type="search" id="authBuscar" placeholder="Buscar caso, usuario o código…" value="${escapar(f.q)}" autocomplete="off">
-        </label>
-        <label>Tipo<select id="authTipo">${opciones(TIPOS_AUTORIZACION, f.tipo)}</select></label>
-        <label>Sede<select id="authSede">${opciones([{ v: 'all', l: 'Todas' }, ...sedes.map((s) => ({ v: s, l: s }))], f.sede)}</select></label>
-        <label>Urgencia<select id="authUrgencia">${opciones([{ v: 'all', l: 'Todas' }, { v: 'Alta', l: 'Alta' }, { v: 'Media', l: 'Media' }, { v: 'Baja', l: 'Baja' }], f.urgencia)}</select></label>
-        <label>Antigüedad<select id="authAntiguedad"${resueltas ? ' disabled title="Solo aplica a pendientes"' : ''}>${opciones([{ v: 'all', l: 'Todas' }, { v: '3', l: 'Más de 3 días' }, { v: '7', l: 'Más de 7 días' }], f.antiguedad)}</select></label>
-        <label>Orden<select id="authOrden">${opciones([{ v: 'antiguo', l: 'Más antiguas' }, { v: 'reciente', l: 'Más recientes' }, { v: 'urgencia', l: 'Urgencia (Alta primero)' }, { v: 'nombre', l: 'Nombre (A-Z)' }], f.orden)}</select></label>
+
+      <div class="card auth-controls-card">
+        <div class="audit-toolbar table-toolbar" style="margin-bottom: 0;">
+          <div class="audit-search-wrap">
+            ${iconHtml('accion.buscar', { size: 15, className: 'audit-search-icon' })}
+            <input type="search" class="audit-search-input" id="authBuscar"
+              placeholder="Buscar por caso, usuario, código o sede..."
+              value="${escapar(f.q)}" autocomplete="off" aria-label="Buscar autorización">
+          </div>
+
+          <div class="auth-sort-wrap">
+            <label class="auth-sort-label" for="authOrden">Ordenar:</label>
+            <select id="authOrden" class="auth-sort-select">
+              ${opciones([
+                { v: 'antiguo', l: 'Más antiguas' },
+                { v: 'reciente', l: 'Más recientes' },
+                { v: 'urgencia', l: 'Urgencia (Alta primero)' },
+                { v: 'nombre', l: 'Nombre (A-Z)' },
+              ], f.orden)}
+            </select>
+          </div>
+
+          <div class="auth-filter-dropdown" id="authFilterDropdown">
+            <button type="button" class="btn-filter-toggle${countFiltros ? ' has-filters' : ''}" id="btnAuthFiltros"
+              aria-haspopup="true" aria-expanded="false" aria-controls="menuAuthFiltros">
+              ${iconHtml('accion.filtrar', { size: 15 })}
+              <span>Filtros</span>
+              <span class="filter-badge-count" id="authActiveFiltersCount" ${countFiltros ? '' : 'style="display:none;"'}>${countFiltros}</span>
+              ${iconHtml('nav.desplegar', { size: 13 })}
+            </button>
+            <div class="auth-filter-popover" id="menuAuthFiltros" hidden>
+              <div class="auth-filter-popover-head">
+                <strong>Filtros de Autorizaciones</strong>
+                <button type="button" class="btn-text-subtle" id="btnAuthResetFiltros">Restablecer</button>
+              </div>
+              <div class="auth-filter-grid">
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Tipo</span>
+                  <select id="authTipo" class="form-control">${opciones(TIPOS_AUTORIZACION, f.tipo)}</select>
+                </label>
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Sede</span>
+                  <select id="authSede" class="form-control">${opciones([{ v: 'all', l: 'Todas las sedes' }, ...sedes.map((s) => ({ v: s, l: s }))], f.sede)}</select>
+                </label>
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Urgencia</span>
+                  <select id="authUrgencia" class="form-control">${opciones([{ v: 'all', l: 'Todas' }, { v: 'Alta', l: 'Alta' }, { v: 'Media', l: 'Media' }, { v: 'Baja', l: 'Baja' }], f.urgencia)}</select>
+                </label>
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Antigüedad</span>
+                  <select id="authAntiguedad" class="form-control"${resueltas ? ' disabled title="Solo aplica a pendientes"' : ''}>${opciones([{ v: 'all', l: 'Todas' }, { v: '3', l: 'Más de 3 días' }, { v: '7', l: 'Más de 7 días' }], f.antiguedad)}</select>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="padron-active-chips-bar" id="authActiveChipsBar">
+          <span class="padron-active-chips-label">Filtros aplicados:</span>
+          <div id="authActiveChipsList" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;"></div>
+          <button type="button" class="btn-text-subtle" id="btnAuthLimpiarChips" style="font-size:11.5px; cursor:pointer;">Limpiar filtros</button>
+        </div>
       </div>
     </div>
     <div id="authBody"></div>`;
@@ -2327,10 +2435,82 @@ export const SocialKanbanView = {
   },
 
   _bindAuthBandeja(root) {
+    const togglePopover = (abrir) => {
+      const btn = document.getElementById('btnAuthFiltros');
+      const menu = document.getElementById('menuAuthFiltros');
+      if (!btn || !menu) return;
+      const estado = typeof abrir === 'boolean' ? abrir : menu.hidden;
+      if (estado) {
+        menu.hidden = false;
+        requestAnimationFrame(() => menu.classList.add('is-open'));
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        menu.classList.remove('is-open');
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    const resetFiltros = () => {
+      this._authFiltros = {
+        ...FILTROS_AUTORIZACIONES,
+        orden: this._authVista === 'resueltas' ? 'reciente' : 'antiguo',
+      };
+      for (const [id, clave] of [
+        ['authBuscar', 'q'],
+        ['authTipo', 'tipo'],
+        ['authSede', 'sede'],
+        ['authUrgencia', 'urgencia'],
+        ['authAntiguedad', 'antiguedad'],
+        ['authOrden', 'orden'],
+      ]) {
+        const el = document.getElementById(id);
+        if (el) el.value = this._authFiltros[clave];
+      }
+      this._renderAuthBody();
+    };
+
     if (root.dataset.authActionsBound !== '1') {
       root.dataset.authActionsBound = '1';
 
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('authFilterDropdown');
+      const menu = document.getElementById('menuAuthFiltros');
+      if (wrap && menu && !menu.hidden && !wrap.contains(e.target)) {
+        togglePopover(false);
+      }
+    });
+
     root.addEventListener('click', async (e) => {
+      if (e.target.closest('#btnAuthFiltros')) {
+        e.stopPropagation();
+        togglePopover();
+        return;
+      }
+
+      if (e.target.closest('#btnAuthResetFiltros') || e.target.closest('#btnAuthLimpiarChips')) {
+        resetFiltros();
+        togglePopover(false);
+        return;
+      }
+
+      const chipClear = e.target.closest('[data-auth-clear-chip]');
+      if (chipClear) {
+        const clave = chipClear.dataset.authClearChip;
+        if (clave === 'q') this._authFiltros.q = '';
+        else if (clave in FILTROS_AUTORIZACIONES) this._authFiltros[clave] = FILTROS_AUTORIZACIONES[clave];
+        const mapId = { q: 'authBuscar', tipo: 'authTipo', sede: 'authSede', urgencia: 'authUrgencia', antiguedad: 'authAntiguedad' };
+        const el = document.getElementById(mapId[clave]);
+        if (el) el.value = this._authFiltros[clave];
+        this._renderAuthBody();
+        return;
+      }
+
+      if (e.target.closest('[data-auth-ir-resueltas]')) {
+        root.querySelector('[data-auth-vista="resueltas"]')?.click();
+        return;
+      }
+
       const segmento = e.target.closest('[data-auth-vista]');
       if (segmento) {
         const vista = segmento.dataset.authVista;
@@ -2414,6 +2594,42 @@ export const SocialKanbanView = {
     }
   },
 
+  _renderAuthChips() {
+    const f = this._authFiltros || FILTROS_AUTORIZACIONES;
+    const resueltas = this._authVista === 'resueltas';
+    const count = this._authFiltrosActivosCount();
+
+    const badge = document.getElementById('authActiveFiltersCount');
+    const btn = document.getElementById('btnAuthFiltros');
+    if (badge) {
+      badge.textContent = String(count);
+      badge.style.display = count > 0 ? 'inline-flex' : 'none';
+    }
+    if (btn) btn.classList.toggle('has-filters', count > 0);
+
+    const bar = document.getElementById('authActiveChipsBar');
+    const list = document.getElementById('authActiveChipsList');
+    if (!bar || !list) return;
+
+    const chips = [];
+    if (String(f.q || '').trim()) chips.push({ k: 'q', l: `Búsqueda: "${f.q.trim()}"` });
+    if (f.tipo !== 'all') {
+      const lbl = TIPOS_AUTORIZACION.find((t) => t.v === f.tipo)?.l || f.tipo;
+      chips.push({ k: 'tipo', l: `Tipo: ${lbl}` });
+    }
+    if (f.sede !== 'all') chips.push({ k: 'sede', l: `Sede: ${f.sede}` });
+    if (f.urgencia !== 'all') chips.push({ k: 'urgencia', l: `Urgencia: ${f.urgencia}` });
+    if (!resueltas && f.antiguedad !== 'all') chips.push({ k: 'antiguedad', l: `Antigüedad: +${f.antiguedad} días` });
+
+    bar.classList.toggle('is-visible', chips.length > 0);
+    list.innerHTML = chips.map((c) => `
+      <span class="active-filter-chip">
+        <span>${escapar(c.l)}</span>
+        <button type="button" class="chip-remove" data-auth-clear-chip="${escapar(c.k)}" aria-label="Quitar ${escapar(c.l)}">×</button>
+      </span>
+    `).join('');
+  },
+
   _renderAuthBody() {
     const body = document.getElementById('authBody');
     if (!body) return;
@@ -2423,6 +2639,7 @@ export const SocialKanbanView = {
     const base = resueltas ? this._authResueltas : this._authPendientes;
     const filas = filtrarAutorizaciones(base, this._authFiltros, { resueltas });
     this._authVisibles = filas;
+    this._renderAuthChips();
 
     const seleccionados = resueltas ? 0 : filas.filter((f) => f.esInicio && this._authSeleccion.has(f.key)).length;
     const totalSeleccion = resueltas ? 0 : this._authSeleccion.size;
@@ -2434,16 +2651,24 @@ export const SocialKanbanView = {
       || (!resueltas && this._authFiltros.antiguedad !== 'all'),
     );
 
-    if (!filas.length) {
-      body.innerHTML = `<div class="auth-empty">
-        ${iconHtml("estado.ok", { size: 26 })}
-        <strong>${hayFiltros ? 'Sin coincidencias' : resueltas ? 'Todavía no hay resoluciones' : 'No hay autorizaciones pendientes'}</strong>
-        <p>${hayFiltros ? 'Prueba con otro texto o limpia los filtros.' : resueltas ? 'Las decisiones de Coordinación aparecerán aquí.' : 'Cuando Trabajo Social solicite un pase o envíe una evaluación, aparecerá en esta bandeja.'}</p>
-      </div>`;
+    if (resueltas) {
+      if (!filas.length) {
+        body.innerHTML = `<div class="auth-empty">
+          ${iconHtml("estado.ok", { size: 26 })}
+          <strong>${hayFiltros ? 'Sin coincidencias' : 'Todavía no hay resoluciones'}</strong>
+          <p>${hayFiltros ? 'Prueba con otro texto o limpia los filtros.' : 'Las decisiones de Coordinación aparecerán aquí.'}</p>
+        </div>`;
+        if (scroller) scroller.scrollTop = scrollY;
+        return;
+      }
+      body.innerHTML = `
+        <p class="auth-count">${filas.length} resueltas${filas.length !== base.length ? ` de ${base.length}` : ''}</p>
+        <div class="auth-v3-resueltas-grid">${filas.map((f) => this._authV3CardHtml(f, { resuelta: true })).join('')}</div>`;
+      if (scroller) scroller.scrollTop = scrollY;
       return;
     }
 
-    const bulk = !resueltas && totalSeleccion
+    const bulk = totalSeleccion
       ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
           <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
           <div class="auth-bulk-actions">
@@ -2451,41 +2676,62 @@ export const SocialKanbanView = {
             <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar>Limpiar</button>
           </div>
         </div>`
-      : "";
-    const conteo = `${filas.length} ${resueltas ? 'resueltas' : 'pendientes'}${filas.length !== base.length ? ` de ${base.length}` : ''}`;
-    const todosInicios = filas.filter((f) => f.esInicio);
+      : '';
+
+    const fases = filas.filter((f) => f.tipo !== 'evaluacion');
+    const evaluaciones = filas.filter((f) => f.tipo === 'evaluacion');
+    const resueltasRecientes = filtrarAutorizaciones(this._authResueltas, this._authFiltros, { resueltas: true }).slice(0, 6);
+
+    const todosInicios = fases.filter((f) => f.esInicio);
     const checkTodos = todosInicios.length
-      ? `<input type="checkbox" data-auth-check-all ${todosInicios.every((f) => this._authSeleccion.has(f.key)) ? 'checked' : ''} aria-label="Seleccionar todos los inicios">`
-      : "";
+      ? `<label class="auth-v3-checkall"><input type="checkbox" class="auth-check" data-auth-check-all ${todosInicios.every((f) => this._authSeleccion.has(f.key)) ? 'checked' : ''} aria-label="Seleccionar todos los inicios"><span>Inicios</span></label>`
+      : '';
+
+    const colVacia = (texto) => `<div class="auth-v3-col-empty">${texto}</div>`;
 
     body.innerHTML = `${bulk}
-      <p class="auth-count">${conteo}</p>
-      <div class="auth-table-wrap">
-        <table class="auth-table">
-          <colgroup>
-            <col style="width: 3%">
-            <col style="width: 19%">
-            <col style="width: 11%">
-            <col style="width: 19%">
-            <col style="width: 14%">
-            <col style="width: 9%">
-            <col style="width: 8%">
-            <col style="width: 17%">
-          </colgroup>
-          <thead><tr>
-            <th class="auth-cell-check">${checkTodos}</th>
-            <th>Caso / usuario</th>
-            <th>Tipo</th>
-            <th>Movimiento</th>
-            <th>Solicitante</th>
-            <th>Fecha</th>
-            <th>Estado</th>
-            <th class="auth-th-actions">Acciones</th>
-          </tr></thead>
-          <tbody>${filas.map((f) => this._authFilaHtml(f)).join('')}</tbody>
-        </table>
-      </div>
-      <div class="auth-mobile-list">${filas.map((f) => this._authCardHtml(f)).join('')}</div>`;
+      <div class="auth-v3-board">
+        <section class="auth-v3-col" aria-label="Cambios de fase pendientes">
+          <header class="auth-v3-col-head">
+            <div class="auth-v3-col-title">
+              <i class="auth-v3-dot auth-v3-dot--warn" aria-hidden="true"></i>
+              <span>Cambios de Fase</span>
+              <span class="auth-v3-col-count">${fases.length}</span>
+            </div>
+            ${checkTodos}
+          </header>
+          <div class="auth-v3-col-list">
+            ${fases.length ? fases.map((f) => this._authV3CardHtml(f)).join('') : colVacia(hayFiltros ? 'Sin cambios de fase con estos filtros.' : 'Sin solicitudes de cambio de fase.')}
+          </div>
+        </section>
+
+        <section class="auth-v3-col" aria-label="Evaluaciones socioeconómicas pendientes">
+          <header class="auth-v3-col-head">
+            <div class="auth-v3-col-title">
+              <i class="auth-v3-dot auth-v3-dot--brand" aria-hidden="true"></i>
+              <span>Evaluaciones Socioeconómicas</span>
+              <span class="auth-v3-col-count">${evaluaciones.length}</span>
+            </div>
+          </header>
+          <div class="auth-v3-col-list">
+            ${evaluaciones.length ? evaluaciones.map((f) => this._authV3CardHtml(f)).join('') : colVacia(hayFiltros ? 'Sin evaluaciones con estos filtros.' : 'Sin evaluaciones esperando revisión.')}
+          </div>
+        </section>
+
+        <section class="auth-v3-col" aria-label="Resueltas recientes">
+          <header class="auth-v3-col-head">
+            <div class="auth-v3-col-title">
+              <i class="auth-v3-dot auth-v3-dot--ok" aria-hidden="true"></i>
+              <span>Resueltas Recientes</span>
+              <span class="auth-v3-col-count">${this._authResueltas.length}</span>
+            </div>
+            ${this._authResueltas.length ? `<button type="button" class="btn-text-subtle" data-auth-ir-resueltas style="font-size:11.5px;">Ver todas →</button>` : ''}
+          </header>
+          <div class="auth-v3-col-list">
+            ${resueltasRecientes.length ? resueltasRecientes.map((f) => this._authV3CardHtml(f, { resuelta: true })).join('') : colVacia('Aún no hay resoluciones recientes.')}
+          </div>
+        </section>
+      </div>`;
 
     const checkAll = body.querySelector('[data-auth-check-all]');
     if (checkAll && todosInicios.length) {
