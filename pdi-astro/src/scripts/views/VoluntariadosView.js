@@ -14,6 +14,7 @@ import { escapar, escaparEnManejador } from "../utils/HtmlHelper.js";
 import { marcarError } from "../utils/FieldError.js";
 import { OPCIONES_VOLUNTARIADO, SERVICIOS_VOLUNTARIADO, claseAvatarServicio, claseLineaServicio, nombreServicioVisible } from '../../data/opcionesBeneficiario.js';
 import { SEDES_POR_DISTRITO, etiquetaSede } from '../core/catalogos.js';
+import { SedeModel } from '../models/SedeModel.js';
 import { contarOpciones } from "../utils/FacetCounts.js";
 import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
@@ -411,7 +412,7 @@ export const VoluntariadosView = {
       list.map(v => [
         v.id, v.estado, v.nombres, v.apellidos, v.dni, v.celular,
         v.distrito, v.sedeAsignada, v.servicio, v.rol, v.estrategia,
-        v.capacitaciones?.length || 0, v.canastasRecibidas,
+        v.capacitaciones?.length || 0,
       ].join('~')).join('|');
 
     const tbody = document.getElementById("tbodyVoluntarios");
@@ -601,16 +602,10 @@ export const VoluntariadosView = {
             </td>
             <td>
               <div class="padron-rewards-wrap">
-                <div class="padron-metric-item" title="Talleres de capacitación cursados">
+                <div class="padron-metric-item" title="Capacitaciones A6 cursadas">
                   ${iconHtml("educacion.grado", { size: 13 })}
-                  <span>${capCount} taller${capCount === 1 ? '' : 'es'}</span>
+                  <span>${capCount} capacitación${capCount === 1 ? '' : 'es'}</span>
                 </div>
-                ${v.canastasRecibidas > 0 ? `
-                  <div class="padron-metric-item padron-metric-sub" title="Canastas de alimentos entregadas">
-                    ${iconHtml("accion.archivar", { size: 13 })}
-                    <span>${v.canastasRecibidas} canasta${v.canastasRecibidas === 1 ? '' : 's'}</span>
-                  </div>
-                ` : ''}
               </div>
             </td>
             <td>
@@ -703,12 +698,6 @@ export const VoluntariadosView = {
                   ${iconHtml("educacion.grado", { size: 12 })}
                   <span>${capCount} cap.</span>
                 </span>
-                ${v.canastasRecibidas > 0 ? `
-                  <span class="padron-metric-chip chip-canastas">
-                    ${iconHtml("accion.archivar", { size: 12 })}
-                    <span>${v.canastasRecibidas}</span>
-                  </span>
-                ` : ''}
               </div>
               <div class="padron-mcard-actions">
                 <button type="button" class="padron-btn-ficha" ${attrsDe(`window.openFichaVoluntario ? window.openFichaVoluntario(${escaparEnManejador(v.id)}) : null`)}>
@@ -994,6 +983,18 @@ export const VoluntariadosView = {
       ? `${vol.edad} años${vol.fechaNacimiento ? ` (${vol.fechaNacimiento})` : ""}`
       : "No registrada");
     set("fichaVolIngreso", vol.fechaIngreso || "No registrado");
+
+    // A4/A5: el lugar y la dirección de reparto son de la sede, no de la
+    // voluntaria. La dirección personal se queda en `direccion`.
+    const sede = SedeModel.getPorNombre(vol.sedeAsignada);
+    set("fichaVolDistrito", vol.distrito || "No registrado");
+    set("fichaVolRepartoDir", sede?.direccion || "No registrada");
+    const servicio = String(vol.servicio || "");
+    const responsable = /desayuno|lonchera|aliment/i.test(servicio)
+      ? "Social"
+      : (/casita|biblioteca/i.test(servicio) ? "Educativo" : "No definido");
+    set("fichaVolResponsable", responsable);
+
     set("fichaVolSede", vol.sedeEtiqueta || [vol.sedeAsignada, vol.distrito].filter(Boolean).join(" · ") || "Sin sede");
     set("fichaVolServicio", vol.servicio || "Sin servicio");
     set("fichaVolRol", vol.rol || "Sin rol");
@@ -1032,12 +1033,6 @@ export const VoluntariadosView = {
       }
     }
 
-    const canastas = document.getElementById("fichaVolCanastas");
-    if (canastas) {
-      const total = Number(vol.canastasRecibidas) || 0;
-      canastas.textContent = `${total} canasta${total === 1 ? "" : "s"} entregada${total === 1 ? "" : "s"}`;
-    }
-
     const caps = document.getElementById("fichaVolCapacitacionesList");
     if (caps) {
       const lista = Array.isArray(vol.capacitaciones) ? vol.capacitaciones : [];
@@ -1051,33 +1046,6 @@ export const VoluntariadosView = {
       btnCap.onclick = () => {
         this.closeModalFicha();
         this.openModalCapacitacion(vol.id);
-      };
-    }
-
-    const btnCanasta = document.getElementById("btnFichaVolEntregarCanasta");
-    if (btnCanasta) {
-      btnCanasta.onclick = async () => {
-        if (this._guardandoCanasta) return;
-        this._guardandoCanasta = true;
-        btnCanasta.disabled = true;
-        try {
-          const updated = await VoluntarioModel.incrementCanasta(vol.id);
-          // Sin confirmación de la nube no hay toast de éxito ni auditoría.
-          if (!updated) return;
-
-          this._lastRenderSerial = null;
-          AnimationEngine.marcarCambio(vol.id);
-          this.render();
-          this.openModalFicha(vol.id);
-          const total = updated.canastasRecibidas;
-          ToastView.show("Canasta Entregada", `Se acreditó una canasta de estímulo a ${vol.nombres} ${vol.apellidos} (Total: ${total}).`, "success");
-          if (AuditModel && AuditModel.log) {
-            AuditModel.log("Sistema", "Coordinación", "Entrega de Canasta", vol.codigo, `Canasta entregada a ${vol.nombres} ${vol.apellidos}`, null, null, [vol.sedeAsignada, vol.distrito].filter(Boolean).join(" · "));
-          }
-        } finally {
-          this._guardandoCanasta = false;
-          btnCanasta.disabled = false;
-        }
       };
     }
 
@@ -1162,31 +1130,24 @@ export const VoluntariadosView = {
     if (!selectEl || !selectEl.value) return;
 
     const vol = VoluntarioModel.getById(this._currentEditingId);
-    const chkCanasta = document.getElementById("chkEntregarCanastaCap");
-    const conCanasta = Boolean(chkCanasta && chkCanasta.checked);
 
     this._guardandoCapacitacion = true;
     const btnGuardar = document.getElementById("btnGuardarCapacitacion");
     if (btnGuardar) btnGuardar.disabled = true;
 
     try {
-      // Una sola escritura: el taller y la canasta se confirman juntos o no se
-      // confirma ninguno. Antes eran dos UPDATE simultáneos y la canasta se
-      // perdía con "Transaction conflict: Resource busy".
-      const actualizado = await VoluntarioModel.registrarCapacitacion(
+      const actualizado = await VoluntarioModel.addCapacitacion(
         this._currentEditingId,
         selectEl.value,
-        { canasta: conCanasta },
       );
 
       // Sin confirmación de la nube no se cierra el modal ni se muestra éxito:
       // db.js ya mostró el error y la ficha sigue abierta para reintentar.
       if (!actualizado) return;
 
-      if (chkCanasta) chkCanasta.checked = false;
       ToastView.show(
-        "Capacitación Registrada",
-        `Taller "${selectEl.value}" acreditado para ${vol ? vol.nombres : "voluntaria"}${conCanasta ? " y canasta de estímulo registrada" : ""}.`,
+        "Capacitación registrada",
+        `"${selectEl.value}" acreditada para ${vol ? vol.nombres : "la voluntaria"}.`,
         "success",
       );
       if (AuditModel && AuditModel.log && vol) {
@@ -1195,7 +1156,7 @@ export const VoluntariadosView = {
           "Coordinación",
           "Capacitación Voluntaria",
           vol.codigo,
-          `Taller "${selectEl.value}" registrado${conCanasta ? " con entrega de canasta" : ""}`,
+          `Capacitación "${selectEl.value}" registrada`,
           null,
           null,
           [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '),
@@ -1220,7 +1181,7 @@ export const VoluntariadosView = {
       return;
     }
 
-    const headers = ["Código", "Nombres", "Apellidos", "DNI", "Celular", "Edad", "Distrito", "Sede Asignada", "Servicio", "Rol", "Estrategia", "Capacitaciones Completadas", "Canastas Recibidas", "Estado"];
+    const headers = ["Código", "Nombres", "Apellidos", "DNI", "Celular", "Edad", "Distrito", "Sede Asignada", "Servicio", "Rol", "Estrategia", "Capacitaciones (A6)", "Estado"];
     const rows = list.map(v => [
       `"${v.codigo}"`,
       `"${v.nombres}"`,
@@ -1234,7 +1195,6 @@ export const VoluntariadosView = {
       `"${v.rol}"`,
       `"${v.estrategia}"`,
       `"${(v.capacitaciones || []).join('; ')}"`,
-      v.canastasRecibidas || 0,
       `"${v.estado}"`
     ]);
 

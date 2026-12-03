@@ -15,6 +15,16 @@ export const SedeModel = {
     this._sedes = lista;
   },
 
+  /** Sede por su nombre corto, que es el que guarda el padrón. */
+  getPorNombre(nombre) {
+    if (!this._sedes) this.init();
+    const buscado = String(nombre || "").trim().toLowerCase();
+    if (!buscado) return null;
+    return this._sedes.find(
+      (sede) => String(sede.nombre || "").trim().toLowerCase() === buscado,
+    ) || null;
+  },
+
   getAll() {
     if (!this._sedes) this.init();
 

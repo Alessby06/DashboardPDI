@@ -1563,7 +1563,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </select>
               </div>
               <div>
-                <label for="volSelectServicio" class="vol-form-label">Servicio Principal</label>
+                <label for="volSelectServicio" class="vol-form-label">Programa / servicio</label>
                 <select id="volSelectServicio" class="form-control" aria-label="Servicio Principal del Voluntario">
                   {OPCIONES_VOLUNTARIADO.map((opcion) => (
                     <option value={opcion.valor}>{opcion.etiqueta}</option>
@@ -1578,6 +1578,10 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                   <option value="Acompañante Pedagógica">Acompañante Pedagógica</option>
                   <option value="Mediadora Lectora">Mediadora Lectora / Biblioteca</option>
                   <option value="Pastoral Comunitario">Pastoral Comunitario</option>
+                  <option value="Facilitador Comunitario">Facilitador(a) Comunitario(a) (A4)</option>
+                  <option value="Promotora Educativa">Promotora Educativa (A4)</option>
+                  <option value="Director">Director(a) (A5)</option>
+                  <option value="Personal de Apoyo">Personal de Apoyo (A5)</option>
                 </select>
               </div>
               <div>
@@ -1588,7 +1592,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </select>
               </div>
               <div>
-                <label for="volSelectTipo" class="vol-form-label">Tipo de Voluntariado</label>
+                <label for="volSelectTipo" class="vol-form-label">Asignación dentro del servicio (A4)</label>
                 <select id="volSelectTipo" class="form-control" aria-label="Tipo de Voluntariado">
                   <option value="Distribución y Cocina">Distribución y Cocina de Alimentos</option>
                   <option value="Apoyo en Espacios Casita">Apoyo en Espacios Casita del Saber</option>
@@ -1676,34 +1680,12 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
 
           <div class="read-main">
             <section class="read-section">
-              <h5 class="read-label">Identidad</h5>
+              <h5 class="read-label">Datos personales (A4)</h5>
               <table class="read-table">
                 <tbody>
                   <tr><th scope="row">DNI</th><td id="fichaVolDni" class="read-mono">—</td></tr>
                   <tr><th scope="row">Edad / cumpleaños</th><td id="fichaVolEdad">—</td></tr>
                   <tr><th scope="row">Ingreso</th><td id="fichaVolIngreso">—</td></tr>
-                </tbody>
-              </table>
-            </section>
-
-            <section class="read-section">
-              <h5 class="read-label">Sede y servicio</h5>
-              <table class="read-table">
-                <tbody>
-                  <tr><th scope="row">Sede</th><td id="fichaVolSede">—</td></tr>
-                  <tr><th scope="row">Servicio</th><td id="fichaVolServicio">—</td></tr>
-                  <tr><th scope="row">Rol</th><td id="fichaVolRol">—</td></tr>
-                  <tr><th scope="row">Estrategia</th><td id="fichaVolEstrategia">—</td></tr>
-                  <tr><th scope="row">Tipo</th><td id="fichaVolTipo">—</td></tr>
-                  <tr><th scope="row">Disponibilidad</th><td id="fichaVolDisponibilidad">—</td></tr>
-                </tbody>
-              </table>
-            </section>
-
-            <section class="read-section">
-              <h5 class="read-label">Contacto</h5>
-              <table class="read-table">
-                <tbody>
                   <tr><th scope="row">Celular</th><td id="fichaVolCelular">—</td></tr>
                   <tr><th scope="row">Domicilio</th><td id="fichaVolDomicilio">—</td></tr>
                 </tbody>
@@ -1711,10 +1693,26 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
             </section>
 
             <section class="read-section">
-              <h5 class="read-label">Participación</h5>
+              <h5 class="read-label">Asignación (A4 / A5)</h5>
               <table class="read-table">
                 <tbody>
-                  <tr><th scope="row">Canastas</th><td id="fichaVolCanastas">—</td></tr>
+                  <tr><th scope="row">Distrito</th><td id="fichaVolDistrito">—</td></tr>
+                  <tr><th scope="row">Lugar de reparto</th><td id="fichaVolSede">—</td></tr>
+                  <tr><th scope="row">Dirección de reparto</th><td id="fichaVolRepartoDir">—</td></tr>
+                  <tr><th scope="row">Servicio</th><td id="fichaVolServicio">—</td></tr>
+                  <tr><th scope="row">Responsable</th><td id="fichaVolResponsable">—</td></tr>
+                  <tr><th scope="row">Rol</th><td id="fichaVolRol">—</td></tr>
+                  <tr><th scope="row">Asignación</th><td id="fichaVolTipo">—</td></tr>
+                  <tr><th scope="row">Estrategia</th><td id="fichaVolEstrategia">—</td></tr>
+                  <tr><th scope="row">Disponibilidad</th><td id="fichaVolDisponibilidad">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="read-section">
+              <h5 class="read-label">Participación (A6)</h5>
+              <table class="read-table">
+                <tbody>
                   <tr>
                     <th scope="row">Capacitaciones</th>
                     <td><div class="read-chips" id="fichaVolCapacitacionesList"></div></td>
@@ -1722,8 +1720,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                 </tbody>
               </table>
               <div class="read-section-actions">
-                <button type="button" class="read-inline-action" id="btnFichaVolRegistrarCap">+ Registrar taller</button>
-                <button type="button" class="read-inline-action" id="btnFichaVolEntregarCanasta">Entregar canasta</button>
+                <button type="button" class="read-inline-action" id="btnFichaVolRegistrarCap">+ Registrar capacitación</button>
               </div>
             </section>
 
@@ -1776,12 +1773,6 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
           </select>
         </div>
 
-        <div style="background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px; display: flex; align-items: center; gap: 10px;">
-          <input type="checkbox" id="chkEntregarCanastaCap" style="width: 16px; height: 16px; cursor: pointer; accent-color: var(--gt-green);">
-          <label for="chkEntregarCanastaCap" style="font-size: 12.5px; color: var(--text-main); font-weight: 600; cursor: pointer;">
-            Registrar simultáneamente entrega de Canasta Alimentaria de incentivo
-          </label>
-        </div>
       </div>
 
       <div class="modal-footer" style="padding: 14px 20px; background: var(--surface-1); display: flex; justify-content: flex-end; gap: 10px;">
@@ -1790,7 +1781,7 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         </button>
         <button type="button" class="btn-action primary" id="btnGuardarCapacitacion" data-pdi-on="click" data-pdi-h="h046">
           <Icon name="accion.confirmar" size={15} />
-          <span>Registrar Asistencia</span>
+          <span>Registrar capacitación</span>
         </button>
       </div>
     </div>
