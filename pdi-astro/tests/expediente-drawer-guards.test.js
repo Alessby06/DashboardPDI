@@ -72,3 +72,11 @@ test('el drawer protege cambios y abre la página completa', () => {
   assert.match(body, /modo === "pagina"/);
   assert.match(padronView, /refrescarDesdeExpediente/);
 });
+
+test('la prueba e2e cubre escritorio, móvil y Atrás', () => {
+  const e2e = readFileSync(new URL('../e2e/expediente-drawer.spec.js', RAIZ), 'utf8');
+  assert.match(e2e, /history\.back\(\)/);
+  assert.match(e2e, /setViewportSize\(\{ width: 390/);
+  assert.match(e2e, /btnCerrarExpedienteDrawer/);
+  assert.match(e2e, /expDrawerAbrirCompleto/);
+});
