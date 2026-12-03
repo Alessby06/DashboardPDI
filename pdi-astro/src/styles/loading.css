@@ -630,8 +630,9 @@ html[data-pdi-ready="1"] .pdi-skeleton {
   height: 46px;
   margin-bottom: 4px;
   border-radius: 50%;
-  background: var(--gt-yellow-bg);
-  color: var(--text-warning);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-danger);
 }
 
 .pdi-skeleton-error h2 {

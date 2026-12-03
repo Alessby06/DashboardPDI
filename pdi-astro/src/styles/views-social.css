@@ -1671,13 +1671,13 @@
       width: 40px;
       height: 40px;
       border-radius: var(--radius-md);
-      background: var(--gt-yellow-bg, rgba(245, 158, 11, 0.12));
-      color: var(--text-warning, #f59e0b);
+      background: var(--surface-2);
+      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      border: 1px solid var(--gt-yellow-border, rgba(245, 158, 11, 0.25));
+      border: 1px solid var(--border-subtle);
     }
 
     .cred-calc-title {

@@ -222,9 +222,9 @@
       width: 28px;
       height: 28px;
       border-radius: var(--radius-full);
-      background: rgba(var(--brand-rgb), 0.12);
-      border: 1px solid var(--gt-green-border);
-      color: var(--text-brand);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
       display: inline-flex;
       align-items: center;
       justify-content: center;
