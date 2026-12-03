@@ -912,8 +912,8 @@
 
 .eval-egreso input:focus-visible,
 .eval-egreso select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: none;
 }
 
 .eval-egreso-head > span {

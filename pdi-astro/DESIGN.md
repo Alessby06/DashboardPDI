@@ -422,7 +422,7 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 
 ### Inputs / Fields
 - **Style:** fondo Paper, borde Rule, radio 10, padding 10/14, 14 px. En los modales los campos van sobre Paper para dar un paso de tono frente a la Surface del diálogo.
-- **Focus:** borde Rule Strong y anillo de teclado de 2 px con `--border-focus` (tinta en claro, crema en oscuro) y offset 2, sin glow ni sombra. El campo nunca pierde el contorno al enfocarse con teclado.
+- **Focus (Quiet Focus):** los campos (`input`, `textarea`, `select`) nunca muestran `outline`, anillos gruesos ni halos `box-shadow` al enfocarlos con puntero o teclado (`outline: none; box-shadow: none;` en `base.css`). Como máximo, un cambio sutil de `border-color` a Rule Strong. Prohibido añadir `outline: 2px solid var(--border-focus)` en campos de entrada.
 - **Error / Disabled:** error con texto y borde Alert; deshabilitado en Ink Dim.
 - **Selects:** ningún `<select>` nativo se muestra sin mejorar. `src/scripts/ui/customSelect.js` los convierte al dropdown propio (`pdi-select` + `pdi-select-trigger` + `pdi-select-menu`, hoja `custom-select.css`): mismo `<select>` vivo para `id`, `name`, `value`, `required`, `disabled` y `onchange`; menú en `<body>` con `position: fixed` para que ningún modal lo recorte; entrada de 6 px + fundido en `--dur-norm` y salida en `--dur-fast`. Un `<select>` nuevo se mejora solo; si no se puede, se marca `data-pdi-select="native"` y se documenta la excepción.
 
@@ -534,7 +534,7 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 - **Do** usar los tokens núcleo cálidos en todas las vistas; el dashboard puede usar los alias `--dash-*`, que apuntan a ellos.
 - **Do** usar `--action` para la acción sólida y `--on-action` para su tinta; `--brand-*` es la familia interactiva azul/pastel, no el CTA. El verde solo vive en el logo.
 - **Do** usar la tríada del logo con las tres capas: fondo pastel, marca media y tinta oscura. El color codifica dato o estado; no rellena tarjetas completas.
-- **Do** usar `--border-focus` para el anillo de teclado, 2 px con offset 2, solo en `:focus-visible`; es el único indicador de foco y debe superar 3:1.
+- **Do** usar `--border-focus` (2 px con offset 2, solo en `:focus-visible`) únicamente en botones y controles interactivos no-input (`pdi-select-trigger`, píldoras, botones); nunca en `input`, `textarea` o `select`.
 - **Do** reservar el `h1` para el título de la vista y usar `h2` para sus secciones; la marca es texto.
 - **Do** dar 44 px de alto a toda acción táctil con puntero grueso.
 - **Do** nombrar a la población como usuario en toda la pantalla («Padrón de Usuarios», «Usuarios acompañados»); «beneficiario» pertenece al modelo de datos —`BeneficiarioModel`, payloads, ids— y no se muestra.
@@ -557,8 +557,8 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 - **Don't** usar Blush ni Butter en una barra de cobertura que no sea una alerta: la cobertura usa Sky; el estado va en el punto o en el texto, no en la longitud de la barra.
 - **Don't** pintar texto con verde: los enlaces usan el azul interactivo (`--text-brand`), las etiquetas usan tinta y el verde queda solo en el logo.
 - **Don't** llenar una tarjeta completa de pastel, usar pastel como relleno de un botón primario ni escribir blanco sobre un pastel: el pastel es una capa de datos, no una superficie de acción.
-- **Don't** quitar el `outline` de un control con `:focus-visible`: el borde de 1 px no es un indicador de foco suficiente.
-- **Don't** dibujar halos de foco con `box-shadow` ni cambiar el borde del campo cuando el foco viene del ratón; el anillo pertenece solo al teclado.
+- **Don't** dibujar `outline` (como `outline: 2px solid var(--border-focus)`), anillos gruesos, halos `box-shadow` ni brillos de foco en `input`, `textarea` o `select` (**Regla Quiet Focus** en `base.css`, prohibido en todas las vistas).
+- **Don't** quitar el `outline` de botones o controles no-input con `:focus-visible` cuando navegan por teclado (`Tab`).
 - **Don't** usar `h1` para la marca ni `h2` para el título de la página: rompe el árbol de navegación por encabezados.
 - **Don't** dejar una acción táctil por debajo de 44 px de alto, aunque en escritorio se vea a 30 o 34.
 - **Don't** usar `-`, `—` ni `······` como valor visible: el primero es texto ausente y los dos últimos son marcadores internos que deben desaparecer antes del primer pintado.

@@ -2285,8 +2285,8 @@
 
 .deriv-filtro select:focus-visible,
 .deriv-filtro input:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: none;
 }
 
 .deriv-edad {
@@ -3004,8 +3004,8 @@ body.pdi-derivacion-open {
 
 .auth-filters input:focus-visible,
 .auth-filters select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: none;
 }
 
 .auth-search {
