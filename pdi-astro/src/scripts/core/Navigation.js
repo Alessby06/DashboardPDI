@@ -435,9 +435,19 @@ if (typeof document !== "undefined") {
       if (e.target.closest("a[href]")) {
         scrollNavGuardado = Number(nav.scrollTop) || 0;
         persistirScrollNav();
-        navegandoScroll = true;
+        // No bloquear navegandoScroll aquí: los enlaces de subvista (/social, /salud) o
+        // el enlace activo pueden cancelar la navegación sin disparar astro:page-load.
       }
     }, { capture: true });
+
+    const liberarSiManual = () => {
+      if (!navegandoScroll) return;
+      navegandoScroll = false;
+      clearTimeout(temporizadorFinNavegacion);
+    };
+    nav.addEventListener("wheel", liberarSiManual, { passive: true });
+    nav.addEventListener("touchstart", liberarSiManual, { passive: true });
+    nav.addEventListener("pointerdown", liberarSiManual, { passive: true });
 
     nav.addEventListener("scroll", () => {
       if (navegandoScroll) {
@@ -607,11 +617,15 @@ if (typeof document !== "undefined") {
     leerScrollNav();
     persistirScrollNav();
     navegandoScroll = true;
+    clearTimeout(temporizadorFinNavegacion);
+    temporizadorFinNavegacion = setTimeout(() => { navegandoScroll = false; }, 1200);
     prepararDireccionPagina(evento);
   });
   document.addEventListener("astro:before-swap", (evento) => {
     marcarNuevoDocumento(evento);
     navegandoScroll = true;
+    clearTimeout(temporizadorFinNavegacion);
+    temporizadorFinNavegacion = setTimeout(() => { navegandoScroll = false; }, 1200);
     // El panel pudo reiniciarse al preparar el documento nuevo: se devuelve
     // la posición guardada antes de que Astro lo mueva.
     const nav = navLateral();
