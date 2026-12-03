@@ -168,8 +168,8 @@
     }
 
     .modal-box.drawer-box {
-      width: min(720px, 96vw);
-      max-width: min(720px, 96vw);
+      width: min(620px, 94vw);
+      max-width: min(620px, 94vw);
       height: 100dvh;
       max-height: 100dvh;
       border-top: 0;
@@ -218,12 +218,6 @@
     @media (min-width: 769px) {
       .modal-backdrop.drawer {
         padding: 0;
-      }
-
-      /* Variante de lectura: panel mas contenido que una ficha editable. */
-      .modal-box.drawer-box.drawer-read {
-        width: min(620px, 94vw);
-        max-width: min(620px, 94vw);
       }
 
       /* Workflow corto / selector de escritura: el drawer mas angosto. */
