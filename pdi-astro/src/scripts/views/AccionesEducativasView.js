@@ -15,6 +15,7 @@ import { pintarFilas } from '../utils/FlipTabla.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { Responsive } from '../utils/Responsive.js';
+import { distritoDeSede } from '../core/catalogos.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -38,6 +39,7 @@ function usuarioActivo() {
 const PESTANAS = [
   { clave: 'asistencia', boton: 'tabBtnEducativoAsistencia', panel: 'viewEducativoAsistencia' },
   { clave: 'acciones', boton: 'tabBtnEducativoAcciones', panel: 'viewEducativoAcciones' },
+  { clave: 'biblioteca', boton: 'tabBtnEducativoBiblioteca', panel: 'viewEducativoBiblioteca' },
 ];
 
 const SUBSECCIONES = [
@@ -58,6 +60,7 @@ export const AccionesEducativasView = {
     this.enlazarPestanas();
     this.enlazarFormularioAcciones();
     this.enlazarFormularioMonitoreo();
+    this.enlazarFormularioBiblioteca();
     this.enlazarSeguimientoModal();
     this.enlazarHojaA5();
     this.renderTablas();
@@ -66,7 +69,9 @@ export const AccionesEducativasView = {
     const urlParams = new URLSearchParams(window.location.search);
     const subview = urlParams.get('subview');
     const sub = subview === 'acciones' ? 'colectivas' : subview;
-    if (SUBSECCIONES.some(s => s.clave === sub)) {
+    if (subview === 'biblioteca') {
+      this.cambiarPestana('biblioteca');
+    } else if (SUBSECCIONES.some(s => s.clave === sub)) {
       // En móvil el instrumento se presenta en la hoja compartida, igual que
       // al tocar uno de los módulos que siguen a la jornada.
       if (Responsive.esMovil()) {
@@ -107,12 +112,16 @@ export const AccionesEducativasView = {
   enlazarPestanas() {
     const btnAsistencia = porId('tabBtnEducativoAsistencia');
     const btnAcciones = porId('tabBtnEducativoAcciones');
+    const btnBiblioteca = porId('tabBtnEducativoBiblioteca');
 
     if (btnAsistencia) {
       btnAsistencia.addEventListener('click', () => this.cambiarPestana('asistencia'));
     }
     if (btnAcciones) {
       btnAcciones.addEventListener('click', () => this.cambiarPestana('acciones'));
+    }
+    if (btnBiblioteca) {
+      btnBiblioteca.addEventListener('click', () => this.cambiarPestana('biblioteca'));
     }
 
     const btnSubColectivas = porId('btnSubSecColectivas');
@@ -137,6 +146,11 @@ export const AccionesEducativasView = {
     const btnExportMonitoreo = porId('btnExportMonitoreoCSV');
     if (btnExportMonitoreo) {
       btnExportMonitoreo.addEventListener('click', () => this.exportarMonitoreoCSV());
+    }
+
+    const btnExportBiblioteca = porId('btnExportBibliotecaCSV');
+    if (btnExportBiblioteca) {
+      btnExportBiblioteca.addEventListener('click', () => this.exportarBibliotecaCSV());
     }
   },
 
@@ -168,6 +182,8 @@ export const AccionesEducativasView = {
       const url = new URL(window.location);
       if (this._tabActiva === 'asistencia') {
         url.searchParams.delete('subview');
+      } else if (this._tabActiva === 'biblioteca') {
+        url.searchParams.set('subview', 'biblioteca');
       } else {
         url.searchParams.set('subview', this._subseccionActiva);
       }
@@ -183,7 +199,7 @@ export const AccionesEducativasView = {
     this._sincronizarPaneles(PESTANAS, pestana.panel);
     this._escribirSubview();
 
-    if (tab === 'acciones') {
+    if (tab === 'acciones' || tab === 'biblioteca') {
       this.renderTablas();
     }
   },
@@ -585,6 +601,147 @@ export const AccionesEducativasView = {
     this.renderTablaAcciones();
     this.renderTablaMonitoreos();
     this.renderTablaSeguimiento();
+    this.renderBiblioteca();
+  },
+
+  _accionesBiblioteca() {
+    return AccionEducativaModel.getAllAcciones().filter(item => {
+      const lista = Array.isArray(item.acciones) ? item.acciones : [];
+      return lista.some(a => {
+        const low = String(a || '').toLowerCase();
+        return low.includes('biblioteca') || low.includes('cuento');
+      });
+    });
+  },
+
+  enlazarFormularioBiblioteca() {
+    const form = porId('formBibliotecaComunitaria');
+    if (!form || form.dataset.bound === 'true') return;
+    form.dataset.bound = 'true';
+
+    this.poblarDatalistVoluntarias();
+
+    const inputFecha = porId('bibFecha');
+    if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
+
+    const inputMed = porId('bibMediadora');
+    if (inputMed && !inputMed.value) inputMed.value = usuarioActivo().nombre;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const sede = porId('bibSede')?.value;
+      if (!sede) {
+        ToastView.show('Selecciona una sede', 'La sede de la sesión de biblioteca es obligatoria', 'warning');
+        return;
+      }
+
+      const actividad = form.querySelector('input[name="bibActividad"]:checked')?.value || 'Lectura guiada';
+      const ninos = Math.max(0, parseInt(porId('bibNinos')?.value || '0', 10) || 0);
+      const libros = Math.max(0, parseInt(porId('bibLibros')?.value || '0', 10) || 0);
+      const adultos = Math.max(0, parseInt(porId('bibAdultos')?.value || '0', 10) || 0);
+      const mediadora = (porId('bibMediadora')?.value || '').trim() || usuarioActivo().nombre;
+      const fecha = porId('bibFecha')?.value || hoyISO();
+      const obs = (porId('bibObservaciones')?.value || '').trim();
+      const distrito = distritoDeSede(sede) || 'Comas';
+
+      if (this._guardando) return;
+      this._guardando = true;
+      const boton = form.querySelector('button[type="submit"]');
+      if (boton) boton.disabled = true;
+
+      try {
+        const registro = await AccionEducativaModel.guardarAccion({
+          fecha,
+          sede,
+          distrito,
+          modalidad: 'Comunitaria',
+          estrategia: 'Atención fija',
+          grupoEtario: 'NNA Casita del Saber',
+          facilitadora: mediadora,
+          acciones: ['Biblioteca Comunitaria', actividad],
+          participantesAdultos: adultos,
+          participantesNinos: ninos,
+          libros,
+          canastas: 0,
+          observaciones: obs,
+        });
+        if (!registro) return;
+
+        ToastView.show('Sesión registrada', `${actividad} en ${sede} (${ninos} NNA, ${libros} libros).`, 'success');
+        form.reset();
+        if (inputFecha) inputFecha.value = hoyISO();
+        if (inputMed) inputMed.value = usuarioActivo().nombre;
+        this.renderTablas();
+      } finally {
+        this._guardando = false;
+        if (boton) boton.disabled = false;
+      }
+    });
+  },
+
+  renderBiblioteca() {
+    const lista = this._accionesBiblioteca();
+
+    const sesionesEl = porId('statBibSesiones');
+    const ninosEl = porId('statBibNinos');
+    const librosEl = porId('statBibLibros');
+    if (sesionesEl) sesionesEl.textContent = String(lista.length);
+    if (ninosEl) ninosEl.textContent = String(lista.reduce((s, x) => s + (Number(x.participantesNinos) || 0), 0));
+    if (librosEl) librosEl.textContent = String(lista.reduce((s, x) => s + (Number(x.libros) || 0), 0));
+
+    const tbody = porId('tbodyBibliotecaComunitaria');
+    if (!tbody) return;
+
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="educativo-celda-vacia">Aún no hay sesiones de Biblioteca Comunitaria registradas.</td></tr>';
+      return;
+    }
+
+    pintarFilas(tbody, lista.map(item => {
+      const extras = (item.acciones || []).filter(a => !String(a).toLowerCase().includes('biblioteca'));
+      const actividad = extras[0] || 'Biblioteca Comunitaria';
+      const adultosTxt = item.participantesAdultos > 0 ? ` · ${item.participantesAdultos} adultos` : '';
+      return `
+      <tr>
+        <td class="educativo-celda-fecha">${escapar(item.fecha)}</td>
+        <td>
+          <div class="educativo-celda-titulo">${escapar(item.sede)}</div>
+          <div class="educativo-subtitulo">${escapar(item.distrito)}</div>
+        </td>
+        <td>
+          <div class="educativo-celda-titulo">${escapar(actividad)}</div>
+          ${item.observaciones ? `<div class="educativo-subtitulo">${escapar(item.observaciones)}</div>` : ''}
+        </td>
+        <td class="educativo-celda-metricas">
+          <strong>${item.participantesNinos || 0}</strong> NNA${adultosTxt} · <strong>${item.libros || 0}</strong> libros
+        </td>
+        <td class="educativo-subtitulo">${escapar(item.facilitadora || item.creadoPor)}</td>
+      </tr>
+    `;
+    }).join(''));
+  },
+
+  exportarBibliotecaCSV() {
+    const lista = this._accionesBiblioteca();
+    if (!lista.length) {
+      ToastView.show('Sin datos', 'No hay sesiones de Biblioteca Comunitaria para exportar', 'warning');
+      return;
+    }
+    const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Actividad', 'NNA', 'Adultos', 'Libros', 'Observaciones', 'Mediadora'];
+    const rows = lista.map(item => [
+      item.id,
+      item.fecha,
+      item.sede,
+      item.distrito,
+      (item.acciones || []).join('; '),
+      item.participantesNinos || 0,
+      item.participantesAdultos || 0,
+      item.libros || 0,
+      item.observaciones || '',
+      item.facilitadora || '',
+    ]);
+    CsvExporter._descargar(`Biblioteca_Comunitaria_${hoyISO()}.csv`, headers, rows);
+    ToastView.show('Descarga iniciada', 'Reporte CSV de Biblioteca Comunitaria descargado', 'success');
   },
 
   renderTablaAcciones() {

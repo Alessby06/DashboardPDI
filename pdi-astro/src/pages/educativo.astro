@@ -44,6 +44,10 @@ const OPCIONES_ORDEN_CASITAS = [
               <Icon name="archivo.lista" size={16} />
               <span>Acciones Socio-Educativas & Monitoreo</span>
             </button>
+            <button type="button" class="social-tab-btn educativo-tab-btn" id="tabBtnEducativoBiblioteca" data-tab="biblioteca" role="tab" aria-selected="false" aria-controls="viewEducativoBiblioteca">
+              <Icon name="educacion.libro" size={16} />
+              <span>Biblioteca Comunitaria</span>
+            </button>
           </div>
 
           <!-- Contenedor de anclaje: el panel saliente se saca del flujo con
@@ -712,6 +716,125 @@ const OPCIONES_ORDEN_CASITAS = [
               </div>
             </div>
           </section>
+          </div>
+        </div>
+
+        <!-- SUBVISTA 3: Biblioteca Comunitaria -->
+        <div class="educativo-subview-panel educativo-panel" id="viewEducativoBiblioteca"
+          data-panel="saliente" role="tabpanel" aria-labelledby="tabBtnEducativoBiblioteca" inert aria-hidden="true">
+          <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div class="card-title">Biblioteca Comunitaria · Casita del Saber</div>
+                <div class="educativo-subtitulo">
+                  Registro de sesiones de lectura, cuentacuentos y préstamo de libros por sede.
+                </div>
+              </div>
+              <button type="button" class="btn-action-icon table-export-btn" id="btnExportBibliotecaCSV" title="Descargar historial de biblioteca en CSV">
+                <Icon name="accion.descargar" size={18} />
+              </button>
+            </div>
+
+            <div class="bib-stats-row">
+              <div class="bib-stat-card">
+                <span class="bib-stat-label">Sesiones registradas</span>
+                <span class="bib-stat-val" id="statBibSesiones">0</span>
+              </div>
+              <div class="bib-stat-card">
+                <span class="bib-stat-label">NNA participantes</span>
+                <span class="bib-stat-val" id="statBibNinos">0</span>
+              </div>
+              <div class="bib-stat-card">
+                <span class="bib-stat-label">Libros prestados / usados</span>
+                <span class="bib-stat-val" id="statBibLibros">0</span>
+              </div>
+            </div>
+
+            <form id="formBibliotecaComunitaria" class="bib-form-grid" novalidate>
+              <div class="bib-form-row-3">
+                <div class="form-group">
+                  <label for="bibFecha" class="form-label">Fecha de sesión <span class="req">*</span></label>
+                  <input type="date" id="bibFecha" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label for="bibSede" class="form-label">Casita / Sede <span class="req">*</span></label>
+                  <select id="bibSede" class="form-control" required>
+                    <option value="">Seleccionar sede...</option>
+                    {OPCIONES_SEDE.map((s) => (
+                      <option value={s.valor}>{s.etiqueta}</option>
+                    ))}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="bibMediadora" class="form-label">Mediadora / Promotora</label>
+                  <input type="text" id="bibMediadora" class="form-control" list="datalistVoluntariasEdu" placeholder="Buscar mediadora o voluntaria..." autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Actividad lectora <span class="req">*</span></label>
+                <div class="bib-actividades-grid">
+                  <label class="bib-actividad-pill">
+                    <input type="radio" name="bibActividad" value="Lectura guiada" checked />
+                    <span>Lectura guiada</span>
+                  </label>
+                  <label class="bib-actividad-pill">
+                    <input type="radio" name="bibActividad" value="Cuentacuentos" />
+                    <span>Cuentacuentos</span>
+                  </label>
+                  <label class="bib-actividad-pill">
+                    <input type="radio" name="bibActividad" value="Préstamo de libros" />
+                    <span>Préstamo de libros</span>
+                  </label>
+                  <label class="bib-actividad-pill">
+                    <input type="radio" name="bibActividad" value="Club de lectura" />
+                    <span>Club de lectura</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="bib-form-row-3">
+                <div class="form-group">
+                  <label for="bibNinos" class="form-label"># NNA participantes</label>
+                  <input type="number" id="bibNinos" class="form-control" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="bibLibros" class="form-label"># Libros prestados / usados</label>
+                  <input type="number" id="bibLibros" class="form-control" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="bibAdultos" class="form-label"># Adultos / Cuidadores</label>
+                  <input type="number" id="bibAdultos" class="form-control" min="0" value="0" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="bibObservaciones" class="form-label">Libro / Tema trabajado y observaciones</label>
+                <textarea id="bibObservaciones" class="form-control" rows="2" maxlength="300" placeholder="Título del libro, dinámica de comprensión lectora o notas de la sesión..."></textarea>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-action primary pdi-motion">
+                  <Icon name="accion.confirmar" size={16} />
+                  <span>Registrar sesión de Biblioteca</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="table-container" style="margin-top: 18px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 12%;">Fecha</th>
+                    <th style="width: 16%;">Sede & Distrito</th>
+                    <th style="width: 30%;">Actividad y Tema</th>
+                    <th style="width: 22%;">Participantes y Libros</th>
+                    <th style="width: 20%;">Mediadora</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyBibliotecaComunitaria"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
