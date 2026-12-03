@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// Guardas de la fase 2: la sesión A6 es la fuente de la capacitación y la
+// canasta es una donación de la sesión, no un contador por voluntaria.
+const RAIZ = new URL('../src/', import.meta.url);
+const leer = (ruta) => readFileSync(new URL(ruta, RAIZ), 'utf8');
+
+test('el modal A6 tiene fecha, temática, facilitador, asistentes y canastas', () => {
+  const modal = leer('components/ModalSesionA6.astro');
+  for (const id of [
+    'modalSesionA6',
+    'sesionFecha',
+    'sesionSede',
+    'sesionTematica',
+    'sesionTematicaOtra',
+    'sesionFacilitador',
+    'sesionFacilitadorOtro',
+    'sesionAdultos',
+    'sesionNinos',
+    'sesionCanastas',
+    'sesionAsistentes',
+    'sesionObservaciones',
+  ]) {
+    assert.match(modal, new RegExp(`id="${id}"`));
+  }
+});
+
+test('la página monta la tarjeta de sesiones y el modal', () => {
+  const pagina = leer('pages/voluntariados.astro');
+  assert.match(pagina, /import ModalSesionA6/);
+  assert.match(pagina, /id="cardSesionesA6"/);
+  assert.match(pagina, /id="tbodySesionesA6"/);
+  assert.match(pagina, /<ModalSesionA6 \/>/);
+});
+
+test('la vista usa SesionModel y retiró el modal viejo de capacitación', () => {
+  const vista = leer('scripts/views/VoluntariadosView.js');
+  assert.match(vista, /SesionModel/);
+  assert.match(vista, /openModalSesionA6/);
+  assert.match(vista, /_renderSesiones/);
+  assert.match(vista, /_fechaCorta/);
+  assert.doesNotMatch(vista, /modalCapacitacionVoluntarias/);
+  assert.doesNotMatch(vista, /openModalCapacitacion/);
+});
+
+test('la ficha muestra sesiones y canastas donadas', () => {
+  const modales = leer('components/GlobalModals.astro');
+  assert.match(modales, /id="fichaVolSesiones"/);
+  assert.match(modales, /id="fichaVolCanastasDonadas"/);
+  assert.doesNotMatch(modales, /modalCapacitacionVoluntarias/);
+  assert.doesNotMatch(modales, /chkEntregarCanastaCap/);
+});
+
+test('el esquema define sesión y asistencia como tablas propias', () => {
+  const sql = readFileSync(new URL('../scripts/migracion-sesiones-a6.surql', import.meta.url), 'utf8');
+  assert.match(sql, /DEFINE TABLE IF NOT EXISTS sesion TYPE NORMAL SCHEMAFULL/);
+  assert.match(sql, /DEFINE TABLE IF NOT EXISTS sesion_asistencia TYPE NORMAL SCHEMAFULL/);
+  assert.match(sql, /DEFINE FIELD IF NOT EXISTS canastas_donadas ON sesion/);
+  assert.match(sql, /DEFINE FIELD IF NOT EXISTS legado ON sesion/);
+  assert.match(sql, /idx_sesion_asistencia_unica/);
+});
+
+test('la migración de legado y el borrado del contador están guardados', () => {
+  const migrar = readFileSync(new URL('../scripts/migrar-capacitaciones-a-sesiones.mjs', import.meta.url), 'utf8');
+  const borrar = readFileSync(new URL('../scripts/borrar-canastas-voluntario.mjs', import.meta.url), 'utf8');
+  assert.match(migrar, /legado: true/);
+  assert.match(migrar, /--apply/);
+  assert.match(borrar, /exigirPermiso/);
+  assert.match(borrar, /canastas_recibidas = 0/);
+});

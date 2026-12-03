@@ -20,6 +20,7 @@
 import "../core/legacy-globals.js";
 import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
 import { VoluntariadosView } from '../views/VoluntariadosView.js';
+import { SesionModel } from '../models/SesionModel.js';
 
 let enlazado = false;
 
@@ -42,6 +43,14 @@ async function iniciar() {
   // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
   // nada mas que hacer en este documento.
   if (!(await arrancarComun())) return;
+
+  // Las sesiones A6 no viven en el snapshot clínico: se piden aparte. Si la
+  // tabla aún no está desplegada, la página sigue y muestra el error.
+  try {
+    await SesionModel.cargar();
+  } catch (err) {
+    console.warn('[PDI] No se pudieron cargar las sesiones A6:', err?.message || err);
+  }
 
   VoluntariadosView.reiniciarEntrada();
   enlazar();

@@ -1233,18 +1233,13 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
     <div class="modal-box drawer-box drawer-narrow">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div
-            style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--chip-yellow-bg); border: 1px solid var(--gt-yellow-border); display: flex; align-items: center; justify-content: center; color: var(--text-warning); flex-shrink: 0;">
-            <Icon name="estado.alerta" size={20} />
+        <div class="solicitud-head">
+          <div class="solicitud-head-icon" aria-hidden="true">
+            <Icon name="archivo.documento" size={18} />
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">
-              Solicitar Autorización de Cambio de Fase
-            </h3>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
-              Esta acción será enviada al rol Coordinación para su aprobación o rechazo
-            </p>
+            <h3 class="solicitud-title">Solicitar cambio de fase</h3>
+            <p class="solicitud-sub">La solicitud quedará pendiente de aprobación.</p>
           </div>
         </div>
         <button type="button" class="btn-close-modal"
@@ -1254,57 +1249,57 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         </button>
       </div>
 
-      <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+      <div class="modal-body solicitud-body">
         <input type="hidden" id="solicitudCasoId" value="" />
         <input type="hidden" id="solicitudNuevaEtapa" value="" />
 
-        <div style="background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px;">
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-main);" id="solicitudUsuarioNombre">
-            Liam Mateo Sanchez Diaz
-          </div>
-          <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
-            Código: <strong id="solicitudCodigo" style="font-family: var(--mono-font); color: var(--text-brand);">PDI-2026-003</strong>
-          </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 14px;">
+        <div class="solicitud-contexto">
           <div>
-            <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); display: block;">Fase Actual</span>
-            <span id="solicitudEtapaOrigenBadge" class="status-word">Pendiente</span>
+            <strong class="solicitud-nombre" id="solicitudUsuarioNombre">Liam Mateo Sánchez Díaz</strong>
+            <span class="solicitud-codigo">Código <strong id="solicitudCodigo">PDI-2026-003</strong></span>
           </div>
-          <div style="color: var(--text-dim);">
-            <Icon name="accion.abrir" size={20} />
-          </div>
-          <div style="text-align: right;">
-            <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); display: block;">Fase Solicitada</span>
-            <span id="solicitudEtapaDestinoBadge" class="status-word">Evaluación</span>
+          <div class="solicitud-fases">
+            <div class="solicitud-fase">
+              <span class="solicitud-fase-label">Fase actual</span>
+              <span class="status-word" id="solicitudEtapaOrigenBadge">Pendiente</span>
+            </div>
+            <span class="solicitud-flecha" aria-hidden="true"><Icon name="accion.abrir" size={16} /></span>
+            <div class="solicitud-fase solicitud-fase--destino">
+              <span class="solicitud-fase-label">Fase solicitada</span>
+              <span class="status-word" id="solicitudEtapaDestinoBadge">Evaluación</span>
+            </div>
           </div>
         </div>
 
-        <div>
-          <p id="solicitudAvisoEvaluacion" hidden
-            style="margin: 0 0 12px; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--gt-yellow-border); font-size: 12px; color: var(--text-warning);">
-            Este caso no tiene una evaluación aprobada. Coordinación verá la solicitud sin puntaje oficial.
-          </p>
-          <label for="solicitudMotivoInput" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">
-            Justificación o Motivo del Cambio de Fase <span style="color: var(--text-dim); font-weight: 400;">(Requerido para Coordinación)</span>
-            <span class="modal-counter" id="solicitudMotivoContador">0 / 500</span>
+        <p id="solicitudAvisoEvaluacion" class="solicitud-nota" hidden>
+          <span class="solicitud-nota-dot" aria-hidden="true"></span>
+          <span>Este caso no tiene una evaluación aprobada; la solicitud se revisará sin puntaje oficial.</span>
+        </p>
+
+        <div class="solicitud-campo">
+          <label for="solicitudMotivoInput" class="solicitud-label">
+            <span>Justificación del cambio</span>
+            <span class="solicitud-contador" id="solicitudMotivoContador">0 / 500</span>
           </label>
-          <textarea id="solicitudMotivoInput" class="form-control" rows="3" maxlength="500"
-            placeholder="Detalla las razones del cambio (ej: Se completó visita domiciliaria, requiere canalización a DEMUNA por riesgo, etc.)..."
-            style="width: 100%; box-sizing: border-box; resize: none; min-height: 76px; max-height: 150px; overflow-y: auto; font-size: 12.5px;"></textarea>
+          <textarea id="solicitudMotivoInput" class="form-control" rows="4" maxlength="500"
+            required aria-required="true" aria-describedby="solicitudMotivoError"
+            placeholder="Explica el motivo: visita domiciliaria, riesgo detectado, acuerdo con la familia…"></textarea>
+          <p class="solicitud-error" id="solicitudMotivoError" role="alert" hidden>
+            Escribe la justificación para continuar.
+          </p>
         </div>
       </div>
 
       <div class="modal-footer modal-footer-end modal-footer-responsive">
-        <button type="button" class="btn-action btn-secondary"
+        <button type="button" class="btn btn--secondary"
           data-pdi-on="click" data-pdi-h="h036">
           Cancelar
         </button>
-        <button type="button" class="btn-action primary"
+        <button type="button" class="btn btn--primary is-disabled" id="btnEnviarSolicitudCambio"
+          aria-disabled="true"
           data-pdi-on="click" data-pdi-h="h037">
           <Icon name="comunicacion.enviar" size={15} />
-          <span>Enviar Solicitud a Coordinación</span>
+          <span>Enviar solicitud</span>
         </button>
       </div>
     </div>
@@ -1717,6 +1712,8 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                     <th scope="row">Capacitaciones</th>
                     <td><div class="read-chips" id="fichaVolCapacitacionesList"></div></td>
                   </tr>
+                  <tr><th scope="row">Sesiones A6</th><td id="fichaVolSesiones">—</td></tr>
+                  <tr><th scope="row">Canastas donadas</th><td id="fichaVolCanastasDonadas">—</td></tr>
                 </tbody>
               </table>
               <div class="read-section-actions">
@@ -1734,55 +1731,6 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
 
       <div class="modal-footer read-footer">
         <button type="button" class="btn-action secondary" id="btnCerrarFichaVolPie">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODAL: REGISTRAR CAPACITACIÓN A VOLUNTARIAS (FICHA A6)
-       ========================================== -->
-  <div class="modal-backdrop drawer" id="modalCapacitacionVoluntarias">
-    <div class="modal-box drawer-box drawer-narrow">
-      <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
-      <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: rgba(var(--brand-rgb), 0.12); display: flex; align-items: center; justify-content: center; color: var(--text-brand);">
-            <Icon name="educacion.grado" size={18} />
-          </div>
-          <div>
-            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-main);">
-              Registrar Capacitación a Voluntaria
-            </h3>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);" id="modalCapVoluntariaNombre">
-              María Elena Gutiérrez Vega
-            </p>
-          </div>
-        </div>
-        <button type="button" class="btn-close-modal" data-pdi-on="click" data-pdi-h="h045" aria-label="Cerrar modal de capacitación">
-          <Icon name="accion.cerrar" size={18} />
-        </button>
-      </div>
-
-      <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
-        <div>
-          <label for="selectCapacitacionTematica" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">
-            Seleccionar Temática Oficial Impartida:
-          </label>
-          <select id="selectCapacitacionTematica" aria-label="Temática Oficial Impartida" style="width: 100%; height: 38px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-main); font-size: 13px;">
-            <!-- Inyectado dinámicamente -->
-          </select>
-        </div>
-
-      </div>
-
-      <div class="modal-footer" style="padding: 14px 20px; background: var(--surface-1); display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" class="btn-action btn-secondary" data-pdi-on="click" data-pdi-h="h045">
-          Cancelar
-        </button>
-        <button type="button" class="btn-action primary" id="btnGuardarCapacitacion" data-pdi-on="click" data-pdi-h="h046">
-          <Icon name="accion.confirmar" size={15} />
-          <span>Registrar capacitación</span>
-        </button>
       </div>
     </div>
   </div>

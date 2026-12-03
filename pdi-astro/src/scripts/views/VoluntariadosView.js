@@ -4,6 +4,8 @@ import { prepararFilas, animarFilas, pintarTarjetas } from '../utils/FlipTabla.j
 // Asociación Cultural Johannes Gutenberg - Lima Norte
 
 import { VoluntarioModel, TEMATICAS_CAPACITACION } from '../models/VoluntarioModel.js';
+import { SesionModel } from '../models/SesionModel.js';
+import { normalizarLugares } from '../core/consultasSesion.js';
 import { crear as crearFiltros } from '../utils/Filters.js';
 import { crearStore } from '../utils/FilterStore.js';
 import { Responsive } from '../utils/Responsive.js';
@@ -61,6 +63,9 @@ export const VoluntariadosView = {
   _sortKey: "apellido",
   _sortDir: "asc",
   _guardando: false,
+  _guardandoSesion: false,
+  _sesionVoluntarioId: null,
+  _sesionDisparador: null,
 
   reiniciarEntrada() {
     this._haEntrado = false;
@@ -249,6 +254,28 @@ export const VoluntariadosView = {
       });
     }
 
+    // Sesiones A6: abrir, cerrar y guardar desde el mismo modal.
+    const btnNuevaSesion = document.getElementById("btnNuevaSesionA6");
+    if (btnNuevaSesion) btnNuevaSesion.onclick = () => this.openModalSesionA6();
+
+    const btnCerrarSesion = document.getElementById("btnCerrarSesionA6");
+    if (btnCerrarSesion) btnCerrarSesion.onclick = () => this.closeModalSesionA6();
+
+    const btnCancelarSesion = document.getElementById("btnCancelarSesionA6");
+    if (btnCancelarSesion) btnCancelarSesion.onclick = () => this.closeModalSesionA6();
+
+    const formSesion = document.getElementById("formSesionA6");
+    if (formSesion) formSesion.addEventListener("submit", (e) => this.saveSesionA6(e));
+
+    const selectSede = document.getElementById("sesionSede");
+    if (selectSede) selectSede.addEventListener("change", () => this._sesionSedeChange());
+
+    const selectTema = document.getElementById("sesionTematica");
+    if (selectTema) selectTema.addEventListener("change", () => this._sesionTematicaChange());
+
+    const selectFac = document.getElementById("sesionFacilitador");
+    if (selectFac) selectFac.addEventListener("change", () => this._sesionFacilitadorChange());
+
     // Close dropdowns on outside click
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".custom-dropdown")) {
@@ -412,7 +439,7 @@ export const VoluntariadosView = {
       list.map(v => [
         v.id, v.estado, v.nombres, v.apellidos, v.dni, v.celular,
         v.distrito, v.sedeAsignada, v.servicio, v.rol, v.estrategia,
-        v.capacitaciones?.length || 0,
+        SesionModel.contarDeVoluntario(v.codigo),
       ].join('~')).join('|');
 
     const tbody = document.getElementById("tbodyVoluntarios");
@@ -564,7 +591,7 @@ export const VoluntariadosView = {
         const servNombre = nombreServicioVisible(v.servicio);
 
         let estadoDotClass = v.estado === "Activo" ? "dot-green" : (v.estado === "En Pausa" ? "dot-amber" : "dot-gray");
-        const capCount = (v.capacitaciones && v.capacitaciones.length) || 0;
+        const capCount = SesionModel.contarDeVoluntario(v.codigo);
 
         // Formato limpio de teléfono: 987 342 119
         const celularFormateado = v.celular ? v.celular.replace(/-/g, " ") : "Sin teléfono";
@@ -604,7 +631,7 @@ export const VoluntariadosView = {
               <div class="padron-rewards-wrap">
                 <div class="padron-metric-item" title="Capacitaciones A6 cursadas">
                   ${iconHtml("educacion.grado", { size: 13 })}
-                  <span>${capCount} capacitación${capCount === 1 ? '' : 'es'}</span>
+                  <span>${capCount} ${capCount === 1 ? "capacitación" : "capacitaciones"}</span>
                 </div>
               </div>
             </td>
@@ -638,7 +665,7 @@ export const VoluntariadosView = {
         const servNombre = nombreServicioVisible(v.servicio);
 
         const estadoTono = v.estado === "Activo" ? "ok" : (v.estado === "En Pausa" ? "warn" : "idle");
-        const capCount = (v.capacitaciones && v.capacitaciones.length) || 0;
+        const capCount = SesionModel.contarDeVoluntario(v.codigo);
 
         return `
           <div class="padron-mobile-card" data-id="${escapar(v.id)}">
@@ -714,6 +741,7 @@ export const VoluntariadosView = {
     }
 
     AnimationEngine.destacarCambio(enMovil ? mobileContainer : tbody);
+    this._renderSesiones();
   },
 
 
@@ -1033,19 +1061,26 @@ export const VoluntariadosView = {
       }
     }
 
+    const sesiones = SesionModel.getDeVoluntario(vol.codigo);
     const caps = document.getElementById("fichaVolCapacitacionesList");
     if (caps) {
-      const lista = Array.isArray(vol.capacitaciones) ? vol.capacitaciones : [];
-      caps.innerHTML = lista.length
-        ? lista.map((cap) => `<span class="read-chip" title="${escapar(cap)}">${escapar(cap)}</span>`).join("")
+      caps.innerHTML = sesiones.length
+        ? sesiones.map((sesion) => {
+            const fecha = sesion.legado || !sesion.fecha ? "histórico" : this._fechaCorta(sesion.fecha);
+            return `<span class="read-chip" title="${escapar(sesion.tematica)} · ${escapar(fecha)}">${escapar(sesion.tematica)}${sesion.legado ? " · histórico" : ` · ${escapar(fecha)}`}</span>`;
+          }).join("")
         : `<span class="read-text">Sin capacitaciones registradas.</span>`;
     }
+    set("fichaVolSesiones", String(sesiones.length));
+    set("fichaVolCanastasDonadas", String(
+      sesiones.reduce((total, sesion) => total + (Number(sesion.canastasDonadas) || 0), 0),
+    ));
 
     const btnCap = document.getElementById("btnFichaVolRegistrarCap");
     if (btnCap) {
       btnCap.onclick = () => {
         this.closeModalFicha();
-        this.openModalCapacitacion(vol.id);
+        this.openModalSesionA6(vol.id);
       };
     }
 
@@ -1098,77 +1133,276 @@ export const VoluntariadosView = {
     }
   },
 
-  // Modal Registrar Capacitación (Ficha A6)
-  openModalCapacitacion(voluntarioId) {
-    const vol = VoluntarioModel.getById(voluntarioId);
-    if (!vol) return;
+  // ------------------------------------------------------------------
+  //  Sesiones A6 (ficha A6: capacitación a voluntarias)
+  // ------------------------------------------------------------------
+  _fechaCorta(fecha) {
+    const [anio, mes, dia] = String(fecha || "").slice(0, 10).split("-");
+    return anio && mes && dia ? `${dia}/${mes}/${anio}` : String(fecha || "");
+  },
 
-    this._currentEditingId = voluntarioId;
-    this._setTxt("modalCapVoluntariaNombre", `${vol.nombres} ${vol.apellidos} (${vol.sedeAsignada})`);
+  _nombreVoluntario(codigo) {
+    const vol = VoluntarioModel.getByCodigo(codigo);
+    return vol ? `${vol.nombres} ${vol.apellidos}`.trim() : String(codigo || "");
+  },
 
-    const selectEl = document.getElementById("selectCapacitacionTematica");
-    if (selectEl) {
-      selectEl.innerHTML = TEMATICAS_CAPACITACION.map(t => {
-        const isDone = (vol.capacitaciones || []).includes(t);
-        return `<option value="${t}" ${isDone ? 'disabled' : ''}>${t} ${isDone ? '(Ya completado)' : ''}</option>`;
-      }).join("");
+  _renderSesiones() {
+    const tbody = document.getElementById("tbodySesionesA6");
+    if (!tbody) return;
+
+    const error = SesionModel.getError();
+    if (error) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">
+        No se pudieron cargar las sesiones: ${escapar(error)}
+      </td></tr>`;
+      return;
     }
 
-    const modal = document.getElementById("modalCapacitacionVoluntarias");
-    if (modal) modal.classList.add("open");
+    // Las acreditaciones históricas (sin fecha ni sede) viven en la ficha de
+    // cada voluntaria; aquí solo se listan sesiones reales.
+    const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
+    if (!sesiones.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);">
+        Sin sesiones registradas. Usa «Registrar sesión» para la primera.
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = sesiones.map((sesion) => {
+      const asistentes = (sesion.asistentes || [])
+        .map((a) => this._nombreVoluntario(a.codigo))
+        .filter(Boolean);
+      const quien = asistentes.length
+        ? asistentes.join(", ")
+        : `${sesion.participantesAdultos} adulto(s)`;
+      return `
+        <tr>
+          <td>${escapar(this._fechaCorta(sesion.fecha))}</td>
+          <td>${escapar(sesion.sede || "—")}</td>
+          <td>${escapar(sesion.tematica)}</td>
+          <td>${escapar(sesion.facilitadorNombre || "—")}</td>
+          <td>${escapar(quien)}</td>
+          <td>${Number(sesion.canastasDonadas) || 0}</td>
+        </tr>
+      `;
+    }).join("");
   },
 
-  closeModalCapacitacion() {
-    const modal = document.getElementById("modalCapacitacionVoluntarias");
-    if (modal) modal.classList.remove("open");
-    this._currentEditingId = null;
+  _sesionSedeChange() {
+    const select = document.getElementById("sesionSede");
+    const distrito = select?.selectedOptions?.[0]?.dataset?.distrito || "";
+    const destino = document.getElementById("sesionDistrito");
+    if (destino) destino.value = distrito;
   },
 
-  async saveCapacitacion() {
-    if (!this._currentEditingId || this._guardandoCapacitacion) return;
-    const selectEl = document.getElementById("selectCapacitacionTematica");
-    if (!selectEl || !selectEl.value) return;
+  _sesionTematicaChange() {
+    const select = document.getElementById("sesionTematica");
+    const wrap = document.getElementById("sesionTematicaOtraWrap");
+    const otra = document.getElementById("sesionTematicaOtra");
+    const esOtra = select?.value === "__otra__";
+    if (wrap) wrap.hidden = !esOtra;
+    if (otra) {
+      otra.required = esOtra;
+      if (!esOtra) otra.value = "";
+    }
+  },
 
-    const vol = VoluntarioModel.getById(this._currentEditingId);
+  _sesionFacilitadorChange() {
+    const select = document.getElementById("sesionFacilitador");
+    const wrap = document.getElementById("sesionFacilitadorOtroWrap");
+    const otro = document.getElementById("sesionFacilitadorOtro");
+    const esOtro = select?.value === "__otro__";
+    if (wrap) wrap.hidden = !esOtro;
+    if (otro) {
+      otro.required = esOtro;
+      if (!esOtro) otro.value = "";
+    }
+  },
 
-    this._guardandoCapacitacion = true;
-    const btnGuardar = document.getElementById("btnGuardarCapacitacion");
+  openModalSesionA6(voluntarioId = null) {
+    const modal = document.getElementById("modalSesionA6");
+    if (!modal) return;
+
+    this._sesionVoluntarioId = voluntarioId;
+    this._sesionDisparador = document.activeElement;
+
+    const form = document.getElementById("formSesionA6");
+    if (form) form.reset();
+
+    const fecha = document.getElementById("sesionFecha");
+    if (fecha) fecha.value = new Date().toISOString().slice(0, 10);
+
+    const sede = document.getElementById("sesionSede");
+    if (sede) {
+      sede.innerHTML = Object.entries(SEDES_POR_DISTRITO).flatMap(([distrito, lista]) =>
+        lista.map((nombre) => `<option value="${escapar(nombre)}" data-distrito="${escapar(distrito)}">${escapar(etiquetaSede(nombre))}</option>`),
+      ).join("");
+    }
+
+    const vol = voluntarioId ? VoluntarioModel.getById(voluntarioId) : null;
+    if (vol?.sedeAsignada && sede) {
+      const opcion = [...sede.options].find((o) => o.value === vol.sedeAsignada);
+      if (opcion) sede.value = vol.sedeAsignada;
+    }
+    this._sesionSedeChange();
+
+    const tema = document.getElementById("sesionTematica");
+    if (tema) {
+      tema.innerHTML = TEMATICAS_CAPACITACION.map((t) =>
+        `<option value="${escapar(t)}">${escapar(t)}</option>`,
+      ).join("") + `<option value="__otra__">Otra temática…</option>`;
+    }
+    this._sesionTematicaChange();
+
+    const facilitador = document.getElementById("sesionFacilitador");
+    if (facilitador) {
+      const activos = VoluntarioModel.getAll().filter((v) => v.estado !== "Inactivo");
+      facilitador.innerHTML = `<option value="">— Sin facilitador —</option>`
+        + activos.map((v) => {
+            const nombre = `${v.nombres} ${v.apellidos}`.trim();
+            return `<option value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" data-nombre="${escapar(nombre)}">${escapar(nombre)} · ${escapar(v.codigo)}</option>`;
+          }).join("")
+        + `<option value="__otro__">Otra persona…</option>`;
+    }
+    this._sesionFacilitadorChange();
+
+    const contenedor = document.getElementById("sesionAsistentes");
+    if (contenedor) {
+      const activos = VoluntarioModel.getAll().filter((v) => v.estado !== "Inactivo");
+      contenedor.innerHTML = activos.length
+        ? activos.map((v) => {
+            const nombre = `${v.nombres} ${v.apellidos}`.trim();
+            const marcado = vol && v.codigo === vol.codigo ? "checked" : "";
+            return `<label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-main);">
+              <input type="checkbox" value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" ${marcado}>
+              <span>${escapar(nombre)} <span style="color:var(--text-dim);">· ${escapar(v.codigo)}</span></span>
+            </label>`;
+          }).join("")
+        : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;
+    }
+
+    const subtitulo = document.getElementById("sesionA6Subtitulo");
+    if (subtitulo) {
+      subtitulo.textContent = vol
+        ? `Capacitación a voluntarias · ${vol.nombres} ${vol.apellidos}`
+        : "Capacitación a voluntarias";
+    }
+
+    modal.onclick = (evento) => {
+      if (evento.target === modal) this.closeModalSesionA6();
+    };
+    modal.removeAttribute("inert");
+    modal.removeAttribute("aria-hidden");
+    modal.classList.add("open");
+
+    requestAnimationFrame(() => {
+      document.getElementById("sesionFecha")?.focus({ preventScroll: true });
+    });
+  },
+
+  closeModalSesionA6() {
+    const modal = document.getElementById("modalSesionA6");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+
+    const disparador = this._sesionDisparador;
+    this._sesionDisparador = null;
+    this._sesionVoluntarioId = null;
+    if (disparador?.isConnected && typeof disparador.focus === "function") {
+      disparador.focus({ preventScroll: true });
+    }
+  },
+
+  async saveSesionA6(evento) {
+    if (evento) evento.preventDefault();
+    if (this._guardandoSesion) return;
+
+    const fecha = document.getElementById("sesionFecha")?.value || "";
+    const sedeEl = document.getElementById("sesionSede");
+    const sede = sedeEl?.value || "";
+    const distrito = sedeEl?.selectedOptions?.[0]?.dataset?.distrito || "";
+
+    let tematica = document.getElementById("sesionTematica")?.value || "";
+    if (tematica === "__otra__") {
+      tematica = String(document.getElementById("sesionTematicaOtra")?.value || "").trim();
+    }
+
+    const facilitadorEl = document.getElementById("sesionFacilitador");
+    let facilitadorId = facilitadorEl?.value || "";
+    let facilitadorCodigo = facilitadorEl?.selectedOptions?.[0]?.dataset?.codigo || "";
+    let facilitadorNombre = facilitadorEl?.selectedOptions?.[0]?.dataset?.nombre || "";
+    if (facilitadorId === "__otro__") {
+      facilitadorId = "";
+      facilitadorCodigo = "";
+      facilitadorNombre = String(document.getElementById("sesionFacilitadorOtro")?.value || "").trim();
+    }
+
+    const asistentes = [...document.querySelectorAll("#sesionAsistentes input[type=checkbox]:checked")]
+      .map((input) => ({ id: input.value, codigo: input.dataset.codigo || "" }));
+    const lugares = normalizarLugares(document.getElementById("sesionLugares")?.value);
+
+    if (!fecha) {
+      ToastView.show("Falta la fecha", "Indica el día en que se realizó la sesión.", "warning");
+      return;
+    }
+    if (!tematica) {
+      ToastView.show("Falta la temática", "Elige una temática o escribe la que se impartió.", "warning");
+      return;
+    }
+    if (!asistentes.length) {
+      ToastView.show("Faltan asistentes", "Marca al menos una voluntaria que haya asistido.", "warning");
+      return;
+    }
+
+    this._guardandoSesion = true;
+    const btnGuardar = document.getElementById("btnGuardarSesionA6");
     if (btnGuardar) btnGuardar.disabled = true;
 
     try {
-      const actualizado = await VoluntarioModel.addCapacitacion(
-        this._currentEditingId,
-        selectEl.value,
-      );
+      const res = await SesionModel.crear({
+        fecha,
+        sede,
+        distrito,
+        lugares,
+        tematica,
+        facilitadorId,
+        facilitadorCodigo,
+        facilitadorNombre,
+        adultos: Number(document.getElementById("sesionAdultos")?.value) || 0,
+        ninos: Number(document.getElementById("sesionNinos")?.value) || 0,
+        canastas: Number(document.getElementById("sesionCanastas")?.value) || 0,
+        observaciones: document.getElementById("sesionObservaciones")?.value || "",
+        asistentes,
+      });
 
-      // Sin confirmación de la nube no se cierra el modal ni se muestra éxito:
-      // db.js ya mostró el error y la ficha sigue abierta para reintentar.
-      if (!actualizado) return;
+      // En error de nube, db.js ya mostró el aviso; no se duplica.
+      if (!res?.ok) return;
 
+      this.closeModalSesionA6();
       ToastView.show(
-        "Capacitación registrada",
-        `"${selectEl.value}" acreditada para ${vol ? vol.nombres : "la voluntaria"}.`,
+        "Sesión registrada",
+        `"${tematica}" con ${asistentes.length} voluntaria${asistentes.length === 1 ? "" : "s"}.`,
         "success",
       );
-      if (AuditModel && AuditModel.log && vol) {
+      if (AuditModel && AuditModel.log) {
         AuditModel.log(
           "Sistema",
           "Coordinación",
-          "Capacitación Voluntaria",
-          vol.codigo,
-          `Capacitación "${selectEl.value}" registrada`,
+          "Sesión A6",
+          "VOLUNTARIADO",
+          `Sesión "${tematica}" (${fecha}) en ${sede || "sin sede"} con ${asistentes.length} asistentes`,
           null,
           null,
-          [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '),
+          [sede, distrito].filter(Boolean).join(" · "),
         );
       }
 
-      this.closeModalCapacitacion();
       this._lastRenderSerial = null;
-      AnimationEngine.marcarCambio(this._currentEditingId);
       this.render();
     } finally {
-      this._guardandoCapacitacion = false;
+      this._guardandoSesion = false;
       if (btnGuardar) btnGuardar.disabled = false;
     }
   },
@@ -1194,7 +1428,7 @@ export const VoluntariadosView = {
       `"${v.servicio}"`,
       `"${v.rol}"`,
       `"${v.estrategia}"`,
-      `"${(v.capacitaciones || []).join('; ')}"`,
+      `"${SesionModel.tematicasDeVoluntario(v.codigo).join('; ')}"`,
       `"${v.estado}"`
     ]);
 

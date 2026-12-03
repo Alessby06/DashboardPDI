@@ -5,7 +5,6 @@
 
 import {
   crearVoluntario, actualizarVoluntario, darBajaVoluntario,
-  incrementarCanastaVoluntario, registrarCapacitacionVoluntario,
 } from '../core/db.js';
 
 export const TEMATICAS_CAPACITACION = [
@@ -49,6 +48,16 @@ export const VoluntarioModel = {
   getByDni(dni) {
     if (!this._data) this.init();
     return this._data.find(v => String(v.dni) === String(dni)) || null;
+  },
+
+  getByCodigo(codigo) {
+    if (!this._data) this.init();
+    return this._data.find(v => String(v.codigo) === String(codigo)) || null;
+  },
+
+  getByQid(qid) {
+    if (!this._data) this.init();
+    return this._data.find(v => String(v._qid) === String(qid)) || null;
   },
 
   async create(voluntarioData) {
@@ -132,58 +141,6 @@ export const VoluntarioModel = {
     if (!ok) return false;
     this._data.splice(index, 1);
     return true;
-  },
-
-  /**
-   * Registra el taller y, si corresponde, la canasta en una sola escritura.
-   * Devuelve el voluntario actualizado o null si la nube rechaza el cambio.
-   * El estado en memoria se revierte si la escritura falla: el contador y la
-   * lista de talleres no pueden quedar por delante de la base.
-   */
-  async registrarCapacitacion(id, tematica, { canasta = false } = {}) {
-    const vol = this.getById(id);
-    if (!vol) return null;
-
-    const capacitacionesPrevias = Array.isArray(vol.capacitaciones) ? [...vol.capacitaciones] : [];
-    const canastasPrevias = Number(vol.canastasRecibidas) || 0;
-    const yaLaTiene = capacitacionesPrevias.includes(tematica);
-
-    if (yaLaTiene && !canasta) return vol;
-
-    if (!yaLaTiene) {
-      if (!Array.isArray(vol.capacitaciones)) vol.capacitaciones = [];
-      vol.capacitaciones.push(tematica);
-    }
-    if (canasta) vol.canastasRecibidas = canastasPrevias + 1;
-
-    const ok = await registrarCapacitacionVoluntario(vol, tematica, {
-      canasta,
-      conTematica: !yaLaTiene,
-    });
-    if (!ok) {
-      vol.capacitaciones = capacitacionesPrevias;
-      vol.canastasRecibidas = canastasPrevias;
-      return null;
-    }
-    return vol;
-  },
-
-  async addCapacitacion(id, tematica) {
-    return this.registrarCapacitacion(id, tematica, { canasta: false });
-  },
-
-  async incrementCanasta(id) {
-    const vol = this.getById(id);
-    if (!vol) return null;
-
-    const anterior = Number(vol.canastasRecibidas) || 0;
-    vol.canastasRecibidas = anterior + 1;
-    const ok = await incrementarCanastaVoluntario(vol);
-    if (!ok) {
-      vol.canastasRecibidas = anterior;
-      return null;
-    }
-    return vol;
   },
 
   getStats() {

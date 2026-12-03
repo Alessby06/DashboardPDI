@@ -51,7 +51,7 @@ import {
   alergiaPrincipal,
 } from './catalogos.js';
 import { campoUsuario, campoViveCon } from './esquemaCampos.js';
-import { consultaCapacitacion } from './consultasVoluntario.js';
+import { consultaCrearSesion, mapearSesiones } from './consultasSesion.js';
 import { conReintentos } from '../utils/reintento.js';
 import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
@@ -4094,46 +4094,60 @@ export async function darBajaVoluntario(vol) {
 }
 
 /**
- * Registra el taller y, si corresponde, la canasta en UNA sola escritura.
- * Antes eran dos UPDATE simultáneos sobre el mismo registro y SurrealDB
- * respondía "Transaction conflict: Resource busy"; el taller quedaba y la
- * canasta se perdía. Una sola sentencia hace que ambos cambios se confirmen
- * juntos. El reintento cubre conflictos con otras pestañas o sesiones.
+ * Sesiones A6 con su asistencia nominal. Devuelve { ok, datos, error } para
+ * que la vista distinga "sin sesiones" de "no se pudo leer".
  */
-export async function registrarCapacitacionVoluntario(vol, tematica, { canasta = false, conTematica = true } = {}) {
-  const rid = String(vol._qid || '').trim();
-  if (!rid) return false;
-  const consulta = consultaCapacitacion({ conCanasta: canasta, conTematica });
-  if (!consulta) return false;
+export async function fetchSesiones() {
   try {
-    const res = await conReintentos(() => ejecutar(consulta, { rid, tematica }));
-    if (!comoLista(res).length) {
-      avisarFallo('Registro de capacitación', `No se encontró el registro ${vol.codigo || rid} en la base de datos.`);
-      return false;
-    }
-    return true;
+    const [sesiones, asistencias] = await ejecutarLote(
+      'SELECT * FROM sesion WHERE activo = true ORDER BY fecha DESC, creado_el DESC;\n'
+      + 'SELECT * FROM sesion_asistencia WHERE activo = true;',
+    );
+    return { ok: true, datos: mapearSesiones(sesiones, asistencias) };
   } catch (err) {
-    return avisarFallo('Registro de capacitación', err) !== null;
+    const error = String(err?.message || 'No se pudieron leer las sesiones A6.');
+    console.warn('[PDI] Sesiones A6 no disponibles:', error);
+    return { ok: false, datos: [], error };
   }
 }
 
-export async function addCapacitacionVoluntario(vol, tematica) {
-  return registrarCapacitacionVoluntario(vol, tematica, { canasta: false, conTematica: true });
-}
+/**
+ * Crea una sesión A6 y su asistencia en una sola transacción. Si algo falla,
+ * no queda ni la sesión ni las asistencias a medias.
+ */
+export async function crearSesion(ui = {}) {
+  const fecha = String(ui.fecha || '').trim();
+  const tematica = String(ui.tematica || '').trim();
+  const asistentes = (Array.isArray(ui.asistentes) ? ui.asistentes : [])
+    .filter((a) => a && a.id)
+    .map((a) => ({ id: String(a.id), codigo: String(a.codigo || '') }));
 
-export async function incrementarCanastaVoluntario(vol) {
-  const rid = String(vol._qid || '').trim();
-  if (!rid) return false;
-  const consulta = consultaCapacitacion({ conCanasta: true, conTematica: false });
+  if (!fecha) return { ok: false, error: 'Indica la fecha de la sesión.' };
+  if (!tematica) return { ok: false, error: 'Indica la temática de la sesión.' };
+  if (!asistentes.length) return { ok: false, error: 'Marca al menos una voluntaria asistente.' };
+
   try {
-    const res = await conReintentos(() => ejecutar(consulta, { rid }));
-    if (!comoLista(res).length) {
-      avisarFallo('Entrega de canasta', `No se encontró el registro ${vol.codigo || rid} en la base de datos.`);
-      return false;
-    }
-    return true;
+    await ejecutar(consultaCrearSesion(), {
+      tipo: 'capacitacion',
+      fecha: `${fecha}T12:00:00Z`,
+      sede: String(ui.sede || '').trim(),
+      distrito: String(ui.distrito || '').trim(),
+      lugares: Array.isArray(ui.lugares) ? ui.lugares : [],
+      tematica,
+      facilitador: String(ui.facilitadorId || '').trim(),
+      facilitadorCodigo: String(ui.facilitadorCodigo || '').trim(),
+      facilitadorNombre: String(ui.facilitadorNombre || '').trim(),
+      adultos: Math.max(0, Number(ui.adultos) || 0),
+      ninos: Math.max(0, Number(ui.ninos) || 0),
+      canastas: Math.max(0, Number(ui.canastas) || 0),
+      obs: String(ui.observaciones || '').trim(),
+      creadoPor: nombreActivo(),
+      asistentes,
+    });
+    return { ok: true };
   } catch (err) {
-    return avisarFallo('Entrega de canasta', err) !== null;
+    avisarFallo('Registro de sesión A6', err);
+    return { ok: false, error: String(err?.message || 'No se pudo guardar la sesión.') };
   }
 }
 

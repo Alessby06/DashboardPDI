@@ -12,7 +12,7 @@ test('la ficha del voluntario no ofrece canasta de estímulo', () => {
   const modales = leer('components/GlobalModals.astro');
   const vista = leer('scripts/views/VoluntariadosView.js');
   assert.doesNotMatch(modales, /chkEntregarCanastaCap/);
-  assert.doesNotMatch(modales, /fichaVolCanastas/);
+  assert.doesNotMatch(modales, /id="fichaVolCanastas"/);
   assert.doesNotMatch(vista, /incrementCanasta|btnFichaVolEntregarCanasta/);
   assert.doesNotMatch(vista, /canasta de estímulo/i);
 });
