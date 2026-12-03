@@ -67,12 +67,22 @@ test('el módulo nutricional lee y escribe las capacitaciones en sesion', () => 
   const vista = leer('scripts/views/AccionesNutricionalesView.js');
   const db = leer('scripts/core/db.js');
   assert.match(modelo, /SesionModel\.crear/);
-  assert.match(modelo, /permitirSinAsistentes: true/);
+  assert.match(modelo, /permitirSinAsistentes: asistentes\.length === 0/);
   assert.match(modelo, /sesion\.tipo === "capacitacion"/);
   assert.match(modelo, /cargarSesiones/);
+  assert.match(modelo, /asistentesNombres/);
   assert.doesNotMatch(modelo, /\[STORAGE_KEY_CAPACITACIONES, 'capacitacion_voluntarias'\]/);
   assert.match(vista, /cargarSesiones/);
+  assert.match(vista, /poblarAsistentesCapacitacion/);
+  assert.match(vista, /chkCapAsistente/);
   assert.match(db, /permitirSinAsistentes/);
+});
+
+test('el formulario de Salud pide asistentes nominales', () => {
+  const salud = leer('pages/salud.astro');
+  assert.match(salud, /id="capVolAsistentes"/);
+  assert.match(salud, /Asistentes \(Voluntarias\)/);
+  assert.match(salud, /id="capVolParticipantes"[^>]*readonly/);
 });
 
 test('la migración de legado y el borrado del contador están guardados', () => {

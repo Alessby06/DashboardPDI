@@ -453,6 +453,14 @@ const OPCIONES_ORDEN_SALUD = [
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
+            <label class="form-label">Asistentes (Voluntarias) <span class="req">*</span></label>
+            <div class="educativo-checkbox-grid" id="capVolAsistentes"></div>
+            <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
+              Marca a las voluntarias que asistieron. La cantidad de participantes se calcula sola.
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 10px;">
             <label class="form-label">Temáticas Abordadas (Marcación múltiple) <span class="req">*</span></label>
             <div class="educativo-checkbox-grid">
               <label class="educativo-check-card">
@@ -489,7 +497,8 @@ const OPCIONES_ORDEN_SALUD = [
           <div class="form-row form-row-3" style="margin-top: 14px;">
             <div class="form-group">
               <label for="capVolParticipantes" class="form-label">Cantidad de Participantes</label>
-              <input type="number" id="capVolParticipantes" class="form-control" min="0" value="0" />
+              <input type="number" id="capVolParticipantes" class="form-control" min="0" value="0" readonly
+                title="Se calcula con las asistentes marcadas" />
             </div>
             <div class="form-group">
               <label for="capVolCanastas" class="form-label"># Canastas Alimentarias Donadas</label>

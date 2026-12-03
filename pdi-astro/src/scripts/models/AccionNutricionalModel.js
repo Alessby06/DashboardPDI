@@ -14,6 +14,7 @@
 import { StorageService } from './StorageService.js';
 import { AuditModel } from './AuditModel.js';
 import { SesionModel } from './SesionModel.js';
+import { VoluntarioModel } from './VoluntarioModel.js';
 import { normalizarLugares } from '../core/consultasSesion.js';
 import {
   crearAccionPrograma,
@@ -123,7 +124,14 @@ export const AccionNutricionalModel = {
           .split(" · ")
           .map((tema) => tema.trim())
           .filter(Boolean),
-        participantes: sesion.participantesAdultos,
+        participantes: sesion.participantesAdultos || (sesion.asistentes || []).length,
+        asistentesNombres: (sesion.asistentes || [])
+          .map((asistente) => {
+            const vol = VoluntarioModel.getByCodigo(asistente.codigo);
+            return vol ? `${vol.nombres} ${vol.apellidos}`.trim() : asistente.codigo;
+          })
+          .filter(Boolean)
+          .join(", "),
         lugaresParticipantes: (sesion.lugares || []).join(", "),
         canastas: sesion.canastasDonadas,
         observaciones: sesion.observaciones,
@@ -148,7 +156,10 @@ export const AccionNutricionalModel = {
 
     const fecha = data.fecha || new Date().toISOString().slice(0, 10);
     const sede = data.sede || "Sin sede";
-    const participantes = Number(data.participantes) || 0;
+    const asistentes = (Array.isArray(data.asistentes) ? data.asistentes : [])
+      .filter((asistente) => asistente && asistente.id)
+      .map((asistente) => ({ id: String(asistente.id), codigo: String(asistente.codigo || "") }));
+    const participantes = asistentes.length || (Number(data.participantes) || 0);
     const canastas = Number(data.canastas) || 0;
 
     const res = await SesionModel.crear({
@@ -162,8 +173,8 @@ export const AccionNutricionalModel = {
       ninos: 0,
       canastas,
       observaciones: String(data.observaciones || "").trim(),
-      asistentes: [],
-      permitirSinAsistentes: true,
+      asistentes,
+      permitirSinAsistentes: asistentes.length === 0,
     });
     if (!res?.ok) return null;
 

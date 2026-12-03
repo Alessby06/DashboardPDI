@@ -7,6 +7,7 @@
 // ===========================================================================
 import { AccionNutricionalModel } from '../models/AccionNutricionalModel.js';
 import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
+import { VoluntarioModel } from '../models/VoluntarioModel.js';
 import { TalleresReposteriaView } from './TalleresReposteriaView.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
@@ -43,6 +44,7 @@ export const AccionesNutricionalesView = {
     this.enlazarSubsecciones();
     this.enlazarFormularioMonitoreo();
     this.enlazarFormularioCapacitacion();
+    this.poblarAsistentesCapacitacion();
     this.enlazarFormularioSesionFamilias();
     this.enlazarFormularioCampanaSalud();
     this.actualizarSelectorUsuarios();
@@ -63,7 +65,10 @@ export const AccionesNutricionalesView = {
     // se vuelve a pintar con la copia confirmada.
     if (!this._escuchaDatos) {
       this._escuchaDatos = true;
-      document.addEventListener('pdi:datos-actualizados', () => this.renderTodasLasTablas());
+      document.addEventListener('pdi:datos-actualizados', () => {
+        this.poblarAsistentesCapacitacion();
+        this.renderTodasLasTablas();
+      });
     }
     void this.sincronizar();
   },
@@ -276,10 +281,37 @@ export const AccionesNutricionalesView = {
   },
 
   // --- 2. CAPACITACIONES A VOLUNTARIAS (HOJA 2) ---
+  poblarAsistentesCapacitacion() {
+    const cont = porId('capVolAsistentes');
+    if (!cont) return;
+    const marcados = new Set([...cont.querySelectorAll('input:checked')].map((i) => i.value));
+    const activos = VoluntarioModel.getAll().filter((v) => v.estado !== 'Inactivo');
+    cont.innerHTML = activos.length
+      ? activos.map((v) => {
+          const nombre = `${v.nombres} ${v.apellidos}`.trim();
+          return `<label class="educativo-check-card">
+            <input type="checkbox" name="chkCapAsistente" value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" ${marcados.has(v._qid) ? 'checked' : ''} />
+            <span>${escapar(nombre)}</span>
+          </label>`;
+        }).join('')
+      : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;
+    this._actualizarConteoAsistentes();
+  },
+
+  _actualizarConteoAsistentes() {
+    const total = document.querySelectorAll('input[name="chkCapAsistente"]:checked').length;
+    const input = porId('capVolParticipantes');
+    if (input) input.value = String(total);
+  },
+
   enlazarFormularioCapacitacion() {
     const form = porId('formCapacitacionVoluntarias');
     if (!form || form.dataset.bound === 'true') return;
     form.dataset.bound = 'true';
+
+    form.addEventListener('change', (e) => {
+      if (e.target.matches('input[name="chkCapAsistente"]')) this._actualizarConteoAsistentes();
+    });
 
     const inputFecha = porId('capVolFecha');
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
@@ -299,6 +331,13 @@ export const AccionesNutricionalesView = {
 
       if (!tematicas.length) {
         ToastView.show('Selecciona temáticas', 'Debes marcar al menos un tema abordado en la capacitación', 'warning');
+        return;
+      }
+
+      const asistentes = [...document.querySelectorAll('input[name="chkCapAsistente"]:checked')]
+        .map((input) => ({ id: input.value, codigo: input.dataset.codigo || '' }));
+      if (!asistentes.length) {
+        ToastView.show('Selecciona asistentes', 'Marca al menos una voluntaria que haya asistido.', 'warning');
         return;
       }
 
@@ -324,12 +363,14 @@ export const AccionesNutricionalesView = {
           lugaresParticipantes: lugares,
           canastas,
           observaciones: obs,
+          asistentes,
         });
         if (!registro) return;
 
         ToastView.show('Capacitación registrada', `Jornada para voluntarias en ${sede} guardada con éxito`, 'success');
         form.reset();
         if (inputFecha) inputFecha.value = hoyISO();
+        this._actualizarConteoAsistentes();
         this.renderTablaCapacitaciones();
       } finally {
         this._guardando = false;
@@ -593,7 +634,10 @@ export const AccionesNutricionalesView = {
           </div>
           ${item.lugaresParticipantes ? `<div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Sedes: ${escapar(item.lugaresParticipantes)}</div>` : ''}
         </td>
-        <td style="text-align: center; font-weight: 700;">${item.participantes}</td>
+        <td style="text-align: center; font-weight: 700;">
+          ${item.participantes}
+          ${item.asistentesNombres ? `<div style="font-size: 10.5px; font-weight: 400; color: var(--text-dim); max-width: 180px; margin: 2px auto 0;">${escapar(item.asistentesNombres)}</div>` : ''}
+        </td>
         <td style="text-align: center; font-weight: 700; color: var(--gt-yellow);">${item.canastas}</td>
         <td style="font-size: 12px; color: var(--text-muted);">${escapar(item.creadoPor)}</td>
       </tr>
@@ -717,10 +761,10 @@ export const AccionesNutricionalesView = {
       ToastView.show('Sin datos', 'No hay capacitaciones registradas para exportar', 'warning');
       return;
     }
-    const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Tematicas', 'Participantes', 'Lugares Participantes', 'Canastas Donadas', 'Observaciones', 'Responsable'];
+    const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Tematicas', 'Participantes', 'Asistentes', 'Lugares Participantes', 'Canastas Donadas', 'Observaciones', 'Responsable'];
     const rows = lista.map(i => [
       i.id, i.fecha, i.sede, i.distrito, (i.tematicas || []).join('; '),
-      i.participantes, i.lugaresParticipantes, i.canastas, i.observaciones, i.creadoPor,
+      i.participantes, i.asistentesNombres, i.lugaresParticipantes, i.canastas, i.observaciones, i.creadoPor,
     ]);
     CsvExporter._descargar(`Capacitaciones_Voluntarias_DI_${hoyISO()}.csv`, headers, rows);
     ToastView.show('Descarga iniciada', 'Reporte CSV de capacitaciones a voluntarias descargado', 'success');
