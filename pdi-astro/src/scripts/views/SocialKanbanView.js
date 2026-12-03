@@ -1351,6 +1351,24 @@ export const SocialKanbanView = {
 
     if (!rId) return;
 
+    if (decision === "rechazada" && !com.trim()) {
+      const error = document.getElementById("resolverComentarioError");
+      const input = document.getElementById("resolverComentarioInput");
+      if (error) error.hidden = false;
+      input?.setAttribute("aria-invalid", "true");
+      input?.focus();
+      window.PDI?.ToastView?.show?.(
+        "Explica el rechazo",
+        "Escribe el motivo antes de rechazar la solicitud.",
+        "warning",
+      );
+      return;
+    }
+
+    const error = document.getElementById("resolverComentarioError");
+    if (error) error.hidden = true;
+    document.getElementById("resolverComentarioInput")?.removeAttribute("aria-invalid");
+
     const controller = window.PDI?.SocialController;
     if (controller && controller.resolverSolicitud) {
       controller.resolverSolicitud(rId, decision, com);

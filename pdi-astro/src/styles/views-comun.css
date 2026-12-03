@@ -354,6 +354,18 @@
       justify-content: space-between;
     }
 
+    .drawer-head-icon {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+
     .modal-header h2,
     .modal-header h3 {
       font-size: 17.5px;
