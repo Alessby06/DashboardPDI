@@ -282,6 +282,13 @@ export const BeneficiariosView = {
     window.location.href = href;
   },
 
+  /** Refresca la fila después de guardar en el drawer sin perder filtros. */
+  refrescarDesdeExpediente() {
+    const lista = BeneficiarioModel.getAll();
+    if (Array.isArray(lista) && lista.length) this._allBeneficiarios = lista;
+    this.applyFilters(false);
+  },
+
   /**
    * Punto de entrada real de esta vista. El punto de entrada de la pagina
    * llama a renderTable() y no a init(), asi que el estado de la URL tiene que

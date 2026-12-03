@@ -72,6 +72,10 @@
   flex: 0 0 auto;
 }
 
+.expediente-page-actions--drawer .modal-footer > div:last-child {
+  margin-left: auto;
+}
+
 @media (max-width: 768px) {
   .modal-box.drawer-box.drawer-exp {
     width: 100vw;

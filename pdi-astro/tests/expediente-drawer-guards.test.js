@@ -60,3 +60,15 @@ test('el padrón intercepta los enlaces al expediente', () => {
   assert.match(padronView, /import\("\.\.\/views\/ExpedienteView\.js"\)/);
   assert.match(padronView, /abrirEnDrawer\(/);
 });
+
+test('el drawer protege cambios y abre la página completa', () => {
+  const view = leer('scripts/views/ExpedienteView.js');
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const padronView = leer('scripts/views/BeneficiariosView.js');
+  assert.match(view, /_puedeCerrarDrawer/);
+  assert.match(view, /_hayCambiosSinGuardar/);
+  assert.match(view, /_actualizarEnlaceCompleto/);
+  assert.match(view, /expDrawerAbrirCompleto/);
+  assert.match(body, /modo === "pagina"/);
+  assert.match(padronView, /refrescarDesdeExpediente/);
+});

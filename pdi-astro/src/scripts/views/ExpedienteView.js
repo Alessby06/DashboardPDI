@@ -295,7 +295,10 @@ export const ExpedienteView = {
       if (!slug) return;
       this._seccionActiva = slug;
       // El drawer vive sobre /padron: no debe ensuciar esa URL con ?seccion=.
-      if (this._enDrawer) return;
+      if (this._enDrawer) {
+        this._actualizarEnlaceCompleto();
+        return;
+      }
       try {
         const url = new URL(window.location.href);
         // La seccion por defecto no ensucia la direccion.
@@ -623,10 +626,20 @@ export const ExpedienteView = {
 
     const modal = document.getElementById("modalExpedienteDrawer");
     const cerrar = document.getElementById("btnCerrarExpedienteDrawer");
-    if (cerrar) cerrar.onclick = () => this.cerrarDrawer();
+    if (cerrar) cerrar.onclick = () => { void this.cerrarDrawer(); };
     if (modal) {
       modal.onclick = (evento) => {
-        if (evento.target === modal) this.cerrarDrawer();
+        if (evento.target === modal) void this.cerrarDrawer();
+      };
+    }
+
+    const abrirCompleto = document.getElementById("expDrawerAbrirCompleto");
+    if (abrirCompleto) {
+      this._actualizarEnlaceCompleto();
+      abrirCompleto.onclick = async (evento) => {
+        evento.preventDefault();
+        if (!(await this._puedeCerrarDrawer())) return;
+        window.location.href = this._enlaceCompleto();
       };
     }
 
@@ -637,8 +650,7 @@ export const ExpedienteView = {
       window.navigation.addEventListener("navigate", (evento) => {
         if (evento.navigationType !== "traverse" || !this._enDrawer) return;
         evento.preventDefault();
-        this._drawerHistorial = false;
-        this._cerrarDrawerDirecto();
+        void this.cerrarDrawer();
       });
     } else if (!this._drawerPopstate) {
       this._drawerPopstate = true;
@@ -667,6 +679,7 @@ export const ExpedienteView = {
 
     this._drawerHref = href;
     this._drawerDisparador = document.activeElement;
+    this._actualizarEnlaceCompleto();
     this._pintarUsuario(resultado.usuario);
 
     if (!this._drawerHistorial) {
@@ -688,11 +701,42 @@ export const ExpedienteView = {
     return true;
   },
 
-  cerrarDrawer({ desdeHistorial = false } = {}) {
+  _enlaceCompleto() {
+    const url = new URL(this._drawerHref || "/expediente", window.location.origin);
+    if (this._seccionActiva && this._seccionActiva !== "identidad") {
+      url.searchParams.set("seccion", this._seccionActiva);
+    } else {
+      url.searchParams.delete("seccion");
+    }
+    return `${url.pathname}${url.search}`;
+  },
+
+  _actualizarEnlaceCompleto() {
+    const enlace = document.getElementById("expDrawerAbrirCompleto");
+    if (enlace) enlace.href = this._enlaceCompleto();
+  },
+
+  async _puedeCerrarDrawer() {
+    if (!this.isEditing || !this._hayCambiosSinGuardar()) return true;
+    const acepta = await confirmar({
+      titulo: "¿Descartar cambios?",
+      mensaje: "Los cambios sin guardar se perderán.",
+      confirmar: "Descartar cambios",
+      cancelar: "Seguir editando",
+      peligro: true,
+      origen: document.getElementById("btnCerrarExpedienteDrawer"),
+    });
+    if (!acepta) return false;
+    this._descartarEdicion();
+    return true;
+  },
+
+  async cerrarDrawer() {
     if (!this._enDrawer) return true;
     // Cerrar desde la UI no navega: Astro reemplazaría el padrón al volver.
     // La entrada de historial se queda marcada como cerrada y Atrás la
     // consume con el listener de Navigation API.
+    if (!(await this._puedeCerrarDrawer())) return false;
     this._cerrarDrawerDirecto();
     return true;
   },
@@ -2164,6 +2208,7 @@ export const ExpedienteView = {
       document.body.classList.remove("pdi-editando");
     }
     this._repintar();
+    window.PDI?.BeneficiariosView?.refrescarDesdeExpediente?.();
     ToastView.show("Expediente Actualizado", `Los cambios en ${b.nombres} ${b.apellidos} se guardaron y auditaron correctamente.`, "success");
     } finally {
       this._guardandoExpediente = false;

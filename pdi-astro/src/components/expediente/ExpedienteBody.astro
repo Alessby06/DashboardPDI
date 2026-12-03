@@ -613,22 +613,24 @@ const { modo = "pagina" } = Astro.props;
     </div>
   </div>
 
-  <div class="expediente-page-actions">
+  <div class={`expediente-page-actions${modo === "drawer" ? " expediente-page-actions--drawer" : ""}`}>
 <div class="modal-footer modal-footer-pinned"
     style="padding: 12px 22px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; background: var(--surface-1);">
-    <div>
-      <!-- Botón Eliminar: solo visible y permitido para Coordinador General o Admin TI -->
-      <button type="button" class="btn-action danger" id="btnDeleteBeneficiario"
-        data-pdi-on="click" data-pdi-h="h102" title="Desactivar al usuario; dejará de aparecer en el padrón (Solo Dirección / Admin)">
-        <Icon name="accion.desactivar" size={15} />
-        <span>Desactivar usuario</span>
-      </button>
-      <button type="button" class="btn-action" id="btnReactivarBeneficiario" style="display: none;"
-        data-pdi-on="click" data-pdi-h="h103" title="Devolver al usuario al padrón (Solo Dirección / Admin)">
-        <Icon name="accion.reactivar" size={15} />
-        <span>Reactivar usuario</span>
-      </button>
-    </div>
+    {modo === "pagina" && (
+      <div>
+        <!-- Botón Eliminar: solo visible y permitido para Coordinador General o Admin TI -->
+        <button type="button" class="btn-action danger" id="btnDeleteBeneficiario"
+          data-pdi-on="click" data-pdi-h="h102" title="Desactivar al usuario; dejará de aparecer en el padrón (Solo Dirección / Admin)">
+          <Icon name="accion.desactivar" size={15} />
+          <span>Desactivar usuario</span>
+        </button>
+        <button type="button" class="btn-action" id="btnReactivarBeneficiario" style="display: none;"
+          data-pdi-on="click" data-pdi-h="h103" title="Devolver al usuario al padrón (Solo Dirección / Admin)">
+          <Icon name="accion.reactivar" size={15} />
+          <span>Reactivar usuario</span>
+        </button>
+      </div>
+    )}
 
     <div style="display: flex; gap: 10px; align-items: center;">
       <!-- Botón Editar Datos -->
