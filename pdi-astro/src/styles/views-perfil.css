@@ -879,8 +879,7 @@ html[data-theme="dark"] .perfil-btn--danger {
 
 /* El carnet es la única pieza elevada: sombra, sin borde. */
 .perfil-carnet {
-  position: sticky;
-  top: 78px;
+  position: static;
   padding: 20px;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
@@ -1035,7 +1034,6 @@ html[data-theme="dark"] .perfil-btn--danger {
    color, así que el desplazamiento se cae solo.
    =========================================================================== */
 
-.perfil-marco .perfil-panel,
 .perfil-savebar,
 .perfil-photo-menu {
   transition:
@@ -1051,7 +1049,10 @@ html[data-theme="dark"] .perfil-btn--danger {
   }
 }
 
-.perfil-marco .perfil-panel[hidden],
+.perfil-marco .perfil-panel[hidden] {
+  display: none;
+}
+
 .perfil-savebar[hidden],
 .perfil-photo-menu[hidden] {
   display: none;
