@@ -553,6 +553,13 @@
   padding: 14px 18px;
 }
 
+/* La barra es el primer hijo y pinta su propio fondo: sin este radio tapaba
+   las esquinas superiores redondeadas de la tarjeta. */
+#cardVoluntariosPadron > .audit-toolbar:first-child {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
 @media (min-width: 769px) {
   #cardVoluntariosPadron .padron-sort-btn {
     min-width: 252px;

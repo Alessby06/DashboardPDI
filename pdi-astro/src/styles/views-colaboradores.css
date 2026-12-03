@@ -315,6 +315,15 @@
   min-width: 760px;
 }
 
+/* La tabla alcanza los bordes de la tarjeta, como en voluntariados. El
+   padding de .card es 22 px en escritorio; en móvil la tabla no se pinta. */
+@media (min-width: 769px) {
+  #cardColaboradores .desktop-colab-view {
+    margin-left: -22px;
+    margin-right: -22px;
+  }
+}
+
 #tablaColaboradores .row-actions {
   display: flex;
   justify-content: flex-end;
