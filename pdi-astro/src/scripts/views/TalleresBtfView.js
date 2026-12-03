@@ -21,9 +21,12 @@ function porId(id) {
   return document.getElementById(id);
 }
 
+let focoAntesDrawer = null;
+
 function abrirDrawer(id) {
   const modal = porId(id);
   if (!modal) return;
+  focoAntesDrawer = document.activeElement;
   modal.removeAttribute('inert');
   modal.setAttribute('aria-hidden', 'false');
   modal.classList.add('open');
@@ -37,6 +40,10 @@ function cerrarDrawer(id) {
   modal.classList.remove('open');
   modal.setAttribute('inert', '');
   modal.setAttribute('aria-hidden', 'true');
+  if (focoAntesDrawer && typeof focoAntesDrawer.focus === 'function') {
+    focoAntesDrawer.focus({ preventScroll: true });
+  }
+  focoAntesDrawer = null;
 }
 
 function descargarCsv(nombre, filas) {
@@ -145,6 +152,7 @@ export const TalleresBtfView = {
       }
     } catch (err) {
       console.warn('[TalleresBtfView] No se pudieron cargar los talleres:', err?.message || err);
+      ToastView.show('No se pudieron cargar los talleres', 'Revisa la conexión e inténtalo de nuevo.', 'danger');
     }
     this.enlazarFormulario();
     this.enlazarAuxiliares();

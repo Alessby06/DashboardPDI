@@ -935,7 +935,7 @@
 
     @media (max-width: 1100px) {
       .social-stats-row--5 {
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       }
     }
 
