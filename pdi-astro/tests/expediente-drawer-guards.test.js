@@ -98,7 +98,7 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
   assert.doesNotMatch(body, /expediente-sidebar-label/);
   const cssDrawer = leer("styles/expediente-drawer.css");
   assert.match(cssDrawer, /child-photo-card[\s\S]{0,80}display: none/);
-  assert.match(cssDrawer, /grid-template-columns: 56px minmax\(0, 1fr\)/);
+  assert.match(cssDrawer, /\.exp-drawer-identity\s*\{/);
   assert.match(padronView, /_abrirExpedienteDrawer\(enlace\.getAttribute\("href"\), enlace\)/);
   assert.match(page, /expediente-print\.css/);
   assert.match(view, /_renderLecturaTecnica/);

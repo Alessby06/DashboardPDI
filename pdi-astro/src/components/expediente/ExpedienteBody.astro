@@ -55,8 +55,10 @@ const { modo = "pagina" } = Astro.props;
             </div>
           </div>
           <h2 class="read-name" id="expDrawerNombre"></h2>
-          <span class="read-status is-active" id="expDrawerEstado"></span>
-          <span class="read-code" id="expDrawerCodigo"></span>
+          <div class="exp-drawer-badge-row">
+            <span class="read-status is-active" id="expDrawerEstado"></span>
+            <span class="read-code" id="expDrawerCodigo"></span>
+          </div>
           <span class="exp-drawer-meta" id="expDrawerMeta"></span>
         </div>
       )}
