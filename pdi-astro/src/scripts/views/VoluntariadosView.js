@@ -992,7 +992,7 @@ export const VoluntariadosView = {
     const servicio = String(vol.servicio || "");
     const responsable = /desayuno|lonchera|aliment/i.test(servicio)
       ? "Social"
-      : (/casita|biblioteca/i.test(servicio) ? "Educativo" : "No definido");
+      : (/casita|biblioteca/i.test(servicio) ? "Educativo" : "No aplica");
     set("fichaVolResponsable", responsable);
 
     set("fichaVolSede", vol.sedeEtiqueta || [vol.sedeAsignada, vol.distrito].filter(Boolean).join(" · ") || "Sin sede");
