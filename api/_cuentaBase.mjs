@@ -905,6 +905,7 @@ async function login(request, cfg) {
   const sesion = datosSesion(cuenta);
   return json({
     ok: true,
+    id: String(cuenta.id),
     usuario: cuenta.usuario,
     nombre: cuenta.nombre,
     rol: cuenta.rol,

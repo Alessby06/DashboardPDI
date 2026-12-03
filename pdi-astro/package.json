@@ -18,6 +18,7 @@
     "db:export": "node scripts/exportar-base.mjs",
     "db:manifest": "node scripts/construir-manifiesto.mjs",
     "db:reparar": "node scripts/reparar-inscripciones.mjs",
+    "db:solicitante-id": "node scripts/migrar-solicitante-id.mjs",
     "audit:visual": "playwright test --config=playwright.audit.config.js",
     "test:filtros": "node tests/filtros-smoke.mjs",
     "piloto": "node scripts/piloto-evaluacion.mjs",

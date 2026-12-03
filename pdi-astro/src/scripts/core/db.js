@@ -1390,6 +1390,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
       etapaOrigen: etapaUi(s.etapa_origen),
       etapaDestino: etapaUi(s.etapa_destino),
       solicitadoPor: s.solicitado_por,
+      solicitanteId: s.solicitante_id || '',
       cargoSolicitante: s.cargo_solicitante,
       fecha: textoTiempo(s.fecha_solicitud),
       motivo: s.motivo || 'Solicitud de transición de etapa',
@@ -1462,6 +1463,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
         etapaOrigen: etapaUi(pendiente.etapa_origen),
         etapaDestino: etapaUi(pendiente.etapa_destino),
         solicitadoPor: pendiente.solicitado_por,
+        solicitanteId: pendiente.solicitante_id || '',
         cargoSolicitante: pendiente.cargo_solicitante,
         fechaSolicitud: textoTiempo(pendiente.fecha_solicitud),
         motivo: pendiente.motivo || 'Solicitud de transición de etapa',
@@ -1474,6 +1476,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
         etapaOrigen: etapaUi(resuelta.etapa_origen),
         etapaDestino: etapaUi(resuelta.etapa_destino),
         solicitadoPor: resuelta.solicitado_por,
+        solicitanteId: resuelta.solicitante_id || '',
         cargoSolicitante: resuelta.cargo_solicitante,
         fechaSolicitud: textoTiempo(resuelta.fecha_solicitud),
         motivo: resuelta.motivo || 'Solicitud de transición de etapa',
@@ -3886,12 +3889,18 @@ export async function cambiarEtapaCaso(caso, etapaUiValor) {
 export async function crearSolicitudCaso(caso, sol) {
   const cid = claveRegistro(caso._casoId);
   if (!cid) return false;
+  const solicitanteId = String(
+    sol.solicitanteId
+    || (typeof localStorage !== 'undefined' ? localStorage.getItem('pdi_usuario_id') : '')
+    || '',
+  ).trim();
   try {
     const res = await ejecutar(`CREATE solicitud_caso CONTENT {
       caso_id: type::record('caso_social', $cid),
       codigo_solicitud: $codigo,
       etapa_origen: $origen, etapa_destino: $destino,
-      solicitado_por: $por, cargo_solicitante: $cargo,
+      solicitado_por: $por, solicitante_id: $solicitanteId,
+      cargo_solicitante: $cargo,
       motivo: $motivo,
       estado: 'pendiente',
       activo: true
@@ -3901,6 +3910,7 @@ export async function crearSolicitudCaso(caso, sol) {
       origen: etapaNubeDe(sol.etapaOrigen),
       destino: etapaNubeDe(sol.etapaDestino),
       por: sol.solicitadoPor || 'Trabajadora Social ASP',
+      solicitanteId,
       cargo: sol.cargoSolicitante || 'Trabajadora Social ASP',
       motivo: sol.motivo || 'Solicitud de transición de etapa',
     });

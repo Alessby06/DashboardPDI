@@ -75,15 +75,35 @@ test('el rol se toma del servidor, no de localStorage', async () => {
   assert.equal(PageGuard.leerRol(), 'social');
 });
 
+test('la sesión guarda el id de cuenta para filtrar datos propios', async () => {
+  limpiarTodo();
+  globalThis.fetch = async () => json({ ok: true, cuenta: cuenta('social'), exp: Date.now() + 1000 });
+
+  await sincronizarSesion();
+
+  assert.equal(localStorage.getItem('pdi_usuario_id'), 'cuenta:x');
+});
+
+test('cerrar sesión borra el id de cuenta', async () => {
+  limpiarTodo();
+  localStorage.setItem('pdi_usuario_id', 'cuenta:x');
+  globalThis.fetch = async () => json({ ok: true });
+
+  await cerrarSesion();
+
+  assert.equal(localStorage.getItem('pdi_usuario_id'), null);
+});
+
 test('la segunda llamada usa la confirmación en memoria y no vuelve a la red', async () => {
+  limpiarTodo();
   let llamadas = 0;
   globalThis.fetch = async () => { llamadas += 1; return json({ ok: true, cuenta: cuenta('coord') }); };
 
-  await sincronizarSesion();
-  await sincronizarSesion();
-  await sincronizarSesion({ forzar: true });
+  await sincronizarSesion(); // primera: confirma contra el servidor
+  await sincronizarSesion(); // segunda: usa la confirmación en memoria
+  await sincronizarSesion({ forzar: true }); // forzada: vuelve a preguntar
 
-  assert.equal(llamadas, 1, 'solo el forzado vuelve a preguntar');
+  assert.equal(llamadas, 2, 'solo el forzado vuelve a preguntar');
   assert.equal(sesionConfirmada().rol, 'coord');
 });
 

@@ -18,6 +18,7 @@ export const CLAVE_ROL = "pdi_active_role";
 export const CLAVE_USUARIO_NOMBRE = "pdi_usuario_nombre";
 export const CLAVE_USUARIO_LOGIN = "pdi_usuario_login";
 export const CLAVE_USUARIO_FOTO = "pdi_usuario_foto";
+export const CLAVE_USUARIO_ID = "pdi_usuario_id";
 export const CLAVE_SESSION_EXP = "pdi_session_exp";
 // Sedes asignadas a la cuenta: alcance de lectura de las vistas clínicas.
 export const CLAVE_SEDES = "pdi_usuario_sedes";
@@ -87,6 +88,11 @@ function aplicarCuenta(cuenta, exp) {
   localStorage.setItem(CLAVE_ROL, cuenta.rol);
   localStorage.setItem(CLAVE_USUARIO_NOMBRE, cuenta.nombre || "");
   localStorage.setItem(CLAVE_USUARIO_LOGIN, cuenta.usuario || "");
+  // El id de cuenta es la identidad estable para filtrar datos propios.
+  // El nombre visible no sirve: dos cuentas pueden llamarse igual.
+  const cuentaId = String(cuenta.id || "").trim();
+  if (cuentaId) localStorage.setItem(CLAVE_USUARIO_ID, cuentaId);
+  else localStorage.removeItem(CLAVE_USUARIO_ID);
   if (exp) localStorage.setItem(CLAVE_SESSION_EXP, String(exp));
   guardarSedes(cuenta.sedes);
   if (cuenta.foto) localStorage.setItem(CLAVE_USUARIO_FOTO, cuenta.foto);
@@ -106,6 +112,7 @@ function limpiarMarcas() {
     localStorage.removeItem(CLAVE_USUARIO_NOMBRE);
     localStorage.removeItem(CLAVE_USUARIO_LOGIN);
     localStorage.removeItem(CLAVE_USUARIO_FOTO);
+    localStorage.removeItem(CLAVE_USUARIO_ID);
     localStorage.removeItem(CLAVE_SESSION_EXP);
     localStorage.removeItem(CLAVE_SEDES);
     // El sello de la outbox está ligado a la identidad: no debe sobrevivir al
@@ -156,6 +163,7 @@ export async function autenticar(usuario, clave, codigo = "") {
       return { ok: false, error: "La cuenta no tiene un rol válido. Avisa a administración." };
     }
     const cuenta = {
+      id: datos.id,
       usuario: datos.usuario,
       nombre: datos.nombre,
       rol: datos.rol,

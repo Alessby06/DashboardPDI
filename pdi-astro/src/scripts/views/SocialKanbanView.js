@@ -9,6 +9,7 @@ import { KanbanDrag } from '../utils/KanbanDrag.js';
 import { initSortMenu } from '../ui/SortMenu.js';
 import { filtrarCasosSociales, ordenarCasosSociales } from '../utils/filtrosSocial.js';
 import { esInicioEvaluacion } from '../utils/transicionesCaso.js';
+import { solicitudesDeCuenta } from '../utils/solicitudesCuenta.js';
 
 import { escapar, escaparEnManejador } from "../utils/HtmlHelper.js";;
 import { SEDES_NOMBRES } from "../core/catalogos.js";
@@ -3161,13 +3162,20 @@ export const SocialKanbanView = {
     }
 
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-    const userName = String(localStorage.getItem("pdi_usuario_nombre") || "").trim();
     const todas = model.getTodasLasSolicitudes ? model.getTodasLasSolicitudes() : [];
     // "Mis solicitudes" es del usuario social que las envía, no la bandeja
-    // completa de Coordinación.
-    const solicitudes = userName
-      ? todas.filter((s) => String(s.solicitadoPor || "").trim() === userName)
-      : [];
+    // completa de Coordinación. El filtro es por id de cuenta: el nombre
+    // visible puede repetirse entre dos personas.
+    const cuentaId = String(localStorage.getItem("pdi_usuario_id") || "").trim();
+    if (!cuentaId) {
+      container.innerHTML = `<div class="auth-empty">
+        ${iconHtml("estado.pendiente", { size: 26 })}
+        <strong>No se pudo identificar tu cuenta</strong>
+        <p>Vuelve a iniciar sesión para ver las solicitudes que enviaste.</p>
+      </div>`;
+      return;
+    }
+    const solicitudes = solicitudesDeCuenta(todas, cuentaId);
 
     const filas = solicitudes.map((s) => this._authFilaSolicitud(s));
     const cuenta = {

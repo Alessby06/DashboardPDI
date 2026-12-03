@@ -125,6 +125,7 @@ export const SocialController = {
     }
 
     const caso = model.solicitarCambioEtapa(id, nuevaEtapa, motivo, {
+      id: localStorage.getItem("pdi_usuario_id") || "",
       nombre: userName,
       cargo: cargo
     });
