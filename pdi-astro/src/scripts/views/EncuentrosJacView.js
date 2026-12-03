@@ -114,28 +114,20 @@ function equipoPdi() {
   }
 }
 
-function opcionesEquipo(select, { incluirYo = false } = {}) {
-  if (!select) return;
-  const actual = select.value;
-  const yo = usuarioActivo().nombre;
-  const equipo = equipoPdi();
-  const vistos = new Set();
-  const opciones = [];
+/** Texto comparable: sin tildes, sin mayúsculas y sin espacios de sobra. */
+function normalizar(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
-  if (incluirYo) {
-    opciones.push(`<option value="">${escapar(yo)} (yo)</option>`);
-    vistos.add(yo.toLowerCase());
-  }
-  equipo.forEach((c) => {
-    const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
-    const clave = `${c._qid || ''}`;
-    if (!nombre || !clave || vistos.has(nombre.toLowerCase())) return;
-    vistos.add(nombre.toLowerCase());
-    opciones.push(`<option value="${escapar(clave)}">${escapar(nombre)}</option>`);
-  });
-  select.innerHTML = opciones.join('');
-  if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
-  else if (incluirYo) select.selectedIndex = 0;
+/** Colaborador del equipo PDI que corresponde a la cuenta en sesión. */
+function colaboradorPorNombre(nombre) {
+  const objetivo = normalizar(nombre);
+  if (!objetivo) return null;
+  return equipoPdi().find((c) => normalizar(`${c.nombres || ''} ${c.apellidos || ''}`) === objetivo) || null;
 }
 
 export const EncuentrosJacView = {
@@ -144,6 +136,14 @@ export const EncuentrosJacView = {
   _seleccionados: null,
   _invitados: [],
   _encuentroAsistencia: null,
+  _iglesiasDisponibles: [],
+  _equipoDisponible: [],
+  _iglesia: null,
+  _apoyos: [],
+  _facilitadora: null,
+  _pickerModo: null,
+  _pickerCfg: null,
+  _pickerTemporal: null,
 
   async init(sedeInicial = '') {
     try {
@@ -229,6 +229,41 @@ export const EncuentrosJacView = {
     porId('btnExportarReporteJac')?.addEventListener('click', () => this.exportarReporte());
     porId('buscarAsistenteJac')?.addEventListener('input', (e) => this.renderBeneficiarios(e.target.value));
     porId('btnAgregarInvitadoJac')?.addEventListener('click', () => this.agregarInvitado());
+
+    porId('btnElegirIglesiaJac')?.addEventListener('click', () => this.abrirPicker('iglesia'));
+    porId('btnElegirApoyosJac')?.addEventListener('click', () => this.abrirPicker('apoyos'));
+    porId('btnCambiarFacilitadoraJac')?.addEventListener('click', () => this.abrirPicker('facilitadora'));
+    porId('btnCerrarPickerJac')?.addEventListener('click', () => cerrarDrawer('drawerPickerJac'));
+    porId('btnPickerJacCancelar')?.addEventListener('click', () => cerrarDrawer('drawerPickerJac'));
+    porId('buscarPickerJac')?.addEventListener('input', (e) => this.renderPicker(e.target.value));
+    porId('btnPickerJacAplicar')?.addEventListener('click', () => this.aplicarPicker());
+    porId('btnPickerJacLimpiar')?.addEventListener('click', () => this.limpiarPicker());
+    porId('btnPickerJacYo')?.addEventListener('click', () => this.usarMiCuenta());
+
+    porId('listaPickerJac')?.addEventListener('change', (e) => {
+      const check = e.target.closest('input[data-picker-id]');
+      if (!check || !this._pickerCfg?.multiple) return;
+      const id = String(check.dataset.pickerId);
+      if (check.checked) this._pickerTemporal.add(id);
+      else this._pickerTemporal.delete(id);
+      check.closest('.jac-picker-item')?.classList.toggle('is-selected', check.checked);
+      const n = this._pickerTemporal.size;
+      const conteo = porId('conteoPickerJac');
+      if (conteo) conteo.textContent = n === 0 ? 'Sin apoyos' : `${n} ${n === 1 ? 'apoyo' : 'apoyos'}`;
+    });
+
+    porId('listaPickerJac')?.addEventListener('click', (e) => {
+      const opcion = e.target.closest('button[data-picker-id]');
+      if (!opcion || this._pickerCfg?.multiple) return;
+      this.seleccionarPicker(opcion.dataset.pickerId);
+    });
+
+    porId('chipsApoyosJac')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('button[data-quitar-apoyo]');
+      if (!boton) return;
+      this._apoyos = this._apoyos.filter((a) => String(a.id) !== String(boton.dataset.quitarApoyo));
+      this.renderApoyos();
+    });
 
     porId('listaBeneficiariosJac')?.addEventListener('change', (e) => {
       const check = e.target.closest('input[data-persona]');
@@ -511,32 +546,238 @@ export const EncuentrosJacView = {
   },
 
   poblarResponsables() {
-    opcionesEquipo(porId('jacFacilitadora'), { incluirYo: true });
-    opcionesEquipo(porId('jacApoyos'));
+    this._equipoDisponible = equipoPdi()
+      .map((c) => {
+        const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+        return {
+          id: String(c._qid || ''),
+          nombre,
+          meta: [c.tipoColaborador, c.sede].filter(Boolean).join(' · '),
+        };
+      })
+      .filter((c) => c.id && c.nombre);
+
+    if (!this._facilitadora) {
+      this.resetFacilitadora();
+    } else if (this._facilitadora.id) {
+      const enEquipo = this._equipoDisponible.find((c) => String(c.id) === String(this._facilitadora.id));
+      if (enEquipo) this._facilitadora = { id: enEquipo.id, nombre: enEquipo.nombre };
+    }
+    this.renderFacilitadora();
+  },
+
+  resetFacilitadora() {
+    const cuenta = usuarioActivo();
+    const match = colaboradorPorNombre(cuenta.nombre);
+    this._facilitadora = {
+      id: String(match?._qid || ''),
+      nombre: cuenta.nombre,
+    };
+  },
+
+  renderFacilitadora() {
+    const cuenta = usuarioActivo();
+    const puedeCambiar = cuenta.rol === 'coord' || cuenta.rol === 'admin';
+    const texto = porId('textoFacilitadoraJac');
+    const boton = porId('btnCambiarFacilitadoraJac');
+    const ayuda = porId('ayudaFacilitadoraJac');
+    if (texto) texto.textContent = this._facilitadora?.nombre || cuenta.nombre;
+    if (boton) boton.hidden = !puedeCambiar;
+    if (ayuda) {
+      ayuda.textContent = puedeCambiar
+        ? 'Tu cuenta por defecto; puedes registrarlo a nombre de otra facilitadora.'
+        : 'Se registra con la cuenta en sesión.';
+    }
   },
 
   poblarAliados() {
-    const select = porId('jacIglesia');
-    if (!select) return;
-    const actual = select.value;
     const permitidas = this.sedesPermitidas();
-    const aliados = obtenerAliadosJac()
-      .filter((a) => !permitidas || permitidas.has(String(a.sedeInstitucion || '')));
     const vistos = new Set();
-    const opciones = ['<option value="">Seleccionar iglesia...</option>'];
+    const lista = [];
 
-    aliados.forEach(a => {
-      const valor = a._qid || '';
-      const nombre = `${a.nombres || ''} ${a.apellidos || ''}`.trim();
-      const etiqueta = [nombre, a.denominacion, a.sedeInstitucion].filter(Boolean).join(' · ');
-      if (valor && etiqueta && !vistos.has(etiqueta.toLowerCase())) {
+    obtenerAliadosJac()
+      .filter((a) => !permitidas || permitidas.has(String(a.sedeInstitucion || '')))
+      .forEach((a) => {
+        const id = String(a._qid || '');
+        const nombre = `${a.nombres || ''} ${a.apellidos || ''}`.trim();
+        const etiqueta = [nombre, a.denominacion, a.sedeInstitucion].filter(Boolean).join(' · ');
+        if (!id || !etiqueta || vistos.has(etiqueta.toLowerCase())) return;
         vistos.add(etiqueta.toLowerCase());
-        opciones.push(`<option value="${escapar(valor)}" data-nombre="${escapar(nombre)}" data-denominacion="${escapar(a.denominacion || '')}">${escapar(etiqueta)}</option>`);
-      }
+        lista.push({
+          id,
+          nombre,
+          denominacion: a.denominacion || '',
+          meta: [a.denominacion, a.sedeInstitucion].filter(Boolean).join(' · '),
+          etiqueta,
+        });
+      });
+
+    this._iglesiasDisponibles = lista;
+    if (this._iglesia && !lista.some((i) => String(i.id) === String(this._iglesia.id))) {
+      this._iglesia = null;
+    }
+    this.renderIglesia();
+  },
+
+  renderIglesia() {
+    const texto = porId('textoIglesiaJac');
+    if (texto) texto.textContent = this._iglesia ? this._iglesia.etiqueta : 'Seleccionar iglesia';
+  },
+
+  renderApoyos() {
+    const n = this._apoyos.length;
+    const texto = porId('textoApoyosJac');
+    const chips = porId('chipsApoyosJac');
+    if (texto) texto.textContent = n === 0 ? 'Sin apoyos' : n === 1 ? '1 apoyo' : `${n} apoyos`;
+    if (!chips) return;
+    chips.hidden = n === 0;
+    chips.innerHTML = n === 0 ? '' : this._apoyos.map((a) => `<span class="jac-chip">
+      ${escapar(a.nombre)}
+      <button type="button" data-quitar-apoyo="${escapar(a.id)}" aria-label="Quitar ${escapar(a.nombre)}">×</button>
+    </span>`).join('');
+  },
+
+  abrirPicker(modo) {
+    const cuenta = usuarioActivo();
+    const configuraciones = {
+      iglesia: {
+        titulo: 'Iglesia / Pastor aliado',
+        subtitulo: 'Busca por nombre, denominación o sede.',
+        placeholder: 'Buscar iglesia...',
+        multiple: false,
+        opciones: this._iglesiasDisponibles,
+        seleccion: this._iglesia?.id || '',
+      },
+      apoyos: {
+        titulo: 'Apoyos del encuentro',
+        subtitulo: 'Marca a quienes acompañaron la actividad.',
+        placeholder: 'Buscar en el equipo PDI...',
+        multiple: true,
+        opciones: this._equipoDisponible,
+        seleccion: new Set(this._apoyos.map((a) => String(a.id))),
+      },
+      facilitadora: {
+        titulo: 'Facilitadora del encuentro',
+        subtitulo: 'Por defecto se registra la cuenta en sesión.',
+        placeholder: 'Buscar en el equipo PDI...',
+        multiple: false,
+        opciones: [{ id: '', nombre: cuenta.nombre, meta: 'Tu cuenta' }, ...this._equipoDisponible],
+        seleccion: this._facilitadora?.id || '',
+      },
+    };
+
+    const cfg = configuraciones[modo];
+    if (!cfg) return;
+    this._pickerModo = modo;
+    this._pickerCfg = cfg;
+    this._pickerTemporal = cfg.multiple ? new Set(cfg.seleccion) : String(cfg.seleccion);
+
+    const titulo = porId('pickerJacTitulo');
+    const subtitulo = porId('pickerJacSubtitulo');
+    const buscar = porId('buscarPickerJac');
+    if (titulo) titulo.textContent = cfg.titulo;
+    if (subtitulo) subtitulo.textContent = cfg.subtitulo;
+    if (buscar) {
+      buscar.value = '';
+      buscar.placeholder = cfg.placeholder;
+    }
+    if (porId('btnPickerJacAplicar')) porId('btnPickerJacAplicar').hidden = !cfg.multiple;
+    if (porId('btnPickerJacLimpiar')) porId('btnPickerJacLimpiar').hidden = modo === 'facilitadora';
+    if (porId('btnPickerJacYo')) porId('btnPickerJacYo').hidden = modo !== 'facilitadora';
+    if (porId('conteoPickerJac')) porId('conteoPickerJac').hidden = !cfg.multiple;
+
+    this.renderPicker('');
+    abrirDrawer('drawerPickerJac');
+    setTimeout(() => buscar?.focus({ preventScroll: true }), 80);
+  },
+
+  renderPicker(texto = '') {
+    const cont = porId('listaPickerJac');
+    const cfg = this._pickerCfg;
+    if (!cont || !cfg) return;
+
+    const q = normalizar(texto);
+    const lista = cfg.opciones.filter((o) => {
+      if (!q) return true;
+      return normalizar(`${o.nombre} ${o.meta || ''}`).includes(q);
     });
 
-    select.innerHTML = opciones.join('');
-    if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
+    cont.innerHTML = lista.map((o) => {
+      const activo = cfg.multiple
+        ? this._pickerTemporal.has(String(o.id))
+        : String(this._pickerTemporal) === String(o.id);
+      const cuerpo = `<span class="jac-picker-item-main">
+        <strong>${escapar(o.nombre)}</strong>
+        ${o.meta ? `<span>${escapar(o.meta)}</span>` : ''}
+      </span>`;
+      if (cfg.multiple) {
+        return `<label class="jac-picker-item${activo ? ' is-selected' : ''}">
+          <input type="checkbox" data-picker-id="${escapar(o.id)}"${activo ? ' checked' : ''} />
+          ${cuerpo}
+        </label>`;
+      }
+      return `<button type="button" class="jac-picker-item${activo ? ' is-selected' : ''}" data-picker-id="${escapar(o.id)}">
+        ${cuerpo}
+      </button>`;
+    }).join('');
+
+    const vacio = porId('vacioPickerJac');
+    if (vacio) vacio.hidden = lista.length > 0;
+
+    if (cfg.multiple) {
+      const n = this._pickerTemporal.size;
+      const conteo = porId('conteoPickerJac');
+      if (conteo) {
+        conteo.textContent = n === 0 ? 'Sin apoyos' : `${n} ${n === 1 ? 'apoyo' : 'apoyos'}`;
+        conteo.hidden = false;
+      }
+    }
+  },
+
+  seleccionarPicker(id) {
+    const modo = this._pickerModo;
+    if (modo === 'iglesia') {
+      this._iglesia = this._iglesiasDisponibles.find((o) => String(o.id) === String(id)) || null;
+      this.renderIglesia();
+      cerrarDrawer('drawerPickerJac');
+      return;
+    }
+    if (modo === 'facilitadora') {
+      const opcion = this._pickerCfg?.opciones.find((o) => String(o.id) === String(id));
+      this._facilitadora = opcion ? { id: String(opcion.id), nombre: opcion.nombre } : null;
+      this.renderFacilitadora();
+      cerrarDrawer('drawerPickerJac');
+    }
+  },
+
+  aplicarPicker() {
+    if (this._pickerModo === 'apoyos') {
+      const seleccion = this._pickerTemporal;
+      this._apoyos = (this._pickerCfg?.opciones || [])
+        .filter((o) => seleccion.has(String(o.id)))
+        .map((o) => ({ id: String(o.id), nombre: o.nombre }));
+      this.renderApoyos();
+    }
+    cerrarDrawer('drawerPickerJac');
+  },
+
+  limpiarPicker() {
+    if (this._pickerModo === 'apoyos') {
+      this._pickerTemporal.clear();
+      this.renderPicker(porId('buscarPickerJac')?.value || '');
+      return;
+    }
+    if (this._pickerModo === 'iglesia') {
+      this._iglesia = null;
+      this.renderIglesia();
+      cerrarDrawer('drawerPickerJac');
+    }
+  },
+
+  usarMiCuenta() {
+    this.resetFacilitadora();
+    this.renderFacilitadora();
+    cerrarDrawer('drawerPickerJac');
   },
 
   enlazarFormulario() {
@@ -567,22 +808,16 @@ export const EncuentrosJacView = {
       }
 
       const fecha = porId('jacFecha')?.value || hoyISO();
-      const iglesiaSelect = porId('jacIglesia');
-      const iglesiaId = iglesiaSelect?.value || '';
-      const opcionIglesia = iglesiaSelect?.selectedOptions?.[0];
-      const iglesiaAliada = opcionIglesia?.dataset?.denominacion
-        || opcionIglesia?.dataset?.nombre
+      const iglesiaId = this._iglesia?.id || '';
+      const iglesiaAliada = this._iglesia?.denominacion
+        || this._iglesia?.nombre
         || 'Iglesia Aliada Territorial';
       const ninos = Math.max(0, parseInt(porId('jacNinos')?.value, 10) || 0);
       const preadolescentes = Math.max(0, parseInt(porId('jacPreadolescentes')?.value, 10) || 0);
       const lideres = Math.max(0, parseInt(porId('jacLideres')?.value, 10) || 0);
-      const facSelect = porId('jacFacilitadora');
-      const facilitadora = facSelect?.selectedOptions?.[0]?.textContent?.replace(/\s*\(yo\)\s*$/i, '').trim()
-        || usuarioActivo().nombre;
-      const responsableId = facSelect?.value || '';
-      const apoyos = [...(porId('jacApoyos')?.selectedOptions || [])]
-        .map((o) => o.textContent.trim())
-        .filter(Boolean);
+      const facilitadora = this._facilitadora?.nombre || usuarioActivo().nombre;
+      const responsableId = this._facilitadora?.id || '';
+      const apoyos = this._apoyos.map((a) => a.nombre).filter(Boolean);
       const observaciones = porId('jacObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
       const estado = porId('jacEstado')?.value || 'realizada';
@@ -626,7 +861,12 @@ export const EncuentrosJacView = {
 
       form.reset();
       if (inputFecha) inputFecha.value = hoyISO();
-      this.poblarResponsables();
+      this._iglesia = null;
+      this._apoyos = [];
+      this.resetFacilitadora();
+      this.renderIglesia();
+      this.renderApoyos();
+      this.renderFacilitadora();
       if (porId('jacNinos')) porId('jacNinos').value = '0';
       if (porId('jacPreadolescentes')) porId('jacPreadolescentes').value = '0';
       if (porId('jacLideres')) porId('jacLideres').value = '1';
@@ -663,7 +903,7 @@ export const EncuentrosJacView = {
     if (!lista.length) {
       pintarFilas(tbody, `
         <tr>
-          <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">
+          <td colspan="7" style="text-align: center; padding: 24px; color: var(--text-dim);">
             Aún no hay encuentros JAC registrados. Utiliza el formulario superior para registrar un círculo formativo o actividad con iglesias aliadas.
           </td>
         </tr>
@@ -682,12 +922,10 @@ export const EncuentrosJacView = {
           </td>
           <td>
             <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-              <span class="badge" style="background: var(--chart-blue-bg); color: var(--chart-blue-ink); border: 1px solid var(--chart-blue-border); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">
-                ${escapar(item.tipoTitulo)}
-              </span>
-              ${item.estado === 'programada' ? '<span class="badge" style="background: var(--gt-yellow-bg, #fdf3d8); color: var(--text-main); border: 1px solid var(--gt-yellow, #d9a400); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Programada</span>' : ''}
-              ${item.estado === 'cancelada' ? '<span class="badge" style="background: var(--gt-red-bg, #fbe4e4); color: var(--gt-red, #b42318); border: 1px solid var(--gt-red, #b42318); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Cancelada</span>' : ''}
-              ${item.consentimiento ? '<span class="badge" style="background: var(--gt-green-bg, #e7f6ec); color: var(--text-brand); border: 1px solid var(--gt-green, #2e7d32); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600;">Consentimiento</span>' : ''}
+              <span class="badge-jac badge-jac--tipo">${escapar(item.tipoTitulo)}</span>
+              ${item.estado === 'programada' ? '<span class="badge-jac badge-jac--programada">Programada</span>' : ''}
+              ${item.estado === 'cancelada' ? '<span class="badge-jac badge-jac--cancelada">Cancelada</span>' : ''}
+              ${item.consentimiento ? '<span class="badge-jac">Consentimiento</span>' : ''}
             </div>
             ${item.observaciones ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px; font-style: italic;">${escapar(item.observaciones)}</div>` : ''}
           </td>

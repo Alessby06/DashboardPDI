@@ -32,10 +32,17 @@ test('las vistas limitan datos, formularios y casos por sede', () => {
 test('los formularios usan responsables y apoyos del equipo', () => {
   const btf = leer('src/components/TalleresBtfPanel.astro');
   const jac = leer('src/components/EncuentrosJacPanel.astro');
+  const vistaJac = leer('src/scripts/views/EncuentrosJacView.js');
   assert.match(btf, /<select id="btfResponsable"/);
   assert.match(btf, /<select id="btfApoyos"[^>]*multiple/);
-  assert.match(jac, /<select id="jacFacilitadora"/);
-  assert.match(jac, /<select id="jacApoyos"[^>]*multiple/);
+  assert.match(jac, /id="btnCambiarFacilitadoraJac"/);
+  assert.match(jac, /id="btnElegirApoyosJac"/);
+  assert.match(jac, /id="drawerPickerJac"/);
+  assert.match(vistaJac, /resetFacilitadora/);
+  assert.match(vistaJac, /colaboradorPorNombre\(cuenta\.nombre\)/);
+  assert.match(vistaJac, /rol === 'coord' \|\| cuenta\.rol === 'admin'/);
+  assert.doesNotMatch(jac, /<select id="jacFacilitadora"/);
+  assert.doesNotMatch(jac, /<select id="jacApoyos"/);
 });
 
 test('la edición y cancelación están conectadas al estado', () => {

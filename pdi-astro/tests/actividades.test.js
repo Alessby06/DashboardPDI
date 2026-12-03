@@ -141,7 +141,9 @@ test('JAC usa iglesia del catálogo y actualiza la asistencia nominal', () => {
   const vista = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'views', 'EncuentrosJacView.js'), 'utf8');
   const panel = fs.readFileSync(path.join(RAIZ, 'src', 'components', 'EncuentrosJacPanel.astro'), 'utf8');
   const db = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'core', 'db.js'), 'utf8');
-  assert.match(panel, /<select id="jacIglesia"/);
+  assert.match(panel, /id="btnElegirIglesiaJac"/);
+  assert.match(panel, /id="drawerPickerJac"/);
+  assert.match(vista, /_iglesiasDisponibles/);
   assert.match(vista, /a\._qid/);
   assert.match(db, /participantes_ninos = \$ninos/);
   assert.match(db, /participantes_preadolescentes = \$preadolescentes/);
