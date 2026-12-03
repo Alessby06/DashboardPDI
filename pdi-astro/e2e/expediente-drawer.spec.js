@@ -85,6 +85,47 @@ test.describe('expediente en drawer', () => {
     await expect(page.locator(DRAWER)).not.toHaveClass(/open/);
   });
 
+  test('un enlace /expediente redirige al padrón y abre la ficha', async ({ page }) => {
+    await page.goto('/padron');
+    await expect(page.locator('#tbodyBeneficiarios tr[data-id]').first()).toBeVisible();
+    const id = await page.locator('#tbodyBeneficiarios tr[data-id]').first().getAttribute('data-id');
+
+    await page.goto(`/expediente?id=${id}`);
+    await expect(page).toHaveURL(new RegExp(`/padron\\?expediente=${id}`));
+    await expect(page.locator(DRAWER)).toHaveClass(/open/);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator(DRAWER)).not.toHaveClass(/open/);
+    await expect(page).toHaveURL(/\/padron$/);
+  });
+
+  test('la rail recupera Ver, Actualizar y Eliminar foto', async ({ page }) => {
+    await abrirExpediente(page);
+    await expect(page.locator('.exp-drawer-photo-actions .exp-photo-action')).toHaveCount(3);
+    const selector = page.waitForEvent('filechooser');
+    await page.locator('#expDrawerFotoActualizar').click();
+    await selector;
+  });
+
+  test('la impresión vive en su ruta propia', async ({ page }) => {
+    await page.goto('/padron');
+    await expect(page.locator('#tbodyBeneficiarios tr[data-id]').first()).toBeVisible();
+    const id = await page.locator('#tbodyBeneficiarios tr[data-id]').first().getAttribute('data-id');
+
+    await page.goto(`/expediente?print=1&id=${id}`);
+    await expect(page).toHaveURL(/\/expediente\/print/);
+    await expect(page.locator('#expPrintBtn')).toBeVisible();
+  });
+
+  test('anterior y siguiente cambian de ficha sin cerrar el drawer', async ({ page }) => {
+    await abrirExpediente(page);
+    const antes = await page.locator('#expDrawerNombre').innerText();
+    await page.locator('#expNextBtn').click();
+    await expect(page.locator(DRAWER)).toHaveClass(/open/);
+    await expect(page.locator('#expDrawerNombre')).not.toHaveText(antes);
+    await expect(page).toHaveURL(/expediente=/);
+  });
+
   test('un retirado conserva su identidad en el drawer', async ({ page }) => {
     await page.goto('/padron');
     await page.locator('#btnPadronArchivo').click();

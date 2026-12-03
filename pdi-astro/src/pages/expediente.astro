@@ -1,219 +1,35 @@
 ---
-import AppLayout from '../layouts/AppLayout.astro';
-import ExpedientePanel from '../components/expediente/ExpedientePanel.astro';
-import '../styles/views-expediente.css';
-import '../styles/expediente.css';
-import '../styles/expediente-print.css';
+// Redirección de compatibilidad. En Vercel la regla de vercel.json responde
+// antes; esta página cubre `astro dev` y cualquier host sin redirects.
+// `?print=1` se queda en la ruta de impresión.
 ---
 
-<AppLayout title="Expediente Integral" currentPage="expediente">
-<section class="app-view active" id="view-expediente">
-
-  <!-- Script síncrono inline para pre-hidratación instantánea: 0 ms de parpadeo -->
-  <script is:inline>
-    (function () {
-      function prehidratarExpediente() {
-        try {
-          var params = new URLSearchParams(window.location.search);
-          var id = params.get("id");
-          var codigo = params.get("codigo");
-          var root = document.getElementById("view-expediente");
-          var sinExp = document.getElementById("expSinExpediente");
-
-          // 1. Si no hay ID ni código en la URL, mostrar inmediatamente el estado "sin expediente"
-          if (!id && !codigo) {
-            if (root) root.setAttribute("data-sin-expediente", "true");
-            if (sinExp) sinExp.style.display = "flex";
-            var elTit = document.getElementById("expSinExpedienteTitulo");
-            if (elTit) elTit.textContent = "No se indicó qué expediente abrir";
-            var elDet = document.getElementById("expSinExpedienteDetalle");
-            if (elDet) elDet.textContent = "Esta página necesita saber a qué usuario corresponde. Se llega a ella directamente desde el Padrón de Usuarios seleccionando una fila.";
-            return;
-          }
-
-          // 2. Intentar leer snapshot clínico (o fallback legacy)
-          var lista = null;
-          var retirados = null;
-          try {
-            var rawSnap = localStorage.getItem("pdi_snapshot_v1") || sessionStorage.getItem("pdi_snapshot_v1");
-            if (rawSnap) {
-              var snap = JSON.parse(rawSnap);
-              if (snap && snap.datos && Array.isArray(snap.datos.beneficiarios)) {
-                lista = snap.datos.beneficiarios;
-                retirados = snap.datos.retirados || [];
-              }
-            }
-          } catch(e) {}
-
-          if (!lista) {
-            try {
-              var raw = localStorage.getItem("pdi_beneficiarios");
-              if (raw) lista = JSON.parse(raw);
-            } catch(e) {}
-          }
-
-          var refValor = codigo || id;
-          var refTexto = codigo ? ("el código " + codigo) : ("el ID #" + id);
-
-          // 3. Si tenemos la lista local (snapshot disponible)
-          if (Array.isArray(lista) && lista.length > 0) {
-            var b = null;
-            if (id) {
-              var numId = parseInt(id, 10);
-              b = lista.find(function (item) { return item.id === numId; });
-              if (!b && Array.isArray(retirados)) {
-                b = retirados.find(function (item) { return item.id === numId; });
-              }
-            } else if (codigo) {
-              var cleanCod = codigo.trim().toLowerCase();
-              b = lista.find(function (item) { return (item.codigo || "").toLowerCase() === cleanCod; });
-              if (!b && Array.isArray(retirados)) {
-                b = retirados.find(function (item) { return (item.codigo || "").toLowerCase() === cleanCod; });
-              }
-            }
-
-            // Si el beneficiario EXISTE: pre-hidratar todos sus campos inmediatamente
-            if (b) {
-              if (root) {
-                root.removeAttribute("data-cargando");
-                root.removeAttribute("data-sin-expediente");
-              }
-              if (sinExp) sinExp.style.display = "none";
-
-          function setVal(idEl, val) {
-            var el = document.getElementById(idEl);
-            if (el && val !== undefined && val !== null) el.value = val;
-          }
-          function setText(idEl, val) {
-            var el = document.getElementById(idEl);
-            if (el && val !== undefined && val !== null) el.textContent = val;
-          }
-          // Los desplegables necesitan la opcion para poder mostrar el valor.
-          // Un dato anterior al catalogo (una estrategia vieja, por ejemplo) se
-          // agrega como opcion propia en vez de dejar el campo en blanco.
-          function setSelectVal(idEl, val) {
-            var el = document.getElementById(idEl);
-            if (!el || val === undefined || val === null || val === "") return;
-            var existe = false;
-            for (var i = 0; i < el.options.length; i++) {
-              if (el.options[i].value === val) { existe = true; break; }
-            }
-            if (!existe) el.add(new Option(val, val));
-            el.value = val;
-          }
-
-          setText("expPageTitle", "Expediente Integral: " + (b.nombres || "") + " " + (b.apellidos || "") + " (" + (b.codigo || "") + ")");
-          var sede = b.sede ? ("Sede " + b.sede) : "Sin sede asignada";
-          setText("expPageSubtitle", (b.edad || "") + " - " + (b.sexo === "M" ? "Masculino" : "Femenino") + " - " + sede);
-
-          var indice = lista.findIndex(function (item) { return item.id === b.id; });
-          var btnPrev = document.getElementById("expPrevBtn");
-          var btnNext = document.getElementById("expNextBtn");
-          if (btnPrev && indice > -1) {
-            btnPrev.disabled = (indice <= 0);
-            if (indice <= 0) btnPrev.classList.add("is-disabled");
-            else btnPrev.classList.remove("is-disabled");
-          }
-          if (btnNext && indice > -1) {
-            btnNext.disabled = (indice >= lista.length - 1);
-            if (indice >= lista.length - 1) btnNext.classList.add("is-disabled");
-            else btnNext.classList.remove("is-disabled");
-          }
-
-          setVal("expCodigo", b.codigo);
-          setVal("expDni", b.dni);
-          setVal("expNombres", b.nombres);
-          setVal("expApellidos", b.apellidos);
-          setVal("expFechaNac", b.fechaNacimiento);
-          setVal("expEdad", b.edad);
-          var selSexoFlash = document.getElementById("expSexo");
-          if (selSexoFlash) selSexoFlash.value = b.sexo === "F" ? "Femenino (F)" : "Masculino (M)";
-          setVal("expDireccion", b.direccion);
-          setVal("expReferencia", b.referencia);
-          var selDSFlash = document.getElementById("expDistritoSede");
-          if (selDSFlash) selDSFlash.value = (b.distrito || "") + " - " + (b.sede || "");
-          var selExonFlash = document.getElementById("expExoneracion");
-          if (selExonFlash) {
-            var txtExonFlash = String(b.exoneracionAporte || "");
-            if (txtExonFlash.indexOf("100%") > -1) selExonFlash.value = "100% (Exonerado Vulnerabilidad Extrema)";
-            else if (txtExonFlash.indexOf("50%") > -1) selExonFlash.value = "50% (Semi-exonerado)";
-            else if (txtExonFlash.indexOf("0%") > -1) selExonFlash.value = "0% (Aporte Ordinario)";
-          }
-          setSelectVal("expSeguro", b.seguro);
-          setVal("expCentroSalud", b.centroSalud);
-          setVal("expAlergiaDescripcion", b.alergiaDescripcion || "Ninguna");
-          setSelectVal("expAlergiaTipo", b.alergiaTipo || "Ninguna");
-          setSelectVal("expAlergiaSeveridad", b.alergiaSeveridad || "Leve");
-          setVal("expPeso", b.peso);
-          setVal("expTalla", b.talla);
-          setVal("expHb", b.hb);
-          setVal("expEstadoHb", b.anemia || "Sin tamizaje");
-          setSelectVal("expNivelEducativo", b.nivelEducativo);
-          setSelectVal("expGrado", b.grado);
-          setVal("expColegio", b.colegio);
-          setVal("expApoderadoNombre", b.apoderado);
-          setSelectVal("expApoderadoParentesco", b.parentesco);
-          var selSexoApoFlash = document.getElementById("expApoderadoSexo");
-          if (selSexoApoFlash) selSexoApoFlash.value = b.sexoApoderado === "F" ? "F" : (b.sexoApoderado === "M" ? "M" : "");
-          setVal("expApoderadoDni", b.apoderadoDni);
-          setVal("expApoderadoTel", b.telefono);
-          setVal("expTelefonoAlt", b.telefonoAlt);
-          setSelectVal("expModalidad", b.modalidad);
-          // La estrategia es una seleccion multiple y su control vive en otro
-          // archivo: aqui solo se dejan las estrategias listas para que las
-          // pinte el control cuando cargue.
-          var estr = b.estrategias;
-          if (!Array.isArray(estr) || !estr.length) {
-            estr = String(b.estrategia || "").indexOf("Mixto") >= 0
-              ? ["Desayuno Infantil", "Casita del Saber"]
-              : (b.estrategia ? [b.estrategia] : []);
-          }
-          window.__pdiEstrategias = window.__pdiEstrategias || {};
-          window.__pdiEstrategias["expEstrategia"] = estr;
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Abriendo expediente…</title>
+    <script is:inline>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("print") === "1") {
+          window.location.replace("/expediente/print?" + params.toString());
           return;
         }
-
-        // Si la lista EXISTE y el beneficiario NO ESTÁ: sabemos en 0 ms que no existe
-        if (root) {
-          root.removeAttribute("data-cargando");
-          root.setAttribute("data-sin-expediente", "true");
-        }
-        if (sinExp) sinExp.style.display = "flex";
-        var elTitNo = document.getElementById("expSinExpedienteTitulo");
-        if (elTitNo) elTitNo.textContent = "No hay ningún usuario con " + refTexto;
-        var elBadgeWrap = document.getElementById("expSinExpedienteBadgeWrap");
-        var elBadge = document.getElementById("expSinExpedienteBadge");
-        if (elBadge && elBadgeWrap) {
-          elBadge.textContent = refValor;
-          elBadgeWrap.style.display = "inline-flex";
-        }
-        var elDetNo = document.getElementById("expSinExpedienteDetalle");
-        if (elDetNo) {
-          elDetNo.textContent = "No se encontró un registro activo ni histórico para este identificador. Puede que el usuario haya sido dado de baja definitiva, o que el enlace provenga de otra instalación.";
-        }
-        var elAudit = document.getElementById("expSinExpedienteBtnAuditoria");
-        if (elAudit) {
-          elAudit.href = "/auditoria?q=" + encodeURIComponent(refValor);
-          elAudit.style.display = "inline-flex";
-        }
-        return;
-      }
-
-      // 4. Si no hay lista en caché aún (primera carga sin snapshot):
-      // Ocultar formulario para evitar mostrar campos vacíos mientras conecta
-      if (root) root.setAttribute("data-cargando", "true");
-        } catch (e) {}
-      }
-
-      prehidratarExpediente();
-      document.addEventListener("astro:after-swap", prehidratarExpediente);
-    })();
-  </script>
-
-<ExpedientePanel modo="pagina" />
-</section>
-
-  <script>
-    import '../scripts/pages/expediente.js';
-  </script>
-</AppLayout>
+        var destino = new URL("/padron", window.location.origin);
+        ["id", "codigo", "persona", "archivo", "seccion", "expediente"].forEach(function (clave) {
+          var valor = params.get(clave);
+          if (valor) destino.searchParams.set(clave, valor);
+        });
+        window.location.replace(destino.pathname + destino.search);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p>El expediente se abre desde el <a href="/padron">Padrón de Usuarios</a>.</p>
+    </noscript>
+  </body>
+</html>

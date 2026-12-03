@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 const RAIZ = new URL('../src/', import.meta.url);
 const leer = (ruta) => readFileSync(new URL(ruta, RAIZ), 'utf8');
 
-test('la página delega el expediente en un panel compartido', () => {
-  const page = leer('pages/expediente.astro');
+test('la página de impresión delega el expediente en un panel compartido', () => {
+  const page = leer('pages/expediente/print.astro');
   const panel = leer('components/expediente/ExpedientePanel.astro');
   const body = leer('components/expediente/ExpedienteBody.astro');
 
@@ -18,4 +18,11 @@ test('la página delega el expediente en un panel compartido', () => {
   assert.match(body, /id="tab-identidad"/);
   assert.match(body, /id="btnSaveExpChanges"/);
   assert.match(body, /modal-body-split expediente-page-body/);
+});
+
+test('/expediente redirige al padrón y conserva la impresión', () => {
+  const redirect = leer('pages/expediente.astro');
+  assert.match(redirect, /\/padron/);
+  assert.match(redirect, /print.*1/);
+  assert.match(redirect, /form|redirect|Abriendo/);
 });

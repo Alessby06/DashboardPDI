@@ -26,6 +26,20 @@ const { modo = "pagina" } = Astro.props;
           <span class="read-status is-active" id="expDrawerEstado"></span>
           <span class="read-code" id="expDrawerCodigo"></span>
           <span class="exp-drawer-meta" id="expDrawerMeta"></span>
+          <div class="exp-drawer-photo-actions">
+            <button type="button" class="exp-photo-action" id="expDrawerFotoVer"
+              data-pdi-on="click" data-pdi-h="h098" title="Ver foto" aria-label="Ver foto">
+              <Icon name="accion.ver" size={14} />
+            </button>
+            <button type="button" class="exp-photo-action" id="expDrawerFotoActualizar"
+              title="Actualizar foto" aria-label="Actualizar foto">
+              <Icon name="accion.foto" size={14} />
+            </button>
+            <button type="button" class="exp-photo-action exp-photo-action--danger" id="expDrawerFotoEliminar"
+              data-pdi-on="click" data-pdi-h="h099" title="Eliminar foto" aria-label="Eliminar foto">
+              <Icon name="accion.eliminar" size={14} />
+            </button>
+          </div>
         </div>
       )}
       <div class="expediente-tabs" role="tablist" aria-label="Secciones del Expediente">

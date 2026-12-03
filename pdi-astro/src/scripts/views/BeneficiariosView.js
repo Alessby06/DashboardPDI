@@ -220,6 +220,7 @@ export const BeneficiariosView = {
     this._enlazarPrecargaExpediente();
     this._enlazarExpedienteDrawer();
     this.applyFilters(false);
+    this._abrirExpedienteDesdeUrl();
   },
 
   /** Precarga la ficha al apuntar a una fila: el clic la encuentra en sessionStorage. */
@@ -270,7 +271,7 @@ export const BeneficiariosView = {
     }, true);
   },
 
-  async _abrirExpedienteDrawer(href, disparador = null) {
+  async _abrirExpedienteDrawer(href, disparador = null, navegarSiFalla = true) {
     if (!href) return;
     try {
       const { ExpedienteView } = await import("../views/ExpedienteView.js");
@@ -278,7 +279,42 @@ export const BeneficiariosView = {
     } catch (error) {
       // Si el módulo no carga, el enlace sigue siendo la salida.
     }
-    window.location.href = href;
+    if (navegarSiFalla) {
+      window.location.href = href;
+      return;
+    }
+    // Un enlace compartido roto no debe entrar en bucle de redirects.
+    const url = new URL(window.location.href);
+    ["expediente", "id", "codigo", "persona", "archivo"].forEach((clave) => url.searchParams.delete(clave));
+    window.history.replaceState(window.history.state, "", url.toString());
+  },
+
+  /** Abre la ficha si la URL viene de un enlace compartido o del redirect. */
+  _abrirExpedienteDesdeUrl() {
+    if (this._autoExpedienteHecho) return;
+    const params = new URLSearchParams(window.location.search);
+    const exp = params.get("expediente");
+    const persona = params.get("persona");
+    const codigo = params.get("codigo");
+    const id = params.get("id");
+    if (!exp && !persona && !codigo && !id) return;
+
+    this._autoExpedienteHecho = true;
+    let href = "";
+    if (exp && exp.startsWith("persona:")) {
+      href = `/expediente?persona=${encodeURIComponent(exp.slice(8))}&archivo=1`;
+    } else if (exp && exp.startsWith("codigo:")) {
+      href = `/expediente?codigo=${encodeURIComponent(exp.slice(7))}&archivo=1`;
+    } else if (exp) {
+      href = `/expediente?id=${encodeURIComponent(exp)}`;
+    } else if (persona) {
+      href = `/expediente?persona=${encodeURIComponent(persona)}&archivo=1`;
+    } else if (codigo) {
+      href = `/expediente?codigo=${encodeURIComponent(codigo)}&archivo=1`;
+    } else {
+      href = `/expediente?id=${encodeURIComponent(id)}`;
+    }
+    void this._abrirExpedienteDrawer(href, null, false);
   },
 
   /** Refresca la fila después de guardar en el drawer sin perder filtros. */
@@ -315,6 +351,7 @@ export const BeneficiariosView = {
     }
     this._vigilarVariante();
     this.applyFilters(false, esPrimeraEntrada);
+    this._abrirExpedienteDesdeUrl();
   },
 
   /**

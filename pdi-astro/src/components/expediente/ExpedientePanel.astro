@@ -18,6 +18,14 @@ const { modo = "pagina" } = Astro.props;
       </div>
 
       <div class="expediente-page-nav">
+        <button type="button" class="btn-action btn-secondary btn-icon-mobile" id="expPrevBtn"
+          title="Expediente anterior" aria-label="Expediente anterior">
+          <Icon name="accion.volver" size={15} />
+        </button>
+        <button type="button" class="btn-action btn-secondary btn-icon-mobile" id="expNextBtn"
+          title="Expediente siguiente" aria-label="Expediente siguiente">
+          <Icon name="accion.abrir" size={15} />
+        </button>
         <button type="button" class="btn-close-modal" id="btnCerrarExpedienteDrawer"
           aria-label="Cerrar expediente">
           <Icon name="accion.cerrar" size={18} />

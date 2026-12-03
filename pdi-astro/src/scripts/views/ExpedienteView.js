@@ -182,6 +182,7 @@ export const ExpedienteView = {
   _drawerNavApi: false,
   _drawerReset: false,
   _drawerFondo: null,
+  _urlAntesDrawer: "",
   _seccionActiva: "identidad",
 
   _obtenerFiltros() {
@@ -296,8 +297,12 @@ export const ExpedienteView = {
       const slug = slugDe(boton);
       if (!slug) return;
       this._seccionActiva = slug;
-      // El drawer vive sobre /padron: no debe ensuciar esa URL con ?seccion=.
-      if (this._enDrawer) return;
+      // El drawer vive sobre /padron: su URL guarda expediente, archivo y
+      // seccion para que el enlace se pueda compartir y recargar.
+      if (this._enDrawer) {
+        window.history.replaceState(window.history.state, "", this._urlCompartible());
+        return;
+      }
       try {
         const url = new URL(window.location.href);
         // La seccion por defecto no ensucia la direccion.
@@ -619,7 +624,58 @@ export const ExpedienteView = {
     this._hidratarExpediente(usuario);
     this._pintar(usuario, caso);
     this._pintarIdentidadDrawer(usuario);
+    this._renderLecturaTecnica();
     this._pintarPosicion();
+  },
+
+  /**
+   * Convierte los campos simples en filas label/valor para la lectura del
+   * drawer. Los widgets con iframe, imagen o archivo se dejan intactos.
+   */
+  _renderLecturaTecnica() {
+    if (!this._enDrawer) return;
+    const raiz = document.getElementById("modalExpedienteDrawer");
+    if (!raiz) return;
+
+    raiz.querySelectorAll(".modal-tab-pane .form-group").forEach((grupo) => {
+      if (grupo.querySelector("iframe, img, canvas, input[type=file], .croquis-embed-grid")) return;
+      const etiqueta = grupo.querySelector("label");
+      if (!etiqueta) return;
+
+      let salida = grupo.querySelector(":scope > .exp-read-value");
+      if (!salida) {
+        salida = document.createElement("span");
+        salida.className = "exp-read-value";
+        etiqueta.insertAdjacentElement("afterend", salida);
+      }
+      salida.textContent = this._valorLectura(grupo);
+      grupo.classList.add("exp-readible");
+    });
+  },
+
+  _valorLectura(grupo) {
+    const valores = [];
+    const trigger = grupo.querySelector(".pdi-select-trigger");
+    if (trigger) valores.push(trigger.textContent.trim());
+
+    grupo.querySelectorAll("input:not([type=file]):not([type=hidden]), select, textarea").forEach((campo) => {
+      if (campo.tagName === "SELECT") {
+        const opcion = campo.options?.[campo.selectedIndex];
+        if (opcion?.text?.trim()) valores.push(opcion.text.trim());
+        return;
+      }
+      if (campo.type === "checkbox" || campo.type === "radio") {
+        if (!campo.checked) return;
+        const texto = campo.closest("label")?.textContent?.trim() || campo.value;
+        if (texto) valores.push(texto);
+        return;
+      }
+      const texto = String(campo.value || "").trim();
+      if (texto) valores.push(texto);
+    });
+
+    const unicos = Array.from(new Set(valores.filter(Boolean)));
+    return unicos.length ? unicos.join(" · ") : "—";
   },
 
   _repintar() {
@@ -701,16 +757,21 @@ export const ExpedienteView = {
     const resultado = this._resolverSolicitud(solicitud, { reescribirUrl: false });
     if (!resultado.usuario) return false;
 
+    const yaAbierto = this._enDrawer;
     this._drawerHref = href;
     this._drawerDisparador = disparador || document.activeElement;
+    if (!yaAbierto) this._urlAntesDrawer = this._urlLimpia().toString();
     this._enDrawer = true;
     this.initDrawer();
     this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
 
+    const urlCompartible = this._urlCompartible().toString();
     if (!this._drawerHistorial) {
-      window.history.pushState({ pdiExpedienteDrawer: true }, "", window.location.href);
+      window.history.pushState({ pdiExpedienteDrawer: true }, "", urlCompartible);
       this._drawerHistorial = true;
+    } else {
+      window.history.replaceState(window.history.state, "", urlCompartible);
     }
 
     modal.removeAttribute("inert");
@@ -725,6 +786,33 @@ export const ExpedienteView = {
     });
 
     return true;
+  },
+
+  _urlLimpia() {
+    const url = new URL(window.location.href);
+    ["expediente", "id", "codigo", "persona", "archivo", "seccion"].forEach((clave) => {
+      url.searchParams.delete(clave);
+    });
+    return url;
+  },
+
+  _urlCompartible() {
+    const url = this._urlLimpia();
+    const origen = new URL(this._drawerHref || "/expediente", window.location.origin);
+    const p = origen.searchParams;
+    let valor = "";
+    if (p.get("persona")) valor = `persona:${p.get("persona")}`;
+    else if (p.get("codigo")) valor = `codigo:${p.get("codigo")}`;
+    else if (p.get("id")) valor = p.get("id");
+
+    if (valor) url.searchParams.set("expediente", valor);
+    if (p.get("archivo") === "1" || valor.startsWith("persona:") || valor.startsWith("codigo:")) {
+      url.searchParams.set("archivo", "1");
+    }
+    if (this._seccionActiva && this._seccionActiva !== "identidad") {
+      url.searchParams.set("seccion", this._seccionActiva);
+    }
+    return url;
   },
 
   async _puedeCerrarDrawer() {
@@ -772,10 +860,11 @@ export const ExpedienteView = {
     const modal = document.getElementById("modalExpedienteDrawer");
     const disparador = this._drawerDisparador;
     const href = this._drawerHref;
-    const teniaHistorial = this._drawerHistorial;
+    const urlAntes = this._urlAntesDrawer;
     this._drawerDisparador = null;
     this._enDrawer = false;
     this._drawerHistorial = false;
+    this._urlAntesDrawer = "";
 
     this._inertarFondo(false);
 
@@ -791,13 +880,9 @@ export const ExpedienteView = {
       destino.focus({ preventScroll: true });
     }
 
-    if (teniaHistorial) {
+    if (urlAntes) {
       try {
-        window.history.replaceState(
-          { ...(window.history.state || {}), pdiExpedienteDrawerCerrado: true },
-          "",
-          window.location.href,
-        );
+        window.history.replaceState(window.history.state, "", urlAntes);
       } catch (e) { /* sin History el cierre sigue funcionando */ }
     }
 
@@ -968,6 +1053,10 @@ export const ExpedienteView = {
     if (!idActual) return;
 
     let lista = BeneficiarioModel.getAll();
+    if (this._enDrawer) {
+      const filtrada = window.PDI?.BeneficiariosView?._filteredBeneficiarios;
+      if (Array.isArray(filtrada) && filtrada.length) lista = filtrada;
+    }
     if (!Array.isArray(lista) || !lista.length) {
       lista = BeneficiarioModel.init();
     }
@@ -983,6 +1072,12 @@ export const ExpedienteView = {
     if (!destino) return;
 
     this.isEditing = false;
+    if (this._enDrawer) {
+      const href = window.PDI?.BeneficiariosView?._urlExpediente?.(destino)
+        || `/expediente?id=${encodeURIComponent(destino.id)}`;
+      this.abrirEnDrawer(href, null);
+      return;
+    }
     this._id = destino.id;
     this._obtenerFiltros().anadir({ id: destino.id }, () => this.render());
     this.render();
@@ -991,6 +1086,10 @@ export const ExpedienteView = {
 
   _pintarPosicion() {
     let lista = BeneficiarioModel.getAll();
+    if (this._enDrawer) {
+      const filtrada = window.PDI?.BeneficiariosView?._filteredBeneficiarios;
+      if (Array.isArray(filtrada) && filtrada.length) lista = filtrada;
+    }
     if (!Array.isArray(lista) || !lista.length) {
       lista = BeneficiarioModel.init();
     }
@@ -1107,6 +1206,11 @@ export const ExpedienteView = {
 
     // La foto se guarda en cuanto se elige, sin pasar por Guardar Cambios: es un
     // archivo, no un campo, y el guardado de datos no tiene por que arrastrarlo.
+    const actualizarFoto = document.getElementById("expDrawerFotoActualizar");
+    if (actualizarFoto) {
+      actualizarFoto.onclick = () => document.getElementById("childPhotoInput")?.click();
+    }
+
     const input = document.getElementById("childPhotoInput");
     if (input) {
       input.onchange = async (e) => {

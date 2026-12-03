@@ -84,7 +84,7 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
   const view = leer('scripts/views/ExpedienteView.js');
   const body = leer('components/expediente/ExpedienteBody.astro');
   const padronView = leer('scripts/views/BeneficiariosView.js');
-  const page = leer('pages/expediente.astro');
+  const page = leer('pages/expediente/print.astro');
   assert.match(padronView, /this\._lastRenderSerial = ""/);
   assert.match(view, /addEventListener\("popstate"[\s\S]{0,500}_puedeCerrarDrawer/);
   assert.match(view, /_inertarFondo\(true\)/);
@@ -101,6 +101,10 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
   assert.match(cssDrawer, /grid-template-columns: 56px minmax\(0, 1fr\)/);
   assert.match(padronView, /_abrirExpedienteDrawer\(enlace\.getAttribute\("href"\), enlace\)/);
   assert.match(page, /expediente-print\.css/);
+  assert.match(view, /_renderLecturaTecnica/);
+  assert.match(view, /_urlCompartible/);
+  assert.match(body, /exp-drawer-photo-actions/);
+  assert.match(padronView, /_abrirExpedienteDesdeUrl/);
 });
 
 
