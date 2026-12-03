@@ -41,9 +41,9 @@ const PESTANAS = [
 ];
 
 const SUBSECCIONES = [
-  { clave: 'colectivas', boton: 'btnSubSecColectivas', panel: 'secEducativoColectivas', titulo: 'Acciones Colectivas y Talleres (Hoja 3)' },
-  { clave: 'monitoreo', boton: 'btnSubSecMonitoreo', panel: 'secEducativoMonitoreo', titulo: 'Monitoreo de Sedes / Espacios (Hoja 1)' },
-  { clave: 'seguimiento', boton: 'btnSubSecSeguimiento', panel: 'secEducativoSeguimiento', titulo: 'Seguimiento Individual a Usuarios (Hoja 2)' },
+  { clave: 'colectivas', boton: 'btnSubSecColectivas', panel: 'secEducativoColectivas', titulo: 'Acciones Colectivas y Talleres' },
+  { clave: 'monitoreo', boton: 'btnSubSecMonitoreo', panel: 'secEducativoMonitoreo', titulo: 'Monitoreo de Sedes / Espacios' },
+  { clave: 'seguimiento', boton: 'btnSubSecSeguimiento', panel: 'secEducativoSeguimiento', titulo: 'Seguimiento Individual a Usuarios' },
 ];
 
 export const AccionesEducativasView = {

@@ -559,6 +559,8 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 - **Don't** pintar texto con verde: los enlaces usan el azul interactivo (`--text-brand`), las etiquetas usan tinta y el verde queda solo en el logo.
 - **Don't** llenar una tarjeta completa de pastel, usar pastel como relleno de un botón primario, escribir blanco sobre un pastel ni usar cajas de iconos con rellenos pastel o bordes de color (siempre **Ficha Mate**: `--surface-2` + `--border-subtle` + `--text-main`).
 - **Don't** añadir botones redundantes de «Actualizar» o «Refrescar» en pestañas, bandejas o subvistas (como Autorizaciones o Solicitudes): el sistema se actualiza en vivo mediante `LIVE SELECT` y `pdi:datos-actualizados`; la sincronización manual vive únicamente en Ajustes.
+- **Don't** mostrar referencias internas de hojas de cálculo o documentación como `(Hoja 1)`, `(Hoja 2)`, `(Hoja 3)`, `(Hoja 4)` o `Hoja X` en textos visibles de la interfaz (pestañas, títulos, botones o subtítulos).
+- **Don't** poner un botón «Volver a…» dentro de una pestaña o subvista: la pestaña activa y el sidebar ya dicen dónde estás; para cambiar de sección se usa la barra de pestañas. Un botón de retorno duplica navegación y añade ruido.
 - **Don't** dibujar `outline` (como `outline: 2px solid var(--border-focus)`), anillos gruesos, halos `box-shadow` ni brillos de foco en `input`, `textarea` o `select` (**Regla Quiet Focus** en `base.css`, prohibido en todas las vistas).
 - **Don't** quitar el `outline` de botones o controles no-input con `:focus-visible` cuando navegan por teclado (`Tab`).
 - **Don't** usar `h1` para la marca ni `h2` para el título de la página: rompe el árbol de navegación por encabezados.
