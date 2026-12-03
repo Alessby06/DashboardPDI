@@ -1461,8 +1461,8 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   <!-- ==========================================
        MODAL: FICHA DE INSCRIPCIÓN DE VOLUNTARIO(A) (FICHAS A4 Y A5)
        ========================================== -->
-  <div class="modal-backdrop drawer" id="modalInscripcionVoluntario" role="dialog" aria-modal="true" aria-labelledby="modalInscripcionVoluntarioTitle" aria-hidden="true" inert>
-    <div class="modal-box drawer-box">
+  <div class="modal-backdrop drawer" id="modalInscripcionVoluntario">
+    <div class="modal-box drawer-box" style="display: flex; flex-direction: column; overflow: hidden;">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
         <div>
@@ -1480,57 +1480,66 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
 
       <form id="formInscripcionVoluntario" class="vol-modal-form" data-pdi-on="submit" data-pdi-h="h042">
         <div class="modal-body vol-modal-body">
+          <!-- Foto del voluntario: mismo patrón circular que Colaboradores -->
+          <div class="vol-photo-row">
+            <div
+              id="volFotoBox"
+              class="vol-photo-avatar"
+              data-caja-archivo="volFotoInput"
+              role="button"
+              tabindex="0"
+              aria-label="Subir foto del voluntario"
+              title="Subir o cambiar la foto del voluntario"
+            >
+              <button type="button" id="volFotoQuitarBtn" class="vol-photo-clear" aria-label="Quitar foto del voluntario" title="Quitar foto" hidden>
+                <Icon name="accion.cerrar" size={12} />
+              </button>
+              <div id="volFotoPreview" class="vol-photo-preview">
+                <div class="ficha-photo-icon-wrap">
+                  <Icon name="accion.foto" size={20} />
+                </div>
+              </div>
+              <span class="vol-photo-cam" aria-hidden="true">
+                <Icon name="accion.foto" size={14} />
+              </span>
+              <input type="file" id="volFotoInput" accept="image/*" style="display:none;">
+            </div>
+            <div class="vol-photo-copy">
+              <span class="vol-photo-title">Foto del voluntario(a)</span>
+              <span class="vol-photo-hint">Opcional · se muestra en el padrón</span>
+            </div>
+          </div>
+
           <!-- Sección 1: Datos Personales -->
           <section class="vol-form-group" aria-labelledby="volGrupoPersonal">
             <h4 class="vol-form-group-title" id="volGrupoPersonal">
               <Icon name="persona.usuario" size={14} /> Datos personales del voluntario(a)
             </h4>
-            <div class="ficha-identidad-row">
-              <div class="ficha-photo-column">
-                <div id="volFotoBox" class="photo-uploader-box ficha-photo ficha-photo--profile" data-caja-archivo="volFotoInput" role="button" tabindex="0"
-                  aria-label="Subir foto del voluntario"
-                  title="Haga clic para subir foto del voluntario">
-                  <button type="button" id="volFotoQuitarBtn" class="ficha-photo-clear" aria-label="Quitar foto del voluntario" title="Quitar foto" hidden>
-                    <Icon name="accion.cerrar" size={12} />
-                  </button>
-                  <div id="volFotoPreview" class="ficha-photo-preview">
-                    <div class="ficha-photo-icon-wrap">
-                      <Icon name="accion.foto" size={20} />
-                    </div>
-                    <span class="ficha-photo-title">Foto Voluntario(a)</span>
-                    <span class="ficha-photo-hint">Subir imagen</span>
-                  </div>
-                  <input type="file" id="volFotoInput" accept="image/*" style="display:none;">
-                </div>
+            <div class="vol-form-grid-2">
+              <div>
+                <label for="volInputNombres" class="vol-form-label">Nombres *</label>
+                <input type="text" id="volInputNombres" class="form-control" placeholder="Ej. María Elena" required>
               </div>
-              <div class="ficha-identidad-fields">
-                <div class="vol-form-grid-2">
-                  <div>
-                    <label for="volInputNombres" class="vol-form-label">Nombres *</label>
-                    <input type="text" id="volInputNombres" class="form-control" placeholder="Ej. María Elena" required>
-                  </div>
-                  <div>
-                    <label for="volInputApellidos" class="vol-form-label">Apellidos *</label>
-                    <input type="text" id="volInputApellidos" class="form-control" placeholder="Ej. Gutiérrez Vega" required>
-                  </div>
-                  <div>
-                    <label for="volInputDni" class="vol-form-label">N° DNI / Documento *</label>
-                    <input type="text" id="volInputDni" class="form-control vol-mono" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required>
-                  </div>
-                  <div>
-                    <label for="volInputCelular" class="vol-form-label">N° Celular / WhatsApp</label>
-                    <input type="text" id="volInputCelular" class="form-control" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}">
-                  </div>
-                  <div class="vol-form-span">
-                    <label for="volInputFechaNac" class="vol-form-label">Fecha de Nacimiento</label>
-                    <input type="date" id="volInputFechaNac" class="form-control">
-                  </div>
-                </div>
+              <div>
+                <label for="volInputApellidos" class="vol-form-label">Apellidos *</label>
+                <input type="text" id="volInputApellidos" class="form-control" placeholder="Ej. Gutiérrez Vega" required>
               </div>
-            </div>
-            <div>
-              <label for="volInputDomicilio" class="vol-form-label">Domicilio Actual y Referencia</label>
-              <input type="text" id="volInputDomicilio" class="form-control" placeholder="Mz., Lote, Comité, Asoc. de Vivienda">
+              <div>
+                <label for="volInputDni" class="vol-form-label">N° DNI / Documento *</label>
+                <input type="text" id="volInputDni" class="form-control vol-mono" inputmode="numeric" data-tipo="dni" placeholder="8 dígitos" maxlength="8" pattern="[0-9]{8}" required>
+              </div>
+              <div>
+                <label for="volInputCelular" class="vol-form-label">N° Celular / WhatsApp</label>
+                <input type="text" id="volInputCelular" class="form-control" inputmode="numeric" data-tipo="celular" placeholder="987654321" maxlength="9" pattern="9[0-9]{8}">
+              </div>
+              <div class="vol-form-span">
+                <label for="volInputFechaNac" class="vol-form-label">Fecha de Nacimiento</label>
+                <input type="date" id="volInputFechaNac" class="form-control">
+              </div>
+              <div class="vol-form-span">
+                <label for="volInputDomicilio" class="vol-form-label">Domicilio Actual y Referencia</label>
+                <input type="text" id="volInputDomicilio" class="form-control" placeholder="Mz., Lote, Comité, Asoc. de Vivienda">
+              </div>
             </div>
           </section>
 
