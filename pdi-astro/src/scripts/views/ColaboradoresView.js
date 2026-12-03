@@ -611,8 +611,8 @@ export const ColaboradoresView = {
             <div class="colab-user-cell">
               ${avatar}
               <div class="colab-name-group">
-                <strong class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</strong>
-                <span class="colab-person-name" title="${escapar(c.apellidos)}, ${escapar(c.nombres)}">${escapar(c.apellidos)}, ${escapar(c.nombres)}</span>
+                <strong class="colab-person-name" title="${escapar(c.apellidos)}, ${escapar(c.nombres)}">${escapar(c.apellidos)}, ${escapar(c.nombres)}</strong>
+                <span class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</span>
                 <span class="colab-meta-info">DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</span>
               </div>
             </div>
@@ -700,8 +700,8 @@ export const ColaboradoresView = {
                 ${c.fotoUrl ? `<img src="${escapar(c.fotoUrl)}" alt="">` : (iniciales || 'IE')}
               </div>
               <div>
-                <h4 class="colab-card-title">${escapar(entidadNombre)}</h4>
-                <div class="colab-card-subtitle">${escapar(c.apellidos)}, ${escapar(c.nombres)}</div>
+                <h4 class="colab-card-title">${escapar(c.apellidos)}, ${escapar(c.nombres)}</h4>
+                <div class="colab-card-subtitle">${escapar(entidadNombre)}</div>
               </div>
             </div>
             <span class="chip-colab ${chipClase}">${escapar(c.tipoColaborador)}</span>
