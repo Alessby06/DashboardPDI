@@ -632,11 +632,44 @@
   color: var(--text-muted);
 }
 
-/* Programas Articulados */
+/* Programas Articulados: una sola línea en la tabla. Los chips visibles se
+   recortan y el contador +N abre la ficha, donde están todos. */
 .colab-estrategias {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
+  overflow: hidden;
+}
+
+#tablaColaboradores .badge-estrategia-mini {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 86px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tablaColaboradores .badge-estrategia-mas {
+  flex: 0 0 auto;
+  border-color: var(--border-medium);
+  background: var(--surface);
+  color: var(--text-brand);
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.colab-programa-vacio {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #tablaColaboradores .badge-estrategia-mas:hover {
+    border-color: var(--text-brand);
+    background: var(--surface-hover);
+  }
 }
 
 .badge-estrategia-mini {

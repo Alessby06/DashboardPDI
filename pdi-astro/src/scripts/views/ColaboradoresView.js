@@ -43,6 +43,48 @@ function formatearTelefono(valor) {
   return String(valor || '');
 }
 
+// Nombres cortos para la celda; el nombre completo queda en el title y en la ficha.
+const ETIQUETA_PROGRAMA = {
+  'Desayuno Infantil': 'Desayuno',
+  'Casita del Saber': 'Casita',
+  'Buen Trato en Familia (BTF)': 'BTF',
+  'Juntos Aprendemos en Cristo (JAC)': 'JAC',
+  'Repostería': 'Repostería',
+  'Área Social Pastoral': 'ASP',
+  'Biblioteca Comunitaria': 'Biblioteca',
+};
+
+function etiquetaPrograma(nombre) {
+  const valor = String(nombre || '').trim();
+  if (ETIQUETA_PROGRAMA[valor]) return ETIQUETA_PROGRAMA[valor];
+  // Un programa nuevo pierde el paréntesis y, si hace falta, se recorta con CSS.
+  return valor.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * La celda no puede crecer con cada programa: dos chips cortos y un contador.
+ * El contador abre la ficha de lectura, donde están todos los programas.
+ */
+function programasTablaHtml(colab) {
+  const estrategias = Array.isArray(colab.estrategias)
+    ? colab.estrategias.map((est) => String(est || '').trim()).filter(Boolean)
+    : [];
+  if (!estrategias.length) {
+    return '<span class="colab-programa-vacio">No disponible</span>';
+  }
+
+  const visibles = estrategias.slice(0, 2);
+  const resto = estrategias.length - visibles.length;
+  const chips = visibles.map((est) => (
+    `<span class="badge-estrategia-mini" title="${escapar(est)}">${escapar(etiquetaPrograma(est))}</span>`
+  )).join('');
+
+  if (!resto) return chips;
+
+  const ocultos = `También: ${estrategias.slice(2).join(' · ')}`;
+  return `${chips}<button type="button" class="badge-estrategia-mini badge-estrategia-mas" ${attrsDe(`window.verColaborador('${escapar(colab.id)}')`)} title="${escapar(ocultos)}" aria-label="Ver ${resto} programa${resto === 1 ? '' : 's'} más">+${resto}</button>`;
+}
+
 export const ColaboradoresView = {
   init() {
     this.enlazarEventos();
@@ -536,9 +578,7 @@ export const ColaboradoresView = {
         iconName = 'persona.grupo';
       }
 
-      const estrategiasHtml = (c.estrategias || []).map(est =>
-        `<span class="badge-estrategia-mini">${escapar(est)}</span>`
-      ).join('');
+      const programasHtml = programasTablaHtml(c);
 
       const telefonoPrincipal = c.celular || c.telefonoFijo || '';
       const telefonoVisible = formatearTelefono(telefonoPrincipal);
@@ -577,7 +617,7 @@ export const ColaboradoresView = {
           </td>
           <td>
             <div class="colab-estrategias">
-              ${estrategiasHtml || '<span style="font-size:11px; color:var(--text-dim);">No disponible</span>'}
+              ${programasHtml}
             </div>
           </td>
           <td>
