@@ -61,6 +61,18 @@ function etiquetaPrograma(nombre) {
   return valor.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// El rol completo vive en el title y en la ficha; en la tabla se lee corto.
+const ETIQUETA_ROL = {
+  'Pastor(a) / Líder Comunitario': 'Pastor / Líder',
+  'Facilitador(a) Comunitario(a)': 'Facilitador(a)',
+  'Enlace Parroquial / Iglesia': 'Enlace parroquial',
+};
+
+function etiquetaRol(nombre) {
+  const valor = String(nombre || '').trim();
+  return ETIQUETA_ROL[valor] || valor;
+}
+
 /**
  * La celda no puede crecer con cada programa: dos chips cortos y un contador.
  * El contador abre la ficha de lectura, donde están todos los programas.
@@ -84,7 +96,7 @@ function programasTablaHtml(colab) {
   const ocultos = `También: ${estrategias.slice(2).join(' · ')}`;
   // data-no-motion: es un chip, no un botón de acción. El contrato de botones
   // lo levantaba 1.5 px y el borde superior quedaba recortado en la fila.
-  return `${chips}<button type="button" class="badge-estrategia-mini badge-estrategia-mas" data-no-motion ${attrsDe(`window.verColaborador('${escapar(colab.id)}')`)} title="${escapar(ocultos)}" aria-label="Ver ${resto} programa${resto === 1 ? '' : 's'} más">+${resto}</button>`;
+  return `${chips}<button type="button" class="colab-programa-mas" data-no-motion ${attrsDe(`window.verColaborador('${escapar(colab.id)}')`)} title="${escapar(ocultos)}" aria-label="Ver ${resto} programa${resto === 1 ? '' : 's'} más">+${resto}</button>`;
 }
 
 export const ColaboradoresView = {
@@ -612,8 +624,8 @@ export const ColaboradoresView = {
             <div class="colab-district-tag">${escapar(c.distrito || '')}</div>
           </td>
           <td>
-            <span class="chip-colab ${chipClase}">
-              ${escapar(c.tipoColaborador)}
+            <span class="chip-colab ${chipClase}" title="${escapar(c.tipoColaborador)}">
+              ${escapar(etiquetaRol(c.tipoColaborador))}
             </span>
             ${c.denominacion ? `<div class="colab-subdetail">${escapar(c.denominacion)}</div>` : ''}
           </td>
@@ -631,8 +643,8 @@ export const ColaboradoresView = {
             </div>
           </td>
           <td>
-            <span class="colab-status ${estado === 'Activo' ? 'is-active' : 'is-off'}">
-              <span class="colab-status-dot"></span>${escapar(estado)}
+            <span class="status-mark ${estado === 'Activo' ? 'status-mark--ok' : 'status-mark--idle'}">
+              <span class="status-mark-dot"></span>${escapar(estado)}
             </span>
           </td>
           <td>

@@ -226,35 +226,6 @@
   color: var(--text-muted);
 }
 
-/* Estado operativo en la tabla. */
-.colab-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.colab-status.is-active {
-  background: var(--gt-green-bg, var(--surface-2));
-  color: var(--gt-green, var(--text-muted));
-}
-
-.colab-status.is-off {
-  background: var(--surface-2);
-  color: var(--text-dim);
-}
-
-.colab-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: currentColor;
-}
-
 /* Contacto en texto, como Padrón y Voluntariados. */
 .colab-contact {
   display: flex;
@@ -387,9 +358,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
@@ -397,19 +368,16 @@
 .chip-colab--colegio {
   background: var(--colab-colegio-bg);
   color: var(--colab-colegio-text);
-  border: 1px solid var(--border-subtle);
 }
 
 .chip-colab--iglesia {
   background: var(--colab-iglesia-bg);
   color: var(--colab-iglesia-text);
-  border: 1px solid var(--border-medium);
 }
 
 .chip-colab--pdi {
   background: var(--colab-pdi-bg);
   color: var(--colab-pdi-text);
-  border: 1px solid var(--border-subtle);
 }
 
 .colab-subdetail {
@@ -448,25 +416,39 @@
      línea. El ajuste horizontal lo hace el propio chip (min-width + ellipsis). */
 }
 
+/* El chip de rol no puede dictar el ancho mínimo de la columna: si el texto
+   largo manda, la columna se come a Programas. Se recorta dentro de su celda
+   y el rol completo queda en el title. */
+#tablaColaboradores .chip-colab {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
 #tablaColaboradores .badge-estrategia-mini {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 86px;
   overflow: hidden;
   text-overflow: ellipsis;
+  border: 0;
 }
 
-#tablaColaboradores .badge-estrategia-mas {
+#tablaColaboradores .colab-programa-mas {
   flex: 0 0 auto;
-  border-color: var(--chart-blue-border);
-  background: var(--surface);
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--text-brand);
   font-family: inherit;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
 }
 
 .colab-programa-vacio {
@@ -475,28 +457,24 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* El contador se tiñe con la familia del texto, no con un borde oscuro:
-     sigue leyéndose como un chip más, no como un botón pegado encima. */
-  #tablaColaboradores .badge-estrategia-mas:hover {
-    border-color: var(--chart-blue);
-    background: var(--brand-soft);
+  #tablaColaboradores .colab-programa-mas:hover {
+    text-decoration: underline;
   }
 }
 
-#tablaColaboradores .badge-estrategia-mas:active {
-  background: var(--chart-blue-border);
+#tablaColaboradores .colab-programa-mas:active {
+  color: var(--text-main);
 }
 
-/* Red de seguridad: aunque otro script vuelva a marcar el chip como botón,
-   la celda no se mueve (el id gana a las repeticiones de .pdi-motion).
-   El realce de color sigue siendo la señal. */
+/* Red de seguridad: el contador no mueve la celda al pulsarse. */
 #tablaColaboradores .colab-estrategias .pdi-motion {
   transform: none;
 }
 
-#tablaColaboradores .badge-estrategia-mas:focus-visible {
+#tablaColaboradores .colab-programa-mas:focus-visible {
   outline: 2px solid var(--chart-blue);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .badge-estrategia-mini {
