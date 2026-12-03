@@ -326,7 +326,7 @@
 
 #tablaColaboradores .row-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 @media (hover: hover) and (pointer: fine) {
