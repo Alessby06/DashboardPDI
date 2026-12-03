@@ -212,9 +212,13 @@ import Icon from './Icon.astro';
     }
     if (salir && !salir.dataset.listener) {
       salir.dataset.listener = '1';
-      salir.addEventListener('click', () => {
-        window.PDI?.Auth?.cerrarSesion?.();
-        window.location.replace('/login');
+      salir.addEventListener('click', async () => {
+        salir.disabled = true;
+        try {
+          await window.PDI?.Auth?.cerrarSesion?.();
+        } finally {
+          window.location.replace('/login');
+        }
       });
     }
     const contenedor = document.getElementById('topbarPerfil');

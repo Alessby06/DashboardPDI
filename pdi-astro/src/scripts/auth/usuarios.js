@@ -172,17 +172,22 @@ export async function autenticar(usuario, clave, codigo = "") {
 }
 
 /**
- * Cierra la sesión: borra las marcas locales y avisa al servidor para que
- * retire la cookie HttpOnly. No espera la respuesta para no retrasar la salida.
+ * Cierra la sesión: borra las marcas locales y espera a que el servidor
+ * retire la cookie HttpOnly (con un límite de 2 s para no colgar la salida)
+ * antes de navegar a /login, evitando que /login reingrese al dashboard.
  */
-export function cerrarSesion() {
+export async function cerrarSesion() {
   limpiarMarcas();
   try {
-    fetch("/api/cuenta/logout", {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
+    await fetch("/api/cuenta/logout", {
       method: "POST",
       credentials: "same-origin",
       keepalive: true,
+      signal: ctrl?.signal,
     }).catch(() => {});
+    if (timer) clearTimeout(timer);
   } catch (e) {}
 }
 
