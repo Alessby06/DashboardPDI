@@ -961,58 +961,91 @@ export const VoluntariadosView = {
     }
   },
 
-  // Modal Ficha y Credencial del Voluntario
+  // Ficha de lectura del voluntario(a): mismo esqueleto que colaboradores.
   openModalFicha(id) {
     const vol = VoluntarioModel.getById(id);
-    if (!vol) return;
+    const modal = document.getElementById("modalFichaVoluntario");
+    if (!vol || !modal) return;
 
-    const avatarEl = document.getElementById("fichaVolAvatar");
-    if (avatarEl) {
-      avatarEl.innerHTML = vol.fotoUrl
-        ? `<img src="${escapar(vol.fotoUrl)}" alt="" style="width:100%; height:100%; object-fit:cover;">`
-        : iconHtml("persona.usuario", { size: 22 });
+    // Si la ficha ya está abierta (por ejemplo al acreditar una canasta), el
+    // disparador original sigue siendo el ojo de la fila, no un botón interno.
+    if (!modal.classList.contains("open")) {
+      this._fichaDisparador = document.activeElement;
     }
 
-    this._setTxt("fichaVolNombreCompleto", `${vol.nombres} ${vol.apellidos}`);
-    this._setTxt("fichaVolCodigo", vol.codigo);
-    this._setTxt("fichaVolDni", vol.dni);
-    this._setTxt("fichaVolCelular", vol.celular || "Sin teléfono");
-    this._setTxt("fichaVolEdad", `${vol.edad} años (${vol.fechaNacimiento || 'Fecha N/A'})`);
-    this._setTxt("fichaVolDomicilio", vol.domicilio || "No registrado");
-    this._setTxt("fichaVolSede", vol.sedeEtiqueta || `${vol.sedeAsignada} (${vol.distrito})`);
-    this._setTxt("fichaVolServicio", vol.servicio);
-    this._setTxt("fichaVolRol", vol.rol);
-    this._setTxt("fichaVolEstrategia", `${vol.estrategia} &bull; ${vol.tipoVoluntariado}`);
-    this._setTxt("fichaVolDisponibilidad", vol.disponibilidad || "Estándar");
-    this._setTxt("fichaVolObservaciones", vol.observaciones || "Sin observaciones registradas.");
-    this._setTxt("fichaVolFechaIngreso", vol.fechaIngreso || "No registrada");
-    this._setTxt("fichaVolCanastasCount", `${vol.canastasRecibidas || 0} canastas entregadas`);
-
-    const estadoBadge = document.getElementById("fichaVolEstadoBadge");
-    if (estadoBadge) {
-      const tono = vol.estado === "Activo" ? "ok" : (vol.estado === "En Pausa" ? "warn" : "idle");
-      estadoBadge.className = `status-mark status-mark--${tono}`;
-      const label = estadoBadge.lastElementChild;
-      if (label) label.textContent = vol.estado;
+    const iniciales = `${(vol.nombres || "").charAt(0)}${(vol.apellidos || "").charAt(0)}`.toUpperCase();
+    const foto = document.getElementById("fichaVolFoto");
+    if (foto) {
+      foto.innerHTML = vol.fotoUrl
+        ? `<img src="${escapar(vol.fotoUrl)}" alt="">`
+        : `<span class="read-initials">${escapar(iniciales || "IE")}</span>`;
     }
 
-    // Capacitaciones list
-    const capListEl = document.getElementById("fichaVolCapacitacionesList");
-    if (capListEl) {
-      const caps = vol.capacitaciones || [];
-      if (caps.length === 0) {
-        capListEl.innerHTML = `<div style="font-size: 12px; color: var(--text-dim); padding: 6px 0;">No registra capacitaciones oficiales aún.</div>`;
+    const set = (idDestino, texto) => {
+      const el = document.getElementById(idDestino);
+      if (el) el.textContent = texto || "—";
+    };
+
+    set("fichaVolNombre", `${vol.nombres || ""} ${vol.apellidos || ""}`.trim());
+    set("fichaVolCodigoHeader", [vol.codigo, vol.sedeAsignada].filter(Boolean).join(" · "));
+    set("fichaVolCodigoRail", vol.codigo || "");
+    set("fichaVolDni", vol.dni || "Sin DNI");
+    set("fichaVolEdad", vol.edad
+      ? `${vol.edad} años${vol.fechaNacimiento ? ` (${vol.fechaNacimiento})` : ""}`
+      : "No registrada");
+    set("fichaVolIngreso", vol.fechaIngreso || "No registrado");
+    set("fichaVolSede", vol.sedeEtiqueta || [vol.sedeAsignada, vol.distrito].filter(Boolean).join(" · ") || "Sin sede");
+    set("fichaVolServicio", vol.servicio || "Sin servicio");
+    set("fichaVolRol", vol.rol || "Sin rol");
+    set("fichaVolEstrategia", vol.estrategia || "No registrada");
+    set("fichaVolTipo", vol.tipoVoluntariado || "No registrado");
+    set("fichaVolDisponibilidad", vol.disponibilidad || "No registrada");
+    set("fichaVolDomicilio", vol.domicilio || "No registrado");
+    set("fichaVolObservaciones", vol.observaciones || "Sin observaciones registradas.");
+
+    const estado = document.getElementById("fichaVolEstado");
+    if (estado) {
+      const valor = vol.estado || "Activo";
+      const tono = valor === "Activo" ? "is-active" : (valor === "En Pausa" ? "is-paused" : "is-off");
+      estado.className = `read-status ${tono}`;
+      estado.innerHTML = `<span class="read-status-dot"></span>${escapar(valor)}`;
+    }
+
+    const celular = document.getElementById("fichaVolCelular");
+    if (celular) {
+      const limpio = String(vol.celular || "").replace(/[^\d+]/g, "");
+      celular.innerHTML = limpio
+        ? `<a href="tel:${escapar(limpio)}">${escapar(vol.celular)}</a>`
+        : "Sin teléfono";
+    }
+
+    const whatsapp = document.getElementById("fichaVolWhatsapp");
+    if (whatsapp) {
+      const limpio = String(vol.celular || "").replace(/\D/g, "");
+      if (limpio.length === 9 && limpio.startsWith("9")) {
+        const texto = encodeURIComponent(`Hola ${vol.nombres || ""}, le escribimos del Programa Desarrollo Infantil PDI`);
+        whatsapp.href = `https://wa.me/51${limpio}?text=${texto}`;
+        whatsapp.hidden = false;
       } else {
-        capListEl.innerHTML = caps.map(c => `
-          <div style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; color: var(--text-main);">
-            ${iconHtml("accion.confirmar", { size: 14, style: "color: var(--text-brand); flex-shrink: 0;" })}
-            <span>${escapar(c)}</span>
-          </div>
-        `).join("");
+        whatsapp.removeAttribute("href");
+        whatsapp.hidden = true;
       }
     }
 
-    // Action buttons inside modal
+    const canastas = document.getElementById("fichaVolCanastas");
+    if (canastas) {
+      const total = Number(vol.canastasRecibidas) || 0;
+      canastas.textContent = `${total} canasta${total === 1 ? "" : "s"} entregada${total === 1 ? "" : "s"}`;
+    }
+
+    const caps = document.getElementById("fichaVolCapacitacionesList");
+    if (caps) {
+      const lista = Array.isArray(vol.capacitaciones) ? vol.capacitaciones : [];
+      caps.innerHTML = lista.length
+        ? lista.map((cap) => `<span class="read-chip" title="${escapar(cap)}">${escapar(cap)}</span>`).join("")
+        : `<span class="read-text">Sin capacitaciones registradas.</span>`;
+    }
+
     const btnCap = document.getElementById("btnFichaVolRegistrarCap");
     if (btnCap) {
       btnCap.onclick = () => {
@@ -1039,7 +1072,7 @@ export const VoluntariadosView = {
           const total = updated.canastasRecibidas;
           ToastView.show("Canasta Entregada", `Se acreditó una canasta de estímulo a ${vol.nombres} ${vol.apellidos} (Total: ${total}).`, "success");
           if (AuditModel && AuditModel.log) {
-            AuditModel.log("Sistema", "Coordinación", "Entrega de Canasta", vol.codigo, `Canasta entregada a ${vol.nombres} ${vol.apellidos}`, null, null, [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '));
+            AuditModel.log("Sistema", "Coordinación", "Entrega de Canasta", vol.codigo, `Canasta entregada a ${vol.nombres} ${vol.apellidos}`, null, null, [vol.sedeAsignada, vol.distrito].filter(Boolean).join(" · "));
           }
         } finally {
           this._guardandoCanasta = false;
@@ -1056,13 +1089,45 @@ export const VoluntariadosView = {
       };
     }
 
-    const modal = document.getElementById("modalFichaVoluntario");
-    if (modal) modal.classList.add("open");
+    const cerrar = document.getElementById("btnCerrarFichaVol");
+    if (cerrar) cerrar.onclick = () => this.closeModalFicha();
+    const cerrarPie = document.getElementById("btnCerrarFichaVolPie");
+    if (cerrarPie) cerrarPie.onclick = () => this.closeModalFicha();
+
+    // En escritorio el velo no lo cierra SheetController: lo hace la vista.
+    modal.onclick = (evento) => {
+      if (evento.target === modal) this.closeModalFicha();
+    };
+
+    modal.removeAttribute("inert");
+    modal.removeAttribute("aria-hidden");
+    modal.classList.add("open");
+
+    requestAnimationFrame(() => {
+      // En móvil SheetController oculta la X: el foco va a la hoja.
+      const cerrar = document.getElementById("btnCerrarFichaVol");
+      const caja = modal.querySelector(".modal-box");
+      const destino = cerrar && getComputedStyle(cerrar).display !== "none" ? cerrar : caja;
+      destino?.focus({ preventScroll: true });
+    });
   },
 
   closeModalFicha() {
     const modal = document.getElementById("modalFichaVoluntario");
-    if (modal) modal.classList.remove("open");
+    if (!modal) return;
+
+    modal.classList.remove("open");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+
+    const body = modal.querySelector(".read-body");
+    if (body) body.scrollTop = 0;
+
+    const disparador = this._fichaDisparador;
+    this._fichaDisparador = null;
+    if (disparador?.isConnected && typeof disparador.focus === "function") {
+      disparador.focus({ preventScroll: true });
+    }
   },
 
   // Modal Registrar Capacitación (Ficha A6)

@@ -1629,111 +1629,113 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   </div>
 
   <!-- ==========================================
-       MODAL: FICHA INTEGRAL Y CREDENCIAL DEL VOLUNTARIO(A)
+       MODAL: FICHA DE LECTURA DEL VOLUNTARIO(A)
        ========================================== -->
-  <div class="modal-backdrop drawer" id="modalFichaVoluntario">
-    <div class="modal-box drawer-box drawer-read" style="display: flex; flex-direction: column; overflow: hidden;">
+  <div
+    class="modal-backdrop drawer"
+    id="modalFichaVoluntario"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="fichaVolTitle"
+    aria-hidden="true"
+    inert
+  >
+    <div class="modal-box drawer-box drawer-read" tabindex="-1"
+      style="display: flex; flex-direction: column; overflow: hidden;">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div id="fichaVolAvatar" style="width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--gt-green-bg); border: 1px solid var(--gt-green-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: var(--text-brand); flex-shrink: 0; overflow: hidden;">
-            <Icon name="persona.usuario" size={22} />
-          </div>
-          <div>
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: var(--text-main);" id="fichaVolNombreCompleto">
-                María Elena Gutiérrez Vega
-              </h3>
-              <span class="status-mark status-mark--ok" id="fichaVolEstadoBadge">
-                <span class="status-mark-dot" aria-hidden="true"></span>
-                <span>Activo</span>
-              </span>
-            </div>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
-              Código: <strong id="fichaVolCodigo" style="font-family: var(--mono-font); color: var(--text-brand);">VOL-2026-001</strong> &bull; DNI: <span id="fichaVolDni">41892341</span>
-            </p>
-          </div>
+        <div>
+          <h3 id="fichaVolTitle" class="read-title">Ficha de voluntario(a)</h3>
+          <p class="read-sub" id="fichaVolCodigoHeader">—</p>
         </div>
-        <button type="button" class="btn-close-modal" data-pdi-on="click" data-pdi-h="h044" aria-label="Cerrar ficha de voluntario">
+        <button type="button" class="btn-close-modal" id="btnCerrarFichaVol" aria-label="Cerrar ficha del voluntario">
           <Icon name="accion.cerrar" size={18} />
         </button>
       </div>
 
-      <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-        <!-- Fila de Asignación y Ubicación -->
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Sede y Distrito Asignado</div>
-            <strong style="font-size: 13.5px; color: var(--text-main);" id="fichaVolSede">Año Nuevo (Comas)</strong>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="fichaVolEstrategia">Atención Fija &bull; Distribución y Cocina</div>
-          </div>
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Servicio y Rol Oficial</div>
-            <strong style="font-size: 13.5px; color: var(--text-brand);" id="fichaVolServicio">Desayuno Infantil</strong>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="fichaVolRol">Voluntaria Responsable de Sede</div>
-          </div>
-        </div>
-
-        <!-- Contacto y Datos Personales -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Teléfono de Contacto</div>
-            <div style="font-size: 13px; color: var(--text-main); font-weight: 600;" id="fichaVolCelular">987342119</div>
-          </div>
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Edad / Cumpleaños</div>
-            <div style="font-size: 13px; color: var(--text-main);" id="fichaVolEdad">37 años (1988-05-14)</div>
-          </div>
-          <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Canastas de Estímulo</div>
-            <div style="font-size: 13px; color: var(--text-info); font-weight: 700;" id="fichaVolCanastasCount">3 canastas entregadas</div>
-          </div>
-        </div>
-
-        <!-- Domicilio y Disponibilidad -->
-        <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px;">
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">Domicilio Registrado</div>
-          <div style="font-size: 12.5px; color: var(--text-main);" id="fichaVolDomicilio">Mz. 4W Lt. 32, Comité 12, A.H. Año Nuevo Sector B</div>
-          
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-top: 10px; margin-bottom: 4px;">Horarios y Disponibilidad</div>
-          <div style="font-size: 12.5px; color: var(--text-main);" id="fichaVolDisponibilidad">Lunes a Viernes (7:00 AM - 10:30 AM)</div>
-
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-top: 10px; margin-bottom: 4px;">Notas y Observaciones de Campo</div>
-          <div style="font-size: 12.5px; color: var(--text-muted);" id="fichaVolObservaciones">Coordina recepción y distribución de raciones calientes en el Comedor San Benito.</div>
-        </div>
-
-        <!-- Plan de Capacitaciones Oficiales Asistidas (Ficha A6) -->
-        <div style="background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="font-size: 12px; text-transform: uppercase; font-weight: 700; color: var(--text-brand); letter-spacing: 0.5px;">
-              Capacitaciones y Talleres Asistidos (Ficha A6)
+      <div class="modal-body read-body">
+        <div class="read-grid">
+          <aside class="read-rail">
+            <div class="read-photo" id="fichaVolFoto"></div>
+            <h4 class="read-name" id="fichaVolNombre"></h4>
+            <span class="read-status is-active" id="fichaVolEstado"></span>
+            <span class="read-code" id="fichaVolCodigoRail"></span>
+            <div class="read-actions">
+              <a class="read-action" id="fichaVolWhatsapp" href="#" target="_blank"
+                rel="noopener noreferrer" hidden>
+                <Icon name="dispositivo.movil" size={14} />
+                <span>WhatsApp</span>
+              </a>
+              <button type="button" class="read-action primary" id="btnFichaVolEditar">
+                <Icon name="accion.editar" size={14} />
+                <span>Editar ficha</span>
+              </button>
             </div>
-            <button type="button" class="btn-action" style="padding: 3px 8px; font-size: 11.5px;" id="btnFichaVolRegistrarCap">
-              + Registrar Taller
-            </button>
-          </div>
-          <div id="fichaVolCapacitacionesList">
-            <!-- Inyectado dinámicamente -->
+          </aside>
+
+          <div class="read-main">
+            <section class="read-section">
+              <h5 class="read-label">Identidad</h5>
+              <table class="read-table">
+                <tbody>
+                  <tr><th scope="row">DNI</th><td id="fichaVolDni" class="read-mono">—</td></tr>
+                  <tr><th scope="row">Edad / cumpleaños</th><td id="fichaVolEdad">—</td></tr>
+                  <tr><th scope="row">Ingreso</th><td id="fichaVolIngreso">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="read-section">
+              <h5 class="read-label">Sede y servicio</h5>
+              <table class="read-table">
+                <tbody>
+                  <tr><th scope="row">Sede</th><td id="fichaVolSede">—</td></tr>
+                  <tr><th scope="row">Servicio</th><td id="fichaVolServicio">—</td></tr>
+                  <tr><th scope="row">Rol</th><td id="fichaVolRol">—</td></tr>
+                  <tr><th scope="row">Estrategia</th><td id="fichaVolEstrategia">—</td></tr>
+                  <tr><th scope="row">Tipo</th><td id="fichaVolTipo">—</td></tr>
+                  <tr><th scope="row">Disponibilidad</th><td id="fichaVolDisponibilidad">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="read-section">
+              <h5 class="read-label">Contacto</h5>
+              <table class="read-table">
+                <tbody>
+                  <tr><th scope="row">Celular</th><td id="fichaVolCelular">—</td></tr>
+                  <tr><th scope="row">Domicilio</th><td id="fichaVolDomicilio">—</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="read-section">
+              <h5 class="read-label">Participación</h5>
+              <table class="read-table">
+                <tbody>
+                  <tr><th scope="row">Canastas</th><td id="fichaVolCanastas">—</td></tr>
+                  <tr>
+                    <th scope="row">Capacitaciones</th>
+                    <td><div class="read-chips" id="fichaVolCapacitacionesList"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="read-section-actions">
+                <button type="button" class="read-inline-action" id="btnFichaVolRegistrarCap">+ Registrar taller</button>
+                <button type="button" class="read-inline-action" id="btnFichaVolEntregarCanasta">Entregar canasta</button>
+              </div>
+            </section>
+
+            <section class="read-section">
+              <h5 class="read-label">Notas</h5>
+              <p class="read-text" id="fichaVolObservaciones">—</p>
+            </section>
           </div>
         </div>
       </div>
 
-      <div class="modal-footer modal-caso-footer">
-        <div class="modal-caso-footer-left">
-          <button type="button" class="btn-action btn-secondary" id="btnFichaVolEntregarCanasta">
-            <Icon name="accion.archivar" size={15} />
-            <span>Registrar Entrega de Canasta</span>
-          </button>
-        </div>
-        <div class="modal-caso-footer-right">
-          <button type="button" class="btn-action btn-secondary" data-pdi-on="click" data-pdi-h="h044">
-            Cerrar
-          </button>
-          <button type="button" class="btn-action primary" id="btnFichaVolEditar">
-            <Icon name="accion.editar" size={15} />
-            <span>Editar Datos</span>
-          </button>
-        </div>
+      <div class="modal-footer read-footer">
+        <button type="button" class="btn-action secondary" id="btnCerrarFichaVolPie">Cerrar</button>
       </div>
     </div>
   </div>
@@ -2420,12 +2422,13 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
   <!-- Drawer de lectura: ficha del colaborador (ojo) -->
   <div class="modal-backdrop drawer" id="modalColaboradorVer" role="dialog" aria-modal="true"
     aria-labelledby="modalColabVerTitle" aria-hidden="true" inert>
-    <div class="modal-box drawer-box drawer-read" style="display:flex; flex-direction:column; overflow:hidden;">
+    <div class="modal-box drawer-box drawer-read" tabindex="-1"
+      style="display:flex; flex-direction:column; overflow:hidden;">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
         <div>
-          <h3 id="modalColabVerTitle" class="colab-drawer-title">Ficha de colaborador</h3>
-          <p class="colab-drawer-sub" id="colabVerCodigo">—</p>
+          <h3 id="modalColabVerTitle" class="read-title">Ficha de colaborador</h3>
+          <p class="read-sub" id="colabVerCodigo">—</p>
         </div>
         <button type="button" class="btn-close-modal" id="btnCerrarColabVer"
           aria-label="Cerrar ficha del colaborador">
@@ -2433,57 +2436,57 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         </button>
       </div>
 
-      <div class="modal-body colab-ver-body">
-        <div class="colab-ver-grid">
-          <aside class="colab-ver-rail">
-            <div class="colab-ver-photo" id="colabVerFoto"></div>
-            <h4 class="colab-ver-name" id="colabVerNombre"></h4>
-            <span class="colab-status is-active" id="colabVerEstado"></span>
-            <span class="colab-ver-code" id="colabVerCodigoRail"></span>
-            <div class="colab-ver-actions">
-              <a class="colab-ver-action" id="colabVerWhatsapp" href="#" target="_blank"
+      <div class="modal-body read-body">
+        <div class="read-grid">
+          <aside class="read-rail">
+            <div class="read-photo" id="colabVerFoto"></div>
+            <h4 class="read-name" id="colabVerNombre"></h4>
+            <span class="read-status is-active" id="colabVerEstado"></span>
+            <span class="read-code" id="colabVerCodigoRail"></span>
+            <div class="read-actions">
+              <a class="read-action" id="colabVerWhatsapp" href="#" target="_blank"
                 rel="noopener noreferrer" hidden>
                 <Icon name="dispositivo.movil" size={14} />
                 <span>WhatsApp</span>
               </a>
-              <a class="colab-ver-action" id="colabVerCorreo" href="#" target="_blank"
+              <a class="read-action" id="colabVerCorreo" href="#" target="_blank"
                 rel="noopener noreferrer" hidden>
                 <Icon name="comunicacion.enviar" size={14} />
                 <span>Correo</span>
               </a>
-              <button type="button" class="colab-ver-action primary" id="btnEditarDesdeVer">
+              <button type="button" class="read-action primary" id="btnEditarDesdeVer">
                 <Icon name="accion.editar" size={14} />
                 <span>Editar ficha</span>
               </button>
             </div>
           </aside>
 
-          <div class="colab-ver-main">
-            <section class="colab-ver-section">
-              <h5 class="colab-ver-label">Identidad</h5>
-              <table class="colab-ver-table">
+          <div class="read-main">
+            <section class="read-section">
+              <h5 class="read-label">Identidad</h5>
+              <table class="read-table">
                 <tbody>
                   <tr><th scope="row">Institución</th><td id="colabVerInstitucion">—</td></tr>
                   <tr><th scope="row">Rol</th><td id="colabVerRol">—</td></tr>
-                  <tr><th scope="row">DNI</th><td id="colabVerDni" class="colab-ver-mono">—</td></tr>
+                  <tr><th scope="row">DNI</th><td id="colabVerDni" class="read-mono">—</td></tr>
                   <tr><th scope="row">Ingreso</th><td id="colabVerIngreso">—</td></tr>
                 </tbody>
               </table>
             </section>
 
-            <section class="colab-ver-section">
-              <h5 class="colab-ver-label">Sede y programas</h5>
-              <table class="colab-ver-table">
+            <section class="read-section">
+              <h5 class="read-label">Sede y programas</h5>
+              <table class="read-table">
                 <tbody>
                   <tr><th scope="row">Sede</th><td id="colabVerSede">—</td></tr>
-                  <tr><th scope="row">Programas</th><td><div class="colab-ver-chips" id="colabVerProgramas"></div></td></tr>
+                  <tr><th scope="row">Programas</th><td><div class="read-chips" id="colabVerProgramas"></div></td></tr>
                 </tbody>
               </table>
             </section>
 
-            <section class="colab-ver-section">
-              <h5 class="colab-ver-label">Contacto</h5>
-              <table class="colab-ver-table">
+            <section class="read-section">
+              <h5 class="read-label">Contacto</h5>
+              <table class="read-table">
                 <tbody>
                   <tr><th scope="row">Celular</th><td id="colabVerCelular">—</td></tr>
                   <tr><th scope="row">Correo</th><td id="colabVerEmail">—</td></tr>
@@ -2492,15 +2495,15 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
               </table>
             </section>
 
-            <section class="colab-ver-section">
-              <h5 class="colab-ver-label">Notas</h5>
-              <p class="colab-ver-text" id="colabVerNotas">—</p>
+            <section class="read-section">
+              <h5 class="read-label">Notas</h5>
+              <p class="read-text" id="colabVerNotas">—</p>
             </section>
           </div>
         </div>
       </div>
 
-      <div class="modal-footer colab-modal-footer">
+      <div class="modal-footer read-footer">
         <button type="button" class="btn-action secondary" id="btnCerrarColabVerPie">Cerrar</button>
       </div>
     </div>

@@ -1056,8 +1056,11 @@ export const ColaboradoresView = {
     modal.classList.add('open', 'active');
 
     requestAnimationFrame(() => {
+      // En móvil SheetController oculta la X: el foco va a la hoja.
       const cerrar = document.getElementById('btnCerrarColabVer');
-      if (cerrar) cerrar.focus({ preventScroll: true });
+      const caja = modal.querySelector('.modal-box');
+      const destino = cerrar && getComputedStyle(cerrar).display !== 'none' ? cerrar : caja;
+      destino?.focus({ preventScroll: true });
     });
   },
 
@@ -1082,8 +1085,8 @@ export const ColaboradoresView = {
     const estado = document.getElementById('colabVerEstado');
     if (estado) {
       const activo = (colab.estado || 'Activo') === 'Activo';
-      estado.className = `colab-status ${activo ? 'is-active' : 'is-off'}`;
-      estado.innerHTML = `<span class="colab-status-dot"></span>${escapar(colab.estado || 'Activo')}`;
+      estado.className = `read-status ${activo ? 'is-active' : 'is-off'}`;
+      estado.innerHTML = `<span class="read-status-dot"></span>${escapar(colab.estado || 'Activo')}`;
     }
 
     set('colabVerInstitucion', colab.institucion || 'No registrada');

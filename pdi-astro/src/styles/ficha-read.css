@@ -1,0 +1,320 @@
+/* ===========================================================================
+   FICHA DE LECTURA COMPARTIDA
+   ---------------------------------------------------------------------------
+   El mismo esqueleto para colaboradores y voluntariados: riel de identidad,
+   secciones de datos y acciones rÃ¡pidas. El contenido cambia; el ritmo no.
+
+   Vive aparte de views-colaboradores.css porque lo importan las dos pÃ¡ginas.
+   Las clases no llevan prefijo de mÃ³dulo a propÃ³sito: describen la pieza, no
+   la entidad que la usa.
+   =========================================================================== */
+
+.read-body {
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+.read-title {
+  margin: 0;
+}
+
+.read-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.read-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+}
+
+.read-grid {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.read-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding-right: 18px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.read-photo {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-2);
+}
+
+.read-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.read-initials {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.read-name {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.read-code {
+  color: var(--text-dim);
+  font-family: var(--mono-font, monospace);
+  font-size: 10.5px;
+}
+
+.read-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.read-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.read-action.primary {
+  border-color: transparent;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.read-action[hidden] {
+  display: none;
+}
+
+.read-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.read-label {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.read-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.read-table th,
+.read-table td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.read-table th {
+  width: 34%;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.read-table td {
+  color: var(--text);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.read-table tr:last-child th,
+.read-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.read-table td.read-mono {
+  color: var(--text-muted);
+  font-family: var(--mono-font, monospace);
+  font-size: 11.5px;
+}
+
+.read-table a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.read-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.read-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.read-text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.read-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.read-inline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.read-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.read-status.is-active {
+  background: var(--gt-green-bg, var(--surface-2));
+  color: var(--gt-green, var(--text-muted));
+}
+
+.read-status.is-paused {
+  background: var(--status-warning-bg);
+  color: var(--text-warning);
+}
+
+.read-status.is-off {
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.read-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .read-table a:hover {
+    color: var(--text-brand);
+    text-decoration: underline;
+  }
+
+  .read-action:hover {
+    background: var(--surface-2);
+  }
+
+  .read-action.primary:hover {
+    background: var(--action-hover);
+  }
+
+  .read-inline-action:hover {
+    background: var(--surface-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .read-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .read-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0 0 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .read-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .read-action {
+    width: auto;
+  }
+
+  .read-name {
+    flex: 1 1 120px;
+  }
+}
