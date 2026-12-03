@@ -22,6 +22,10 @@ const { active = false } = Astro.props;
                   </div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" class="btn-action secondary pdi-motion" id="btnReporteJac">
+                    <Icon name="archivo.documento" size={14} />
+                    <span>Reportes</span>
+                  </button>
                   <button type="button" class="btn-action secondary pdi-motion" id="btnVolverKanbanDesdeJac">
                     <Icon name="accion.volver" size={14} />
                     <span>Volver al Tablero</span>
@@ -30,7 +34,7 @@ const { active = false } = Astro.props;
               </div>
 
               <!-- Resumen de impacto JAC -->
-              <div class="social-stats-row">
+              <div class="social-stats-row social-stats-row--5">
                 <div class="social-stat-card">
                   <span class="social-stat-label">Encuentros JAC Realizados</span>
                   <span class="social-stat-val" id="statJacEncuentros">0</span>
@@ -46,6 +50,10 @@ const { active = false } = Astro.props;
                 <div class="social-stat-card">
                   <span class="social-stat-label">Iglesias / Aliados JAC</span>
                   <span class="social-stat-val" id="statJacAliados">0</span>
+                </div>
+                <div class="social-stat-card">
+                  <span class="social-stat-label">NNA únicos</span>
+                  <span class="social-stat-val text-favorable" id="statJacCobertura">0</span>
                 </div>
               </div>
 
@@ -242,6 +250,70 @@ const { active = false } = Astro.props;
                   <div class="modal-footer">
                     <button type="button" class="btn-action btn-secondary" id="btnCancelarEstadoJac">Cancelar</button>
                     <button type="button" class="btn-action primary" id="btnGuardarEstadoJac">Guardar</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: reportes JAC por sede y mes -->
+              <div class="modal-backdrop drawer" id="drawerReporteJac" inert aria-hidden="true">
+                <div class="modal-box drawer-box" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Reportes JAC</h3>
+                      <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Encuentros, cobertura única de NNA y exportación por sede/mes.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarReporteJac" aria-label="Cerrar">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;">
+                    <div class="btf-form-row-3">
+                      <div class="form-group">
+                        <label for="reporteJacMes" class="form-label">Mes</label>
+                        <input type="month" id="reporteJacMes" class="form-control" />
+                      </div>
+                      <div class="form-group">
+                        <label for="reporteJacSede" class="form-label">Sede</label>
+                        <select id="reporteJacSede" class="form-control">
+                          <option value="">Todas las sedes</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="justify-content: flex-end;">
+                        <button type="button" class="btn-action secondary" id="btnReporteJacActualizar">Actualizar</button>
+                      </div>
+                    </div>
+                    <div class="social-stats-row" style="margin-bottom: 0;">
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Encuentros</span>
+                        <span class="social-stat-val" id="reporteJacSesiones">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">NNA únicos</span>
+                        <span class="social-stat-val text-favorable" id="reporteJacCobertura">0</span>
+                      </div>
+                      <div class="social-stat-card">
+                        <span class="social-stat-label">Asistencias</span>
+                        <span class="social-stat-val" id="reporteJacAsistencias">0</span>
+                      </div>
+                    </div>
+                    <div class="table-container" style="max-height: 320px; overflow: auto;">
+                      <table class="data-table" style="min-width: 560px;">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>Sede</th>
+                            <th>Encuentro</th>
+                            <th style="text-align: center;">NNA</th>
+                            <th style="text-align: center;">Únicos</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tablaReporteJac"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-action btn-secondary" id="btnReporteJacCerrar">Cerrar</button>
+                    <button type="button" class="btn-action primary" id="btnExportarReporteJac">Exportar CSV</button>
                   </div>
                 </div>
               </div>

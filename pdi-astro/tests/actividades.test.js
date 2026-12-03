@@ -10,6 +10,7 @@ import {
   resumenEncuentrosJac,
   prepararTallerBtf,
   prepararEncuentroJac,
+  coberturaUnica,
 } from '../src/scripts/utils/actividades.js';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -145,5 +146,35 @@ test('JAC usa iglesia del catálogo y actualiza la asistencia nominal', () => {
   assert.match(db, /participantes_ninos = \$ninos/);
   assert.match(db, /participantes_preadolescentes = \$preadolescentes/);
   assert.match(db, /CREATE asistente_jac CONTENT/);
+});
+
+test('la cobertura única no duplica personas ni cuenta invitados', () => {
+  const lista = [
+    { personaId: 'persona:1', tipo: 'cuidador' },
+    { personaId: 'persona:1', tipo: 'cuidador' },
+    { personaId: 'persona:2', tipo: 'cuidador' },
+    { personaId: '', tipo: 'invitado' },
+    { personaId: 'persona:3', tipo: 'nino' },
+  ];
+  assert.equal(coberturaUnica(lista), 3);
+  assert.equal(coberturaUnica(lista, ['nino', 'preadolescente']), 1);
+  assert.equal(coberturaUnica([], []), 0);
+});
+
+test('los reportes tienen filtro, tabla y exportación CSV', () => {
+  for (const archivo of ['TalleresBtfView.js', 'EncuentrosJacView.js']) {
+    const src = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'views', archivo), 'utf8');
+    assert.match(src, /renderReporte/);
+    assert.match(src, /exportarReporte/);
+    assert.match(src, /descargarCsv/);
+  }
+  for (const panel of ['TalleresBtfPanel.astro', 'EncuentrosJacPanel.astro']) {
+    const src = fs.readFileSync(path.join(RAIZ, 'src', 'components', panel), 'utf8');
+    assert.match(src, /drawerReporte/);
+    assert.match(src, /Exportar CSV/);
+  }
+  const db = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'core', 'db.js'), 'utf8');
+  assert.match(db, /fetchAsistenciasBtf/);
+  assert.match(db, /fetchAsistenciasJac/);
 });
 

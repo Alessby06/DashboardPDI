@@ -10,7 +10,7 @@ import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
 import { SedeModel } from '../models/SedeModel.js';
 import { fetchBeneficiarios } from '../core/db.js';
 import { alcanceCompleto, sedesDeCuenta } from '../auth/alcance.js';
-import { resumenEncuentrosJac } from '../utils/actividades.js';
+import { resumenEncuentrosJac, coberturaUnica } from '../utils/actividades.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -36,6 +36,22 @@ function cerrarDrawer(id) {
   modal.classList.remove('open');
   modal.setAttribute('inert', '');
   modal.setAttribute('aria-hidden', 'true');
+}
+
+function descargarCsv(nombre, filas) {
+  if (!Array.isArray(filas) || !filas.length) return false;
+  const celda = (valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`;
+  const contenido = filas.map((fila) => fila.map(celda).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 function edadDe(beneficiario) {
@@ -125,6 +141,7 @@ export const EncuentrosJacView = {
   async init(sedeInicial = '') {
     try {
       await EncuentroJacModel.cargar();
+      await EncuentroJacModel.cargarAsistencias();
       const migracion = await EncuentroJacModel.migrarLocales();
       if (migracion.errores > 0) {
         ToastView.show(
@@ -196,6 +213,13 @@ export const EncuentrosJacView = {
     porId('btnCerrarEstadoJac')?.addEventListener('click', () => cerrarDrawer('drawerEstadoJac'));
     porId('btnCancelarEstadoJac')?.addEventListener('click', () => cerrarDrawer('drawerEstadoJac'));
     porId('btnGuardarEstadoJac')?.addEventListener('click', () => { void this.guardarEstado(); });
+    porId('btnReporteJac')?.addEventListener('click', () => this.abrirReporte());
+    porId('btnCerrarReporteJac')?.addEventListener('click', () => cerrarDrawer('drawerReporteJac'));
+    porId('btnReporteJacCerrar')?.addEventListener('click', () => cerrarDrawer('drawerReporteJac'));
+    porId('btnReporteJacActualizar')?.addEventListener('click', () => this.renderReporte());
+    porId('reporteJacMes')?.addEventListener('change', () => this.renderReporte());
+    porId('reporteJacSede')?.addEventListener('change', () => this.renderReporte());
+    porId('btnExportarReporteJac')?.addEventListener('click', () => this.exportarReporte());
     porId('buscarAsistenteJac')?.addEventListener('input', (e) => this.renderBeneficiarios(e.target.value));
     porId('btnAgregarInvitadoJac')?.addEventListener('click', () => this.agregarInvitado());
 
@@ -355,6 +379,7 @@ export const EncuentrosJacView = {
     }
     ToastView.show('Asistencia guardada', `${res.asistentes.length} asistentes en el encuentro.`, 'success');
     cerrarDrawer('drawerAsistenciaJac');
+    await EncuentroJacModel.cargarAsistencias({ forzar: true });
     this.render();
   },
 
@@ -390,7 +415,92 @@ export const EncuentrosJacView = {
     }
     ToastView.show('Encuentro actualizado', `Estado: ${estado}.`, 'success');
     cerrarDrawer('drawerEstadoJac');
+    await EncuentroJacModel.cargarAsistencias({ forzar: true });
     this.render();
+  },
+
+  /** Cobertura única de NNA del padrón en encuentros realizados. */
+  coberturaJac() {
+    const permitidas = this.sedesPermitidas();
+    return coberturaUnica(
+      EncuentroJacModel.getAsistencias()
+        .filter((a) => !permitidas || permitidas.has(String(a.sede || ''))),
+      ['nino', 'preadolescente'],
+    );
+  },
+
+  abrirReporte() {
+    const select = porId('reporteJacSede');
+    if (select) {
+      const actual = select.value;
+      const permitidas = this.sedesPermitidas();
+      const todas = (SedeModel.getAll() || []).map((s) => String(s.nombre || '')).filter(Boolean);
+      const sedes = permitidas ? [...permitidas] : (todas.length ? todas : ['Comas', 'Carabayllo']);
+      select.innerHTML = '<option value="">Todas las sedes</option>'
+        + sedes.sort().map((s) => `<option value="${escapar(s)}">${escapar(s)}</option>`).join('');
+      if (actual && [...select.options].some((o) => o.value === actual)) select.value = actual;
+    }
+    const mes = porId('reporteJacMes');
+    if (mes && !mes.value) mes.value = new Date().toISOString().slice(0, 7);
+    this.renderReporte();
+    abrirDrawer('drawerReporteJac');
+  },
+
+  renderReporte() {
+    const mes = porId('reporteJacMes')?.value || new Date().toISOString().slice(0, 7);
+    const sede = porId('reporteJacSede')?.value || '';
+    const permitidas = this.sedesPermitidas();
+    const coincideSede = (s) => !permitidas || permitidas.has(String(s || ''));
+    const encuentros = EncuentroJacModel.getAll().filter((e) => (
+      e.estado === 'realizada'
+      && coincideSede(e.sede)
+      && (!sede || e.sede === sede)
+      && String(e.fecha || '').startsWith(mes)
+    ));
+    const asistencias = EncuentroJacModel.getAsistencias().filter((a) => (
+      coincideSede(a.sede)
+      && (!sede || a.sede === sede)
+      && String(a.fecha || '').startsWith(mes)
+      && (a.tipo === 'nino' || a.tipo === 'preadolescente')
+    ));
+    const unicos = coberturaUnica(asistencias);
+
+    const filas = encuentros.map((e) => {
+      const delEncuentro = asistencias.filter((a) => a.encuentroId === String(e._id));
+      const unicosEncuentro = coberturaUnica(delEncuentro);
+      return [e.fecha, e.sede, e.tipoTitulo, delEncuentro.length, unicosEncuentro];
+    });
+
+    this._reporteJacFilas = [['Fecha', 'Sede', 'Encuentro', 'NNA', 'Únicos'], ...filas];
+    const setTxt = (id, val) => { const el = porId(id); if (el) el.textContent = String(val); };
+    setTxt('reporteJacSesiones', encuentros.length);
+    setTxt('reporteJacCobertura', unicos);
+    setTxt('reporteJacAsistencias', asistencias.length);
+
+    const tbody = porId('tablaReporteJac');
+    if (!tbody) return;
+    if (!filas.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 18px; color: var(--text-dim);">Sin encuentros realizados en ese mes.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filas.map((f) => `<tr class="padron-tr">
+      <td style="white-space: nowrap;">${escapar(f[0])}</td>
+      <td>${escapar(f[1])}</td>
+      <td>${escapar(f[2])}</td>
+      <td style="text-align: center;">${f[3]}</td>
+      <td style="text-align: center;">${f[4]}</td>
+    </tr>`).join('');
+  },
+
+  exportarReporte() {
+    const filas = this._reporteJacFilas || [];
+    if (filas.length <= 1) {
+      ToastView.show('Sin datos', 'No hay encuentros para exportar en ese mes.', 'warning');
+      return;
+    }
+    const mes = porId('reporteJacMes')?.value || 'reporte';
+    descargarCsv(`reporte-jac-${mes}.csv`, filas);
+    ToastView.show('CSV generado', 'La descarga del reporte JAC comenzó.', 'success');
   },
 
   poblarResponsables() {
@@ -538,6 +648,7 @@ export const EncuentrosJacView = {
     setTxt('statJacParticipantes', resumen.totalParticipantes);
     setTxt('statJacPreadolescentes', resumen.totalPreadolescentes);
     setTxt('statJacAliados', aliadosCount);
+    setTxt('statJacCobertura', this.coberturaJac());
 
     const tbody = porId('tbodyEncuentrosJac');
     if (!tbody) return;

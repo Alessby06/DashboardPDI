@@ -12,6 +12,7 @@ import { StorageService } from './StorageService.js';
 import {
   fetchEncuentrosJac, crearEncuentroJac, migrarEncuentrosJac,
   fetchAsistentesJac, guardarAsistenciaJac, actualizarEstadoEncuentroJac,
+  fetchAsistenciasJac,
 } from '../core/db.js';
 import { resumenEncuentrosJac, prepararEncuentroJac, TIPOS_JAC } from '../utils/actividades.js';
 
@@ -32,6 +33,7 @@ function usuarioActivo() {
 
 export const EncuentroJacModel = {
   _cache: null,
+  _asistencias: null,
 
   async cargar() {
     if (this._cache) return this._cache;
@@ -48,6 +50,16 @@ export const EncuentroJacModel = {
     return Array.isArray(this._cache) ? this._cache : [];
   },
 
+  async cargarAsistencias({ forzar = false } = {}) {
+    if (this._asistencias && !forzar) return this._asistencias;
+    this._asistencias = await fetchAsistenciasJac();
+    return this._asistencias;
+  },
+
+  getAsistencias() {
+    return Array.isArray(this._asistencias) ? this._asistencias : [];
+  },
+
   async cargarAsistentes(encuentroId) {
     return fetchAsistentesJac(encuentroId);
   },
@@ -55,6 +67,7 @@ export const EncuentroJacModel = {
   async guardarAsistentes(encuentroId, lista) {
     const res = await guardarAsistenciaJac(encuentroId, lista);
     if (res.ok) {
+      this._asistencias = null;
       this._cache = this.getAll().map((e) => (
         String(e._id) === String(encuentroId)
           ? {
@@ -73,6 +86,7 @@ export const EncuentroJacModel = {
   async cambiarEstado(encuentroId, estado, motivo = '', observaciones = null) {
     const res = await actualizarEstadoEncuentroJac(encuentroId, { estado, motivo, observaciones });
     if (!res.ok) return res;
+    this._asistencias = null;
     this._cache = this.getAll().map((e) => (String(e._id) === String(res.registro._id) ? res.registro : e));
     return res;
   },

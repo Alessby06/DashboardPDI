@@ -119,8 +119,7 @@ export function resumenTalleresBtf(lista = []) {
   return resumen;
 }
 
-export function resumenEncuentrosJac(lista = []) {
-  const resumen = {
+export function resumenEncuentrosJac(lista = []) {  const resumen = {
     comas: 0,
     carabayllo: 0,
     otras: 0,
@@ -156,4 +155,20 @@ export function resumenEncuentrosJac(lista = []) {
   });
 
   return resumen;
+}
+
+/**
+ * Cobertura nominal única: personas distintas del padrón que asistieron.
+ * Los invitados (sin personaId) no cuentan. `tipos` permite limitar a NNA.
+ */
+export function coberturaUnica(asistencias = [], tipos = null) {
+  const lista = Array.isArray(asistencias) ? asistencias : [];
+  const filtro = Array.isArray(tipos) && tipos.length ? new Set(tipos) : null;
+  const unicos = new Set();
+  lista.forEach((a) => {
+    if (!a?.personaId) return;
+    if (filtro && !filtro.has(a.tipo)) return;
+    unicos.add(a.personaId);
+  });
+  return unicos.size;
 }

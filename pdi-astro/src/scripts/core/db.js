@@ -1899,6 +1899,54 @@ export async function fetchAsistentesJac(encuentroId) {
   return filas.map(mapearAsistenteJac).filter(Boolean);
 }
 
+/**
+ * Asistencias BTF de sesiones realizadas, con fecha y sede de la sesión.
+ * Es la base de cobertura y reportes; una sola consulta evita N+1.
+ */
+export async function fetchAsistenciasBtf() {
+  const filas = comoLista(await ejecutar(`
+    SELECT id, taller_id, persona_id, nombre, tipo, parentesco,
+      taller_id.fecha AS fecha, taller_id.sede AS sede,
+      taller_id.sesion_titulo AS sesion
+    FROM asistente_btf
+    WHERE activo = true AND taller_id.activo = true AND taller_id.estado = 'realizada'
+    ORDER BY fecha DESC;`));
+  return filas.map((a) => ({
+    id: String(a.id),
+    tallerId: a.taller_id ? String(a.taller_id) : '',
+    personaId: a.persona_id ? String(a.persona_id) : '',
+    nombre: a.nombre || '',
+    tipo: a.tipo || 'cuidador',
+    parentesco: a.parentesco || '',
+    sede: a.sede || '',
+    fecha: isoFecha(a.fecha),
+    sesion: a.sesion || '',
+  })).filter(Boolean);
+}
+
+/** Asistencias JAC de encuentros realizados, con fecha y sede. */
+export async function fetchAsistenciasJac() {
+  const filas = comoLista(await ejecutar(`
+    SELECT id, encuentro_id, persona_id, nombre, tipo, edad, consentimiento,
+      encuentro_id.fecha AS fecha, encuentro_id.sede AS sede,
+      encuentro_id.tipo_titulo AS sesion
+    FROM asistente_jac
+    WHERE activo = true AND encuentro_id.activo = true AND encuentro_id.estado = 'realizada'
+    ORDER BY fecha DESC;`));
+  return filas.map((a) => ({
+    id: String(a.id),
+    encuentroId: a.encuentro_id ? String(a.encuentro_id) : '',
+    personaId: a.persona_id ? String(a.persona_id) : '',
+    nombre: a.nombre || '',
+    tipo: a.tipo || 'nino',
+    edad: a.edad == null ? null : Number(a.edad),
+    consentimiento: a.consentimiento === true,
+    sede: a.sede || '',
+    fecha: isoFecha(a.fecha),
+    sesion: a.sesion || '',
+  })).filter(Boolean);
+}
+
 /** Reemplaza la lista activa de asistentes de un encuentro JAC. */
 export async function guardarAsistenciaJac(encuentroId, lista = []) {
   const eid = claveRegistro(encuentroId);

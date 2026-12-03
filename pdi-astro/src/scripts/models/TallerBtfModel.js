@@ -12,6 +12,7 @@ import {
   fetchTalleresBtf, crearTallerBtf, migrarTalleresBtf,
   fetchCiclosBtf, crearCicloBtf,
   fetchAsistentesBtf, guardarAsistenciaBtf, actualizarEstadoTallerBtf,
+  fetchAsistenciasBtf,
 } from '../core/db.js';
 import { resumenTalleresBtf, prepararTallerBtf, SESIONES_BTF } from '../utils/actividades.js';
 
@@ -32,6 +33,8 @@ function usuarioActivo() {
 
 export const TallerBtfModel = {
   _cache: null,
+  _ciclos: null,
+  _asistencias: null,
 
   /** Carga los talleres desde la nube una vez por sesión. */
   async cargar() {
@@ -59,6 +62,16 @@ export const TallerBtfModel = {
     return Array.isArray(this._ciclos) ? this._ciclos : [];
   },
 
+  async cargarAsistencias({ forzar = false } = {}) {
+    if (this._asistencias && !forzar) return this._asistencias;
+    this._asistencias = await fetchAsistenciasBtf();
+    return this._asistencias;
+  },
+
+  getAsistencias() {
+    return Array.isArray(this._asistencias) ? this._asistencias : [];
+  },
+
   async crearCiclo(data = {}) {
     const res = await crearCicloBtf(data);
     if (!res.ok) return res;
@@ -73,6 +86,7 @@ export const TallerBtfModel = {
   async guardarAsistentes(tallerId, lista) {
     const res = await guardarAsistenciaBtf(tallerId, lista);
     if (res.ok) {
+      this._asistencias = null;
       this._cache = this.getAll().map((t) => (
         String(t._id) === String(tallerId)
           ? {
@@ -90,6 +104,7 @@ export const TallerBtfModel = {
   async cambiarEstado(tallerId, estado, motivo = '', observaciones = null) {
     const res = await actualizarEstadoTallerBtf(tallerId, { estado, motivo, observaciones });
     if (!res.ok) return res;
+    this._asistencias = null;
     this._cache = this.getAll().map((t) => (String(t._id) === String(res.registro._id) ? res.registro : t));
     return res;
   },
