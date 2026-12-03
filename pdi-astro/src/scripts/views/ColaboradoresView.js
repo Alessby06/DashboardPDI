@@ -702,9 +702,9 @@ export const ColaboradoresView = {
               <div>
                 <h4 class="colab-card-title">${escapar(c.apellidos)}, ${escapar(c.nombres)}</h4>
                 <div class="colab-card-subtitle">${escapar(entidadNombre)}</div>
+                <span class="chip-colab ${chipClase}">${escapar(c.tipoColaborador)}</span>
               </div>
             </div>
-            <span class="chip-colab ${chipClase}">${escapar(c.tipoColaborador)}</span>
           </div>
 
           <div class="colab-card-meta">

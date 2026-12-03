@@ -632,6 +632,11 @@
     margin-top: 2px;
   }
 
+  #mobileCardsColaboradores .chip-colab {
+    margin-top: 6px;
+    max-width: 100%;
+  }
+
   .colab-card-meta {
     display: flex;
     flex-direction: column;
