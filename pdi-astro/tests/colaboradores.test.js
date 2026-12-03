@@ -9,6 +9,8 @@ import {
   mapearColaboradores,
   ColaboradorModel
 } from '../src/scripts/models/ColaboradorModel.js';
+import { entidadDe, cargoDe } from '../src/scripts/utils/colaboradoresDisplay.js';
+import { filtrarColaboradores } from '../src/scripts/utils/filtrosColaboradores.js';
 
 test('clasificarCategoria asigna correctamente colegios, iglesias y pdi', () => {
   assert.equal(clasificarCategoria('Director(a) I.E.'), CATEGORIAS_COLABORADOR.COLEGIO);
@@ -493,3 +495,30 @@ test('ColaboradorModel.aplicarDatos([]) no sobreescribe ni borra los colaborador
   assert.equal(despues, antes, 'aplicarDatos([]) debe preservar los datos existentes');
 });
 
+
+test('la entidad no repite la sede y la iglesia usa su nombre', () => {
+  const iglesia = {
+    categoria: 'iglesias',
+    denominacion: 'Iglesia Bíblica Emanuel',
+    sedeInstitucion: 'Año Nuevo',
+  };
+  assert.equal(entidadDe(iglesia, 'iglesias'), 'Iglesia Bíblica Emanuel');
+  assert.equal(cargoDe(iglesia, 'iglesias'), '');
+
+  assert.equal(entidadDe({ categoria: 'colegios', sedeInstitucion: 'El Progreso' }, 'colegios'), '');
+  assert.equal(entidadDe({ categoria: 'pdi', sedeInstitucion: 'Carmen Alto' }, 'pdi'), '');
+  assert.equal(entidadDe({ categoria: 'colegios', institucion: 'I.E. 3058' }, 'colegios'), 'I.E. 3058');
+  assert.equal(cargoDe({ categoria: 'colegios', denominacion: 'Subdirector' }, 'colegios'), 'Subdirector');
+});
+
+test('el buscador encuentra la iglesia por su nombre', () => {
+  const lista = [{
+    categoria: 'iglesias',
+    nombres: 'Félix',
+    apellidos: 'Alarcón Méndez',
+    denominacion: 'Iglesia Cristiana Aposento Alto',
+    sedeInstitucion: 'La Libertad',
+    estado: 'Activo',
+  }];
+  assert.equal(filtrarColaboradores(lista, { q: 'Aposento' }).length, 1);
+});

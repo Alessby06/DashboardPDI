@@ -5,6 +5,7 @@ import { prepararFilas, animarFilas, pintarTarjetas } from '../utils/FlipTabla.j
 
 import { ColaboradorModel, clasificarCategoria, CATEGORIAS_COLABORADOR, validarDatosColaborador, TIPOS_COLABORADOR } from '../models/ColaboradorModel.js';
 import { filtrarColaboradores, ordenarColaboradores, contarFacetasColaboradores } from '../utils/filtrosColaboradores.js';
+import { entidadDe, cargoDe } from '../utils/colaboradoresDisplay.js';
 import { ToastView } from './ToastView.js';
 import { AuditModel } from '../models/AuditModel.js';
 import { escapar } from '../utils/HtmlHelper.js';
@@ -598,7 +599,8 @@ export const ColaboradoresView = {
       const telefonoVisible = formatearTelefono(telefonoPrincipal);
 
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
-      const entidadNombre = c.institucion || sedeNombre;
+      const entidadNombre = entidadDe(c, cat);
+      const cargo = cargoDe(c, cat);
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
       const estado = c.estado || 'Activo';
       const avatar = c.fotoUrl
@@ -612,7 +614,7 @@ export const ColaboradoresView = {
               ${avatar}
               <div class="colab-name-group">
                 <strong class="colab-person-name" title="${escapar(c.apellidos)}, ${escapar(c.nombres)}">${escapar(c.apellidos)}, ${escapar(c.nombres)}</strong>
-                <span class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</span>
+                ${entidadNombre ? `<span class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</span>` : ''}
                 <span class="colab-meta-info">DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</span>
               </div>
             </div>
@@ -627,7 +629,7 @@ export const ColaboradoresView = {
             <span class="chip-colab ${chipClase}" title="${escapar(c.tipoColaborador)}">
               ${escapar(etiquetaRol(c.tipoColaborador))}
             </span>
-            ${c.denominacion ? `<div class="colab-subdetail">${escapar(c.denominacion)}</div>` : ''}
+            ${cargo ? `<div class="colab-subdetail">${escapar(cargo)}</div>` : ''}
           </td>
           <td>
             <div class="colab-estrategias">
@@ -679,7 +681,8 @@ export const ColaboradoresView = {
       const cat = c.categoria || clasificarCategoria(c.tipoColaborador);
       const iniciales = `${(c.nombres || '')[0] || ''}${(c.apellidos || '')[0] || ''}`.toUpperCase();
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
-      const entidadNombre = c.institucion || sedeNombre;
+      const entidadNombre = entidadDe(c, cat);
+      const cargo = cargoDe(c, cat);
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
       const tieneCelular = esCelularValido(c.celular);
       const telefonoPrincipal = c.celular || c.telefonoFijo || '';
@@ -701,7 +704,7 @@ export const ColaboradoresView = {
               </div>
               <div>
                 <h4 class="colab-card-title">${escapar(c.apellidos)}, ${escapar(c.nombres)}</h4>
-                <div class="colab-card-subtitle">${escapar(entidadNombre)}</div>
+                ${entidadNombre ? `<div class="colab-card-subtitle">${escapar(entidadNombre)}</div>` : ''}
                 <span class="chip-colab ${chipClase}">${escapar(c.tipoColaborador)}</span>
               </div>
             </div>
@@ -710,7 +713,7 @@ export const ColaboradoresView = {
           <div class="colab-card-meta">
             <div>${iconHtml('lugar.ubicacion', { size: 12 })} <strong>${escapar(c.distrito)}</strong> · <a href="${sedeUrl}" class="colab-sede-link">${escapar(sedeNombre)}</a></div>
             ${c.direccion ? `<div>${iconHtml('lugar.ubicacion', { size: 12 })} ${escapar(c.direccion)}</div>` : ''}
-            ${c.denominacion ? `<div>${iconHtml('persona.usuario', { size: 12 })} Cargo: <strong>${escapar(c.denominacion)}</strong></div>` : ''}
+            ${cargo ? `<div>${iconHtml('persona.usuario', { size: 12 })} Cargo: <strong>${escapar(cargo)}</strong></div>` : ''}
             ${c.turno ? `<div>${iconHtml('estado.pendiente', { size: 12 })} Turno: <strong>${escapar(c.turno)}</strong></div>` : ''}
             ${c.codigoModular ? `<div>${iconHtml('educacion.libro', { size: 12 })} Modular: <strong>${escapar(c.codigoModular)}</strong></div>` : ''}
             <div>${iconHtml('persona.usuario', { size: 12 })} DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</div>

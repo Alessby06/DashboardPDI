@@ -34,6 +34,7 @@ export function filtrarColaboradores(lista, {
       c.telefonoFijo,
       c.sedeInstitucion,
       c.institucion,
+      c.denominacion,
       c.codigo,
       c.codigoModular,
       c.tipoColaborador,
