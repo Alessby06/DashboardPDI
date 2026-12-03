@@ -22,6 +22,7 @@ import { arrancarComun, publicarRefresco } from "../core/Bootstrap.js";
 import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
 import { SaludCredView } from '../views/SaludCredView.js';
 import { AccionesNutricionalesView } from '../views/AccionesNutricionalesView.js';
+import { TalleresReposteriaView } from '../views/TalleresReposteriaView.js';
 // El boton de exportar CRED abre el modal de confirmacion, y su handler
 // resuelve la descarga por window.PDI.AppController.
 import { AppController } from '../controllers/AppController.js';
@@ -35,6 +36,8 @@ function enlazar() {
 
   document.addEventListener("pdi:datos-actualizados", () => {
     AccionesNutricionalesView.actualizarSelectorUsuarios();
+    TalleresReposteriaView.poblarDatalists();
+    TalleresReposteriaView.render();
   });
 }
 
@@ -42,6 +45,7 @@ function enlazar() {
 function montar() {
   SaludCredView.renderTable(BeneficiarioModel.getAll());
   AccionesNutricionalesView.init();
+  TalleresReposteriaView.init();
 }
 
 async function iniciar() {

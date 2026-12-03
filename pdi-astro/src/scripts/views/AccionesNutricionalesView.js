@@ -7,6 +7,7 @@
 // ===========================================================================
 import { AccionNutricionalModel } from '../models/AccionNutricionalModel.js';
 import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
+import { TalleresReposteriaView } from './TalleresReposteriaView.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -54,6 +55,8 @@ export const AccionesNutricionalesView = {
       this.cambiarPestanaPrincipal('colectiva');
       if (subview === 'campanas') this.cambiarSubseccion('campanas');
       if (subview === 'capacitaciones') this.cambiarSubseccion('capacitaciones');
+    } else if (subview === 'reposteria') {
+      this.cambiarPestanaPrincipal('reposteria');
     }
 
     // Mientras la nube responde se muestra lo que haya; al hidratar o migrar
@@ -86,12 +89,16 @@ export const AccionesNutricionalesView = {
   enlazarPestanasPrincipales() {
     const btnInd = porId('tabBtnSaludIndividual');
     const btnCol = porId('tabBtnSaludColectiva');
+    const btnRep = porId('tabBtnSaludReposteria');
 
     if (btnInd) {
       btnInd.addEventListener('click', () => this.cambiarPestanaPrincipal('individual'));
     }
     if (btnCol) {
       btnCol.addEventListener('click', () => this.cambiarPestanaPrincipal('colectiva'));
+    }
+    if (btnRep) {
+      btnRep.addEventListener('click', () => this.cambiarPestanaPrincipal('reposteria'));
     }
 
     const btnExportMon = porId('btnExportMonitoreoRepartoCSV');
@@ -119,19 +126,32 @@ export const AccionesNutricionalesView = {
     this._tabActiva = tab;
     const btnInd = porId('tabBtnSaludIndividual');
     const btnCol = porId('tabBtnSaludColectiva');
+    const btnRep = porId('tabBtnSaludReposteria');
     const viewInd = porId('viewSaludIndividual');
     const viewCol = porId('viewSaludColectiva');
+    const viewRep = porId('viewSaludReposteria');
 
-    if (btnInd) btnInd.classList.toggle('active', tab === 'individual');
-    if (btnCol) btnCol.classList.toggle('active', tab === 'colectiva');
+    if (btnInd) {
+      btnInd.classList.toggle('active', tab === 'individual');
+      btnInd.setAttribute('aria-selected', tab === 'individual' ? 'true' : 'false');
+    }
+    if (btnCol) {
+      btnCol.classList.toggle('active', tab === 'colectiva');
+      btnCol.setAttribute('aria-selected', tab === 'colectiva' ? 'true' : 'false');
+    }
+    if (btnRep) {
+      btnRep.classList.toggle('active', tab === 'reposteria');
+      btnRep.setAttribute('aria-selected', tab === 'reposteria' ? 'true' : 'false');
+    }
 
     if (viewInd) viewInd.style.display = tab === 'individual' ? '' : 'none';
     if (viewCol) viewCol.style.display = tab === 'colectiva' ? '' : 'none';
+    if (viewRep) viewRep.style.display = tab === 'reposteria' ? '' : 'none';
 
     try {
       const url = new URL(window.location);
-      if (tab === 'colectiva') {
-        url.searchParams.set('subview', 'colectiva');
+      if (tab === 'colectiva' || tab === 'reposteria') {
+        url.searchParams.set('subview', tab);
       } else {
         url.searchParams.delete('subview');
       }
@@ -140,6 +160,9 @@ export const AccionesNutricionalesView = {
 
     if (tab === 'colectiva') {
       this.renderTodasLasTablas();
+    } else if (tab === 'reposteria') {
+      TalleresReposteriaView.poblarDatalists();
+      TalleresReposteriaView.render();
     }
     resizeLenis(window.__pdiScroll?.main);
   },
