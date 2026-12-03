@@ -21,25 +21,43 @@ const { modo = "pagina" } = Astro.props;
     <aside class="expediente-sidebar" aria-label="Secciones del Expediente">
       {modo === "drawer" && (
         <div class="exp-drawer-identity">
-          <div class="read-photo" id="expDrawerFoto"></div>
+          <div class="exp-drawer-avatar-wrap" id="expDrawerAvatarWrap">
+            <button
+              type="button"
+              class="read-photo exp-drawer-avatar-btn"
+              id="expDrawerFotoBtn"
+              aria-label="Foto del usuario"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="expDrawerFotoMenu"
+              title="Opciones de la foto"
+            >
+              <span id="expDrawerFoto" class="exp-drawer-avatar-content"></span>
+              <span class="exp-drawer-avatar-overlay" aria-hidden="true">
+                <Icon name="accion.foto" size={14} />
+              </span>
+            </button>
+            <div class="exp-drawer-photo-menu" id="expDrawerFotoMenu" role="menu" aria-label="Opciones de la foto" hidden>
+              <button type="button" role="menuitem" class="exp-drawer-photo-item" id="expDrawerFotoVer"
+                data-pdi-on="click" data-pdi-h="h098">
+                <Icon name="accion.ver" size={15} />
+                <span>Ver foto</span>
+              </button>
+              <button type="button" role="menuitem" class="exp-drawer-photo-item" id="expDrawerFotoActualizar" disabled>
+                <Icon name="accion.subir" size={15} />
+                <span>Cambiar foto</span>
+              </button>
+              <button type="button" role="menuitem" class="exp-drawer-photo-item exp-drawer-photo-item--danger" id="expDrawerFotoEliminar"
+                data-pdi-on="click" data-pdi-h="h099" disabled>
+                <Icon name="accion.eliminar" size={15} />
+                <span>Eliminar foto</span>
+              </button>
+            </div>
+          </div>
           <h2 class="read-name" id="expDrawerNombre"></h2>
           <span class="read-status is-active" id="expDrawerEstado"></span>
           <span class="read-code" id="expDrawerCodigo"></span>
           <span class="exp-drawer-meta" id="expDrawerMeta"></span>
-          <div class="exp-drawer-photo-actions">
-            <button type="button" class="exp-photo-action" id="expDrawerFotoVer"
-              data-pdi-on="click" data-pdi-h="h098" title="Ver foto" aria-label="Ver foto">
-              <Icon name="accion.ver" size={14} />
-            </button>
-            <button type="button" class="exp-photo-action" id="expDrawerFotoActualizar"
-              title="Actualizar foto" aria-label="Actualizar foto">
-              <Icon name="accion.foto" size={14} />
-            </button>
-            <button type="button" class="exp-photo-action exp-photo-action--danger" id="expDrawerFotoEliminar"
-              data-pdi-on="click" data-pdi-h="h099" title="Eliminar foto" aria-label="Eliminar foto">
-              <Icon name="accion.eliminar" size={14} />
-            </button>
-          </div>
         </div>
       )}
       <div class="expediente-tabs" role="tablist" aria-label="Secciones del Expediente">
@@ -193,7 +211,7 @@ const { modo = "pagina" } = Astro.props;
                 </select>
               </div>
               <div class="form-group">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                <div class="exp-label-row">
                   <label style="margin-bottom:0;">Exoneración de Aporte:</label>
                   <div class="exoneracion-info-wrap">
                     <button type="button" class="btn-exoneracion-info"
@@ -522,7 +540,7 @@ const { modo = "pagina" } = Astro.props;
       <div class="modal-tab-pane" id="tab-asp" role="tabpanel" aria-labelledby="tabBtn-asp" style="display: none;">
         <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
           <div class="form-group">
-            <label>Puntaje de Vulnerabilidad Socioeconómica (0-100):</label>
+            <label>Puntaje de Vulnerabilidad (0-100):</label>
             <input type="text" class="form-control" id="expVulnerabilidad" readonly
               style="font-weight:700; color:var(--text-warning);">
           </div>

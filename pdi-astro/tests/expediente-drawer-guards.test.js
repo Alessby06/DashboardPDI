@@ -103,7 +103,7 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
   assert.match(page, /expediente-print\.css/);
   assert.match(view, /_renderLecturaTecnica/);
   assert.match(view, /_urlCompartible/);
-  assert.match(body, /exp-drawer-photo-actions/);
+  assert.match(body, /exp-drawer-photo-menu/);
   assert.match(padronView, /_abrirExpedienteDesdeUrl/);
 });
 

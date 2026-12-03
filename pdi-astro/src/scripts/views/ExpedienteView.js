@@ -599,6 +599,104 @@ export const ExpedienteView = {
       const edad = usuario.edad || "";
       const sede = usuario.sede || usuario.distrito || "";
       meta.textContent = [edad, sede].filter(Boolean).join(" · ");
+      this._iniciarMenuFotoDrawer();
+      this._sincronizarMenuFotoDrawer(usuario);
+    }
+  },
+
+  _cerrarMenuFotoDrawer() {
+    const wrap = document.getElementById("expDrawerAvatarWrap");
+    const btn = document.getElementById("expDrawerFotoBtn");
+    const menu = document.getElementById("expDrawerFotoMenu");
+    if (!menu) return;
+    menu.classList.remove("is-open");
+    menu.hidden = true;
+    wrap?.classList.remove("is-menu-open");
+    btn?.setAttribute("aria-expanded", "false");
+  },
+
+  _abrirMenuFotoDrawer() {
+    const wrap = document.getElementById("expDrawerAvatarWrap");
+    const btn = document.getElementById("expDrawerFotoBtn");
+    const menu = document.getElementById("expDrawerFotoMenu");
+    if (!menu) return;
+    menu.hidden = false;
+    requestAnimationFrame(() => menu.classList.add("is-open"));
+    wrap?.classList.add("is-menu-open");
+    btn?.setAttribute("aria-expanded", "true");
+  },
+
+  _iniciarMenuFotoDrawer() {
+    const wrap = document.getElementById("expDrawerAvatarWrap");
+    const btn = document.getElementById("expDrawerFotoBtn");
+    const menu = document.getElementById("expDrawerFotoMenu");
+    if (!wrap || !btn || !menu || wrap.dataset.fotoMenuBound === "1") return;
+    wrap.dataset.fotoMenuBound = "1";
+
+    let fijadoPorClic = false;
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const abierto = menu.classList.contains("is-open");
+      if (abierto && fijadoPorClic) {
+        fijadoPorClic = false;
+        this._cerrarMenuFotoDrawer();
+      } else {
+        fijadoPorClic = true;
+        this._abrirMenuFotoDrawer();
+      }
+    });
+
+    if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
+      wrap.addEventListener("mouseenter", () => {
+        if (!fijadoPorClic) this._abrirMenuFotoDrawer();
+      });
+      wrap.addEventListener("mouseleave", () => {
+        if (!fijadoPorClic) this._cerrarMenuFotoDrawer();
+      });
+    }
+
+    menu.addEventListener("click", (e) => {
+      const item = e.target.closest(".exp-drawer-photo-item");
+      if (!item || item.disabled) return;
+      fijadoPorClic = false;
+      this._cerrarMenuFotoDrawer();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target) && menu.classList.contains("is-open")) {
+        fijadoPorClic = false;
+        this._cerrarMenuFotoDrawer();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menu.classList.contains("is-open")) {
+        fijadoPorClic = false;
+        this._cerrarMenuFotoDrawer();
+        btn.focus();
+      }
+    });
+  },
+
+  _sincronizarMenuFotoDrawer(usuario) {
+    const tieneFoto = Boolean(usuario?.fotoUrl);
+    const btnVer = document.getElementById("expDrawerFotoVer");
+    const btnCambiar = document.getElementById("expDrawerFotoActualizar");
+    const btnEliminar = document.getElementById("expDrawerFotoEliminar");
+    if (btnVer) {
+      btnVer.disabled = !tieneFoto;
+      btnVer.title = tieneFoto ? "Ver fotografía ampliada" : "Sin fotografía registrada";
+    }
+    if (btnCambiar) {
+      btnCambiar.disabled = !this.isEditing;
+      btnCambiar.title = this.isEditing ? "Subir o cambiar fotografía" : "Activa Editar Datos para cambiar la foto";
+    }
+    if (btnEliminar) {
+      btnEliminar.disabled = !this.isEditing || !tieneFoto;
+      btnEliminar.title = !this.isEditing
+        ? "Activa Editar Datos para eliminar la foto"
+        : (tieneFoto ? "Eliminar fotografía" : "Sin fotografía registrada");
     }
   },
 
@@ -646,7 +744,8 @@ export const ExpedienteView = {
       if (!salida) {
         salida = document.createElement("span");
         salida.className = "exp-read-value";
-        etiqueta.insertAdjacentElement("afterend", salida);
+        const ancla = etiqueta.parentElement === grupo ? etiqueta : etiqueta.parentElement;
+        ancla.insertAdjacentElement("afterend", salida);
       }
       salida.textContent = this._valorLectura(grupo);
       grupo.classList.add("exp-readible");
@@ -1234,6 +1333,9 @@ export const ExpedienteView = {
         if (marco) {
           marco.innerHTML = `<img src="${escapar(b.fotoUrl)}" alt="Foto de ${escapar(b.nombres)}" decoding="async" fetchpriority="high">`;
         }
+
+        if (this._enDrawer) { this._pintarIdentidadDrawer(b);
+        }
       };
     }
 
@@ -1448,12 +1550,12 @@ export const ExpedienteView = {
       return;
     }
 
-    contenedor.innerHTML = lista.map((p) => `
+    contenedor.innerHTML = lista.map((p, idx) => `
       <div class="retiro-person-card">
         <div class="retiro-person-photo">
           ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
         </div>
-        <strong class="retiro-person-name">${escapar(p.nombre)}</strong>
+        <strong class="retiro-person-name">${escapar(p.nombre || (idx === 0 ? b.apoderado : "") || "")}</strong>
         <span class="retiro-person-dni">DNI ${escapar(p.dni)}</span>
         <span class="chip">${escapar(p.parentesco)}</span>
         <span class="retiro-person-phone">${iconHtml("comunicacion.llamar", { size: 12 })}Tel: ${escapar(p.telefono || "-")}</span>
@@ -1533,14 +1635,14 @@ export const ExpedienteView = {
     const telefono = caso.quienDeriva ? String(caso.quienDeriva.telefono || "-").replace(/-/g, "") : "-";
     const tipo = caso.tipoProblematica ? caso.tipoProblematica.toUpperCase() : "SOCIAL";
     const soporte = caso.soporteFamiliar
-      ? (caso.soporteFamiliar.tiene ? "Si cuenta con soporte familiar" : "No cuenta con soporte: " + caso.soporteFamiliar.detalle)
-      : "En evaluacion";
+      ? (caso.soporteFamiliar.tiene ? "Sí cuenta con soporte familiar" : (caso.soporteFamiliar.detalle ? "No cuenta con soporte: " + caso.soporteFamiliar.detalle : "No cuenta con soporte"))
+      : "En evaluación";
 
     cont.innerHTML = `
       <div style="background:var(--surface-2); padding:14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <div>
-            <strong style="font-size:13px; color:var(--text-warning);">Derivacion Activa: Problemática ${escapar(tipo)}</strong>
+            <strong style="font-size:13px; color:var(--text-warning);">Derivación Activa: Problemática ${escapar(tipo)}</strong>
             <div style="font-size:11.5px; color:var(--text-dim);">Derivado por: ${escapar(quien)} &bull; Tel: ${escapar(telefono)}</div>
           </div>
           <span class="status-mark status-mark--${caso.urgencia === "Alta" ? "danger" : "warn"}">
@@ -1548,7 +1650,7 @@ export const ExpedienteView = {
             <span>Urgencia: ${escapar(caso.urgencia)}</span>
           </span>
         </div>
-        <div style="font-size:12.5px; color:var(--text-main); margin-bottom:6px;"><strong>Situacion Encontrada:</strong> ${escapar(caso.situacionEncontrada || caso.detalle)}</div>
+        <div style="font-size:12.5px; color:var(--text-main); margin-bottom:6px;"><strong>Situación Encontrada:</strong> ${escapar(caso.situacionEncontrada || caso.detalle)}</div>
         <div style="font-size:12px; color:var(--text-dim); margin-bottom:4px;"><strong>Acciones Realizadas:</strong> ${escapar(caso.accionesPrevias || "Seguimiento domiciliario programado.")}</div>
         <div style="font-size:12px; color:var(--text-dim);"><strong>Soporte Familiar:</strong> ${escapar(soporte)}</div>
       </div>
@@ -1883,7 +1985,10 @@ export const ExpedienteView = {
 
     // El padron de retiro tambien cambia de piel: tarjetas en vista, campos
     // editables mientras dura la edicion.
-    if (b) this._pintarRetiro(b);
+    if (b) {
+      this._pintarRetiro(b);
+      this._sincronizarMenuFotoDrawer(b);
+    }
 
     this._aplicarBloqueoCampos();
 
@@ -2421,6 +2526,7 @@ export const ExpedienteView = {
     // la foto en el formulario de Guardar Cambios.
     const marco = document.getElementById("expChildPhotoFrame");
     if (marco) marco.innerHTML = portadaInfantil(b);
+    if (this._enDrawer) this._pintarIdentidadDrawer(b);
 
     const usuarioActivo = localStorage.getItem("pdi_usuario_nombre") || "Coordinador General";
     if (AuditModel && AuditModel.addLog) {
