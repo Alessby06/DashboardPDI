@@ -19,6 +19,15 @@ const { modo = "pagina" } = Astro.props;
 <div class="modal-body-split expediente-page-body">
     <!-- Sidebar de Navegación Lateral con Iconos -->
     <aside class="expediente-sidebar" role="tablist" aria-label="Secciones del Expediente">
+      {modo === "drawer" && (
+        <div class="exp-drawer-identity">
+          <div class="read-photo" id="expDrawerFoto"></div>
+          <h2 class="read-name" id="expDrawerNombre"></h2>
+          <span class="read-status is-active" id="expDrawerEstado"></span>
+          <span class="read-code" id="expDrawerCodigo"></span>
+          <span class="exp-drawer-meta" id="expDrawerMeta"></span>
+        </div>
+      )}
       <div class="expediente-sidebar-label" role="presentation">Secciones del Expediente</div>
 
       <button type="button" class="modal-tab-btn expediente-nav-item active" data-tab="tab-identidad"

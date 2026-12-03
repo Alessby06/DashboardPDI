@@ -533,6 +533,37 @@ export const ExpedienteView = {
     }
   },
 
+  _pintarIdentidadDrawer(usuario) {
+    const foto = document.getElementById("expDrawerFoto");
+    if (foto) {
+      const iniciales = `${(usuario.nombres || "").charAt(0)}${(usuario.apellidos || "").charAt(0)}`.toUpperCase();
+      foto.innerHTML = usuario.fotoUrl
+        ? `<img src="${escapar(usuario.fotoUrl)}" alt="">`
+        : `<span class="read-initials">${escapar(iniciales || "IE")}</span>`;
+    }
+
+    const nombre = document.getElementById("expDrawerNombre");
+    if (nombre) nombre.textContent = `${usuario.nombres || ""} ${usuario.apellidos || ""}`.trim();
+
+    const estado = document.getElementById("expDrawerEstado");
+    if (estado) {
+      const valor = usuario.estado || "Activo";
+      const tono = valor === "Activo" ? "is-active" : (valor === "En Pausa" ? "is-paused" : "is-off");
+      estado.className = `read-status ${tono}`;
+      estado.innerHTML = `<span class="read-status-dot"></span>${escapar(valor)}`;
+    }
+
+    const codigo = document.getElementById("expDrawerCodigo");
+    if (codigo) codigo.textContent = usuario.codigo || "";
+
+    const meta = document.getElementById("expDrawerMeta");
+    if (meta) {
+      const edad = usuario.edad ? `${usuario.edad} años` : "";
+      const sede = usuario.sede || usuario.distrito || "";
+      meta.textContent = [edad, sede].filter(Boolean).join(" · ");
+    }
+  },
+
   _pintarUsuario(usuario) {
     const estadoSinExpediente = document.getElementById("expSinExpediente");
     const viewRoot = document.getElementById("view-expediente");
@@ -554,6 +585,7 @@ export const ExpedienteView = {
 
     this._hidratarExpediente(usuario);
     this._pintar(usuario, caso);
+    this._pintarIdentidadDrawer(usuario);
     this._pintarPosicion();
   },
 

@@ -5,6 +5,33 @@ import ExpedienteBody from './ExpedienteBody.astro';
 const { modo = "pagina" } = Astro.props;
 ---
 
+  {modo === "drawer" && (
+    <header class="expediente-page-header expediente-drawer-header">
+      <div class="expediente-title-wrap">
+        <div class="expediente-icon-box">
+          <Icon name="archivo.documento" size={22} />
+        </div>
+        <div class="expediente-title-text-group">
+          <h1 id="expPageTitle">Expediente integral</h1>
+          <span class="expediente-page-sub" id="expPageSubtitle"></span>
+        </div>
+      </div>
+
+      <div class="expediente-page-nav">
+        <a class="btn-action btn-secondary" id="expDrawerAbrirCompleto" href="/expediente"
+          title="Abrir el expediente en una página completa">
+          <Icon name="accion.abrir" size={15} />
+          <span>Abrir completo</span>
+        </a>
+        <button type="button" class="btn-close-modal" id="btnCerrarExpedienteDrawer"
+          aria-label="Cerrar expediente">
+          <Icon name="accion.cerrar" size={18} />
+        </button>
+      </div>
+    </header>
+  )}
+
+  {modo !== "drawer" && (
   <header class="expediente-page-header">
     <div class="expediente-title-wrap">
       <div class="expediente-icon-box">
@@ -47,6 +74,7 @@ const { modo = "pagina" } = Astro.props;
       </div>
     </div>
   </header>
+  )}
 
   <!-- Estado sin expediente: tarjeta institucional cuando el id/código no existe o no se indicó -->
   <div class="expediente-sin-expediente" id="expSinExpediente" style="display:none;" role="region" aria-live="polite">

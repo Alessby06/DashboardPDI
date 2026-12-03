@@ -30,3 +30,15 @@ test('el drawer del expediente se monta fuera de mainContent', () => {
   assert.match(drawer, /inert/);
   assert.match(css, /width: min\(960px, 94vw\)/);
 });
+
+test('el drawer tiene identidad en la rail y su propia cabecera', () => {
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const panel = leer('components/expediente/ExpedientePanel.astro');
+  const view = leer('scripts/views/ExpedienteView.js');
+
+  assert.match(body, /modo === "drawer"/);
+  assert.match(body, /id="expDrawerNombre"/);
+  assert.match(panel, /id="btnCerrarExpedienteDrawer"/);
+  assert.match(panel, /id="expDrawerAbrirCompleto"/);
+  assert.match(view, /_pintarIdentidadDrawer/);
+});
