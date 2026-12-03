@@ -52,3 +52,11 @@ test('el drawer se abre, se cierra y usa historial sin cambiar la URL', () => {
   assert.match(view, /popstate/);
   assert.match(view, /removeAttribute\("inert"\)/);
 });
+
+test('el padrón intercepta los enlaces al expediente', () => {
+  const padronView = leer('scripts/views/BeneficiariosView.js');
+  assert.match(padronView, /a\[href\^="\/expediente\?"\]/);
+  assert.match(padronView, /closest\("#view-beneficiarios"\)/);
+  assert.match(padronView, /import\("\.\.\/views\/ExpedienteView\.js"\)/);
+  assert.match(padronView, /abrirEnDrawer\(/);
+});

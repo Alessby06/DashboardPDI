@@ -218,6 +218,7 @@ export const BeneficiariosView = {
     this._syncPageSizeSelectUI();
     this._enlazarMenuOrden();
     this._enlazarPrecargaExpediente();
+    this._enlazarExpedienteDrawer();
     this.applyFilters(false);
   },
 
@@ -253,6 +254,35 @@ export const BeneficiariosView = {
   },
 
   /**
+   * El ojo de escritorio y el CTA de la tarjeta móvil apuntan al expediente.
+   * En captura porque el CTA móvil lleva un stopPropagation inline.
+   */
+  _enlazarExpedienteDrawer() {
+    if (this._expedienteDrawerListo) return;
+    this._expedienteDrawerListo = true;
+    document.addEventListener("click", (evento) => {
+      const enlace = evento.target?.closest?.('a[href^="/expediente?"]');
+      if (!enlace || !enlace.closest("#view-beneficiarios")) return;
+      if (evento.defaultPrevented || evento.button !== 0
+        || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+      evento.preventDefault();
+      void this._abrirExpedienteDrawer(enlace.getAttribute("href"));
+    }, true);
+  },
+
+  async _abrirExpedienteDrawer(href) {
+    if (!href) return;
+    try {
+      const { ExpedienteView } = await import("../views/ExpedienteView.js");
+      ExpedienteView.initDrawer();
+      if (ExpedienteView.abrirEnDrawer(href)) return;
+    } catch (error) {
+      // Si el módulo no carga, el enlace sigue siendo la salida.
+    }
+    window.location.href = href;
+  },
+
+  /**
    * Punto de entrada real de esta vista. El punto de entrada de la pagina
    * llama a renderTable() y no a init(), asi que el estado de la URL tiene que
    * leerse tambien aqui.
@@ -269,6 +299,7 @@ export const BeneficiariosView = {
     this._leerFiltrosDeURL();
     this._pageSize = this._getEffectivePageSize();
     this._enlazarMenuOrden();
+    this._enlazarExpedienteDrawer();
     if (beneficiarios) {
       this._allBeneficiarios = beneficiarios;
     }
