@@ -420,7 +420,7 @@
   .padron-active-chips-bar.is-visible,
   .audit-active-filters-bar.is-visible {
     margin: 2px 0 12px;
-    padding: 0;
+    padding: 2px 0;
     border-width: 0;
     background: transparent;
     gap: 8px;

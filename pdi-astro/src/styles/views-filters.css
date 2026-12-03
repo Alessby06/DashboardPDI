@@ -336,6 +336,7 @@
 /* El «Limpiar filtros» de la barra de chips necesita un contorno propio:
    como texto suelto parecía flotar sobre la barra. */
 .padron-active-chips-bar .btn-text-subtle {
+  margin-left: auto;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--surface-1);
