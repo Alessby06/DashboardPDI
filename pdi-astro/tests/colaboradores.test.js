@@ -7,6 +7,7 @@ import {
   validarDatosColaborador,
   normalizarColaborador,
   mapearColaboradores,
+  COLABORADORES_SEMILLA,
   ColaboradorModel
 } from '../src/scripts/models/ColaboradorModel.js';
 import { entidadDe, cargoDe } from '../src/scripts/utils/colaboradoresDisplay.js';
@@ -521,4 +522,14 @@ test('el buscador encuentra la iglesia por su nombre', () => {
     estado: 'Activo',
   }];
   assert.equal(filtrarColaboradores(lista, { q: 'Aposento' }).length, 1);
+});
+
+test('las semillas de colegios e iglesias traen su entidad', () => {
+  const conEntidad = COLABORADORES_SEMILLA.filter(
+    (c) => c.categoria === 'colegios' || c.categoria === 'iglesias'
+  );
+  assert.equal(conEntidad.length, 12);
+  for (const c of conEntidad) {
+    assert.ok(String(c.institucion || '').trim(), `${c.apellidos} sin institución`);
+  }
 });
