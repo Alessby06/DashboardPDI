@@ -38,7 +38,7 @@ const FILTROS_VOLUNTARIOS = {
   // caracteres. Fijar aqui una lista seria hacer que un rol nuevo no se pudiera
   // filtrar ni compartir por enlace.
   rol:      { valor: [], multiple: true },
-  estado:   { valor: "all", valores: ["all", "Activo", "En Pausa"] },
+  estado:   { valor: "all", valores: ["all", "Activo", "En Pausa", "Inactivo"] },
 };
 
 const FACETAS_VOLUNTARIOS = {
@@ -636,7 +636,7 @@ export const VoluntariadosView = {
               </div>
             </td>
             <td>
-              <div class="padron-status-tag ${v.estado === 'Activo' ? 'is-active' : 'is-paused'}">
+              <div class="padron-status-tag ${v.estado === 'Activo' ? 'is-active' : (v.estado === 'En Pausa' ? 'is-paused' : 'is-inactive')}">
                 <span class="padron-dot ${estadoDotClass}"></span>
                 <span>${escapar(v.estado)}</span>
               </div>
@@ -723,7 +723,7 @@ export const VoluntariadosView = {
               <div class="padron-rewards-wrap">
                 <span class="padron-metric-chip chip-talleres">
                   ${iconHtml("educacion.grado", { size: 12 })}
-                  <span>${capCount} cap.</span>
+                  <span>${capCount} ${capCount === 1 ? "capacitación" : "capacitaciones"}</span>
                 </span>
               </div>
               <div class="padron-mcard-actions">

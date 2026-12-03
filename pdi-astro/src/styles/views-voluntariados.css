@@ -863,6 +863,10 @@
   color: var(--v-amber);
 }
 
+.padron-status-tag.is-inactive {
+  color: var(--text-dim);
+}
+
 /* Botones de Ficha / Editar de las tarjetas móviles de voluntariados
    (en la tabla de escritorio las acciones son .row-action, solo icono) */
 .padron-btn-ficha {

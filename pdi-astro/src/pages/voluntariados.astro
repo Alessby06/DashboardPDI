@@ -28,6 +28,7 @@ const OPCIONES_ROL = [
 const OPCIONES_ESTADO = [
   { valor: 'Activo', etiqueta: 'Activo' },
   { valor: 'En Pausa', etiqueta: 'En Pausa' },
+  { valor: 'Inactivo', etiqueta: 'Inactivo' },
 ];
 const OPCIONES_ORDEN_VOLUNTARIOS = [
   { valor: 'apellido-asc', etiqueta: 'Apellido (A-Z)' },
@@ -62,7 +63,7 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
             <div class="audit-toolbar table-toolbar">
               <div class="audit-search-wrap">
                 <Icon name="accion.buscar" size={2} class="audit-search-icon" />
-                <input type="text" id="inputVoluntariosSearch" class="audit-search-input" placeholder="Buscar..." aria-label="Buscar por nombre, DNI, código, sede o rol" title="Buscar por nombre, DNI, código, sede o rol">
+                <input type="text" id="inputVoluntariosSearch" class="audit-search-input" placeholder="Buscar por nombre, DNI o sede" aria-label="Buscar por nombre, DNI, código, sede o rol" title="Buscar por nombre, DNI, código, sede o rol">
                 <button type="button" class="audit-search-clear" id="btnVoluntariosSearchClear" data-pdi-on="click" data-pdi-h="h172" style="display: none;" title="Limpiar búsqueda">
                   <Icon name="accion.cerrar" size={12} />
                 </button>
@@ -234,7 +235,7 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
                   Fecha, sede, temática, facilitador y canastas donadas. La asistencia se marca por voluntaria.
                 </div>
               </div>
-              <button type="button" class="btn-action primary" id="btnNuevaSesionA6">
+              <button type="button" class="btn-action btn-secondary" id="btnNuevaSesionA6">
                 <Icon name="accion.agregar" size={15} />
                 <span>Registrar sesión</span>
               </button>
