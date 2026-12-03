@@ -4004,17 +4004,6 @@ body.pdi-derivacion-open {
   margin-left: auto;
 }
 
-.auth-q-actions .btn--sm {
-  height: 29px;
-  min-height: 29px;
-  padding: 0 10px;
-  font-size: 11.5px;
-}
-
-.auth-q-actions .btn--sm:active {
-  transform: scale(0.97);
-}
-
 @media (max-width: 640px) {
   .auth-filter-grid {
     grid-template-columns: 1fr;

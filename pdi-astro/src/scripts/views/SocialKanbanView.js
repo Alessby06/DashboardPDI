@@ -2881,12 +2881,12 @@ export const SocialKanbanView = {
     const seleccionados = inicios.filter((f) => this._authSeleccion.has(f.key)).length;
     const totalSeleccion = resueltas ? 0 : this._authSeleccion.size;
 
-    const bulk = totalSeleccion
+    const bulk = (!resueltas && inicios.length)
       ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
           <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
           <div class="auth-bulk-actions">
-            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar>Aprobar inicios</button>
-            <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar>Limpiar</button>
+            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar${totalSeleccion ? '' : ' disabled'}>Aprobar inicios</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar${totalSeleccion ? '' : ' disabled'}>Limpiar</button>
           </div>
         </div>`
       : '';
@@ -2898,9 +2898,10 @@ export const SocialKanbanView = {
       <span class="auth-queue-count">${filas.length} ${filas.length === 1 ? 'solicitud' : 'solicitudes'}${hayFiltros ? ' con estos filtros' : ''}</span>
     </div>`;
 
-    body.innerHTML = `${bulk}
+    body.innerHTML = `
       <div class="auth-queue">
         ${head}
+        ${bulk}
         <div class="auth-queue-list">
           ${filas.map((f) => this._authQueueCardHtml(f, { resuelta: resueltas })).join('')}
         </div>
