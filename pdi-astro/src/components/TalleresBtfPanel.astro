@@ -30,7 +30,7 @@ const { active = false } = Astro.props;
               </div>
 
               <!-- Resumen de impacto BTF -->
-              <div class="social-stats-row social-stats-row--5">
+              <div class="social-stats-row social-stats-row--5 social-stats-strip">
                 <div class="social-stat-card">
                   <span class="social-stat-label">Sesiones BTF Realizadas</span>
                   <span class="social-stat-val" id="statBtfSesiones">0</span>
@@ -163,8 +163,12 @@ const { active = false } = Astro.props;
                 </div>
 
                 <div class="form-group">
-                  <label for="btfApoyos" class="form-label">Apoyos (opcional, varios con Ctrl/Cmd)</label>
-                  <select id="btfApoyos" class="form-control" multiple size="3" aria-label="Apoyos del taller BTF"></select>
+                  <span class="form-label" id="labelBtfApoyos">Apoyos <span class="form-hint-inline">(opcional)</span></span>
+                  <button type="button" class="campo-selector" id="btnElegirApoyosBtf" aria-haspopup="dialog" aria-labelledby="labelBtfApoyos">
+                    <span class="campo-selector-texto" id="textoApoyosBtf">Sin apoyos</span>
+                    <Icon name="nav.desplegar" size={14} class="campo-selector-icono" />
+                  </button>
+                  <div class="chips-seleccion" id="chipsApoyosBtf" hidden></div>
                 </div>
 
                 <div class="form-group">
@@ -367,6 +371,32 @@ const { active = false } = Astro.props;
                   <div class="modal-footer">
                     <button type="button" class="btn-action btn-secondary" id="btnReporteBtfCerrar">Cerrar</button>
                     <button type="button" class="btn-action primary" id="btnExportarReporteBtf">Exportar CSV</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawer: apoyos del taller -->
+              <div class="modal-backdrop drawer" id="drawerPickerBtf" inert aria-hidden="true">
+                <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+                  <div class="modal-header">
+                    <div>
+                      <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);">Apoyos del taller</h3>
+                      <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Marca a quienes acompañaron la sesión.</p>
+                    </div>
+                    <button type="button" class="btn-close-modal" id="btnCerrarPickerBtf" aria-label="Cerrar selección">
+                      <Icon name="accion.cerrar" size={18} />
+                    </button>
+                  </div>
+                  <div class="modal-body selector-body">
+                    <input type="search" id="buscarPickerBtf" class="form-control" placeholder="Buscar en el equipo PDI..." autocomplete="off" aria-label="Buscar apoyo" />
+                    <div class="selector-lista" id="listaPickerBtf" role="group" aria-label="Opciones disponibles"></div>
+                    <p class="selector-vacio" id="vacioPickerBtf" hidden>Sin coincidencias.</p>
+                  </div>
+                  <div class="modal-footer selector-footer">
+                    <span class="selector-conteo" id="conteoPickerBtf" aria-live="polite">Sin apoyos</span>
+                    <button type="button" class="btn-action btn-secondary" id="btnPickerBtfLimpiar" hidden>Limpiar</button>
+                    <button type="button" class="btn-action btn-secondary" id="btnPickerBtfCancelar">Cancelar</button>
+                    <button type="button" class="btn-action primary" id="btnPickerBtfAplicar">Listo</button>
                   </div>
                 </div>
               </div>

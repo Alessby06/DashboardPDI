@@ -251,7 +251,7 @@ export const EncuentrosJacView = {
       const id = String(check.dataset.pickerId);
       if (check.checked) this._pickerTemporal.add(id);
       else this._pickerTemporal.delete(id);
-      check.closest('.jac-picker-item')?.classList.toggle('is-selected', check.checked);
+      check.closest('.selector-item')?.classList.toggle('is-selected', check.checked);
       const n = this._pickerTemporal.size;
       const conteo = porId('conteoPickerJac');
       if (conteo) conteo.textContent = n === 0 ? 'Sin apoyos' : `${n} ${n === 1 ? 'apoyo' : 'apoyos'}`;
@@ -636,7 +636,7 @@ export const EncuentrosJacView = {
     if (texto) texto.textContent = n === 0 ? 'Sin apoyos' : n === 1 ? '1 apoyo' : `${n} apoyos`;
     if (!chips) return;
     chips.hidden = n === 0;
-    chips.innerHTML = n === 0 ? '' : this._apoyos.map((a) => `<span class="jac-chip">
+    chips.innerHTML = n === 0 ? '' : this._apoyos.map((a) => `<span class="chip-seleccion">
       ${escapar(a.nombre)}
       <button type="button" data-quitar-apoyo="${escapar(a.id)}" aria-label="Quitar ${escapar(a.nombre)}">×</button>
     </span>`).join('');
@@ -715,17 +715,17 @@ export const EncuentrosJacView = {
       const activo = cfg.multiple
         ? this._pickerTemporal.has(String(o.id))
         : String(this._pickerTemporal) === String(o.id);
-      const cuerpo = `<span class="jac-picker-item-main">
+      const cuerpo = `<span class="selector-item-main">
         <strong>${escapar(o.nombre)}</strong>
         ${o.meta ? `<span>${escapar(o.meta)}</span>` : ''}
       </span>`;
       if (cfg.multiple) {
-        return `<label class="jac-picker-item${activo ? ' is-selected' : ''}">
+        return `<label class="selector-item${activo ? ' is-selected' : ''}">
           <input type="checkbox" data-picker-id="${escapar(o.id)}"${activo ? ' checked' : ''} />
           ${cuerpo}
         </label>`;
       }
-      return `<button type="button" class="jac-picker-item${activo ? ' is-selected' : ''}" data-picker-id="${escapar(o.id)}">
+      return `<button type="button" class="selector-item${activo ? ' is-selected' : ''}" data-picker-id="${escapar(o.id)}">
         ${cuerpo}
       </button>`;
     }).join('');

@@ -149,7 +149,7 @@ const { active = false } = Astro.props;
                       <span class="campo-selector-texto" id="textoApoyosJac">Sin apoyos</span>
                       <Icon name="nav.desplegar" size={14} class="campo-selector-icono" />
                     </button>
-                    <div class="jac-chips" id="chipsApoyosJac" hidden></div>
+                    <div class="chips-seleccion" id="chipsApoyosJac" hidden></div>
                   </div>
                 </div>
 
@@ -332,14 +332,14 @@ const { active = false } = Astro.props;
                       <Icon name="accion.cerrar" size={18} />
                     </button>
                   </div>
-                  <div class="modal-body jac-picker-body">
+                  <div class="modal-body selector-body">
                     <input type="search" id="buscarPickerJac" class="form-control" placeholder="Buscar..." autocomplete="off" aria-label="Buscar opción" />
-                    <div class="jac-picker-lista" id="listaPickerJac" role="group" aria-label="Opciones disponibles"></div>
-                    <p class="jac-picker-vacio" id="vacioPickerJac" hidden>Sin coincidencias.</p>
+                    <div class="selector-lista" id="listaPickerJac" role="group" aria-label="Opciones disponibles"></div>
+                    <p class="selector-vacio" id="vacioPickerJac" hidden>Sin coincidencias.</p>
                   </div>
-                  <div class="modal-footer jac-picker-footer">
+                  <div class="modal-footer selector-footer">
                     <button type="button" class="btn-action btn-secondary" id="btnPickerJacYo" hidden>Usar mi cuenta</button>
-                    <span class="jac-picker-conteo" id="conteoPickerJac" aria-live="polite" hidden></span>
+                    <span class="selector-conteo" id="conteoPickerJac" aria-live="polite" hidden></span>
                     <button type="button" class="btn-action btn-secondary" id="btnPickerJacLimpiar" hidden>Limpiar</button>
                     <button type="button" class="btn-action btn-secondary" id="btnPickerJacCancelar">Cancelar</button>
                     <button type="button" class="btn-action primary" id="btnPickerJacAplicar" hidden>Listo</button>

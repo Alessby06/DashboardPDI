@@ -3774,14 +3774,14 @@ body.pdi-derivacion-open {
   color: var(--text-muted);
 }
 
-.jac-chips {
+.chips-seleccion {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
 }
 
-.jac-chip {
+.chip-seleccion {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -3793,7 +3793,7 @@ body.pdi-derivacion-open {
   font-size: 11.5px;
 }
 
-.jac-chip button {
+.chip-seleccion button {
   padding: 0 4px;
   border: 0;
   border-radius: 9999px;
@@ -3804,14 +3804,14 @@ body.pdi-derivacion-open {
   cursor: pointer;
 }
 
-.jac-picker-body {
+.selector-body {
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.jac-picker-lista {
+.selector-lista {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -3821,7 +3821,7 @@ body.pdi-derivacion-open {
   padding: 2px;
 }
 
-.jac-picker-item {
+.selector-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3836,59 +3836,59 @@ body.pdi-derivacion-open {
   cursor: pointer;
 }
 
-.jac-picker-item:focus-visible {
+.selector-item:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
-.jac-picker-item.is-selected {
+.selector-item.is-selected {
   border-color: var(--interactive);
   background: var(--surface-2);
 }
 
-.jac-picker-item input {
+.selector-item input {
   flex-shrink: 0;
   margin: 0;
   accent-color: var(--interactive);
 }
 
-.jac-picker-item-main {
+.selector-item-main {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.jac-picker-item-main strong,
-.jac-picker-item-main span {
+.selector-item-main strong,
+.selector-item-main span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.jac-picker-item-main strong {
+.selector-item-main strong {
   font-size: 12.5px;
   font-weight: 700;
 }
 
-.jac-picker-item-main span {
+.selector-item-main span {
   font-size: 11.5px;
   color: var(--text-muted);
 }
 
-.jac-picker-vacio {
+.selector-vacio {
   margin: 4px 0;
   font-size: 12px;
   color: var(--text-muted);
 }
 
-.jac-picker-conteo {
+.selector-conteo {
   margin-right: auto;
   font-size: 12px;
   color: var(--text-muted);
 }
 
-.jac-picker-footer {
+.selector-footer {
   flex-wrap: wrap;
   row-gap: 8px;
 }
@@ -3906,12 +3906,12 @@ body.pdi-derivacion-open {
     text-decoration: underline;
   }
 
-  .jac-chip button:hover {
+  .chip-seleccion button:hover {
     background: var(--surface-hover);
     color: var(--text-main);
   }
 
-  .jac-picker-item:hover {
+  .selector-item:hover {
     background: var(--surface-hover);
   }
 }

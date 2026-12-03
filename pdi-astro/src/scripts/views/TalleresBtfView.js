@@ -105,6 +105,15 @@ function equipoPdi() {
   }
 }
 
+/** Texto comparable: sin tildes, sin mayúsculas y sin espacios de sobra. */
+function normalizar(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 function opcionesEquipo(select, { incluirYo = false } = {}) {
   if (!select) return;
   const actual = select.value;
@@ -136,6 +145,9 @@ export const TalleresBtfView = {
   _seleccionados: null,
   _invitados: [],
   _tallerAsistencia: null,
+  _equipoDisponible: [],
+  _apoyos: [],
+  _pickerTemporal: null,
 
   async init() {
     try {
@@ -373,6 +385,35 @@ export const TalleresBtfView = {
     porId('buscarAsistenteBtf')?.addEventListener('input', (e) => this.renderBeneficiarios(e.target.value));
     porId('btnAgregarInvitadoBtf')?.addEventListener('click', () => this.agregarInvitado());
 
+    porId('btnElegirApoyosBtf')?.addEventListener('click', () => this.abrirPickerApoyos());
+    porId('btnCerrarPickerBtf')?.addEventListener('click', () => cerrarDrawer('drawerPickerBtf'));
+    porId('btnPickerBtfCancelar')?.addEventListener('click', () => cerrarDrawer('drawerPickerBtf'));
+    porId('buscarPickerBtf')?.addEventListener('input', (e) => this.renderPickerApoyos(e.target.value));
+    porId('btnPickerBtfAplicar')?.addEventListener('click', () => this.aplicarPickerApoyos());
+    porId('btnPickerBtfLimpiar')?.addEventListener('click', () => this.limpiarPickerApoyos());
+    porId('drawerPickerBtf')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      cerrarDrawer('drawerPickerBtf');
+    });
+
+    porId('listaPickerBtf')?.addEventListener('change', (e) => {
+      const check = e.target.closest('input[data-picker-id]');
+      if (!check) return;
+      const id = String(check.dataset.pickerId);
+      if (check.checked) this._pickerTemporal.add(id);
+      else this._pickerTemporal.delete(id);
+      check.closest('.selector-item')?.classList.toggle('is-selected', check.checked);
+      this.renderConteoPickerApoyos();
+    });
+
+    porId('chipsApoyosBtf')?.addEventListener('click', (e) => {
+      const boton = e.target.closest('button[data-quitar-apoyo]');
+      if (!boton) return;
+      this._apoyos = this._apoyos.filter((a) => String(a.id) !== String(boton.dataset.quitarApoyo));
+      this.renderApoyos();
+    });
+
     porId('listaBeneficiariosBtf')?.addEventListener('change', (e) => {
       const check = e.target.closest('input[data-persona]');
       if (!check || !this._seleccionados) return;
@@ -591,7 +632,82 @@ export const TalleresBtfView = {
 
   poblarResponsables() {
     opcionesEquipo(porId('btfResponsable'), { incluirYo: true });
-    opcionesEquipo(porId('btfApoyos'));
+    this._equipoDisponible = equipoPdi()
+      .map((c) => {
+        const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+        return {
+          id: String(c._qid || ''),
+          nombre,
+          meta: [c.sedeInstitucion, c.tipoColaborador].filter(Boolean).join(' · '),
+        };
+      })
+      .filter((c) => c.id && c.nombre);
+    this.renderApoyos();
+  },
+
+  renderApoyos() {
+    const n = this._apoyos.length;
+    const texto = porId('textoApoyosBtf');
+    const chips = porId('chipsApoyosBtf');
+    if (texto) texto.textContent = n === 0 ? 'Sin apoyos' : n === 1 ? '1 apoyo' : `${n} apoyos`;
+    if (!chips) return;
+    chips.hidden = n === 0;
+    chips.innerHTML = n === 0 ? '' : this._apoyos.map((a) => `<span class="chip-seleccion">
+      ${escapar(a.nombre)}
+      <button type="button" data-quitar-apoyo="${escapar(a.id)}" aria-label="Quitar ${escapar(a.nombre)}">×</button>
+    </span>`).join('');
+  },
+
+  abrirPickerApoyos() {
+    this._pickerTemporal = new Set(this._apoyos.map((a) => String(a.id)));
+    const buscar = porId('buscarPickerBtf');
+    if (buscar) buscar.value = '';
+    if (porId('btnPickerBtfLimpiar')) porId('btnPickerBtfLimpiar').hidden = this._apoyos.length === 0;
+    this.renderPickerApoyos('');
+    abrirDrawer('drawerPickerBtf');
+    setTimeout(() => buscar?.focus({ preventScroll: true }), 80);
+  },
+
+  renderPickerApoyos(texto = '') {
+    const cont = porId('listaPickerBtf');
+    if (!cont) return;
+    const q = normalizar(texto);
+    const lista = (this._equipoDisponible || []).filter((o) => {
+      if (!q) return true;
+      return normalizar(`${o.nombre} ${o.meta || ''}`).includes(q);
+    });
+
+    cont.innerHTML = lista.map((o) => {
+      const activo = this._pickerTemporal.has(String(o.id));
+      return `<label class="selector-item${activo ? ' is-selected' : ''}">
+        <input type="checkbox" data-picker-id="${escapar(o.id)}"${activo ? ' checked' : ''} />
+        <span class="selector-item-main">
+          <strong>${escapar(o.nombre)}</strong>
+          ${o.meta ? `<span>${escapar(o.meta)}</span>` : ''}
+        </span>
+      </label>`;
+    }).join('');
+
+    const vacio = porId('vacioPickerBtf');
+    if (vacio) vacio.hidden = lista.length > 0;
+    this.renderConteoPickerApoyos();
+  },
+
+  renderConteoPickerApoyos() {
+    const n = this._pickerTemporal?.size || 0;
+    const conteo = porId('conteoPickerBtf');
+    if (conteo) conteo.textContent = n === 0 ? 'Sin apoyos' : `${n} ${n === 1 ? 'apoyo' : 'apoyos'}`;
+  },
+
+  aplicarPickerApoyos() {
+    this._apoyos = (this._equipoDisponible || []).filter((o) => this._pickerTemporal.has(String(o.id)));
+    this.renderApoyos();
+    cerrarDrawer('drawerPickerBtf');
+  },
+
+  limpiarPickerApoyos() {
+    this._pickerTemporal.clear();
+    this.renderPickerApoyos(porId('buscarPickerBtf')?.value || '');
   },
 
   poblarAliados() {
@@ -651,9 +767,7 @@ export const TalleresBtfView = {
       const responsable = respSelect?.selectedOptions?.[0]?.textContent?.replace(/\s*\(yo\)\s*$/i, '').trim()
         || usuarioActivo().nombre;
       const responsableId = respSelect?.value || '';
-      const apoyos = [...(porId('btfApoyos')?.selectedOptions || [])]
-        .map((o) => o.textContent.trim())
-        .filter(Boolean);
+      const apoyos = this._apoyos.map((a) => a.nombre).filter(Boolean);
       const observaciones = porId('btfObservaciones')?.value || '';
       const distrito = distritoDeSede(sede) || 'Comas';
       const estado = porId('btfEstado')?.value || 'realizada';
@@ -696,6 +810,7 @@ export const TalleresBtfView = {
 
       form.reset();
       if (inputFecha) inputFecha.value = hoyISO();
+      this._apoyos = [];
       this.poblarResponsables();
       if (porId('btfPadres')) porId('btfPadres').value = '0';
       if (porId('btfFamilias')) porId('btfFamilias').value = '0';
