@@ -34,32 +34,77 @@
   flex: 0 0 auto;
 }
 
+/* La ficha completa ya trae carnet en la rail; el carnet duplicado de la
+   pestaña Identidad robaba ancho y provocaba scroll horizontal. */
+#modalExpedienteDrawer .child-photo-card {
+  display: none;
+}
+
+#modalExpedienteDrawer .child-identity-layout {
+  display: block;
+}
+
+#modalExpedienteDrawer .expediente-content-area {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+#modalExpedienteDrawer .expediente-content-area .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#modalExpedienteDrawer .expediente-content-area .form-group,
+#modalExpedienteDrawer .expediente-content-area .form-control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Identidad compacta: retrato a la izquierda y el texto en columna. */
 .exp-drawer-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: start;
   width: 100%;
-  margin-bottom: 10px;
-  padding-bottom: 14px;
+  margin-bottom: 8px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .exp-drawer-identity .read-photo {
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
 }
 
 .exp-drawer-identity .read-name {
-  margin-top: 2px;
-  font-size: 13px;
+  grid-column: 2;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.exp-drawer-identity .read-status {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.exp-drawer-identity .read-code {
+  grid-column: 2;
 }
 
 .exp-drawer-meta {
+  grid-column: 2;
   color: var(--text-dim);
   font-size: 11px;
   line-height: 1.35;
+}
+
+#modalExpedienteDrawer .expediente-tabs {
+  margin-top: 4px;
 }
 
 .expediente-drawer-header .expediente-page-nav {
@@ -99,38 +144,36 @@
     padding-bottom: 2px;
   }
 
+  #modalExpedienteDrawer .expediente-content-area .form-grid {
+    grid-template-columns: 1fr;
+  }
+
   .expediente-page-actions--drawer {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .exp-drawer-identity {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    grid-template-columns: 52px minmax(0, 1fr);
+    column-gap: 9px;
+    row-gap: 2px;
     margin-bottom: 0;
     padding: 0 6px 10px 0;
     border-bottom: 0;
   }
 
   .exp-drawer-identity .read-photo {
+    grid-row: 1 / span 4;
     width: 52px;
     height: 52px;
     border-radius: 14px;
   }
 
   .exp-drawer-identity .read-name {
-    flex: 1 1 120px;
-    margin: 0;
-  }
-
-  .exp-drawer-identity .read-status {
-    flex: 0 0 auto;
+    font-size: 13.5px;
   }
 
   .exp-drawer-identity .read-code,
   .exp-drawer-meta {
-    flex: 1 1 100%;
-    padding-left: 60px;
+    padding-left: 0;
   }
 }

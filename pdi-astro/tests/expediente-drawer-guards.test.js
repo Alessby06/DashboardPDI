@@ -39,7 +39,7 @@ test('el drawer tiene identidad en la rail y su propia cabecera', () => {
   assert.match(body, /modo === "drawer"/);
   assert.match(body, /id="expDrawerNombre"/);
   assert.match(panel, /id="btnCerrarExpedienteDrawer"/);
-  assert.match(panel, /id="expDrawerAbrirCompleto"/);
+  assert.doesNotMatch(panel, /expDrawerAbrirCompleto/);
   assert.match(view, /_pintarIdentidadDrawer/);
 });
 
@@ -67,8 +67,7 @@ test('el drawer protege cambios y abre la pÃ¡gina completa', () => {
   const padronView = leer('scripts/views/BeneficiariosView.js');
   assert.match(view, /_puedeCerrarDrawer/);
   assert.match(view, /_hayCambiosSinGuardar/);
-  assert.match(view, /_actualizarEnlaceCompleto/);
-  assert.match(view, /expDrawerAbrirCompleto/);
+  assert.doesNotMatch(view, /expDrawerAbrirCompleto/);
   assert.match(body, /modo === "pagina"/);
   assert.match(padronView, /refrescarDesdeExpediente/);
 });
@@ -78,7 +77,7 @@ test('la prueba e2e cubre escritorio, mÃ³vil y AtrÃ¡s', () => {
   assert.match(e2e, /history\.back\(\)/);
   assert.match(e2e, /setViewportSize\(\{ width: 390/);
   assert.match(e2e, /btnCerrarExpedienteDrawer/);
-  assert.match(e2e, /expDrawerAbrirCompleto/);
+  assert.doesNotMatch(e2e, /Abrir completo/);
 });
 
 test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
@@ -92,11 +91,16 @@ test('los arreglos de la revisiÃ³n final estÃ¡n presentes', () => {
   assert.match(view, /_inertarFondo\(false\)/);
   assert.match(view, /_cerrarDrawerDirecto\(\) \{[\s\S]{0,260}this\._enDrawer = false/);
   assert.match(view, /abrirEnDrawer\(href, disparador/);
-  assert.match(view, /evento\.metaKey[\s\S]{0,220}_puedeCerrarDrawer/);
+
   assert.match(view, /this\._id === actual\.id && !this\.isEditing/);
-  assert.doesNotMatch(view, /`\$\{usuario\.edad\} aÃ±os`/);
+  assert.doesNotMatch(view, /`\$\{usuario\.edad\} años`/);
   assert.match(body, /class="expediente-tabs"/);
+  assert.doesNotMatch(body, /expediente-sidebar-label/);
+  const cssDrawer = leer("styles/expediente-drawer.css");
+  assert.match(cssDrawer, /child-photo-card[\s\S]{0,80}display: none/);
+  assert.match(cssDrawer, /grid-template-columns: 56px minmax\(0, 1fr\)/);
   assert.match(padronView, /_abrirExpedienteDrawer\(enlace\.getAttribute\("href"\), enlace\)/);
   assert.match(page, /expediente-print\.css/);
 });
+
 

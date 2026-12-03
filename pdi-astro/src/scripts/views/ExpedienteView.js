@@ -297,10 +297,7 @@ export const ExpedienteView = {
       if (!slug) return;
       this._seccionActiva = slug;
       // El drawer vive sobre /padron: no debe ensuciar esa URL con ?seccion=.
-      if (this._enDrawer) {
-        this._actualizarEnlaceCompleto();
-        return;
-      }
+      if (this._enDrawer) return;
       try {
         const url = new URL(window.location.href);
         // La seccion por defecto no ensucia la direccion.
@@ -649,17 +646,6 @@ export const ExpedienteView = {
       };
     }
 
-    const abrirCompleto = document.getElementById("expDrawerAbrirCompleto");
-    if (abrirCompleto) {
-      this._actualizarEnlaceCompleto();
-      abrirCompleto.onclick = async (evento) => {
-        if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
-        evento.preventDefault();
-        if (!(await this._puedeCerrarDrawer())) return;
-        window.location.href = this._enlaceCompleto();
-      };
-    }
-
     if (!this._drawerReset) {
       this._drawerReset = true;
       const limpiarSiNoHayDrawer = () => {
@@ -719,7 +705,6 @@ export const ExpedienteView = {
     this._drawerDisparador = disparador || document.activeElement;
     this._enDrawer = true;
     this.initDrawer();
-    this._actualizarEnlaceCompleto();
     this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
 
@@ -740,21 +725,6 @@ export const ExpedienteView = {
     });
 
     return true;
-  },
-
-  _enlaceCompleto() {
-    const url = new URL(this._drawerHref || "/expediente", window.location.origin);
-    if (this._seccionActiva && this._seccionActiva !== "identidad") {
-      url.searchParams.set("seccion", this._seccionActiva);
-    } else {
-      url.searchParams.delete("seccion");
-    }
-    return `${url.pathname}${url.search}`;
-  },
-
-  _actualizarEnlaceCompleto() {
-    const enlace = document.getElementById("expDrawerAbrirCompleto");
-    if (enlace) enlace.href = this._enlaceCompleto();
   },
 
   async _puedeCerrarDrawer() {

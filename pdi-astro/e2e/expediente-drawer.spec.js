@@ -59,13 +59,12 @@ test.describe('expediente en drawer', () => {
     await expect(page).toHaveURL(/\/padron/);
   });
 
-  test('Abrir completo conserva la sección activa', async ({ page }) => {
+  test('las secciones cambian dentro del drawer sin tocar la URL', async ({ page }) => {
     await abrirExpediente(page);
     await page.locator('#tabBtn-salud').click();
     await expect(page.locator('#tabBtn-salud')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#expDrawerAbrirCompleto')).toHaveAttribute('href', /seccion=salud/);
-    await page.locator('#expDrawerAbrirCompleto').click();
-    await expect(page).toHaveURL(/\/expediente\?.*seccion=salud/);
+    await expect(page.locator('#tab-salud')).toBeVisible();
+    await expect(page).toHaveURL(/\/padron/);
   });
 
   test('cerrar con cambios sin guardar pide confirmación', async ({ page }) => {
