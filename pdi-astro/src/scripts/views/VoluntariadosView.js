@@ -1064,11 +1064,16 @@ export const VoluntariadosView = {
     const sesiones = SesionModel.getDeVoluntario(vol.codigo);
     const caps = document.getElementById("fichaVolCapacitacionesList");
     if (caps) {
+      const historicas = sesiones.filter((sesion) => sesion.legado || !sesion.fecha).length;
+      const chips = sesiones.map((sesion) => {
+        const fecha = sesion.legado || !sesion.fecha ? "" : this._fechaCorta(sesion.fecha);
+        const titulo = fecha
+          ? `${sesion.tematica} · ${fecha}`
+          : `${sesion.tematica} · histórico sin fecha`;
+        return `<span class="read-chip" title="${escapar(titulo)}">${escapar(sesion.tematica)}${fecha ? ` · ${escapar(fecha)}` : ""}</span>`;
+      }).join("");
       caps.innerHTML = sesiones.length
-        ? sesiones.map((sesion) => {
-            const fecha = sesion.legado || !sesion.fecha ? "histórico" : this._fechaCorta(sesion.fecha);
-            return `<span class="read-chip" title="${escapar(sesion.tematica)} · ${escapar(fecha)}">${escapar(sesion.tematica)}${sesion.legado ? " · histórico" : ` · ${escapar(fecha)}`}</span>`;
-          }).join("")
+        ? `${chips}${historicas ? `<div class="read-text" style="flex-basis: 100%; margin-top: 2px;">${historicas} ${historicas === 1 ? "acreditación histórica" : "acreditaciones históricas"} sin fecha original.</div>` : ""}`
         : `<span class="read-text">Sin capacitaciones registradas.</span>`;
     }
     set("fichaVolSesiones", String(sesiones.length));
