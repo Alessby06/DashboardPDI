@@ -42,3 +42,13 @@ test('el drawer tiene identidad en la rail y su propia cabecera', () => {
   assert.match(panel, /id="expDrawerAbrirCompleto"/);
   assert.match(view, /_pintarIdentidadDrawer/);
 });
+
+test('el drawer se abre, se cierra y usa historial sin cambiar la URL', () => {
+  const view = leer('scripts/views/ExpedienteView.js');
+  assert.match(view, /initDrawer\s*\(/);
+  assert.match(view, /abrirEnDrawer\s*\(/);
+  assert.match(view, /cerrarDrawer\s*\(/);
+  assert.match(view, /history\.pushState/);
+  assert.match(view, /popstate/);
+  assert.match(view, /removeAttribute\("inert"\)/);
+});

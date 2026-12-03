@@ -174,6 +174,13 @@ export const ExpedienteView = {
   isEditing: false,
   _editServicios: [],
   _enlazado: false,
+  _enDrawer: false,
+  _drawerDisparador: null,
+  _drawerHref: "",
+  _drawerHistorial: false,
+  _drawerPopstate: false,
+  _drawerNavApi: false,
+  _seccionActiva: "identidad",
 
   _obtenerFiltros() {
     if (!this._filtros) this._filtros = crearFiltros(FILTROS_EXPEDIENTE);
@@ -232,14 +239,16 @@ export const ExpedienteView = {
     // En escritorio desplaza el panel; en movil, la pagina entera. Lenis puede
     // llevar cualquiera de los dos, asi que se le pide a el cuando existe.
     const area = raiz.querySelector(".expediente-content-area");
-    const viewport = document.querySelector(".content-viewport");
+    const viewport = this._enDrawer ? null : document.querySelector(".content-viewport");
 
     const reiniciarDesplazamiento = () => {
       const pane = area ? window.__pdiPanes?.get(area) : null;
       pane?.lenis?.scrollTo(0, { immediate: true, force: true });
       if (area) area.scrollTop = 0;
       if (viewport) viewport.scrollTop = 0;
-      window.__pdiScroll?.main?.scrollTo(0, { immediate: true, force: true });
+      if (!this._enDrawer) {
+        window.__pdiScroll?.main?.scrollTo(0, { immediate: true, force: true });
+      }
     };
 
     // data-tab="tab-salud" -> "salud", el nombre que viaja en la URL.
@@ -284,6 +293,9 @@ export const ExpedienteView = {
     const escribirUrl = (boton) => {
       const slug = slugDe(boton);
       if (!slug) return;
+      this._seccionActiva = slug;
+      // El drawer vive sobre /padron: no debe ensuciar esa URL con ?seccion=.
+      if (this._enDrawer) return;
       try {
         const url = new URL(window.location.href);
         // La seccion por defecto no ensucia la direccion.
@@ -364,10 +376,13 @@ export const ExpedienteView = {
 
     // Entrada directa con ?seccion=salud (o recarga): se restaura sin animar y
     // sin reescribir la direccion.
-    const pedida = new URLSearchParams(window.location.search).get("seccion");
+    const pedida = this._enDrawer
+      ? null
+      : new URLSearchParams(window.location.search).get("seccion");
     const inicial = botones.find((b) => slugDe(b) === pedida || b.dataset.tab === pedida)
       || botones.find((b) => b.classList.contains("active"))
       || botones[0];
+    this._seccionActiva = slugDe(inicial) || "identidad";
     pintar(inicial);
   },
 
@@ -595,6 +610,120 @@ export const ExpedienteView = {
       return;
     }
     this.render();
+  },
+
+  initDrawer() {
+    this._enDrawer = true;
+
+    this._enlazarSecciones();
+    conectarGrado(
+      document.getElementById("expNivelEducativo"),
+      document.getElementById("expGrado"),
+    );
+
+    const modal = document.getElementById("modalExpedienteDrawer");
+    const cerrar = document.getElementById("btnCerrarExpedienteDrawer");
+    if (cerrar) cerrar.onclick = () => this.cerrarDrawer();
+    if (modal) {
+      modal.onclick = (evento) => {
+        if (evento.target === modal) this.cerrarDrawer();
+      };
+    }
+
+    if (window.navigation?.addEventListener && !this._drawerNavApi) {
+      this._drawerNavApi = true;
+      // Atrás debe cerrar la hoja, no disparar la navegación de Astro, que
+      // reemplazaría el padrón y borraría filtros, scroll y manejadores.
+      window.navigation.addEventListener("navigate", (evento) => {
+        if (evento.navigationType !== "traverse" || !this._enDrawer) return;
+        evento.preventDefault();
+        this._drawerHistorial = false;
+        this._cerrarDrawerDirecto();
+      });
+    } else if (!this._drawerPopstate) {
+      this._drawerPopstate = true;
+      window.addEventListener("popstate", () => {
+        if (!this._enDrawer || !this._drawerHistorial) return;
+        this._drawerHistorial = false;
+        this._cerrarDrawerDirecto();
+      }, true);
+    }
+  },
+
+  abrirEnDrawer(href) {
+    const modal = document.getElementById("modalExpedienteDrawer");
+    if (!modal) return false;
+
+    this.initDrawer();
+
+    const url = new URL(href, window.location.origin);
+    const solicitud = {
+      id: url.searchParams.get("id"),
+      codigo: url.searchParams.get("codigo"),
+      persona: url.searchParams.get("persona"),
+    };
+    const resultado = this._resolverSolicitud(solicitud, { reescribirUrl: false });
+    if (!resultado.usuario) return false;
+
+    this._drawerHref = href;
+    this._drawerDisparador = document.activeElement;
+    this._pintarUsuario(resultado.usuario);
+
+    if (!this._drawerHistorial) {
+      window.history.pushState({ pdiExpedienteDrawer: true }, "", window.location.href);
+      this._drawerHistorial = true;
+    }
+
+    modal.removeAttribute("inert");
+    modal.removeAttribute("aria-hidden");
+    modal.classList.add("open", "active");
+
+    requestAnimationFrame(() => {
+      const cerrar = document.getElementById("btnCerrarExpedienteDrawer");
+      const caja = modal.querySelector(".modal-box");
+      const destino = cerrar && getComputedStyle(cerrar).display !== "none" ? cerrar : caja;
+      destino?.focus({ preventScroll: true });
+    });
+
+    return true;
+  },
+
+  cerrarDrawer({ desdeHistorial = false } = {}) {
+    if (!this._enDrawer) return true;
+    // Cerrar desde la UI no navega: Astro reemplazaría el padrón al volver.
+    // La entrada de historial se queda marcada como cerrada y Atrás la
+    // consume con el listener de Navigation API.
+    this._cerrarDrawerDirecto();
+    return true;
+  },
+
+  _cerrarDrawerDirecto() {
+    const modal = document.getElementById("modalExpedienteDrawer");
+    if (!modal) return;
+    const disparador = this._drawerDisparador;
+    const href = this._drawerHref;
+    this._drawerDisparador = null;
+    this._enDrawer = false;
+    this._drawerHistorial = false;
+
+    modal.classList.remove("open", "active");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+
+    const area = modal.querySelector(".expediente-content-area");
+    if (area) area.scrollTop = 0;
+
+    let destino = disparador;
+    if (!destino?.isConnected && href) {
+      destino = Array.from(document.querySelectorAll("#view-beneficiarios a[href]"))
+        .find((a) => a.getAttribute("href") === href) || null;
+    }
+    if (destino?.isConnected && typeof destino.focus === "function") {
+      // El navegador reubica el foco al aplicar inert; se devuelve después.
+      requestAnimationFrame(() => {
+        if (destino.isConnected) destino.focus({ preventScroll: true });
+      });
+    }
   },
 
   render() {
