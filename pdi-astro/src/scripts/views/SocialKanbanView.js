@@ -2951,7 +2951,9 @@ export const SocialKanbanView = {
 
     const token = (this._authToken || 0) + 1;
     this._authToken = token;
-    root.innerHTML = '<p class="auth-loading">Cargando autorizaciones…</p>';
+    if (!root.querySelector('.auth-queue, .auth-empty')) {
+      root.innerHTML = '<p class="auth-loading">Cargando autorizaciones…</p>';
+    }
 
     const { pendientes, resueltas } = await this._cargarAutorizaciones();
     if (token !== this._authToken) return;
