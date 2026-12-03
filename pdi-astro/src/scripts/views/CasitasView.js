@@ -538,9 +538,17 @@ export const CasitasView = {
     setTxt("jornadaEstadoGuardado", texto);
     setTxt("jornadaEstadoDetalle", detalle);
 
+    const jornadaLista = Boolean(estado.sede)
+      && estado.iniciada
+      && !estado.cargando
+      && !estado.guardando
+      && !estado.sucio
+      && !estado.error
+      && (estado.guardado || cuentas.marcadas > 0);
+
     const rail = document.getElementById("jornadaRail");
     if (rail) {
-      const progreso = !estado.sede ? 0 : (estado.iniciada && !estado.cargando ? 1 : 0.5);
+      const progreso = !estado.sede ? 0 : (jornadaLista ? 1 : 0.5);
       rail.style.setProperty("--rail", String(progreso));
     }
 
@@ -553,8 +561,8 @@ export const CasitasView = {
 
     const pasoJornada = document.getElementById("jornadaPasoJornada");
     if (pasoJornada) {
-      pasoJornada.dataset.hecho = String(estado.iniciada && !estado.cargando);
-      if (estado.sede) pasoJornada.setAttribute("aria-current", "step");
+      pasoJornada.dataset.hecho = String(jornadaLista);
+      if (estado.sede && !jornadaLista) pasoJornada.setAttribute("aria-current", "step");
       else pasoJornada.removeAttribute("aria-current");
     }
 
