@@ -221,7 +221,6 @@ export const SocialKanbanView = {
   init() {
     if (!this._authInit) {
       this._authInit = true;
-      document.getElementById('btnAuthVolverTablero')?.addEventListener('click', () => this.switchSocialTab('kanban', true));
       document.getElementById('btnAuthActualizar')?.addEventListener('click', () => { void this.renderVistaAutorizaciones(); });
       document.getElementById('btnRevisionCerrar')?.addEventListener('click', () => this.cerrarRevisionEvaluacion());
       document.getElementById('btnRevisionAprobar')?.addEventListener('click', () => { void this.resolverRevision('aprobada'); });
@@ -2344,46 +2343,138 @@ export const SocialKanbanView = {
     </article>`;
   },
 
-  _authV3CardHtml(fila, { resuelta = false } = {}) {
-    const urgencia = fila.urgencia || 'Media';
-    const urgClase = urgencia === 'Alta' ? 'alta' : (urgencia === 'Baja' ? 'baja' : 'media');
-    const check = !resuelta && fila.esInicio
+  /** Edad legible de una solicitud, para priorizar sin abrirla. */
+  _authHace(fecha) {
+    const f = String(fecha || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return '';
+    const d = new Date(`${f}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return '';
+    const min = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (min < 1) return 'ahora';
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `hace ${h} h`;
+    const dias = Math.floor(h / 24);
+    return dias === 1 ? 'hace 1 día' : `hace ${dias} días`;
+  },
+
+  _authEstadoHtml(fila, esSeguimiento) {
+    if (!esSeguimiento && fila.estado === 'pendiente') {
+      const urgencia = fila.urgencia || 'Media';
+      const urgClase = urgencia === 'Alta' ? 'alta' : (urgencia === 'Baja' ? 'baja' : 'media');
+      return `<span class="auth-q-urg auth-q-urg--${urgClase}"><i></i>${escapar(urgencia)}</span>`;
+    }
+    const textos = {
+      pendiente: esSeguimiento ? 'En revisión' : 'Pendiente',
+      aprobada: 'Aprobada',
+      rechazada: 'Rechazada',
+    };
+    const tonos = { pendiente: 'warn', aprobada: 'ok', rechazada: 'danger' };
+    return marcaEstado(textos[fila.estado] || 'Pendiente', tonos[fila.estado] || 'warn');
+  },
+
+  /**
+   * Tarjeta de la cola única. El mismo componente sirve para Autorizaciones
+   * (`revision`) y Mis solicitudes (`seguimiento`): cambia el pie, no la forma.
+   */
+  _authQueueCardHtml(fila, { resuelta = false, modo = 'revision' } = {}) {
+    const esSeguimiento = modo === 'seguimiento';
+    const check = !esSeguimiento && !resuelta && fila.esInicio
       ? `<input type="checkbox" class="auth-check" data-auth-check="${escapar(fila.key)}" ${this._authSeleccion?.has(fila.key) ? 'checked' : ''} aria-label="Seleccionar inicio de ${escapar(fila.usuario)}">`
       : '';
     const fechaBase = fila.estado === 'pendiente' ? fila.fecha : (fila.fechaResolucion || fila.fecha);
     const fechaTxt = String(fechaBase || '').slice(0, 10) || '—';
-    const diasTxt = fila.estado === 'pendiente' && fila.dias ? ` · ${fila.dias} d` : '';
-    const motivoRaw = String(resuelta ? (fila.comentario || fila.motivo || '') : (fila.motivo || '')).trim();
-    const motivoHtml = motivoRaw ? `<p class="auth-v3-motivo">${escapar(motivoRaw)}</p>` : '';
+    const edadTxt = this._authHace(fechaBase);
+    const motivoRaw = String(fila.motivo || '').trim();
+    const motivoHtml = motivoRaw
+      ? `<span class="auth-q-label">${esSeguimiento ? 'Tu motivo' : 'Motivo del solicitante'}</span>
+         <p class="auth-q-motivo">${escapar(motivoRaw)}</p>`
+      : '';
+    const expandida = this._solicitudExpandidaKey === fila.key;
+    const estadoHtml = this._authEstadoHtml(fila, esSeguimiento);
+
+    const verBtn = fila.casoId
+      ? `<button type="button" class="btn btn--ghost btn--sm" data-auth-ver="${escapar(fila.casoId)}">Ver ${esSeguimiento ? 'ficha' : 'caso'}</button>`
+      : '';
 
     let accionPrincipal = '';
-    if (fila.tipo === 'evaluacion') {
+    if (esSeguimiento) {
+      accionPrincipal = `<button type="button" class="btn btn--ghost btn--sm" data-auth-toggle="${escapar(fila.key)}">${expandida ? 'Ocultar' : 'Ver detalle'}</button>`;
+    } else if (fila.tipo === 'evaluacion' && fila.evalId) {
       const label = fila.estado === 'pendiente' ? 'Revisar' : 'Ver evaluación';
-      accionPrincipal = `<button type="button" class="btn btn--primary btn--sm" data-auth-revisar="${escapar(fila.evalId)}" data-auth-caso="${escapar(fila.casoId)}">${label}</button>`;
+      const clase = fila.estado === 'pendiente' ? 'btn--primary' : 'btn--secondary';
+      accionPrincipal = `<button type="button" class="btn ${clase} btn--sm" data-auth-revisar="${escapar(fila.evalId)}" data-auth-caso="${escapar(fila.casoId)}">${label}</button>`;
     } else if (fila.estado === 'pendiente') {
-      accionPrincipal = `<button type="button" class="btn btn--primary btn--sm" data-auth-resolver="${escapar(fila.casoId)}">Resolver</button>`;
+      accionPrincipal = `<button type="button" class="btn btn--primary btn--sm" data-auth-toggle="${escapar(fila.key)}">${expandida ? 'Ocultar' : 'Resolver'}</button>`;
     }
 
-    const verBtn = `<button type="button" class="btn btn--secondary btn--sm" data-auth-ver="${escapar(fila.casoId)}">Ver caso</button>`;
-
-    return `<article class="auth-v3-card${resuelta ? ' is-resolved' : ''}" data-auth-key="${escapar(fila.key)}">
-      <div class="auth-v3-top">
-        <button type="button" class="auth-v3-name" data-auth-ver="${escapar(fila.casoId)}">${escapar(fila.usuario)}</button>
-        <div class="auth-v3-top-right">
-          ${resuelta ? this._authEstadoChip(fila) : `<span class="auth-v3-urg auth-v3-urg--${urgClase}"><i></i>${escapar(urgencia)}</span>`}
-          ${check}
+    let resolucionHtml = '';
+    if (!esSeguimiento && resuelta) {
+      const comentario = String(fila.comentario || '').trim();
+      resolucionHtml = `<div class="auth-q-resolution">
+        <span class="auth-q-label">Resolución</span>
+        <p>${comentario ? `&ldquo;${escapar(comentario)}&rdquo;` : 'Sin observaciones adicionales.'}</p>
+        <div class="auth-q-resolution-meta">
+          <span>Respondido por ${escapar(fila.resueltoPor || 'Coordinación')}</span>
+          <span>${escapar(fechaTxt)}</span>
         </div>
+      </div>`;
+    } else if (esSeguimiento && expandida) {
+      if (resuelta) {
+        const comentario = String(fila.comentario || '').trim();
+        resolucionHtml = `<div class="auth-q-resolution">
+          <span class="auth-q-label">Resolución</span>
+          <p>${comentario ? `&ldquo;${escapar(comentario)}&rdquo;` : 'Sin observaciones adicionales.'}</p>
+          <div class="auth-q-resolution-meta">
+            <span>Respondido por ${escapar(fila.resueltoPor || 'Coordinación')}</span>
+            <span>${escapar(fechaTxt)}</span>
+          </div>
+        </div>`;
+      } else {
+        resolucionHtml = `<div class="auth-q-resolution">
+          <span class="auth-q-label">Estado</span>
+          <p>En revisión por Coordinación. El caso permanece en su fase actual hasta la decisión.</p>
+        </div>`;
+      }
+    }
+
+    let decisionHtml = '';
+    if (!esSeguimiento && !resuelta && fila.estado === 'pendiente' && fila.tipo !== 'evaluacion' && expandida) {
+      const draft = escapar(this._authDraft?.[fila.key] || '');
+      decisionHtml = `<div class="auth-q-decision">
+        <label for="authDecision-${escapar(fila.key)}">Comentario de la decisión <span>Obligatorio si rechazas</span></label>
+        <textarea id="authDecision-${escapar(fila.key)}" data-auth-decision-comment="${escapar(fila.key)}" placeholder="Explica el motivo si rechazas; es opcional si apruebas.">${draft}</textarea>
+        <p class="auth-q-decision-error" data-auth-decision-error="${escapar(fila.key)}" hidden>Escribe el motivo antes de rechazar.</p>
+        <div class="auth-q-decision-actions">
+          <button type="button" class="btn btn--danger btn--sm" data-auth-inline="rechazada" data-auth-key="${escapar(fila.key)}" data-auth-caso="${escapar(fila.casoId)}">Rechazar</button>
+          <button type="button" class="btn btn--primary btn--sm" data-auth-inline="aprobada" data-auth-key="${escapar(fila.key)}" data-auth-caso="${escapar(fila.casoId)}">Aprobar y cambiar fase</button>
+        </div>
+        <p class="auth-q-decision-note">Al decidir, la solicitud pasa a Resueltas y la siguiente queda a la vista.</p>
+      </div>`;
+    }
+
+    return `<article class="auth-q-card${expandida ? ' is-expanded' : ''}${resuelta ? ' is-resolved' : ''}" data-auth-key="${escapar(fila.key)}">
+      <div class="auth-q-top">
+        <div class="auth-q-title">
+          ${check}
+          <button type="button" class="auth-q-name" data-auth-ver="${escapar(fila.casoId)}">${escapar(fila.usuario)}</button>
+        </div>
+        <div class="auth-q-top-right">${estadoHtml}</div>
       </div>
-      <div class="auth-v3-meta">
-        <span class="auth-v3-code">${escapar(fila.codigo || 'Sin código')}</span>
-        <span class="auth-v3-sede">${iconHtml('lugar.ubicacion', { size: 11 })}${escapar(fila.sede || 'Sede')}</span>
+      <div class="auth-q-meta">
+        <span class="auth-q-code">${escapar(fila.codigo || 'Sin código')}</span>
+        <span class="auth-q-sede">${iconHtml('lugar.ubicacion', { size: 11 })}${escapar(fila.sede || 'Sede')}</span>
         <span class="auth-tipo auth-tipo--${fila.tipo}" title="${escapar(fila.tipoLabel)}">${escapar(this._authTipoCorto(fila.tipo))}</span>
       </div>
-      <div class="auth-v3-flow">${this._authMovimiento(fila)}</div>
+      <div class="auth-q-flow">${this._authMovimiento(fila)}</div>
       ${motivoHtml}
-      <div class="auth-v3-footer">
-        <span class="auth-v3-by" title="${escapar(fila.solicitante)}">${escapar(fila.solicitante)} · ${escapar(fechaTxt)}${diasTxt}</span>
-        <div class="auth-v3-actions">${verBtn}${accionPrincipal}</div>
+      ${resolucionHtml}
+      ${decisionHtml}
+      <div class="auth-q-footer">
+        <span class="auth-q-by" title="${escapar(esSeguimiento ? 'Enviada' : fila.solicitante)}">${esSeguimiento
+          ? `Enviada ${escapar(fechaTxt)}${edadTxt ? ` · ${edadTxt}` : ''}`
+          : `${escapar(fila.solicitante)} · ${escapar(fechaTxt)}${edadTxt ? ` · ${edadTxt}` : ''}`}</span>
+        <div class="auth-q-actions">${verBtn}${accionPrincipal}</div>
       </div>
     </article>`;
   },
@@ -2582,6 +2673,7 @@ export const SocialKanbanView = {
         const vista = segmento.dataset.authVista;
         if (vista !== this._authVista) {
           this._authVista = vista;
+          this._solicitudExpandidaKey = null;
           this._authFiltros.orden = vista === 'resueltas' ? 'reciente' : 'antiguo';
           const orden = document.getElementById('authOrden');
           if (orden) orden.value = this._authFiltros.orden;
@@ -2600,9 +2692,49 @@ export const SocialKanbanView = {
         return;
       }
 
-      const resolver = e.target.closest('[data-auth-resolver]');
-      if (resolver) {
-        this.abrirModalResolverSolicitud(resolver.dataset.authResolver);
+      const toggle = e.target.closest('[data-auth-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.authToggle;
+        const abriendo = this._solicitudExpandidaKey !== key;
+        this._solicitudExpandidaKey = abriendo ? key : null;
+        this._renderAuthBody();
+        if (abriendo) {
+          const ta = [...root.querySelectorAll('[data-auth-decision-comment]')]
+            .find((el) => el.dataset.authDecisionComment === key);
+          ta?.focus();
+        }
+        return;
+      }
+
+      const inline = e.target.closest('[data-auth-inline]');
+      if (inline) {
+        const decision = inline.dataset.authInline;
+        const key = inline.dataset.authKey;
+        const casoId = inline.dataset.authCaso;
+        const ta = [...root.querySelectorAll('[data-auth-decision-comment]')]
+          .find((el) => el.dataset.authDecisionComment === key);
+        const error = [...root.querySelectorAll('[data-auth-decision-error]')]
+          .find((el) => el.dataset.authDecisionError === key);
+        const comentario = String(ta?.value ?? this._authDraft?.[key] ?? '').trim();
+
+        if (decision === 'rechazada' && !comentario) {
+          if (error) error.hidden = false;
+          ta?.setAttribute('aria-invalid', 'true');
+          ta?.focus();
+          return;
+        }
+
+        inline.disabled = true;
+        const res = await window.PDI?.SocialController?.resolverSolicitud?.(casoId, decision, comentario, { diferirRender: true });
+        if (!res) {
+          inline.disabled = false;
+          window.PDI?.ToastView?.show?.('No se pudo resolver', 'Inténtalo de nuevo.', 'warning');
+          return;
+        }
+        if (this._authDraft) delete this._authDraft[key];
+        this._solicitudExpandidaKey = null;
+        await this.renderVistaAutorizaciones();
+        void this.actualizarBadgeAutorizaciones();
         return;
       }
 
@@ -2643,6 +2775,18 @@ export const SocialKanbanView = {
         else this._authSeleccion.delete(key);
         this._renderAuthBody();
       }
+    });
+
+    root.addEventListener('input', (e) => {
+      const ta = e.target.closest('[data-auth-decision-comment]');
+      if (!ta) return;
+      const key = ta.dataset.authDecisionComment;
+      this._authDraft = this._authDraft || {};
+      this._authDraft[key] = ta.value;
+      const error = [...root.querySelectorAll('[data-auth-decision-error]')]
+        .find((el) => el.dataset.authDecisionError === key);
+      if (error) error.hidden = true;
+      ta.removeAttribute('aria-invalid');
     });
     }
 
@@ -2707,8 +2851,6 @@ export const SocialKanbanView = {
     this._authVisibles = filas;
     this._renderAuthChips();
 
-    const seleccionados = resueltas ? 0 : filas.filter((f) => f.esInicio && this._authSeleccion.has(f.key)).length;
-    const totalSeleccion = resueltas ? 0 : this._authSeleccion.size;
     const hayFiltros = Boolean(
       String(this._authFiltros.q || '').trim()
       || this._authFiltros.tipo !== 'all'
@@ -2717,96 +2859,56 @@ export const SocialKanbanView = {
       || (!resueltas && this._authFiltros.antiguedad !== 'all'),
     );
 
-    if (resueltas) {
-      if (!filas.length) {
-        body.innerHTML = `<div class="auth-empty">
-          ${iconHtml("estado.ok", { size: 26 })}
-          <strong>${hayFiltros ? 'Sin coincidencias' : 'Todavía no hay resoluciones'}</strong>
-          <p>${hayFiltros ? 'Prueba con otro texto o limpia los filtros.' : 'Las decisiones de Coordinación aparecerán aquí.'}</p>
-        </div>`;
-        if (scroller) scroller.scrollTop = scrollY;
-        return;
-      }
-      body.innerHTML = `
-        <p class="auth-count">${filas.length} resueltas${filas.length !== base.length ? ` de ${base.length}` : ''}</p>
-        <div class="auth-v3-resueltas-grid">${filas.map((f) => this._authV3CardHtml(f, { resuelta: true })).join('')}</div>`;
+    if (!filas.length) {
+      body.innerHTML = `<div class="auth-empty">
+        ${iconHtml(resueltas ? 'estado.ok' : 'estado.pendiente', { size: 26 })}
+        <strong>${hayFiltros
+          ? 'Sin coincidencias'
+          : resueltas
+            ? 'Todavía no hay resoluciones'
+            : 'No hay autorizaciones pendientes'}</strong>
+        <p>${hayFiltros
+          ? 'Prueba con otro texto o limpia los filtros.'
+          : resueltas
+            ? 'Las decisiones de Coordinación aparecerán aquí.'
+            : 'Todo está al día. Las nuevas solicitudes aparecerán aquí.'}</p>
+      </div>`;
       if (scroller) scroller.scrollTop = scrollY;
       return;
     }
+
+    const inicios = resueltas ? [] : filas.filter((f) => f.esInicio);
+    const seleccionados = inicios.filter((f) => this._authSeleccion.has(f.key)).length;
+    const totalSeleccion = resueltas ? 0 : this._authSeleccion.size;
 
     const bulk = totalSeleccion
       ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
           <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
           <div class="auth-bulk-actions">
-            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar>Aprobar seleccionadas</button>
+            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar>Aprobar inicios</button>
             <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar>Limpiar</button>
           </div>
         </div>`
       : '';
 
-    const fases = filas.filter((f) => f.tipo !== 'evaluacion');
-    const evaluaciones = filas.filter((f) => f.tipo === 'evaluacion');
-    const resueltasRecientes = filtrarAutorizaciones(this._authResueltas, this._authFiltros, { resueltas: true }).slice(0, 6);
-
-    const todosInicios = fases.filter((f) => f.esInicio);
-    const checkTodos = todosInicios.length
-      ? `<label class="auth-v3-checkall"><input type="checkbox" class="auth-check" data-auth-check-all ${todosInicios.every((f) => this._authSeleccion.has(f.key)) ? 'checked' : ''} aria-label="Seleccionar todos los inicios"><span>Inicios</span></label>`
-      : '';
-
-    const colVacia = (texto) => `<div class="auth-v3-col-empty">${texto}</div>`;
+    const head = resueltas ? '' : `<div class="auth-queue-head">
+      ${inicios.length
+        ? `<label class="auth-queue-selectall"><input type="checkbox" class="auth-check" data-auth-check-all ${seleccionados === inicios.length ? 'checked' : ''} aria-label="Seleccionar todos los inicios"> Seleccionar inicios</label>`
+        : '<span class="auth-queue-count">Sin inicios en esta vista</span>'}
+      <span class="auth-queue-count">${filas.length} ${filas.length === 1 ? 'solicitud' : 'solicitudes'}${hayFiltros ? ' con estos filtros' : ''}</span>
+    </div>`;
 
     body.innerHTML = `${bulk}
-      <div class="auth-v3-board">
-        <section class="auth-v3-col" aria-label="Cambios de fase pendientes">
-          <header class="auth-v3-col-head">
-            <div class="auth-v3-col-title">
-              <i class="auth-v3-dot auth-v3-dot--warn" aria-hidden="true"></i>
-              <span>Cambios de Fase</span>
-              <span class="auth-v3-col-count">${fases.length}</span>
-            </div>
-            ${checkTodos}
-          </header>
-          <div class="auth-v3-col-list">
-            ${fases.length ? fases.map((f) => this._authV3CardHtml(f)).join('') : colVacia(hayFiltros ? 'Sin cambios de fase con estos filtros.' : 'Sin solicitudes de cambio de fase.')}
-          </div>
-        </section>
-
-        <section class="auth-v3-col" aria-label="Evaluaciones socioeconómicas pendientes">
-          <header class="auth-v3-col-head">
-            <div class="auth-v3-col-title">
-              <i class="auth-v3-dot auth-v3-dot--brand" aria-hidden="true"></i>
-              <span>Evaluaciones Socioeconómicas</span>
-              <span class="auth-v3-col-count">${evaluaciones.length}</span>
-            </div>
-          </header>
-          <div class="auth-v3-col-list">
-            ${evaluaciones.length ? evaluaciones.map((f) => this._authV3CardHtml(f)).join('') : colVacia(hayFiltros ? 'Sin evaluaciones con estos filtros.' : 'Sin evaluaciones esperando revisión.')}
-          </div>
-        </section>
-
-        <section class="auth-v3-col" aria-label="Resueltas recientes">
-          <header class="auth-v3-col-head">
-            <div class="auth-v3-col-title">
-              <i class="auth-v3-dot auth-v3-dot--ok" aria-hidden="true"></i>
-              <span>Resueltas Recientes</span>
-              <span class="auth-v3-col-count">${this._authResueltas.length}</span>
-            </div>
-            ${this._authResueltas.length ? `<button type="button" class="btn-text-subtle" data-auth-ir-resueltas style="font-size:11.5px;">Ver todas →</button>` : ''}
-          </header>
-          <div class="auth-v3-col-list">
-            ${resueltasRecientes.length ? resueltasRecientes.map((f) => this._authV3CardHtml(f, { resuelta: true })).join('') : colVacia('Aún no hay resoluciones recientes.')}
-          </div>
-        </section>
+      <div class="auth-queue">
+        ${head}
+        <div class="auth-queue-list">
+          ${filas.map((f) => this._authQueueCardHtml(f, { resuelta: resueltas })).join('')}
+        </div>
       </div>`;
 
     const checkAll = body.querySelector('[data-auth-check-all]');
-    if (checkAll && todosInicios.length) {
-      const marcados = todosInicios.filter((f) => this._authSeleccion.has(f.key)).length;
-      checkAll.indeterminate = marcados > 0 && marcados < todosInicios.length;
-    }
-    if (seleccionados > 0) {
-      const barra = body.querySelector('.auth-bulk');
-      barra?.setAttribute('data-seleccion', String(seleccionados));
+    if (checkAll && inicios.length) {
+      checkAll.indeterminate = seleccionados > 0 && seleccionados < inicios.length;
     }
     if (scroller) scroller.scrollTop = scrollY;
   },
@@ -3058,138 +3160,119 @@ export const SocialKanbanView = {
     const model = window.PDI?.CasoSocialModel || CasoSocialModel;
     const userName = String(localStorage.getItem("pdi_usuario_nombre") || "").trim();
     const todas = model.getTodasLasSolicitudes ? model.getTodasLasSolicitudes() : [];
-    // "Mis Solicitudes" es del usuario social que las envía, no la bandeja
-    // completa de Coordinación. Antes mostraba las solicitudes de todos.
+    // "Mis solicitudes" es del usuario social que las envía, no la bandeja
+    // completa de Coordinación.
     const solicitudes = userName
       ? todas.filter((s) => String(s.solicitadoPor || "").trim() === userName)
       : [];
 
-    // Actualizar contadores en las tarjetas de estadísticas
-    const totalCount = solicitudes.length;
-    const pendCount = solicitudes.filter(s => s.estado === "pendiente").length;
-    const aprobCount = solicitudes.filter(s => s.estado === "aprobada").length;
-    const rechCount = solicitudes.filter(s => s.estado === "rechazada").length;
+    const filas = solicitudes.map((s) => this._authFilaSolicitud(s));
+    const cuenta = {
+      todas: filas.length,
+      pendiente: filas.filter((f) => f.estado === "pendiente").length,
+      aprobada: filas.filter((f) => f.estado === "aprobada").length,
+      rechazada: filas.filter((f) => f.estado === "rechazada").length,
+    };
 
-    const elTotal = document.getElementById("statMisSolicitudesTotal");
-    const elPend = document.getElementById("statMisSolicitudesPendientes");
-    const elAprob = document.getElementById("statMisSolicitudesAprobadas");
-    const elRech = document.getElementById("statMisSolicitudesRechazadas");
+    this._misTab = this._misTab || "todas";
+    this._misQuery = this._misQuery || "";
 
-    if (elTotal) AnimationEngine.escribir(elTotal, totalCount, { formato: (n) => String(Math.round(n)) });
-    if (elPend) AnimationEngine.escribir(elPend, pendCount, { formato: (n) => String(Math.round(n)) });
-    if (elAprob) AnimationEngine.escribir(elAprob, aprobCount, { formato: (n) => String(Math.round(n)) });
-    if (elRech) AnimationEngine.escribir(elRech, rechCount, { formato: (n) => String(Math.round(n)) });
+    const q = String(this._misQuery || "").trim().toLowerCase();
+    let visibles = filas.filter((f) => this._misTab === "todas" || f.estado === this._misTab);
+    if (q) {
+      visibles = visibles.filter((f) => (
+        [f.usuario, f.codigo, f.sede, f.motivo, f.comentario]
+          .filter(Boolean).join(" ").toLowerCase().includes(q)
+      ));
+    }
+    visibles.sort((a, b) => String(b.fechaOrden || "").localeCompare(String(a.fechaOrden || "")));
 
-    if (solicitudes.length === 0) {
-      container.innerHTML = `
-        <div style="text-align: center; padding: 48px 20px; color: var(--text-dim);">
-          <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2); color: var(--text-dim); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">
-            ${iconHtml("archivo.documento", { size: 28 })}
+    const tabs = [
+      ["todas", "Todas"],
+      ["pendiente", "Pendientes"],
+      ["aprobada", "Aprobadas"],
+      ["rechazada", "Rechazadas"],
+    ];
+
+    const toolbar = `<div class="auth-toolbar-wrap">
+      <div class="auth-segment" role="tablist" aria-label="Estado de mis solicitudes">
+        ${tabs.map(([v, l]) => `<button type="button" class="auth-seg-btn${this._misTab === v ? " active" : ""}" data-mis-tab="${v}" role="tab" aria-selected="${this._misTab === v}">${l} <span>${cuenta[v]}</span></button>`).join("")}
+      </div>
+      <div class="card auth-controls-card">
+        <div class="audit-toolbar table-toolbar" style="margin-bottom:0;">
+          <div class="audit-search-wrap">
+            ${iconHtml("accion.buscar", { size: 15, className: "audit-search-icon" })}
+            <input type="search" class="audit-search-input" id="misBuscar"
+              placeholder="Buscar caso, código o motivo..."
+              value="${escapar(this._misQuery)}" autocomplete="off" aria-label="Buscar en mis solicitudes">
           </div>
-          <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">No hay solicitudes registradas</h4>
-          <p style="font-size: 13px; color: var(--text-muted); max-width: 440px; margin: 0 auto;">
-            Cuando el equipo operativo solicite una transición de fase en el tablero de derivaciones, aparecerá listada aquí con su estado y retroalimentación de Coordinación.
-          </p>
         </div>
-      `;
-      return;
+      </div>
+    </div>`;
+
+    let cuerpo = "";
+    if (!visibles.length) {
+      cuerpo = `<div class="auth-empty">
+        ${iconHtml("archivo.documento", { size: 26 })}
+        <strong>${filas.length ? "Sin coincidencias" : "Todavía no enviaste solicitudes"}</strong>
+        <p>${filas.length
+          ? "Prueba con otro texto o cambia de pestaña."
+          : "Cuando envíes una solicitud de fase, aparecerá aquí con su estado y la resolución de Coordinación."}</p>
+      </div>`;
+    } else {
+      cuerpo = `<div class="auth-queue">
+        <div class="auth-queue-head">
+          <span class="auth-queue-count">${visibles.length} ${visibles.length === 1 ? "solicitud" : "solicitudes"}${q ? " con este filtro" : ""}</span>
+        </div>
+        <div class="auth-queue-list">
+          ${visibles.map((f) => this._authQueueCardHtml(f, {
+            resuelta: f.estado !== "pendiente",
+            modo: "seguimiento",
+          })).join("")}
+        </div>
+      </div>`;
     }
 
-    this._activarCascada(container);
-    container.innerHTML = `
-      <div class="social-requests-grid">
-        ${solicitudes.map((sol, idx) => {
-          let badgeEstado = marcaEstado('En revisión', 'warn');
-          if (sol.estado === "aprobada") {
-            badgeEstado = marcaEstado('Aprobada', 'ok');
-          } else if (sol.estado === "rechazada") {
-            badgeEstado = marcaEstado('Rechazada', 'danger');
-          }
+    container.innerHTML = `${toolbar}${cuerpo}`;
+    this._bindMisSolicitudes(container);
+  },
 
-          return `
-            <div class="social-request-card" style="--item-index: ${idx};">
-              <div class="social-request-card-header">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <strong style="font-size: 14.5px; color: var(--text-main); cursor: pointer;"
-                    ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(sol.casoId)})`)}>
-                    ${escapar(sol.usuario)}
-                  </strong>
-                  <span class="kanban-card-code-link" style="cursor: pointer;"
-                    ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(sol.casoId)})`)}>
-                    ${escapar(sol.codigo)}
-                  </span>
-                  ${badgeEstado}
-                  <span class="chip">
-                    ${iconHtml("lugar.ubicacion", { size: 11 })}
-                    ${escapar(sol.sede || 'Sede General')}
-                  </span>
-                </div>
-                <div style="font-size: 11.5px; color: var(--text-dim);">
-                  Solicitud: <strong>${escapar(sol.fechaSolicitud || '-')}</strong>
-                </div>
-              </div>
+  _bindMisSolicitudes(container) {
+    if (container.dataset.misBound !== "1") {
+      container.dataset.misBound = "1";
 
-              <!-- Flujo de Transición -->
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-                <div class="auth-transition-flow">
-                  <span class="auth-phase-tag from">${escapar(ETAPA_NOMBRES_OFICIALES[sol.etapaOrigen] || sol.etapaOrigen)}</span>
-                  <span style="color: var(--text-dim);">&rarr;</span>
-                  <span class="auth-phase-tag to">${escapar(ETAPA_NOMBRES_OFICIALES[sol.etapaDestino] || sol.etapaDestino)}</span>
-                </div>
-                <div style="font-size: 12px; color: var(--text-muted);">
-                  Solicitó: <strong>${escapar(sol.solicitadoPor || 'Operador ASP')}</strong> 
-                  <span style="font-size: 11px; color: var(--text-dim);">(${escapar(sol.cargoSolicitante || 'Trabajadora Social')})</span>
-                </div>
-              </div>
+      container.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-mis-tab]");
+        if (tab) {
+          this._misTab = tab.dataset.misTab;
+          this._solicitudExpandidaKey = null;
+          this.renderVistaMisSolicitudes();
+          return;
+        }
 
-              <!-- Motivo original -->
-              <div class="auth-justification-box" style="border-left-color: var(--border-bright); background: var(--surface-1);">
-                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px;">
-                  Motivo enviado por el solicitante:
-                </div>
-                <div style="font-size: 12px; line-height: 1.4; color: var(--text-main);">
-                  &ldquo;${escapar(sol.motivo || 'Sin motivo especificado')}&rdquo;
-                </div>
-              </div>
+        const toggle = e.target.closest("[data-auth-toggle]");
+        if (toggle) {
+          const key = toggle.dataset.authToggle;
+          this._solicitudExpandidaKey = this._solicitudExpandidaKey === key ? null : key;
+          this.renderVistaMisSolicitudes();
+          return;
+        }
 
-              <!-- Respuesta / Dictamen de Coordinación si ya fue resuelta -->
-              ${(sol.estado === "aprobada" || sol.estado === "rechazada") ? `
-                <div class="coordination-feedback-box ${sol.estado}">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: ${sol.estado === 'aprobada' ? 'var(--text-success)' : 'var(--text-danger)'};">
-                      ${sol.estado === 'aprobada'
-                        ? iconHtml('accion.confirmar', { size: 13 })
-                        : iconHtml('accion.cerrar', { size: 13 })}
-                      <span>Dictamen de Coordinación: ${sol.estado.toUpperCase()}</span>
-                    </div>
-                    <div style="font-size: 11px; color: var(--text-dim);">
-                      Resuelto por: <strong>${escapar(sol.resueltoPor || 'Coordinación General')}</strong> (${escapar(sol.fechaResolucion || '-')})
-                    </div>
-                  </div>
-                  <div style="font-size: 12.5px; line-height: 1.4; color: var(--text-main); font-weight: 500;">
-                    ${sol.comentarioResolucion ? `&ldquo;${escapar(sol.comentarioResolucion)}&rdquo;` : `<em>Sin observaciones adicionales registradas.</em>`}
-                  </div>
-                </div>
-              ` : `
-                <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-warning); background: var(--chip-yellow-bg); padding: 7px 12px; border-radius: var(--radius-sm); border: 1px dashed var(--gt-yellow-border);">
-                  ${iconHtml("estado.pendiente", { size: 14 })}
-                  <span>Esperando resolución de Coordinación General. El caso permanece en su fase actual hasta su aprobación.</span>
-                </div>
-              `}
+        const ver = e.target.closest("[data-auth-ver]");
+        if (ver) this.openDetalleCaso(ver.dataset.authVer);
+      });
 
-              <!-- Botón rápido para ver caso -->
-              <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-                <button type="button" class="btn btn--ghost btn--sm"
-                  ${attrsDe(`window.PDI?.SocialKanbanView?.openDetalleCaso(${escaparEnManejador(sol.casoId)})`)}>
-                  ${iconHtml("accion.ver", { size: 12 })}
-                  <span>Ver Ficha del Caso</span>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
+      container.addEventListener("input", (e) => {
+        if (e.target.id !== "misBuscar") return;
+        this._misQuery = e.target.value;
+        this.renderVistaMisSolicitudes();
+        const next = document.getElementById("misBuscar");
+        if (next) {
+          next.focus();
+          next.setSelectionRange(next.value.length, next.value.length);
+        }
+      });
+    }
   }
 };
 

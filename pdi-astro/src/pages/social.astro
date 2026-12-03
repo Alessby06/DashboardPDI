@@ -285,15 +285,9 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                       <span class="chip" id="authTotalCount">0</span>
                     </h3>
                     <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
-                      Solicitudes de fase y evaluaciones que esperan la decisión de Coordinación.
+                      Solicitudes de fase y evaluaciones que esperan decisión. La decisión se toma dentro de cada solicitud.
                     </p>
                   </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <button type="button" class="btn btn--secondary" id="btnAuthVolverTablero">
-                    <Icon name="accion.volver" size={14} />
-                    <span>Volver al Tablero</span>
-                  </button>
                 </div>
               </div>
 
@@ -313,38 +307,12 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                   </div>
                   <div>
                     <h3 style="font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0;">
-                      Historial y Estado de Solicitudes de Fase
+                      Mis solicitudes
                     </h3>
                     <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0 0;">
-                      Seguimiento de solicitudes enviadas, veredictos de Coordinación y motivos o comentarios de retroalimentación.
+                      Lo que enviaste y cómo lo resolvió Coordinación.
                     </p>
                   </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <button type="button" class="btn btn--secondary" data-pdi-on="click" data-pdi-h="h168">
-                    <Icon name="accion.volver" size={14} />
-                    <span>Volver al Tablero</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Estadísticas rápidas -->
-              <div class="social-stats-row">
-                <div class="social-stat-card">
-                  <span class="social-stat-label">Total Solicitudes</span>
-                  <span class="social-stat-val" id="statMisSolicitudesTotal">0</span>
-                </div>
-                <div class="social-stat-card">
-                  <span class="social-stat-label">Pendientes de Revisión</span>
-                  <span class="social-stat-val text-medio" id="statMisSolicitudesPendientes">0</span>
-                </div>
-                <div class="social-stat-card">
-                  <span class="social-stat-label">Aprobadas</span>
-                  <span class="social-stat-val text-favorable" id="statMisSolicitudesAprobadas">0</span>
-                </div>
-                <div class="social-stat-card">
-                  <span class="social-stat-label">Rechazadas / Observadas</span>
-                  <span class="social-stat-val text-critico" id="statMisSolicitudesRechazadas">0</span>
                 </div>
               </div>
 
