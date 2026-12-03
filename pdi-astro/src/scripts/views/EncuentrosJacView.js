@@ -590,8 +590,8 @@ export const EncuentrosJacView = {
     if (boton) boton.hidden = !puedeCambiar;
     if (ayuda) {
       ayuda.textContent = puedeCambiar
-        ? 'Tu cuenta por defecto; puedes registrarlo a nombre de otra facilitadora.'
-        : 'Se registra con la cuenta en sesión.';
+        ? 'Tu cuenta por defecto.'
+        : 'Se registra con tu cuenta.';
     }
   },
 
