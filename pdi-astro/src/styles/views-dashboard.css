@@ -118,7 +118,7 @@ body[data-page="dashboard"] #mainContent {
 
 .dash-select-caret {
   position: absolute;
-  right: 12px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -168,6 +168,10 @@ body[data-page="dashboard"] #mainContent {
   font-weight: 600;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
+}
+
+select.dash-select:not(.pdi-select-native) {
+  width: 176px;
 }
 
 .dash-boton {

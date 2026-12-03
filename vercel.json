@@ -1,9 +1,31 @@
-{
+﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "cd pdi-astro && npm install && npm run build",
   "outputDirectory": "pdi-astro/dist",
   "cleanUrls": true,
   "redirects": [
+    {
+      "source": "/expediente",
+      "has": [{ "type": "query", "key": "print", "value": "1" }],
+      "destination": "/expediente/print",
+      "permanent": false
+    },
+    {
+      "source": "/expediente/",
+      "has": [{ "type": "query", "key": "print", "value": "1" }],
+      "destination": "/expediente/print",
+      "permanent": false
+    },
+    {
+      "source": "/expediente",
+      "destination": "/padron",
+      "permanent": false
+    },
+    {
+      "source": "/expediente/",
+      "destination": "/padron",
+      "permanent": false
+    },
     {
       "source": "/",
       "destination": "/login",
@@ -19,37 +41,25 @@
     {
       "source": "/_astro/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=2592000, stale-while-revalidate=86400"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }
       ]
     },
     {
       "source": "/fonts/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
     {
       "source": "/((?!_astro|assets|fonts|api).*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, stale-while-revalidate=86400"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=0, stale-while-revalidate=86400" }
       ]
     },
     {
@@ -57,28 +67,13 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://maps.google.com https://www.google.com; form-action 'self'; script-src 'self' 'sha256-+iPMnoGEV4zSs5RSkNELAQoEYDwPolTMgN0dhW8XZ00=' 'sha256-1TY8gkH1QaCIoaImQ7/X4W4a7zxwpAMv+FcamxQ+GmU=' 'sha256-24iQTsMM6parwbJyEQ28cqC9WVbLmpUmdwAaOaZCflc=' 'sha256-4P/JaVi6AorlR6R5qgKrJQzuyUbEIZghLzYleGHU4r8=' 'sha256-9rownNMzuAMLIYSSklAuF+9m5yvNoJ5jYGbdUw1hRtM=' 'sha256-FGnbbNbSJyYgC5sepSnyIWJNPJ74Q0zQBTp577mKVPE=' 'sha256-KUBS1cy3dO61EUJEYctpC27hf9Dr6RKUbrj/YAC63Lc=' 'sha256-N62J8CQx7DHiKSvkCxhpdEDQ6oNyv/JQWECk70/enpQ=' 'sha256-NfLQD2NC9Jg9xc6We2U/WRNapZWDO+qzf/+UciT5F2o=' 'sha256-SXasQ+gW+GsHnbS9tRw1geWZ5YU92adqp8UJjcwHpuU=' 'sha256-Suajzr6nI+5qtN0LYBeichlBParEYns4s9VYqQL6V4M=' 'sha256-X/xwtJHoRcGcIy+EkNFO6tC3BvEaj/UNnx4+DUJd1yU=' 'sha256-XKBPgmLVUVzlrhLUJdW6UHzKFkjDFhzcL9JcPVRPIT0=' 'sha256-YaRuM5V1ZP/5okz18+VukKu5ryuc89T5x0z2gOyMCRM=' 'sha256-dNKp02NAcud9e7XwjkpbwuHZeDNgsIiOa9pGwfpvqfU=' 'sha256-egB2e42XXvAe9JK7EMbfPt/eX2QcxpqzOm8lCS2Hyvw=' 'sha256-r1ltzZNgOwKNvMqiFuwH3lvnqJqaM5AEKLSFiL/Ktqc=' 'sha256-v01GLo79LZeOypl3FTA290q6X1fKzQ52WHucZ91IBd8=' 'sha256-yIZttBzPHFqdEr/k1Du8HYA2k4KMm2tjpAgQKkprO/s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pdi-infancia-sa-06gkpubrg5rg31f1nhhb4dbr34.azure-brs.surreal.cloud wss://pdi-infancia-sa-06gkpubrg5rg31f1nhhb4dbr34.azure-brs.surreal.cloud"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://maps.google.com https://www.google.com; form-action 'self'; script-src 'self' 'sha256-+iPMnoGEV4zSs5RSkNELAQoEYDwPolTMgN0dhW8XZ00=' 'sha256-1TY8gkH1QaCIoaImQ7/X4W4a7zxwpAMv+FcamxQ+GmU=' 'sha256-24iQTsMM6parwbJyEQ28cqC9WVbLmpUmdwAaOaZCflc=' 'sha256-3XZ5NNAeW5mcbvoprzD/4gbieQCS3HpMosAz5uJlLY4=' 'sha256-4P/JaVi6AorlR6R5qgKrJQzuyUbEIZghLzYleGHU4r8=' 'sha256-9rownNMzuAMLIYSSklAuF+9m5yvNoJ5jYGbdUw1hRtM=' 'sha256-FGnbbNbSJyYgC5sepSnyIWJNPJ74Q0zQBTp577mKVPE=' 'sha256-KUBS1cy3dO61EUJEYctpC27hf9Dr6RKUbrj/YAC63Lc=' 'sha256-N62J8CQx7DHiKSvkCxhpdEDQ6oNyv/JQWECk70/enpQ=' 'sha256-NfLQD2NC9Jg9xc6We2U/WRNapZWDO+qzf/+UciT5F2o=' 'sha256-SXasQ+gW+GsHnbS9tRw1geWZ5YU92adqp8UJjcwHpuU=' 'sha256-Suajzr6nI+5qtN0LYBeichlBParEYns4s9VYqQL6V4M=' 'sha256-X/xwtJHoRcGcIy+EkNFO6tC3BvEaj/UNnx4+DUJd1yU=' 'sha256-XKBPgmLVUVzlrhLUJdW6UHzKFkjDFhzcL9JcPVRPIT0=' 'sha256-YaRuM5V1ZP/5okz18+VukKu5ryuc89T5x0z2gOyMCRM=' 'sha256-dNKp02NAcud9e7XwjkpbwuHZeDNgsIiOa9pGwfpvqfU=' 'sha256-egB2e42XXvAe9JK7EMbfPt/eX2QcxpqzOm8lCS2Hyvw=' 'sha256-r1ltzZNgOwKNvMqiFuwH3lvnqJqaM5AEKLSFiL/Ktqc=' 'sha256-v01GLo79LZeOypl3FTA290q6X1fKzQ52WHucZ91IBd8=' 'sha256-yIZttBzPHFqdEr/k1Du8HYA2k4KMm2tjpAgQKkprO/s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pdi-infancia-sa-06gkpubrg5rg31f1nhhb4dbr34.azure-brs.surreal.cloud wss://pdi-infancia-sa-06gkpubrg5rg31f1nhhb4dbr34.azure-brs.surreal.cloud"
         },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains"
-        }
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
       ]
     }
   ]
