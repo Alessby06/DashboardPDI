@@ -205,6 +205,19 @@ export const SocialKanbanView = {
     if (board) board.setAttribute("data-mobile-active-stage", f.etapa);
   },
 
+  _enlazarTarjetas() {
+    if (this._cardClickInit) return;
+    this._cardClickInit = true;
+    // Delegado en document: el tablero se reemplaza al navegar con ClientRouter
+    // y un listener colgado del nodo viejo se perdería.
+    document.addEventListener("click", (e) => {
+      const card = e.target.closest(".kanban-card");
+      if (!card || !card.closest("#viewSocialKanban")) return;
+      if (e.target.closest("button, a, input, select, textarea, label")) return;
+      this.openDetalleCaso(card.dataset.id);
+    });
+  },
+
   init() {
     if (!this._authInit) {
       this._authInit = true;
@@ -223,15 +236,7 @@ export const SocialKanbanView = {
         }
       });
     }
-    if (!this._cardClickInit) {
-      this._cardClickInit = true;
-      document.getElementById("viewSocialKanban")?.addEventListener("click", (e) => {
-        const card = e.target.closest(".kanban-card");
-        if (!card) return;
-        if (e.target.closest("button, a, input, select, textarea, label")) return;
-        this.openDetalleCaso(card.dataset.id);
-      });
-    }
+    this._enlazarTarjetas();
     this.renderKanban();
   },
 
@@ -401,6 +406,8 @@ export const SocialKanbanView = {
   },
 
   renderKanban(casos, forzarAnimacion = false) {
+    this._enlazarTarjetas();
+
     // El selector del simulador se llena con los codigos reales del padron;
     // las opciones fijas PDI-2026-XXX ya no correspondian a los datos.
     // Un re-render a mitad del arrastre arrancaria el nodo de debajo del dedo.
