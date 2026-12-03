@@ -558,6 +558,7 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 - **Don't** usar Blush ni Butter en una barra de cobertura que no sea una alerta: la cobertura usa Sky; el estado va en el punto o en el texto, no en la longitud de la barra.
 - **Don't** pintar texto con verde: los enlaces usan el azul interactivo (`--text-brand`), las etiquetas usan tinta y el verde queda solo en el logo.
 - **Don't** llenar una tarjeta completa de pastel, usar pastel como relleno de un botón primario, escribir blanco sobre un pastel ni usar cajas de iconos con rellenos pastel o bordes de color (siempre **Ficha Mate**: `--surface-2` + `--border-subtle` + `--text-main`).
+- **Don't** añadir botones redundantes de «Actualizar» o «Refrescar» en pestañas, bandejas o subvistas (como Autorizaciones o Solicitudes): el sistema se actualiza en vivo mediante `LIVE SELECT` y `pdi:datos-actualizados`; la sincronización manual vive únicamente en Ajustes.
 - **Don't** dibujar `outline` (como `outline: 2px solid var(--border-focus)`), anillos gruesos, halos `box-shadow` ni brillos de foco en `input`, `textarea` o `select` (**Regla Quiet Focus** en `base.css`, prohibido en todas las vistas).
 - **Don't** quitar el `outline` de botones o controles no-input con `:focus-visible` cuando navegan por teclado (`Tab`).
 - **Don't** usar `h1` para la marca ni `h2` para el título de la página: rompe el árbol de navegación por encabezados.
