@@ -572,12 +572,21 @@ export const ExpedienteView = {
   },
 
   _pintarIdentidadDrawer(usuario) {
+    const iniciales = `${(usuario.nombres || "").charAt(0)}${(usuario.apellidos || "").charAt(0)}`.toUpperCase();
     const foto = document.getElementById("expDrawerFoto");
     if (foto) {
-      const iniciales = `${(usuario.nombres || "").charAt(0)}${(usuario.apellidos || "").charAt(0)}`.toUpperCase();
       foto.innerHTML = usuario.fotoUrl
         ? `<img src="${escapar(usuario.fotoUrl)}" alt="">`
         : `<span class="read-initials">${escapar(iniciales || "IE")}</span>`;
+    }
+    // El nombre accesible incluye las iniciales visibles; sin foto, el botón
+    // anunciaría solo "Foto del usuario" y ocultaría el texto que se ve.
+    const botonFoto = document.getElementById("expDrawerFotoBtn");
+    if (botonFoto) {
+      botonFoto.setAttribute(
+        "aria-label",
+        usuario.fotoUrl ? "Foto del usuario" : `Foto del usuario ${iniciales || "IE"}`,
+      );
     }
 
     const nombre = document.getElementById("expDrawerNombre");
@@ -861,6 +870,21 @@ export const ExpedienteView = {
     this._drawerDisparador = disparador || document.activeElement;
     if (!yaAbierto) this._urlAntesDrawer = this._urlLimpia().toString();
     this._enDrawer = true;
+    if (!this._escapeDrawerBound) {
+      this._escapeDrawerBound = true;
+      document.addEventListener("keydown", (evento) => {
+        if (evento.key !== "Escape" || !this._enDrawer || evento.defaultPrevented) return;
+        if (document.querySelector(".pdi-select.is-open")) return;
+        if (document.getElementById("modalConfirmacion")?.classList.contains("open")) return;
+        // Solo si el expediente es el modal superior: una ficha A1 o una
+        // confirmación encima deben consumir su propio Escape.
+        const abiertos = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+        if (abiertos[abiertos.length - 1] !== document.getElementById("modalExpedienteDrawer")) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        void this.cerrarDrawer();
+      }, true);
+    }
     this.initDrawer();
     this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
@@ -1790,6 +1814,15 @@ export const ExpedienteView = {
         if (btnVer) btnVer.hidden = !actual.fotoFachada;
         if (btnEliminar) btnEliminar.hidden = !actual.fotoFachada;
         menu.hidden = !menu.hidden;
+      };
+
+      // La fachada es un div con role="button": Enter y Space deben abrir el
+      // menú igual que el clic.
+      vista.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          vista.click();
+        }
       };
     }
 

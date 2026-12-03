@@ -825,8 +825,8 @@
   font-size: 11.5px !important;
   gap: 6px !important;
   color: var(--on-solid) !important;
-  background: var(--gt-blue, var(--gt-blue)) !important;
-  border-color: var(--gt-blue, var(--gt-blue)) !important;
+  background: rgb(var(--brand-rgb)) !important;
+  border-color: rgb(var(--brand-rgb)) !important;
   text-decoration: none !important;
   border-radius: var(--radius-sm) !important;
   display: inline-flex !important;

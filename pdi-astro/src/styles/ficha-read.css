@@ -251,7 +251,7 @@
 
 .read-status.is-active {
   background: var(--gt-green-bg, var(--surface-2));
-  color: var(--gt-green, var(--text-muted));
+  color: var(--chart-blue-ink, var(--gt-green));
 }
 
 .read-status.is-paused {

@@ -312,6 +312,50 @@ function conectarEscape() {
   });
 }
 
+let trampaFocoLista = false;
+
+/**
+ * Mantiene el Tab dentro del modal abierto. Los drawers de ficha, sesión y
+ * expediente se abren a mano y no pasaban por el controlador de hojas: el
+ * foco se escapaba a la barra lateral. La trampa es global y toma el último
+ * modal abierto, así también cubre confirmaciones sobre un drawer.
+ */
+function conectarTrampaFoco() {
+  if (trampaFocoLista) return;
+  trampaFocoLista = true;
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Tab" || evento.defaultPrevented) return;
+    if (document.querySelector(".pdi-select.is-open")) return;
+    const abiertos = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+    const abierto = abiertos[abiertos.length - 1];
+    if (!abierto) return;
+    const caja = abierto.querySelector(".modal-box") || abierto;
+    const focusables = Array.from(caja.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )).filter((el) => {
+      if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+      const estilo = getComputedStyle(el);
+      return estilo.display !== "none"
+        && estilo.visibility !== "hidden"
+        && el.getClientRects().length > 0;
+    });
+    if (!focusables.length) return;
+
+    const primero = focusables[0];
+    const ultimo = focusables[focusables.length - 1];
+    const activo = document.activeElement;
+    if (evento.shiftKey) {
+      if (activo === primero || !caja.contains(activo)) {
+        evento.preventDefault();
+        ultimo.focus();
+      }
+    } else if (activo === ultimo || !caja.contains(activo)) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  }, true);
+}
+
 let fondoListo = false;
 
 /**
@@ -444,6 +488,7 @@ function conectarTeclado() {
 export function iniciarSheets() {
   document.querySelectorAll(".modal-backdrop.drawer .sheet-grab").forEach(engancharAsaDeModal);
   conectarEscape();
+  conectarTrampaFoco();
   conectarFondo();
   conectarCierres();
   observarFondo();
