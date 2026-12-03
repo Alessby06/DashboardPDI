@@ -13,7 +13,7 @@ const OPCIONES_ANEMIA = [
   { valor: 'Leve', etiqueta: 'Anemia Leve (10.0 - 10.9)' },
   { valor: 'Moderada', etiqueta: 'Anemia Moderada / Severa (< 10.0)' },
 ];
-const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiqueta: sede.etiqueta }));
+const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiqueta: sede.etiqueta, distrito: sede.distrito }));
 const OPCIONES_HB = [
   { valor: 'anemia', etiqueta: 'Hb < 11.0 g/dL (Con Anemia)' },
   { valor: 'normal', etiqueta: 'Hb ≥ 11.0 g/dL (Normal)' },
@@ -439,7 +439,7 @@ const OPCIONES_ORDEN_SALUD = [
               <select id="capVolSede" class="form-control" required>
                 <option value="">Selecciona sede...</option>
                 {OPCIONES_SEDE.map((s) => (
-                  <option value={s.valor}>{s.etiqueta}</option>
+                  <option value={s.valor} data-distrito={s.distrito}>{s.etiqueta}</option>
                 ))}
               </select>
             </div>

@@ -85,6 +85,13 @@ test('el formulario de Salud pide asistentes nominales', () => {
   assert.match(salud, /id="capVolParticipantes"[^>]*readonly/);
 });
 
+test('el distrito de la capacitación sigue a la sede elegida', () => {
+  const salud = leer('pages/salud.astro');
+  const vista = leer('scripts/views/AccionesNutricionalesView.js');
+  assert.match(salud, /data-distrito=\{s\.distrito\}/);
+  assert.match(vista, /selectedOptions\?\.\[0\]\?\.dataset\?\.distrito/);
+});
+
 test('la tarjeta de sesiones tiene versión móvil en tarjetas', () => {
   const pagina = leer('pages/voluntariados.astro');
   const vista = leer('scripts/views/VoluntariadosView.js');

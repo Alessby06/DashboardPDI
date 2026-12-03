@@ -316,6 +316,15 @@ export const AccionesNutricionalesView = {
     const inputFecha = porId('capVolFecha');
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
+    const selectSede = porId('capVolSede');
+    const selectDistrito = porId('capVolDistrito');
+    if (selectSede && selectDistrito) {
+      selectSede.addEventListener('change', () => {
+        const distrito = selectSede.selectedOptions?.[0]?.dataset?.distrito;
+        if (distrito) selectDistrito.value = distrito;
+      });
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const sede = porId('capVolSede')?.value;
