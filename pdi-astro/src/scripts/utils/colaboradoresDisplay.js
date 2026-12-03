@@ -17,3 +17,12 @@ export function cargoDe(colab, categoria = '') {
   if (!denominacion || denominacion === entidad) return '';
   return denominacion;
 }
+
+// La tabla muestra la entidad sin el "N.°" formal; el nombre oficial queda
+// intacto en el dato, en el title y en la ficha.
+export function etiquetaEntidad(nombre) {
+  return String(nombre || '')
+    .replace(/\bN\.?\s*[°º]\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

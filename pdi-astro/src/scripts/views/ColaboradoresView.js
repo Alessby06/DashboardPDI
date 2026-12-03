@@ -5,7 +5,7 @@ import { prepararFilas, animarFilas, pintarTarjetas } from '../utils/FlipTabla.j
 
 import { ColaboradorModel, clasificarCategoria, CATEGORIAS_COLABORADOR, validarDatosColaborador, TIPOS_COLABORADOR } from '../models/ColaboradorModel.js';
 import { filtrarColaboradores, ordenarColaboradores, contarFacetasColaboradores } from '../utils/filtrosColaboradores.js';
-import { entidadDe, cargoDe } from '../utils/colaboradoresDisplay.js';
+import { entidadDe, cargoDe, etiquetaEntidad } from '../utils/colaboradoresDisplay.js';
 import { ToastView } from './ToastView.js';
 import { AuditModel } from '../models/AuditModel.js';
 import { escapar } from '../utils/HtmlHelper.js';
@@ -600,6 +600,7 @@ export const ColaboradoresView = {
 
       const sedeNombre = c.sedeInstitucion || 'Por asignar';
       const entidadNombre = entidadDe(c, cat);
+      const entidadVisible = etiquetaEntidad(entidadNombre) || entidadNombre;
       const cargo = cargoDe(c, cat);
       const sedeUrl = `/sedes?q=${encodeURIComponent(sedeNombre)}`;
       const estado = c.estado || 'Activo';
@@ -614,7 +615,7 @@ export const ColaboradoresView = {
               ${avatar}
               <div class="colab-name-group">
                 <strong class="colab-person-name" title="${escapar(c.apellidos)}, ${escapar(c.nombres)}">${escapar(c.apellidos)}, ${escapar(c.nombres)}</strong>
-                ${entidadNombre ? `<span class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadNombre)}</span>` : ''}
+                ${entidadVisible ? `<span class="colab-entity-name" title="${escapar(entidadNombre)}">${escapar(entidadVisible)}</span>` : ''}
                 <span class="colab-meta-info">DNI: ${escapar(c.dni || 'Sin DNI')} · ${escapar(c.codigo)}</span>
               </div>
             </div>

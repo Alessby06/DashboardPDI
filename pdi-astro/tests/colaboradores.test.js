@@ -10,7 +10,7 @@ import {
   COLABORADORES_SEMILLA,
   ColaboradorModel
 } from '../src/scripts/models/ColaboradorModel.js';
-import { entidadDe, cargoDe } from '../src/scripts/utils/colaboradoresDisplay.js';
+import { entidadDe, cargoDe, etiquetaEntidad } from '../src/scripts/utils/colaboradoresDisplay.js';
 import { filtrarColaboradores } from '../src/scripts/utils/filtrosColaboradores.js';
 
 test('clasificarCategoria asigna correctamente colegios, iglesias y pdi', () => {
@@ -510,6 +510,15 @@ test('la entidad no repite la sede y la iglesia usa su nombre', () => {
   assert.equal(entidadDe({ categoria: 'pdi', sedeInstitucion: 'Carmen Alto' }, 'pdi'), '');
   assert.equal(entidadDe({ categoria: 'colegios', institucion: 'I.E. 3058' }, 'colegios'), 'I.E. 3058');
   assert.equal(cargoDe({ categoria: 'colegios', denominacion: 'Subdirector' }, 'colegios'), 'Subdirector');
+});
+
+test('la tabla quita el N.° formal sin tocar el nombre oficial', () => {
+  assert.equal(
+    etiquetaEntidad('I.E. N.° 3058 Virgen de las Mercedes'),
+    'I.E. 3058 Virgen de las Mercedes'
+  );
+  assert.equal(etiquetaEntidad('I.E. Nº 3088 Los Ángeles'), 'I.E. 3088 Los Ángeles');
+  assert.equal(etiquetaEntidad('I.E. Jorge Basadre'), 'I.E. Jorge Basadre');
 });
 
 test('el buscador encuentra la iglesia por su nombre', () => {
