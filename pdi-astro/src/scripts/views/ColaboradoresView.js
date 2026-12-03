@@ -585,7 +585,7 @@ export const ColaboradoresView = {
               ${telefonoPrincipal
                 ? `<a href="tel:${escapar(telefonoPrincipal)}" class="colab-contact-main">${escapar(telefonoVisible)}</a>`
                 : '<span class="colab-contact-main">Sin teléfono</span>'}
-              ${c.email ? `<a href="mailto:${escapar(c.email)}" class="colab-contact-sub" title="${escapar(c.email)}">${escapar(c.email)}</a>` : ''}
+              ${c.email ? `<a href="mailto:${escapar(c.email)}" target="_blank" rel="noopener noreferrer" class="colab-contact-sub" title="${escapar(c.email)}">${escapar(c.email)}</a>` : ''}
             </div>
           </td>
           <td>
@@ -1068,7 +1068,7 @@ export const ColaboradoresView = {
     const email = document.getElementById('colabVerEmail');
     if (email) {
       email.innerHTML = colab.email
-        ? `<a href="mailto:${escapar(colab.email)}">${escapar(colab.email)}</a>`
+        ? `<a href="mailto:${escapar(colab.email)}" target="_blank" rel="noopener noreferrer">${escapar(colab.email)}</a>`
         : 'Sin correo';
     }
 
