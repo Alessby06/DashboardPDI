@@ -367,7 +367,6 @@ export const TalleresBtfView = {
     porId('btnReporteBtf')?.addEventListener('click', () => this.abrirReporte());
     porId('btnCerrarReporteBtf')?.addEventListener('click', () => cerrarDrawer('drawerReporteBtf'));
     porId('btnReporteBtfCerrar')?.addEventListener('click', () => cerrarDrawer('drawerReporteBtf'));
-    porId('btnReporteBtfActualizar')?.addEventListener('click', () => this.renderReporte());
     porId('reporteBtfMes')?.addEventListener('change', () => this.renderReporte());
     porId('reporteBtfSede')?.addEventListener('change', () => this.renderReporte());
     porId('btnExportarReporteBtf')?.addEventListener('click', () => this.exportarReporte());

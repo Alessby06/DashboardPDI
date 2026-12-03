@@ -224,7 +224,6 @@ export const EncuentrosJacView = {
     porId('btnReporteJac')?.addEventListener('click', () => this.abrirReporte());
     porId('btnCerrarReporteJac')?.addEventListener('click', () => cerrarDrawer('drawerReporteJac'));
     porId('btnReporteJacCerrar')?.addEventListener('click', () => cerrarDrawer('drawerReporteJac'));
-    porId('btnReporteJacActualizar')?.addEventListener('click', () => this.renderReporte());
     porId('reporteJacMes')?.addEventListener('change', () => this.renderReporte());
     porId('reporteJacSede')?.addEventListener('change', () => this.renderReporte());
     porId('btnExportarReporteJac')?.addEventListener('click', () => this.exportarReporte());
