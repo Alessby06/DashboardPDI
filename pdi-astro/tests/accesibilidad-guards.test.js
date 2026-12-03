@@ -36,3 +36,9 @@ test('las fotos no ocultan su texto visible con aria-label', () => {
   assert.doesNotMatch(modales, /aria-label="Ver o subir la foto de la fachada"/);
   assert.match(vista, /Foto del usuario \$\{iniciales/);
 });
+
+test('el formulario A6 de Salud se compacta en movil', () => {
+  const css = leer('styles/views-salud.css');
+  assert.match(css, /#secSaludCapacitacion \.educativo-checkbox-grid[\s\S]{0,220}repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /#secSaludCapacitacion \.educativo-check-card[\s\S]{0,220}padding: 7px 8px/);
+});

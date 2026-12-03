@@ -826,3 +826,24 @@
     transform: none;
   }
 }
+
+@media (max-width: 768px) {
+  /* Formulario A6 de Salud: dos columnas compactas para que asistentes y
+     tematicas no ocupen trece filas completas. */
+  #secSaludCapacitacion .educativo-checkbox-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #secSaludCapacitacion .educativo-check-card {
+    align-items: flex-start;
+    gap: 6px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+  #secSaludCapacitacion .educativo-check-card input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+  }
+}
