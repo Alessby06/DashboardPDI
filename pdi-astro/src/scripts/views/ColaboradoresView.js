@@ -103,6 +103,16 @@ function programasTablaHtml(colab) {
 
 export const ColaboradoresView = {
   init() {
+    // Reiniciar estado de filtros/búsqueda en cada entrada SPA para no arrastrar
+    // parámetros previos (como ?sede=... desde sedes.astro) al volver sin query.
+    busquedaActual = '';
+    categoriaTabActual = 'colegios';
+    filtroDistritoActual = '';
+    filtroEstrategiaActual = '';
+    filtroRolActual = '';
+    filtroEstadoActual = '';
+    ordenActual = 'apellido-asc';
+
     this.enlazarEventos();
     this.actualizarOpcionesSede();
     if (typeof window !== "undefined") {
@@ -112,12 +122,12 @@ export const ColaboradoresView = {
         categoriaTabActual = tabParam;
       }
 
+      const input = document.getElementById('inputColabSearch');
+      const clearBtn = document.getElementById('btnColabSearchClear');
       const qSede = params.get('sede') || params.get('buscar') || '';
       if (qSede) {
-        const input = document.getElementById('inputColabSearch');
         if (input) input.value = qSede;
         busquedaActual = qSede.trim();
-        const clearBtn = document.getElementById('btnColabSearchClear');
         if (clearBtn) clearBtn.style.display = 'flex';
 
         // Auto-seleccionar la pestaña adecuada según los colaboradores de esa sede
@@ -141,6 +151,9 @@ export const ColaboradoresView = {
             categoriaTabActual = match.categoria || clasificarCategoria(match.tipoColaborador);
           }
         }
+      } else {
+        if (input) input.value = '';
+        if (clearBtn) clearBtn.style.display = 'none';
       }
     }
     this.render();
