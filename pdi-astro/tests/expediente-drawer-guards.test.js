@@ -141,3 +141,56 @@ test('el popover de exoneración se ancla al grupo', () => {
   assert.match(body, /exp-exoneracion-group/);
   assert.match(css, /\.exp-exoneracion-group \.exoneracion-tooltip/);
 });
+
+test('la asistencia, la canasta y la evaluación salen de sus tablas', () => {
+  const db = leer('scripts/core/db.js');
+  assert.match(db, /SQL_DATOS_EXPEDIENTE/);
+  assert.match(db, /asistencia_diaria/);
+  assert.match(db, /asistencia_diaria_archivo/);
+  assert.match(db, /canasta_alimentaria/);
+  assert.match(db, /evaluacion_socioeconomica/);
+  assert.match(db, /consentimiento/);
+  assert.match(db, /resumenAsistenciaRegistrada/);
+  assert.match(db, /evaluacionAprobadaDe/);
+  assert.match(db, /vulnerabilidad: puntajeEvaluacion/);
+});
+
+test('la Function de producción consulta los mismos campos derivados', () => {
+  const api = readFileSync(new URL('../../api/expediente.mjs', RAIZ), 'utf8');
+  assert.match(api, /CAMPOS_EXPEDIENTE/);
+  assert.match(api, /asistencia_diaria/);
+  assert.match(api, /canasta_alimentaria/);
+  assert.match(api, /evaluacion_socioeconomica/);
+  assert.match(api, /consentimiento/);
+  assert.match(api, /\$\{CAMPOS_EXPEDIENTE\}/);
+});
+
+test('el expediente no ofrece un acceso lateral a Social', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.doesNotMatch(vista, /Gestionar caso en Área Social/);
+  assert.doesNotMatch(vista, /href="\/social\?caso=/);
+  assert.doesNotMatch(vista, /puedeAcceder\("social"/);
+});
+
+test('la ficha A1 marca el consentimiento real y no fija [X]', () => {
+  const comp = leer('components/ModalFichaA1Oficial.astro');
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.match(comp, /id="a1ChkEvalSocial"/);
+  assert.match(comp, /id="a1ChkUsoImagen"/);
+  assert.match(comp, /id="a1ChkDonaciones"/);
+  assert.match(comp, /id="a1ChkFlujo"/);
+  assert.doesNotMatch(comp, /\[X\]/);
+  assert.match(vista, /marcarConsentimiento/);
+});
+
+test('el alta exige exoneración y seguro sin defaults inventados', () => {
+  const ficha = leer('scripts/ui/fichaInscripcion.js');
+  const ctrl = leer('scripts/controllers/BeneficiarioController.js');
+  assert.match(ficha, /prepararSelectsSinValorPorDefecto/);
+  assert.match(ficha, /regExoneracion/);
+  assert.match(ficha, /regSeguro/);
+  assert.doesNotMatch(ctrl, /getVal\("regExoneracion",/);
+  assert.doesNotMatch(ctrl, /getVal\("regSeguro",/);
+  assert.doesNotMatch(ctrl, /vulnerabilidad: exoneracionAporte/);
+  assert.doesNotMatch(ctrl, /canastaEntregada: exoneracionAporte/);
+});

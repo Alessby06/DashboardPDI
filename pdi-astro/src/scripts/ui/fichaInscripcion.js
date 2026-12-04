@@ -12,9 +12,10 @@
 import { validarTipo, etiquetaTipo } from "./tiposCampo.js";
 import { iconHtml } from '../../data/iconos.js';
 
-// Los datos que de verdad hacen falta para dar de alta a un usuario. Los que
-// tienen un valor por defecto (sexo, sede, modalidad, exoneracion, seguro,
-// nivel educativo, parentesco) siempre estan listos y no se listan aqui.
+// Los datos que de verdad hacen falta para dar de alta a un usuario. Sexo,
+// sede, modalidad, nivel educativo y parentesco tienen un valor por defecto;
+// la exoneracion y el seguro no: son decisiones que se registran, no se
+// deducen. Por eso se exigen y arrancan sin opcion marcada.
 const OBLIGATORIOS = [
   { id: "regNombres", etiqueta: "Nombres", tipo: "nombre" },
   { id: "regApellidos", etiqueta: "Apellidos", tipo: "nombre" },
@@ -33,6 +34,8 @@ const OBLIGATORIOS = [
   { id: "regRetiroNombre1", etiqueta: "Nombre de la Persona Autorizada 1", tipo: "nombre" },
   { id: "regRetiroDni1", etiqueta: "DNI de la Persona Autorizada 1", tipo: "dni" },
   { id: "regRetiroTel1", etiqueta: "Celular de la Persona Autorizada 1", tipo: "celular" },
+  { id: "regExoneracion", etiqueta: "Exoneración de aporte" },
+  { id: "regSeguro", etiqueta: "Seguro de salud" },
 ];
 
 // La Persona Autorizada 2 es opcional, pero si se empieza a llenar se
@@ -594,11 +597,33 @@ export function iniciarVisorFachada() {
 }
 
 /**
+ * La exoneración y el seguro no tienen un valor correcto por defecto: el
+ * primero del catálogo (100% / SIS) se guardaba aunque nadie lo eligiera.
+ * Se antepone una opción vacía para que la ficha los exija de verdad.
+ */
+function prepararSelectsSinValorPorDefecto() {
+  const agregar = (id, texto) => {
+    const select = document.getElementById(id);
+    if (!select || select.querySelector('option[value=""]')) return;
+    const opcion = document.createElement("option");
+    opcion.value = "";
+    opcion.textContent = texto;
+    opcion.disabled = true;
+    opcion.defaultSelected = true;
+    opcion.selected = true;
+    select.insertBefore(opcion, select.firstChild);
+  };
+  agregar("regExoneracion", "Seleccione la exoneración");
+  agregar("regSeguro", "Seleccione el seguro");
+}
+
+/**
  * Conecta los eventos que cambian el estado de la ficha.
  */
 export function iniciarFicha() {
   const form = document.getElementById("formNuevoUsuario");
   if (!form) return;
+  prepararSelectsSinValorPorDefecto();
   // Idempotente: con las transiciones de Astro el script puede pedir la
   // conexion dos veces sobre el mismo formulario.
   if (form.dataset.fichaIniciada === "1") return;

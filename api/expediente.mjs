@@ -27,6 +27,23 @@ const F_USUARIO = ESQUEMA_NUEVO ? 'usuario_id' : 'persona_id';
 const T_VINCULO = ESQUEMA_NUEVO ? 'usuario_vinculado' : 'persona_vinculada';
 const F_MENOR = ESQUEMA_NUEVO ? 'usuario_id' : 'menor_id';
 
+// Mismos campos derivados que consulta db.js: la ficha no inventa asistencia,
+// canasta, evaluación ni consentimiento cuando no hay registros.
+const CAMPOS_EXPEDIENTE = `
+  (SELECT estado, dia FROM asistencia_diaria
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id AND anulado != true) AS asistencia_vigente,
+  (SELECT estado, fecha FROM asistencia_diaria_archivo
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id) AS asistencia_archivo,
+  (SELECT fecha, tipo_canasta, motivo FROM canasta_alimentaria
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY fecha DESC) AS canastas,
+  (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
+   WHERE persona_id = $parent.id AND activo = true
+   ORDER BY fecha_evaluacion DESC) AS evaluaciones,
+  (SELECT eval_social, uso_fotografia, recaudacion_fondos, flujo_transfronterizo
+   FROM consentimiento WHERE ${F_USUARIO} = $parent.id
+   ORDER BY fecha_firma DESC LIMIT 1)[0] AS consent
+`;
+
 // 40 peticiones por minuto y cuenta. La precarga de la ficha usa ~1 por fila,
 // así que el uso normal queda muy por debajo; un script se frena aquí.
 const MAX_POR_VENTANA = Math.max(1, Number(process.env.EXPEDIENTE_MAX_POR_VENTANA) || 600);
@@ -126,7 +143,8 @@ export default {
         (SELECT * FROM inscripcion WHERE ${F_USUARIO} = $parent.id AND activo = ${estado} LIMIT 1)[0] AS ins,
         (SELECT * FROM tamizaje_hemoglobina WHERE persona_id = $parent.id AND activo = true ORDER BY fecha_tamizaje DESC) AS tams,
         (SELECT cuidador_id.nombres AS c_nom, cuidador_id.apellidos AS c_ape, cuidador_id.numero_documento AS c_dni, cuidador_id.sexo AS c_sexo, parentesco FROM ${T_VINCULO} WHERE ${F_MENOR} = $parent.id LIMIT 1)[0] AS apo,
-        (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct
+        (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct,
+        ${CAMPOS_EXPEDIENTE}
       FROM persona
       WHERE id = type::record('persona', '${clave}') LIMIT 1;`,
       'SELECT * FROM sede ORDER BY creado_el;']);

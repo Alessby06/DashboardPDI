@@ -528,6 +528,27 @@ function programarHidratacion() {
     hidratar(true);
   }, 0);
 }
+/**
+ * Campos derivados que comparten el padrón, la ficha puntual y la Function de
+ * producción. La asistencia, la canasta, la evaluación y el consentimiento se
+ * leen de sus tablas; si no hay registros, el modelo devuelve null y la vista
+ * dice "No registrado" en vez de inventar un valor.
+ */
+const SQL_DATOS_EXPEDIENTE = `
+  (SELECT estado, dia FROM asistencia_diaria
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id AND anulado != true) AS asistencia_vigente,
+  (SELECT estado, fecha FROM asistencia_diaria_archivo
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id) AS asistencia_archivo,
+  (SELECT fecha, tipo_canasta, motivo FROM canasta_alimentaria
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY fecha DESC) AS canastas,
+  (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
+   WHERE persona_id = $parent.id AND activo = true
+   ORDER BY fecha_evaluacion DESC) AS evaluaciones,
+  (SELECT eval_social, uso_fotografia, recaudacion_fondos, flujo_transfronterizo
+   FROM consentimiento WHERE ${F_USUARIO} = $parent.id
+   ORDER BY fecha_firma DESC LIMIT 1)[0] AS consent
+`;
+
 /** Consulta del padrón completa (también usada en el lote de hidratación). */
 const SQL_PADRON = `SELECT *,
   centro_salud.nombre AS centro_salud_nombre,
@@ -536,7 +557,8 @@ const SQL_PADRON = `SELECT *,
   (SELECT * FROM inscripcion WHERE ${F_USUARIO} = $parent.id AND activo = true ORDER BY creado_el DESC LIMIT 1)[0] AS ins,
   (SELECT * FROM tamizaje_hemoglobina WHERE ${F_USUARIO} = $parent.id AND activo = true ORDER BY fecha_tamizaje DESC) AS tams,
   (SELECT cuidador_id.nombres AS c_nom, cuidador_id.apellidos AS c_ape, cuidador_id.numero_documento AS c_dni, cuidador_id.sexo AS c_sexo, parentesco FROM ${T_VINCULO} WHERE ${F_MENOR} = $parent.id LIMIT 1)[0] AS apo,
-  (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct
+  (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct,
+  ${SQL_DATOS_EXPEDIENTE}
 FROM persona
 WHERE activo = true
   AND id IN (SELECT VALUE ${F_USUARIO} FROM inscripcion WHERE activo = true);`;
@@ -554,7 +576,8 @@ const SQL_RETIRADOS = `SELECT *,
   (SELECT * FROM inscripcion WHERE ${F_USUARIO} = $parent.id ORDER BY creado_el DESC LIMIT 1)[0] AS ins,
   (SELECT * FROM tamizaje_hemoglobina WHERE ${F_USUARIO} = $parent.id AND activo = true ORDER BY fecha_tamizaje DESC) AS tams,
   (SELECT cuidador_id.nombres AS c_nom, cuidador_id.apellidos AS c_ape, cuidador_id.numero_documento AS c_dni, cuidador_id.sexo AS c_sexo, parentesco FROM ${T_VINCULO} WHERE ${F_MENOR} = $parent.id LIMIT 1)[0] AS apo,
-  (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct
+  (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct,
+  ${SQL_DATOS_EXPEDIENTE}
 FROM persona
 WHERE activo = false
   AND string::lowercase(codigo) CONTAINS '-is';`;
@@ -1079,7 +1102,8 @@ async function fetchExpedienteDirecto(pid, inactivo) {
     (SELECT * FROM inscripcion WHERE ${F_USUARIO} = $parent.id AND activo = ${estadoIns} LIMIT 1)[0] AS ins,
     (SELECT * FROM tamizaje_hemoglobina WHERE ${F_USUARIO} = $parent.id AND activo = true ORDER BY fecha_tamizaje DESC) AS tams,
     (SELECT cuidador_id.nombres AS c_nom, cuidador_id.apellidos AS c_ape, cuidador_id.numero_documento AS c_dni, cuidador_id.sexo AS c_sexo, parentesco FROM ${T_VINCULO} WHERE ${F_MENOR} = $parent.id LIMIT 1)[0] AS apo,
-    (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct
+    (SELECT VALUE pct_exoneracion FROM aporte WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY periodo DESC, mes DESC LIMIT 1)[0] AS pct,
+    ${SQL_DATOS_EXPEDIENTE}
   FROM persona
   WHERE id = type::record('persona', $pid) LIMIT 1;`, { pid }));
   if (!filas.length) return null;
@@ -1137,6 +1161,45 @@ export async function fetchExpediente(personaId, { inactivo = false } = {}) {
   return null;
 }
 
+/**
+ * Resume la asistencia registrada (jornada vigente + archivo) sin inventar.
+ * Un día repetido entre las dos tablas cuenta una sola vez. "P" y "T" son
+ * asistencia efectiva; "FJ" y "FI" son faltas y no inflan el porcentaje.
+ */
+function resumenAsistenciaRegistrada(vigente, archivo) {
+  const porDia = new Map();
+  const filas = [
+    ...(Array.isArray(vigente) ? vigente : []),
+    ...(Array.isArray(archivo) ? archivo : []),
+  ];
+  for (const fila of filas) {
+    const dia = String(fila?.dia || isoFecha(fila?.fecha) || '').slice(0, 10);
+    const estado = String(fila?.estado || '').toUpperCase();
+    if (!dia || !estado) continue;
+    porDia.set(dia, estado);
+  }
+  if (!porDia.size) return '';
+  const presentes = [...porDia.values()].filter((e) => e === 'P' || e === 'T').length;
+  const pct = Math.round((presentes / porDia.size) * 100);
+  return `${pct}% (${presentes} de ${porDia.size} jornadas)`;
+}
+
+/** La evaluación que manda es la aprobada más reciente; sin ella no hay puntaje. */
+function evaluacionAprobadaDe(lista) {
+  if (!Array.isArray(lista)) return null;
+  return lista.find((e) => e && (!e.estado || e.estado === 'aprobada')) || null;
+}
+
+/** Última canasta registrada; null si nunca se entregó. */
+function resumenCanastaDe(lista) {
+  const filas = Array.isArray(lista) ? lista.filter(Boolean) : [];
+  if (!filas.length) return { entregada: null, detalle: '' };
+  const ultima = filas[0];
+  const tipo = String(ultima.tipo_canasta || 'Canasta').trim();
+  const fecha = isoFecha(ultima.fecha);
+  return { entregada: true, detalle: [tipo, fecha].filter(Boolean).join(' · ') };
+}
+
 /** Convierte los registros crudos de persona en objetos del modelo (requiere sedes ya mapeadas). */
 function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = false } = {}) {
   const sedesMap = new Map(sedes.map(s => [s._rawId, s]));
@@ -1181,6 +1244,10 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
       m.institucion_origen?.nombre,
       m.colegio,
     ].find(nombre => typeof nombre === 'string' && nombre.trim());
+
+    const canasta = resumenCanastaDe(m.canastas);
+    const evaluacion = evaluacionAprobadaDe(m.evaluaciones);
+    const puntajeEvaluacion = evaluacion?.puntaje_total;
 
     return {
       _personaId: String(m.id),
@@ -1234,8 +1301,23 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
       talla: tam?.talla_cm != null ? Number(tam.talla_cm) : null,
       anemia: anemiaDesdeResultado(tam?.resultado),
       tamizajes: mapearTamizajes(m.tams),
-      canastaEntregada: null,
+      // Datos de seguimiento: se leen de sus tablas. Si no hay registros se
+      // quedan en null/'' para que la vista diga "No registrado".
+      canastaEntregada: canasta.entregada,
+      canastaDetalle: canasta.detalle,
       orientacionFamiliar: null,
+      asistencia: resumenAsistenciaRegistrada(m.asistencia_vigente, m.asistencia_archivo),
+      kits: '',
+      vulnerabilidad: puntajeEvaluacion != null && Number.isFinite(Number(puntajeEvaluacion))
+        ? Number(puntajeEvaluacion)
+        : null,
+      derivadoAsp: m.ins && typeof m.ins.derivado_asp === 'boolean' ? m.ins.derivado_asp : null,
+      consentimientos: m.consent ? {
+        evaluacionSocial: m.consent.eval_social === true,
+        usoFotografia: m.consent.uso_fotografia === true,
+        gestionDonaciones: m.consent.recaudacion_fondos === true,
+        flujoTransfronterizo: m.consent.flujo_transfronterizo === true,
+      } : null,
       retiroAutorizado: apoderadoNom ? `${apoderadoNom}${parentescoApo ? ' (' + parentescoApo + ')' : ''}` : '',
       retiroPadron: apoderadoNom ? [{
         acreditado: apoderadoNom,
@@ -1421,6 +1503,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
       folio: c.codigo_caso || '',
       etapa: etapaUi(c.etapa),
       urgencia: c.urgencia || 'Media',
+      urgenciaRegistrada: Boolean(c.urgencia),
       tipoProblematica: ambito,
       ambito,
       etiquetas: Array.isArray(c.etiquetas) ? c.etiquetas : (Array.isArray(ficha.etiquetas) ? ficha.etiquetas : []),
@@ -1439,6 +1522,7 @@ function mapearCasos(casosRaw, solicitudesRaw, evaluacionesRaw = [], eventosRaw 
         nombre: c.soporte_nombre || ficha.soporteNombre || '',
         parentesco: c.soporte_parentesco || ficha.soporteParentesco || '',
       },
+      soporteRegistrado: c.tiene_soporte_familiar !== undefined && c.tiene_soporte_familiar !== null,
       soporteNombre: c.soporte_nombre || ficha.soporteNombre || '',
       soporteParentesco: c.soporte_parentesco || ficha.soporteParentesco || '',
       snapshot: c.snapshot || ficha.snapshot || null,

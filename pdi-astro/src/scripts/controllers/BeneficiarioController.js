@@ -461,11 +461,11 @@ export const BeneficiarioController = {
     // existe el dato, asi que no se escribe.
     const esCasita = estrategias.some((e) => String(e).includes("Casita del Saber"));
     const tipoAtencion = esCasita ? getVal("regTipoAtencion", "Atención fija") : "";
-    const exoneracionAporte = getVal("regExoneracion", "100% (Exonerado Vulnerabilidad Extrema)");
+    const exoneracionAporte = getVal("regExoneracion");
     const facilitadora = getVal("regFacilitadora", "");
     const derivadoAsp = getChecked("regDerivadoAsp");
 
-    const seguro = getVal("regSeguro", "SIS Gratuito");
+    const seguro = getVal("regSeguro");
     // El centro de salud y la I.E. no se inventan: si no se escriben, no se
     // guardan, y la institucion no se crea con un nombre de relleno.
     const centroSalud = getVal("regCentroSalud", "");
@@ -666,8 +666,11 @@ export const BeneficiarioController = {
       peso: null,
       talla: null,
       anemia: "Sin tamizaje",
-      canastaEntregada: exoneracionAporte.includes("100%"),
-      orientacionFamiliar: true,
+      // La canasta, la orientación y la vulnerabilidad no se deducen de la
+      // exoneración: se registran en sus propias tablas y, si faltan, la ficha
+      // las muestra como "No registrado".
+      canastaEntregada: null,
+      orientacionFamiliar: null,
       retiroAutorizado: saleSolo ? "Sale solo(a) (Salida autorizada)" : `${retiroNombre1} (${retiroParentesco1})`,
       retiroSolo: saleSolo,
       retiroPadron: saleSolo ? [] : padronRetiro,
@@ -675,7 +678,7 @@ export const BeneficiarioController = {
       fotoFachada: this.tempFotoFachada || null,
       consentimientos,
       firmaDigital: true,
-      vulnerabilidad: exoneracionAporte.includes("100%") ? 82 : 55
+      vulnerabilidad: null
     };
 
     // El alta solo se cierra cuando la nube confirma. Mientras tanto el boton
@@ -810,7 +813,7 @@ export const BeneficiarioController = {
               prioridad: "Alta",
               motivo: "Activación de Área Social Pastoral desde Expediente",
               fecha: new Date().toISOString().split("T")[0],
-              scoreVulnerabilidad: usuario.vulnerabilidad || 82,
+              scoreVulnerabilidad: usuario.vulnerabilidad ?? null,
               apoderado: usuario.apoderado,
               telefono: usuario.telefono
             });

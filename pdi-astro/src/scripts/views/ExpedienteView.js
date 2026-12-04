@@ -19,7 +19,6 @@
 //  css/views.css y renombrarlas no compensaba el riesgo.
 import { PageGuard } from "../auth/PageGuard.js";
 import { puedeReactivar } from "../core/integridad.js";
-import { puedeAcceder } from "../auth/RouteMap.js";
 import { moverFocoFueraDeModal } from "../utils/focoModal.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
 import { CasoSocialModel } from "../models/CasoSocialModel.js";
@@ -1486,8 +1485,18 @@ export const ExpedienteView = {
     escribirNumero("expTalla", b.talla);
     escribirNumero("expHb", b.hb);
     this._set("expEstadoHb", b.anemia || "Sin tamizaje");
-    this._set("expCanasta", b.canastaEntregada ? "Entregada (Canasta Nutricional)" : "No requerida");
-    this._set("expOrientacion", b.orientacionFamiliar ? "Completada con Cuidador" : "En programacion");
+    this._set(
+      "expCanasta",
+      b.canastaEntregada === true
+        ? (b.canastaDetalle ? `Entregada · ${b.canastaDetalle}` : "Entregada (Canasta Nutricional)")
+        : "No registrado"
+    );
+    this._set(
+      "expOrientacion",
+      b.orientacionFamiliar === true
+        ? "Completada con Cuidador"
+        : (b.orientacionFamiliar === false ? "No completada" : "No registrada")
+    );
   },
 
   /** La gravedad solo se pide cuando hay una alergia que gravedar. */
@@ -1644,33 +1653,25 @@ export const ExpedienteView = {
   },
 
   _pintarSocial(b, caso) {
-    const vulnerabilidad = b.vulnerabilidad;
-    this._set("expVulnerabilidad", vulnerabilidad !== undefined && vulnerabilidad !== null && vulnerabilidad !== ""
-      ? `${vulnerabilidad}/100`
+    // El puntaje del caso activo manda; si no tiene evaluación, se usa la
+    // evaluación aprobada de la persona. Sin ninguna de las dos no hay dato.
+    const puntaje = caso?.vulnerabilidadPuntaje ?? b.vulnerabilidad;
+    this._set("expVulnerabilidad", puntaje !== undefined && puntaje !== null && puntaje !== ""
+      ? `${puntaje}/100`
       : "No registrado");
+    const urgencia = caso?.urgenciaRegistrada ? caso.urgencia : "";
     this._set(
       "expEstadoCasoSocial",
-      caso ? `Derivación Activa · Urgencia ${caso.urgencia || "Media"}` : "Sin derivación activa"
+      caso ? `Derivación Activa · Urgencia ${urgencia || "No registrada"}` : "Sin derivación registrada"
     );
     const cont = document.getElementById("expCasoSocialDetail");
     if (!cont) return;
 
-    const rol = PageGuard.leerRol();
-    const puedeSocial = puedeAcceder("social", rol);
-
-    const botonSocial = (puedeSocial && caso?._casoId)
-      ? `<a class="btn-action btn-secondary" style="display:inline-flex; text-decoration:none;" href="/social?caso=${encodeURIComponent(caso._casoId)}">Gestionar caso en Área Social →</a>`
-      : "";
-    const accionesHtml = botonSocial
-      ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">${botonSocial}</div>`
-      : "";
-
     if (!caso) {
       cont.innerHTML = `
         <div style="background:var(--surface-hover); padding:12px; border-radius:var(--radius-sm); font-size:12px; color:var(--text-muted);">
-          El usuario no registra derivaciones activas a DEMUNA ni alertas de vulnerabilidad extrema. Monitoreo regular activo.
-        </div>
-        ${accionesHtml}`;
+          Este usuario no tiene una derivación social registrada.
+        </div>`;
       const timeElVacio = document.getElementById("expAtencionesTimeline");
       if (timeElVacio) {
         timeElVacio.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted); text-align:center; padding:12px;">Sin atenciones ni visitas domiciliarias registradas.</div>`;
@@ -1678,14 +1679,18 @@ export const ExpedienteView = {
       return;
     }
 
-    const quien = caso.quienDeriva
-      ? `${caso.quienDeriva.nombre} (${caso.quienDeriva.cargo})`
-      : "Personal Operativo";
-    const telefono = caso.quienDeriva ? String(caso.quienDeriva.telefono || "-").replace(/-/g, "") : "-";
-    const tipo = caso.tipoProblematica ? caso.tipoProblematica.toUpperCase() : "SOCIAL";
-    const soporte = caso.soporteFamiliar
-      ? (caso.soporteFamiliar.tiene ? "Sí cuenta con soporte familiar" : (caso.soporteFamiliar.detalle ? "No cuenta con soporte: " + caso.soporteFamiliar.detalle : "No cuenta con soporte"))
-      : "En evaluación";
+    const quien = caso.quienDeriva?.nombre
+      ? `${caso.quienDeriva.nombre}${caso.quienDeriva.cargo ? ` (${caso.quienDeriva.cargo})` : ""}`
+      : "No registrado";
+    const telefono = String(caso.quienDeriva?.telefono || "-").replace(/-/g, "") || "-";
+    const tipo = caso.tipoProblematica ? caso.tipoProblematica.toUpperCase() : "NO REGISTRADA";
+    const soporte = !caso.soporteRegistrado
+      ? "No registrado"
+      : (caso.soporteFamiliar.tiene
+        ? "Sí cuenta con soporte familiar"
+        : (caso.soporteFamiliar.detalle ? "No cuenta con soporte: " + caso.soporteFamiliar.detalle : "No cuenta con soporte"));
+    const urgenciaTexto = urgencia || "No registrada";
+    const urgenciaClase = urgencia === "Alta" ? "danger" : (urgencia === "Media" ? "warn" : "idle");
 
     cont.innerHTML = `
       <div style="background:var(--surface-2); padding:14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
@@ -1694,16 +1699,15 @@ export const ExpedienteView = {
             <strong style="font-size:13px; color:var(--text-warning);">Derivación Activa: Problemática ${escapar(tipo)}</strong>
             <div style="font-size:11.5px; color:var(--text-dim);">Derivado por: ${escapar(quien)} &bull; Tel: ${escapar(telefono)}</div>
           </div>
-          <span class="status-mark status-mark--${caso.urgencia === "Alta" ? "danger" : "warn"}">
+          <span class="status-mark status-mark--${urgenciaClase}">
             <span class="status-mark-dot" aria-hidden="true"></span>
-            <span>Urgencia: ${escapar(caso.urgencia)}</span>
+            <span>Urgencia: ${escapar(urgenciaTexto)}</span>
           </span>
         </div>
-        <div style="font-size:12.5px; color:var(--text-main); margin-bottom:6px;"><strong>Situación Encontrada:</strong> ${escapar(caso.situacionEncontrada || caso.detalle)}</div>
-        <div style="font-size:12px; color:var(--text-dim); margin-bottom:4px;"><strong>Acciones Realizadas:</strong> ${escapar(caso.accionesPrevias || "Seguimiento domiciliario programado.")}</div>
+        <div style="font-size:12.5px; color:var(--text-main); margin-bottom:6px;"><strong>Situación Encontrada:</strong> ${escapar(caso.situacionEncontrada || caso.detalle || "No registrada")}</div>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:4px;"><strong>Acciones Realizadas:</strong> ${escapar(caso.accionesPrevias || "No registradas")}</div>
         <div style="font-size:12px; color:var(--text-dim);"><strong>Soporte Familiar:</strong> ${escapar(soporte)}</div>
-      </div>
-      ${accionesHtml}`;
+      </div>`;
 
     const timeEl = document.getElementById("expAtencionesTimeline");
     if (timeEl) {
@@ -2436,7 +2440,7 @@ export const ExpedienteView = {
           prioridad: "Alta",
           motivo: "Activacion de Area Social Pastoral desde Expediente",
           fecha: new Date().toISOString().split("T")[0],
-          scoreVulnerabilidad: b.vulnerabilidad || 82,
+          scoreVulnerabilidad: b.vulnerabilidad ?? null,
           apoderado: b.apoderado,
           telefono: b.telefono,
         });
@@ -2789,7 +2793,7 @@ export const ExpedienteView = {
     // Folio y Cabecera
     setTxt("a1FolioCodigo", b.codigo || "No registrado");
     setTxt("a1FolioFecha", b.fechaIngreso || (b.createdAt ? new Date(b.createdAt).toLocaleDateString("es-PE") : "No registrada"));
-    setTxt("a1FolioSede", b.sede ? `Sede ${b.sede}` : (b.distrito || "Sin sede"));
+    setTxt("a1FolioSede", b.sede ? `Sede ${b.sede}` : "Sin sede");
 
     // Franja Superior
     setTxt("a1TxtModalidad", b.modalidad || "No registrada");
@@ -2797,7 +2801,17 @@ export const ExpedienteView = {
     setTxt("a1TxtEstrategias", estrList);
     setTxt("a1TxtExoneracion", b.exoneracionAporte || "No registrado");
     setTxt("a1TxtFacilitadora", facilitadoraDe(b));
-    setTxt("a1TxtDerivadoAsp", b.derivadoAsp ? "[ SÍ ] Derivado Social Pastoral" : "[ NO ] Regular");
+    const casoAsp = this._casoActual || CasoSocialModel.getAll().find((c) =>
+      c.beneficiarioId === Number(b.id)
+      || (c.codigo && c.codigo.toLowerCase() === String(b.codigo || "").toLowerCase())
+    );
+    const derivadoAsp = casoAsp ? true : (typeof b.derivadoAsp === "boolean" ? b.derivadoAsp : null);
+    setTxt(
+      "a1TxtDerivadoAsp",
+      derivadoAsp === true
+        ? "[ SÍ ] Derivado Social Pastoral"
+        : (derivadoAsp === false ? "[ NO ] Regular" : "No registrado")
+    );
 
     // Bloque I: Datos Generales NNA
     setTxt("a1ValApellidos", b.apellidos || "No disponible");
@@ -2845,32 +2859,24 @@ export const ExpedienteView = {
       setTxt("a1ValInscribeTel", inscribe.telefono || b.telefono || "No disponible");
     }
 
-    // Bloque IV: Modalidad de Salida y Personas Acreditadas
-    const modRetiro = !b.modalidadRetiro
-      ? "No registrado"
-      : (b.modalidadRetiro === "solo"
-        ? "AUTORIZADO A SALIR SOLO DE SEDE"
-        : "EN COMPAÑÍA DE ADULTO RESPONSABLE ACREDITADO");
-    setTxt("a1ValRetiroMod", modRetiro);
-
-    const listaRetiro = Array.isArray(b.retiroPadron) && b.retiroPadron.length > 0
-      ? b.retiroPadron
-      : [{ nombre: b.apoderado || "No registrado", dni: b.apoderadoDni || "", parentesco: b.parentesco || "No registrado" }];
-
-    setTxt("a1ValRetiroNombre1", listaRetiro[0] ? `${listaRetiro[0].nombre || "No registrado"} (${listaRetiro[0].parentesco || "No registrado"})` : "No disponible");
-    setTxt("a1ValRetiroDni1", listaRetiro[0] ? (listaRetiro[0].dni || "No disponible") : "No disponible");
-    setTxt("a1ValRetiroNombre2", listaRetiro[1] ? `${listaRetiro[1].nombre} (${listaRetiro[1].parentesco || "Familiar"})` : "No registrado");
-    setTxt("a1ValRetiroDni2", listaRetiro[1] ? (listaRetiro[1].dni || "No disponible") : "No disponible");
-
-    // Bloque V: Declaraciones y Consentimientos
-    const c = b.consentimientos || {};
-    setTxt("a1ValHistorialSocial", c.evaluacionSocial !== false ? "[ X ] AUTORIZADO" : "[  ] DENEGADO");
-    setTxt("a1ValUsoImagen", c.usoFotografia !== false ? "[ X ] AUTORIZADO" : "[  ] DENEGADO");
-    setTxt("a1ValAporteSimb", c.aporteEconomico !== false ? "[ X ] CONFORME Y COMPROMETIDO" : "[  ] EXONERADO");
+    // Bloque V: Declaraciones y Consentimientos. Sin consentimiento firmado no
+    // se afirma que autorizó: la casilla queda en "No registrado".
+    const c = b.consentimientos;
+    const marcarConsentimiento = (id, valor) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = valor === true ? "[X]" : (valor === false ? "[ ]" : "[–]");
+      el.title = valor === true ? "Autorizado" : (valor === false ? "Denegado" : "No registrado");
+    };
+    marcarConsentimiento("a1ChkEvalSocial", c?.evaluacionSocial);
+    marcarConsentimiento("a1ChkUsoImagen", c?.usoFotografia);
+    marcarConsentimiento("a1ChkDonaciones", c?.gestionDonaciones);
+    marcarConsentimiento("a1ChkFlujo", c?.flujoTransfronterizo);
 
     // Pie de Firma
-    setTxt("a1ValApodFirmaNombre", b.apoderado || "No disponible");
-    setTxt("a1ValApodFirmaDni", b.apoderadoDni || "No disponible");
+    setTxt("a1SigApoNombre", b.apoderado || "Firma del Padre / Madre o Apoderado");
+    setTxt("a1SigApoDni", b.apoderadoDni ? `DNI: ${b.apoderadoDni}` : "DNI: ___________");
+    setTxt("a1SigFacilitadoraNombre", `Firma y Sello · ${facilitadoraDe(b)}`);
 
     const modal = document.getElementById("modalFichaA1Oficial");
     if (modal) {
