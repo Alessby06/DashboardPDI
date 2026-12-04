@@ -18,7 +18,6 @@
 
 import {
   CLAVES_DATOS,
-  PREFIJO_CACHE,
   VERSION_DATOS,
   alcanceActual,
   guardarItemStorage,
@@ -100,13 +99,13 @@ export function limpiarSnapshot() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const clave = localStorage.key(i);
-      if (clave && clave.startsWith(PREFIJO_CACHE)) localStorage.removeItem(clave);
+      if (clave && clave.startsWith('pdi_cache_')) localStorage.removeItem(clave);
     }
   } catch {}
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const clave = sessionStorage.key(i);
-      if (clave && clave.startsWith(PREFIJO_CACHE)) sessionStorage.removeItem(clave);
+      if (clave && clave.startsWith('pdi_cache_')) sessionStorage.removeItem(clave);
     }
   } catch {}
 }
@@ -118,6 +117,7 @@ export {
   leerCache,
   guardarCacheSesion,
   leerCacheSesion,
+  borrarCache,
   borrarCacheSesion,
   borrarCachesSesionPrefijo,
   leerCacheSesionDetalle,

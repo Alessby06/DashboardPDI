@@ -163,7 +163,11 @@ export function leerCache(clave, opciones = {}) {
     if (!bruto) return null;
 
     const cache = JSON.parse(bruto);
-    if (!cache || cache.v !== VERSION_DATOS) return null;
+    if (!cache || cache.v !== VERSION_DATOS) {
+      // Una copia de otra versión del contrato no se sirve; se barre para no acumular huérfanas.
+      removerItemStorage(PREFIJO_CACHE + clave);
+      return null;
+    }
 
     const login = loginActual();
     const snapUsuario = String(cache.usuario || "").toLowerCase().trim();
@@ -193,6 +197,12 @@ export function leerCacheSesion(clave, opciones = {}) {
 
 export function borrarCacheSesion(clave) {
   removerItemStorage(PREFIJO_CACHE + clave, { storage: 'session' });
+}
+
+/** Borra una copia derivada concreta. */
+export function borrarCache(clave) {
+  if (!clave) return;
+  removerItemStorage(PREFIJO_CACHE + clave);
 }
 
 /** Borra todas las copias de sesión cuyo prefijo coincida. */
