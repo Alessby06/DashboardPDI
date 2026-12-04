@@ -694,8 +694,8 @@ export const SaludCredView = {
           : "dot-gray";
 
         const hbTxt = b.hb != null ? `${escapar(b.hb)} g/dL` : "Sin dosaje";
-        const pesoTx = b.peso != null ? escapar(b.peso) : "No disponible";
-        const tallaTx = b.talla != null ? escapar(b.talla) : "No disponible";
+        const pesoTallaTxt = this._formatearAntropometria(b.peso, b.talla);
+        const pesoTallaTitle = `Peso: ${b.peso != null ? `${b.peso} kg` : "Sin registro"} · Talla: ${b.talla != null ? `${b.talla} cm` : "Sin registro"}`;
 
         return `
           <tr class="padron-tr" data-id="${escapar(b.id)}">
@@ -713,7 +713,7 @@ export const SaludCredView = {
               </div>
             </td>
             <td><div class="padron-location-title">${escapar(b.edad || "No disponible")}</div></td>
-            <td><div class="padron-location-title">${pesoTx} kg / ${tallaTx} cm</div></td>
+            <td><div class="padron-location-title" title="${escapar(pesoTallaTitle)}">${pesoTallaTxt}</div></td>
             <td>
               <div class="padron-hb-linea">
                 <span class="padron-dot ${dotClase}" title="${escapar(anemiaTxt)}"></span>
@@ -794,7 +794,7 @@ export const SaludCredView = {
                 </div>
                 <div class="datacard-row">
                   <span class="datacard-label">Peso / Talla</span>
-                  <span class="datacard-value">${escapar(b.peso)} kg / ${escapar(b.talla)} cm</span>
+                  <span class="datacard-value">${this._formatearAntropometria(b.peso, b.talla)}</span>
                 </div>
                 <div class="datacard-row">
                   <span class="datacard-label">Suplementación</span>
@@ -912,6 +912,14 @@ export const SaludCredView = {
    * = mejora en verde, baja = empeora en rojo). Sin dos pruebas no hay
    * tendencia y no se pinta nada.
    */
+  /** Formatea peso y talla evitando concatenar "No disponible" con unidades. */
+  _formatearAntropometria(peso, talla, vacio = "Sin registro") {
+    if (peso == null && talla == null) return vacio;
+    const p = peso != null ? `${escapar(peso)} kg` : "—";
+    const t = talla != null ? `${escapar(talla)} cm` : "—";
+    return `${p} / ${t}`;
+  },
+
   _chipTendenciaHb(b) {
     const tams = Array.isArray(b.tamizajes) ? b.tamizajes.filter(t => t.hb != null) : [];
     if (tams.length < 2) return "";
@@ -1020,9 +1028,7 @@ export const SaludCredView = {
       const fechaTxt = fecha && !isNaN(fecha.getTime())
         ? fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
         : "Fecha no registrada";
-      const ptTxt = (t.peso != null || t.talla != null)
-        ? `${t.peso != null ? `${escapar(t.peso)} kg` : 'No disponible'} / ${t.talla != null ? `${escapar(t.talla)} cm` : 'No disponible'}`
-        : "No registrados en la prueba";
+      const ptTxt = this._formatearAntropometria(t.peso, t.talla, "No registrados en la prueba");
       const borde = idx < registros.length - 1 ? " border-bottom:1px solid var(--border-subtle);" : "";
 
       return `
