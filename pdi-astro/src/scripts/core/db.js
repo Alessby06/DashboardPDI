@@ -578,8 +578,14 @@ const SQL_DATOS_EXPEDIENTE = `
    WHERE inscripcion_id.${F_USUARIO} = $parent.id AND anulado != true) AS asistencia_vigente,
   (SELECT estado, fecha FROM asistencia_diaria_archivo
    WHERE inscripcion_id.${F_USUARIO} = $parent.id) AS asistencia_archivo,
-  (SELECT fecha, tipo_canasta, motivo FROM canasta_alimentaria
+  (SELECT fecha, tipo_canasta, motivo, entregado_por_nombre FROM canasta_alimentaria
    WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY fecha DESC) AS canastas,
+  (SELECT tema_tratado, fecha, dirigida_a, observacion FROM atencion_usuario
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id AND tipo = 'ORIENTACION'
+   ORDER BY fecha DESC) AS orientaciones,
+  (SELECT fecha, tipo, detalle, entregado_por_nombre FROM entrega_material
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id AND activo = true
+   ORDER BY fecha DESC) AS entregas_material,
   (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
    WHERE persona_id = $parent.id AND activo = true
    ORDER BY fecha_evaluacion DESC) AS evaluaciones,
@@ -1164,6 +1170,9 @@ export async function fetchExpediente(personaId, { inactivo = false } = {}) {
     const registro = await fetchExpedienteDirecto(pid, inactivo);
     return registro && puedeVerExpediente(registro) ? registro : null;
   };
+  // En desarrollo no hay Function de Vercel. Ir directo a la base evita que
+  // una respuesta antigua de /api/expediente pise los campos recién guardados.
+  if (local) return directo();
   try {
     const params = new URLSearchParams({ persona: pid });
     if (inactivo) params.set('inactivo', '1');
@@ -1285,6 +1294,11 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
     ].find(nombre => typeof nombre === 'string' && nombre.trim());
 
     const canasta = resumenCanastaDe(m.canastas);
+    const canastas = Array.isArray(m.canastas) ? m.canastas.filter(Boolean) : [];
+    const orientaciones = Array.isArray(m.orientaciones) ? m.orientaciones.filter(Boolean) : [];
+    const entregasMaterial = Array.isArray(m.entregas_material) ? m.entregas_material.filter(Boolean) : [];
+    const ultimaOrientacion = orientaciones[0] || null;
+    const ultimaEntrega = entregasMaterial[0] || null;
     const evaluacion = evaluacionAprobadaDe(m.evaluaciones);
     const puntajeEvaluacion = evaluacion?.puntaje_total;
 
@@ -1344,9 +1358,17 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
       // quedan en null/'' para que la vista diga "No registrado".
       canastaEntregada: canasta.entregada,
       canastaDetalle: canasta.detalle,
-      orientacionFamiliar: null,
+      canastas,
+      orientacionFamiliar: ultimaOrientacion ? true : null,
+      orientacionDetalle: ultimaOrientacion
+        ? [ultimaOrientacion.tema_tratado, isoFecha(ultimaOrientacion.fecha)].filter(Boolean).join(' · ')
+        : '',
+      orientaciones,
       asistencia: resumenAsistenciaRegistrada(m.asistencia_vigente, m.asistencia_archivo),
-      kits: '',
+      kits: ultimaEntrega
+        ? [ultimaEntrega.tipo, ultimaEntrega.detalle, isoFecha(ultimaEntrega.fecha)].filter(Boolean).join(' · ')
+        : '',
+      entregasMaterial,
       vulnerabilidad: puntajeEvaluacion != null && Number.isFinite(Number(puntajeEvaluacion))
         ? Number(puntajeEvaluacion)
         : null,
@@ -3375,7 +3397,7 @@ const ETIQUETAS_DERIVACION = ['Violencia', 'Abandono', 'Nutricional'];
 const TIPOS_EVENTO_CASO = [
   'Visita Domiciliaria', 'Entrega BTF', 'Derivacion DEMUNA',
   'Derivacion MINSA', 'Derivacion Iglesia', 'Consejería Pastoral',
-  'Entrega de Canasta', 'Cierre de Caso', 'Otra Atencion',
+  'Entrega de Canasta', 'Orientación Familiar', 'Cierre de Caso', 'Otra Atencion',
 ];
 
 // El esquema V2 de caso_social (snapshot, etiquetas, fecha_suceso, soporte
@@ -3649,6 +3671,119 @@ export async function crearDerivacion(ui = {}) {
       ToastView.show('No se pudo crear la derivación', mensaje.slice(0, 160), 'danger');
     } catch { /* sin toast disponible */ }
     return { ok: false, error: mensaje };
+  }
+}
+
+/**
+ * Registra una orientación familiar individual.
+ * La tabla ya existía para este concepto; solo se añade el nombre del
+ * facilitador para no exigir un registro en `persona`.
+ */
+export async function registrarOrientacion(inscripcionId, datos = {}) {
+  const iid = claveRegistro(inscripcionId);
+  const tema = String(datos.tema || '').trim();
+  if (!iid) {
+    ToastView.show('Sin inscripción', 'El usuario no tiene una inscripción activa.', 'warning');
+    return false;
+  }
+  if (!tema) {
+    ToastView.show('Falta el tema', 'Escribe el tema de la orientación.', 'warning');
+    return false;
+  }
+  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const dirigidaA = ['Responsable', 'Menor', 'Ambos'].includes(datos.dirigidaA)
+    ? datos.dirigidaA
+    : 'Responsable';
+  const actor = actorLocal();
+  try {
+    await ejecutar(`CREATE atencion_usuario CONTENT {
+      inscripcion_id: type::record('inscripcion', $iid),
+      tipo: 'ORIENTACION',
+      tema_tratado: $tema,
+      dirigida_a: $dirigidaA,
+      fecha: type::datetime($fecha),
+      facilitador_nombre: $facilitador,
+      observacion: $obs ?? NONE
+    };`, {
+      iid, tema, dirigidaA, fecha,
+      facilitador: actor.nombre,
+      obs: String(datos.observacion || '').trim() || null,
+    });
+    await auditarDerivacion('Orientación registrada', iid, tema.slice(0, 500));
+    return true;
+  } catch (err) {
+    return avisarFallo('Registro de orientación', err) !== null;
+  }
+}
+
+/** Registra una entrega de canasta alimentaria individual. */
+export async function registrarCanasta(inscripcionId, datos = {}) {
+  const iid = claveRegistro(inscripcionId);
+  const tipo = String(datos.tipoCanasta || '').trim();
+  const motivo = String(datos.motivo || '').trim();
+  if (!iid) {
+    ToastView.show('Sin inscripción', 'El usuario no tiene una inscripción activa.', 'warning');
+    return false;
+  }
+  if (!tipo || !motivo) {
+    ToastView.show('Faltan datos', 'Indica el tipo de canasta y el motivo de la entrega.', 'warning');
+    return false;
+  }
+  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const actor = actorLocal();
+  try {
+    await ejecutar(`LET $ins = type::record('inscripcion', $iid);
+      LET $sede = array::first(SELECT VALUE sede_id FROM $ins);
+      CREATE canasta_alimentaria CONTENT {
+        inscripcion_id: $ins,
+        sede_id: $sede,
+        fecha: type::datetime($fecha),
+        tipo_canasta: $tipo,
+        motivo: $motivo,
+        entregado_por: NONE,
+        entregado_por_nombre: $facilitador
+      };`, { iid, fecha, tipo, motivo, facilitador: actor.nombre });
+    await auditarDerivacion('Canasta entregada', iid, `${tipo}: ${motivo}`.slice(0, 500));
+    return true;
+  } catch (err) {
+    return avisarFallo('Registro de canasta', err) !== null;
+  }
+}
+
+/** Registra una entrega individual de kit o materiales escolares. */
+export async function registrarEntregaMaterial(inscripcionId, datos = {}) {
+  const iid = claveRegistro(inscripcionId);
+  const tipo = String(datos.tipo || '').trim();
+  if (!iid) {
+    ToastView.show('Sin inscripción', 'El usuario no tiene una inscripción activa.', 'warning');
+    return false;
+  }
+  if (!['Kit escolar', 'Útiles', 'Uniforme', 'Otro'].includes(tipo)) {
+    ToastView.show('Falta el tipo', 'Indica qué material se entregó.', 'warning');
+    return false;
+  }
+  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const actor = actorLocal();
+  try {
+    await ejecutar(`LET $ins = type::record('inscripcion', $iid);
+      LET $sede = array::first(SELECT VALUE sede_id FROM $ins);
+      CREATE entrega_material CONTENT {
+        inscripcion_id: $ins,
+        sede_id: $sede,
+        fecha: type::datetime($fecha),
+        tipo: $tipo,
+        detalle: $detalle ?? NONE,
+        entregado_por_nombre: $facilitador,
+        activo: true
+      };`, {
+      iid, fecha, tipo,
+      detalle: String(datos.detalle || '').trim() || null,
+      facilitador: actor.nombre,
+    });
+    await auditarDerivacion('Material entregado', iid, `${tipo}: ${datos.detalle || ''}`.slice(0, 500));
+    return true;
+  } catch (err) {
+    return avisarFallo('Registro de entrega de material', err) !== null;
   }
 }
 

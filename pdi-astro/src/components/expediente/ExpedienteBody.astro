@@ -391,10 +391,24 @@ const { modo = "pagina" } = Astro.props;
           <div class="form-group">
             <label>Canasta Alimentaria:</label>
             <input type="text" class="form-control" id="expCanasta" readonly>
+            <div class="exp-record-actions">
+              <button type="button" class="exp-record-link" data-registro="canasta">+ Registrar entrega</button>
+              <details class="exp-record-history" id="expCanastaHistorial" hidden>
+                <summary>Historial</summary>
+                <ul></ul>
+              </details>
+            </div>
           </div>
           <div class="form-group" style="grid-column: span 3;">
             <label>Orientación Familiar en Nutrición:</label>
             <input type="text" class="form-control" id="expOrientacion" readonly>
+            <div class="exp-record-actions">
+              <button type="button" class="exp-record-link" data-registro="orientacion">+ Registrar orientación</button>
+              <details class="exp-record-history" id="expOrientacionHistorial" hidden>
+                <summary>Historial</summary>
+                <ul></ul>
+              </details>
+            </div>
           </div>
         </div>
       </div>
@@ -432,6 +446,13 @@ const { modo = "pagina" } = Astro.props;
           <div class="form-group">
             <label>Entrega de Materiales y Kits:</label>
             <input type="text" class="form-control" id="expKits" readonly>
+            <div class="exp-record-actions">
+              <button type="button" class="exp-record-link" data-registro="kit">+ Registrar kit</button>
+              <details class="exp-record-history" id="expKitsHistorial" hidden>
+                <summary>Historial</summary>
+                <ul></ul>
+              </details>
+            </div>
           </div>
         </div>
       </div>

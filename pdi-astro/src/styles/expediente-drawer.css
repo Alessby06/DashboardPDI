@@ -323,7 +323,18 @@ body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > .exp-l
   gap: 6px;
 }
 
-body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > *:not(label):not(.exp-label-row):not(.exp-read-value) {
+body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > *:not(label):not(.exp-label-row):not(.exp-read-value):not(.exp-record-actions) {
+  display: none;
+}
+
+body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > .exp-record-actions {
+  display: flex;
+  grid-column: 2;
+  margin-top: 6px;
+}
+
+/* Registrar una entrega mientras se editan campos puede pisar el borrador. */
+body.pdi-editando .exp-record-actions {
   display: none;
 }
 

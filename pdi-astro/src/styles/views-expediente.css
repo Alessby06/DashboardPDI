@@ -1077,3 +1077,55 @@ body.pdi-editando #view-expediente .pdi-select:not(.is-disabled) .pdi-select-tri
 body.pdi-editando #btnSaveExpChanges {
   animation: expSaveBtnIn var(--dur-fast) var(--ease-out) both;
 }
+
+/* Registros de seguimiento: ultima entrega/orientacion + historial. */
+.exp-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+.exp-record-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text-brand);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.exp-record-link:hover {
+  text-decoration: underline;
+}
+
+.exp-record-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.exp-record-history {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.exp-record-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.exp-record-history ul {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding-left: 16px;
+}
+
+.exp-record-history li {
+  line-height: 1.35;
+}

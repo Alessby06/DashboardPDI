@@ -418,9 +418,27 @@ export const BeneficiarioModel = {
       || (datos.codigo && String(b.codigo) === String(datos.codigo));
     const indices = list.map((b, i) => (coincide(b) ? i : -1)).filter(i => i >= 0);
     if (!indices.length) return null;
+    // Campos calculados de tablas que pueden faltar en una respuesta antigua
+    // de /api/expediente. Un dato vacío no debe borrar el que ya está en el
+    // modelo mientras el despliegue se propaga.
+    const derivados = [
+      "asistencia", "canastaEntregada", "canastaDetalle", "canastas",
+      "orientacionFamiliar", "orientacionDetalle", "orientaciones",
+      "kits", "entregasMaterial", "vulnerabilidad", "consentimientos",
+    ];
     let normalizado = null;
     indices.forEach((i) => {
-      normalizado = normalizeBeneficiarioServicios({ ...list[i], ...datos });
+      const fusion = { ...list[i], ...datos };
+      for (const campo of derivados) {
+        const nuevo = datos[campo];
+        const viejo = list[i][campo];
+        const nuevoVacio = nuevo === undefined || nuevo === null || nuevo === ""
+          || (Array.isArray(nuevo) && nuevo.length === 0);
+        const viejoVacio = viejo === undefined || viejo === null || viejo === ""
+          || (Array.isArray(viejo) && viejo.length === 0);
+        if (nuevoVacio && !viejoVacio) fusion[campo] = viejo;
+      }
+      normalizado = normalizeBeneficiarioServicios(fusion);
       list[i] = normalizado;
     });
     return normalizado;

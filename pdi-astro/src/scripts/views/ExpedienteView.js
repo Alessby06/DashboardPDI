@@ -18,6 +18,7 @@
 //  clases modal-tab-btn y modal-tab-pane siguen llamandose asi: las selecciona
 //  css/views.css y renombrarlas no compensaba el riesgo.
 import { PageGuard } from "../auth/PageGuard.js";
+import { puedeAcceder } from "../auth/RouteMap.js";
 import { puedeReactivar } from "../core/integridad.js";
 import { moverFocoFueraDeModal } from "../utils/focoModal.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
@@ -29,7 +30,7 @@ import { comprimirImagen } from "../utils/ImagenHelper.js";
 import { confirmar } from "../ui/confirmacion.js";
 import { confirmarEnToast } from "../ui/toastConfirmacion.js";
 import { crear as crearFiltros } from "../utils/Filters.js";
-import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario } from "../core/db.js";
+import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario, registrarOrientacion, registrarCanasta, registrarEntregaMaterial } from "../core/db.js";
 import { guardarCacheSesion, leerCacheSesionDetalle, borrarCacheSesion } from "../core/snapshot.js";
 import { PARENTESCOS, PROGRAMAS, valoresDeGrado } from "../../data/opcionesBeneficiario.js";
 import {
@@ -194,6 +195,9 @@ export const ExpedienteView = {
   _drawerFondo: null,
   _urlAntesDrawer: "",
   _seccionActiva: "identidad",
+  _modoRegistro: "",
+  _focoRegistro: null,
+  _escapeRegistroBound: false,
 
   _obtenerFiltros() {
     if (!this._filtros) this._filtros = crearFiltros(FILTROS_EXPEDIENTE);
@@ -806,6 +810,7 @@ export const ExpedienteView = {
 
   initDrawer() {
     this._enlazarSecciones();
+    this._enlazarRegistrosSeguimiento();
     conectarGrado(
       document.getElementById("expNivelEducativo"),
       document.getElementById("expGrado"),
@@ -1045,7 +1050,17 @@ export const ExpedienteView = {
     if (!pid) return;
     const copia = leerCacheSesionDetalle(claveCacheExpediente(pid), { ttlMs: TTL_EXPEDIENTE_MS });
     if (!copia?.datos) return;
-    Object.assign(usuario, copia.datos);
+    // La caché puede venir de una versión anterior de la ficha. No debe borrar
+    // un dato real del modelo con un valor vacío.
+    for (const [clave, valor] of Object.entries(copia.datos)) {
+      const vacio = valor === undefined || valor === null || valor === ""
+        || (Array.isArray(valor) && valor.length === 0);
+      const actual = usuario[clave];
+      const actualVacio = actual === undefined || actual === null || actual === ""
+        || (Array.isArray(actual) && actual.length === 0);
+      if (vacio && !actualVacio) continue;
+      usuario[clave] = valor;
+    }
     usuario._trazVencida = Boolean(copia.vencido);
   },
 
@@ -1065,7 +1080,12 @@ export const ExpedienteView = {
       fresco._trazVencida = false;
       const actual = BeneficiarioModel.reemplazarDesdeNube(fresco);
       guardarCacheSesion(clave, fresco, { ttlMs: TTL_EXPEDIENTE_MS, maxBytes: 512000 });
-      if (actual && this._id === actual.id && !this.isEditing) this._repintar();
+      if (actual && this._id === actual.id && !this.isEditing) {
+        // Pintar la versión fresca, no la copia anterior: si no, el registro
+        // recién guardado no aparece hasta cerrar y volver a abrir la ficha.
+        this._usuarioActual = actual;
+        this._repintar();
+      }
     } catch (err) {
       console.warn('[PDI] No se pudo refrescar el expediente puntual:', err?.message || err);
     }
@@ -1093,6 +1113,7 @@ export const ExpedienteView = {
     this._pintarEntornoFamiliar(b);
     this._pintarConsentimiento(b);
     this._pintarSocial(b, caso);
+    this._pintarHistorialRegistros(b);
     this._pintarTrazabilidad(b);
     this.renderProgramasInscritos(b.servicios, false);
     this._pintarCroquisYFachada(b);
@@ -1118,6 +1139,176 @@ export const ExpedienteView = {
     }
   },
 
+  _puedeRegistrarSeguimiento(modo) {
+    const rol = PageGuard.leerRol();
+    if (modo === "kit") return puedeAcceder("educativo", rol);
+    return puedeAcceder("salud", rol) || puedeAcceder("social", rol);
+  },
+
+  _enlazarRegistrosSeguimiento() {
+    document.querySelectorAll("[data-registro]").forEach((boton) => {
+      boton.onclick = () => this._abrirRegistroSeguimiento(boton.dataset.registro);
+    });
+    const form = document.getElementById("formRegistroSeguimiento");
+    if (form) form.onsubmit = (evento) => this._guardarRegistroSeguimiento(evento);
+    const cerrar = document.getElementById("btnCerrarRegistroSeguimiento");
+    if (cerrar) cerrar.onclick = () => this._cerrarRegistroSeguimiento();
+    const cancelar = document.getElementById("btnCancelarRegistroSeguimiento");
+    if (cancelar) cancelar.onclick = () => this._cerrarRegistroSeguimiento();
+    const modal = document.getElementById("modalRegistroSeguimiento");
+    if (modal) {
+      modal.onclick = (evento) => {
+        if (evento.target === modal) this._cerrarRegistroSeguimiento();
+      };
+    }
+    if (!this._escapeRegistroBound) {
+      this._escapeRegistroBound = true;
+      document.addEventListener("keydown", (evento) => {
+        if (evento.key !== "Escape") return;
+        const abierto = document.getElementById("modalRegistroSeguimiento");
+        if (!abierto?.classList.contains("open")) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        this._cerrarRegistroSeguimiento();
+      }, true);
+    }
+  },
+
+  _abrirRegistroSeguimiento(modo) {
+    const b = this._usuarioActual;
+    if (!b?._inscripcionId) {
+      ToastView.show("Sin inscripción", "El usuario no tiene una inscripción activa.", "warning");
+      return;
+    }
+    if (b.estado === "Inactivo" || b.estado === "Retirado") return;
+    if (!this._puedeRegistrarSeguimiento(modo)) return;
+
+    const modal = document.getElementById("modalRegistroSeguimiento");
+    const form = document.getElementById("formRegistroSeguimiento");
+    if (!modal || !form) return;
+
+    this._modoRegistro = modo;
+    this._focoRegistro = document.activeElement;
+    form.reset();
+    const hoy = new Date().toISOString().slice(0, 10);
+    const fecha = document.getElementById("regSegFecha");
+    if (fecha) {
+      fecha.value = hoy;
+      fecha.max = hoy;
+    }
+    const responsable = document.getElementById("regSegResponsable");
+    if (responsable) responsable.value = actorLocal().nombre;
+    const titulos = { orientacion: "Registrar orientación", canasta: "Registrar canasta", kit: "Registrar kit" };
+    document.getElementById("regSegTitle").textContent = titulos[modo] || "Registrar seguimiento";
+    document.querySelectorAll("[data-regseg-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.regsegPanel !== modo;
+    });
+    // Solo el campo visible puede ser obligatorio: los paneles ocultos no
+    // deben bloquear el submit del formulario.
+    ["regSegTema", "regSegMotivo"].forEach((id) => {
+      const campo = document.getElementById(id);
+      if (campo) campo.required = false;
+    });
+    const requerido = modo === "orientacion" ? "regSegTema" : (modo === "canasta" ? "regSegMotivo" : null);
+    if (requerido) {
+      const campo = document.getElementById(requerido);
+      if (campo) campo.required = true;
+    }
+    const feedback = document.getElementById("regSegFeedback");
+    if (feedback) {
+      feedback.textContent = "";
+      feedback.removeAttribute("data-ok");
+    }
+
+    modal.removeAttribute("inert");
+    modal.setAttribute("aria-hidden", "false");
+    modal.classList.add("open", "active", "is-visible");
+    document.body.style.overflow = "hidden";
+    const primero = modo === "orientacion" ? "regSegTema" : (modo === "canasta" ? "regSegTipoCanasta" : "regSegTipoKit");
+    setTimeout(() => document.getElementById(primero)?.focus(), 60);
+  },
+
+  _cerrarRegistroSeguimiento() {
+    const modal = document.getElementById("modalRegistroSeguimiento");
+    if (!modal) return;
+    moverFocoFueraDeModal(document, modal, this._focoRegistro);
+    this._focoRegistro = null;
+    this._modoRegistro = "";
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+    modal.classList.remove("open", "active", "is-visible");
+    document.body.style.overflow = "";
+  },
+
+  async _guardarRegistroSeguimiento(evento) {
+    evento.preventDefault();
+    const b = this._usuarioActual;
+    const modo = this._modoRegistro || document.getElementById("regSegModo")?.value || "";
+    const form = document.getElementById("formRegistroSeguimiento");
+    const feedback = document.getElementById("regSegFeedback");
+    if (!b?._inscripcionId || !modo) return;
+    if (form && !form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    const hoy = new Date().toISOString().slice(0, 10);
+    const fecha = document.getElementById("regSegFecha")?.value || "";
+    if (!fecha || fecha > hoy) {
+      if (feedback) feedback.textContent = "La fecha no puede ser futura.";
+      return;
+    }
+
+    const boton = document.getElementById("btnGuardarRegistroSeguimiento");
+    const texto = boton?.textContent;
+    if (boton) {
+      boton.disabled = true;
+      boton.textContent = "Guardando…";
+    }
+    if (feedback) {
+      feedback.textContent = "";
+      feedback.removeAttribute("data-ok");
+    }
+
+    let guardado = false;
+    try {
+      if (modo === "orientacion") {
+        guardado = await registrarOrientacion(b._inscripcionId, {
+          fecha,
+          tema: document.getElementById("regSegTema")?.value || "",
+          dirigidaA: document.getElementById("regSegDirigidaA")?.value || "Responsable",
+          observacion: document.getElementById("regSegObservacion")?.value || "",
+        });
+      } else if (modo === "canasta") {
+        guardado = await registrarCanasta(b._inscripcionId, {
+          fecha,
+          tipoCanasta: document.getElementById("regSegTipoCanasta")?.value || "",
+          motivo: document.getElementById("regSegMotivo")?.value || "",
+        });
+      } else if (modo === "kit") {
+        guardado = await registrarEntregaMaterial(b._inscripcionId, {
+          fecha,
+          tipo: document.getElementById("regSegTipoKit")?.value || "",
+          detalle: document.getElementById("regSegDetalle")?.value || "",
+        });
+      }
+    } finally {
+      if (boton) {
+        boton.disabled = false;
+        boton.textContent = texto || "Guardar registro";
+      }
+    }
+
+    if (!guardado) {
+      if (feedback) feedback.textContent = "No se pudo guardar. Revisa la conexión e inténtalo de nuevo.";
+      return;
+    }
+
+    this._cerrarRegistroSeguimiento();
+    ToastView.show("Registro guardado", "El expediente se actualizó con el nuevo registro.", "success");
+    this._pidHidratado = null;
+    await this._hidratarExpediente(b);
+  },
+
   _pintarBotones() {
     const editBtn = document.getElementById("btnToggleEditExp");
     const saveBtn = document.getElementById("btnSaveExpChanges");
@@ -1141,6 +1332,18 @@ export const ExpedienteView = {
     if (saveBtn) saveBtn.style.display = "none";
     if (delBtn) delBtn.style.display = !inactivo && this._rolEsDirectivo() ? "inline-flex" : "none";
     if (reBtn) reBtn.style.display = inactivo && this._rolEsDirectivo() ? "inline-flex" : "none";
+
+    const rol = PageGuard.leerRol();
+    const puedeSalud = puedeAcceder("salud", rol) || puedeAcceder("social", rol);
+    const puedeEducativo = puedeAcceder("educativo", rol);
+    const mostrar = (modo, permitido) => {
+      document.querySelectorAll(`[data-registro="${modo}"]`).forEach((boton) => {
+        boton.style.display = !inactivo && permitido ? "" : "none";
+      });
+    };
+    mostrar("canasta", puedeSalud);
+    mostrar("orientacion", puedeSalud);
+    mostrar("kit", puedeEducativo);
 
     const acciones = document.querySelector(".expediente-page-actions");
     if (acciones) {
@@ -1493,10 +1696,35 @@ export const ExpedienteView = {
     );
     this._set(
       "expOrientacion",
-      b.orientacionFamiliar === true
-        ? "Completada con Cuidador"
-        : (b.orientacionFamiliar === false ? "No completada" : "No registrada")
+      b.orientacionDetalle ? `Completada · ${b.orientacionDetalle}` : "No registrada"
     );
+  },
+
+  /** Historial breve bajo cada campo; la fuente es la tabla, no un contador. */
+  _pintarHistorialRegistros(b) {
+    const pintar = (id, filas, formato) => {
+      const detalle = document.getElementById(id);
+      if (!detalle) return;
+      const items = Array.isArray(filas) ? filas.filter(Boolean).slice(0, 8) : [];
+      const lista = detalle.querySelector("ul");
+      if (!items.length) {
+        detalle.hidden = true;
+        if (lista) lista.innerHTML = "";
+        return;
+      }
+      detalle.hidden = false;
+      if (lista) {
+        lista.innerHTML = items.map((fila) => `<li>${escapar(formato(fila))}</li>`).join("");
+      }
+    };
+
+    const fecha = (valor) => String(valor || "").slice(0, 10);
+    pintar("expCanastaHistorial", b.canastas, (f) =>
+      [fecha(f.fecha), f.tipo_canasta, f.motivo, f.entregado_por_nombre].filter(Boolean).join(" · "));
+    pintar("expOrientacionHistorial", b.orientaciones, (f) =>
+      [fecha(f.fecha), f.tema_tratado, f.dirigida_a, f.observacion].filter(Boolean).join(" · "));
+    pintar("expKitsHistorial", b.entregasMaterial, (f) =>
+      [fecha(f.fecha), f.tipo, f.detalle, f.entregado_por_nombre].filter(Boolean).join(" · "));
   },
 
   /** La gravedad solo se pide cuando hay una alergia que gravedar. */

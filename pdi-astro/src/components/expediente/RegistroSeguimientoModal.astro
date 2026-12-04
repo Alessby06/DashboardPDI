@@ -1,0 +1,139 @@
+---
+// Registro contextual de orientación, canasta o kit desde el expediente.
+// Vive fuera del drawer para que el modal no quede recortado por su overflow.
+---
+<div class="modal-backdrop exp-registro-modal" id="modalRegistroSeguimiento" inert aria-hidden="true"
+  style="z-index: 9998;">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="regSegTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="regSegTitle">Registrar seguimiento</h3>
+        <p class="read-sub" id="regSegSubtitle">Se guardará en el expediente del usuario.</p>
+      </div>
+      <button type="button" class="btn-close-modal" id="btnCerrarRegistroSeguimiento"
+        aria-label="Cerrar registro de seguimiento">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+
+    <form id="formRegistroSeguimiento" novalidate>
+      <div class="modal-body">
+        <input type="hidden" id="regSegModo" value="orientacion" />
+
+        <div class="exp-registro-grid">
+          <div class="form-group">
+            <label for="regSegFecha">Fecha</label>
+            <input type="date" id="regSegFecha" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="regSegResponsable">Responsable</label>
+            <input type="text" id="regSegResponsable" class="form-control" readonly />
+          </div>
+        </div>
+
+        <div data-regseg-panel="orientacion">
+          <div class="form-group">
+            <label for="regSegTema">Tema de la orientación</label>
+            <input type="text" id="regSegTema" class="form-control" maxlength="120"
+              placeholder="Ej. Alimentación con hierro" />
+          </div>
+          <div class="form-group">
+            <label for="regSegDirigidaA">Dirigida a</label>
+            <select id="regSegDirigidaA" class="form-control">
+              <option value="Responsable">Responsable</option>
+              <option value="Menor">Menor</option>
+              <option value="Ambos">Ambos</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regSegObservacion">Observación</label>
+            <textarea id="regSegObservacion" class="form-control" rows="3" maxlength="300"
+              placeholder="Opcional: acuerdos o seguimiento"></textarea>
+          </div>
+        </div>
+
+        <div data-regseg-panel="canasta" hidden>
+          <div class="form-group">
+            <label for="regSegTipoCanasta">Tipo de canasta</label>
+            <select id="regSegTipoCanasta" class="form-control">
+              <option value="Contingencia Nutricional">Contingencia nutricional</option>
+              <option value="Canasta Familiar">Canasta familiar</option>
+              <option value="Otra">Otra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regSegMotivo">Motivo / detalle</label>
+            <textarea id="regSegMotivo" class="form-control" rows="3" maxlength="300"
+              placeholder="Por qué se entrega y qué contiene"></textarea>
+          </div>
+        </div>
+
+        <div data-regseg-panel="kit" hidden>
+          <div class="form-group">
+            <label for="regSegTipoKit">Tipo de entrega</label>
+            <select id="regSegTipoKit" class="form-control">
+              <option value="Kit escolar">Kit escolar</option>
+              <option value="Útiles">Útiles</option>
+              <option value="Uniforme">Uniforme</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regSegDetalle">Detalle</label>
+            <input type="text" id="regSegDetalle" class="form-control" maxlength="160"
+              placeholder="Ej. Kit Faber-Castell" />
+          </div>
+        </div>
+
+        <p class="exp-registro-feedback" id="regSegFeedback" role="status"></p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-action btn-secondary" id="btnCancelarRegistroSeguimiento">Cancelar</button>
+        <button type="submit" class="btn-action primary" id="btnGuardarRegistroSeguimiento">Guardar registro</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .exp-registro-modal .modal-box {
+    width: min(560px, 94vw);
+    max-height: 92vh;
+    overflow: auto;
+  }
+
+  .exp-registro-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .exp-registro-modal [data-regseg-panel] {
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .exp-registro-modal [data-regseg-panel][hidden] {
+    display: none;
+  }
+
+  .exp-registro-feedback {
+    min-height: 18px;
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--text-danger);
+  }
+
+  .exp-registro-feedback[data-ok="1"] {
+    color: var(--text-success);
+  }
+
+  @media (max-width: 520px) {
+    .exp-registro-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -5,7 +5,8 @@
 //  base. La atención posterior vive en evento_caso y no se mezcla con la
 //  evaluación socioeconómica. Toda escritura pasa por db.js y se audita.
 // ===========================================================================
-import { crearDerivacion, crearEventoCaso } from '../core/db.js';
+import { crearDerivacion, crearEventoCaso, registrarCanasta, registrarOrientacion } from '../core/db.js';
+import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
@@ -805,13 +806,42 @@ export const DerivacionView = {
         return;
       }
       const caso = this._casoAtencion;
+      // La atención del caso y el registro individual son el mismo hecho.
+      // Si el segundo paso falla, el evento ya quedó guardado y se avisa para
+      // que se pueda registrar desde el expediente.
+      let seguimientoOk = true;
+      const ben = BeneficiarioModel.getById(caso.beneficiarioId)
+        || BeneficiarioModel.getByCodigo(caso.codigo);
+      if (ben?._inscripcionId) {
+        if (datos.tipo === 'Entrega de Canasta') {
+          seguimientoOk = await registrarCanasta(ben._inscripcionId, {
+            fecha: datos.fecha,
+            tipoCanasta: 'Canasta Familiar',
+            motivo: datos.descripcion,
+          });
+        } else if (datos.tipo === 'Orientación Familiar') {
+          seguimientoOk = await registrarOrientacion(ben._inscripcionId, {
+            fecha: datos.fecha,
+            tema: datos.descripcion,
+            dirigidaA: 'Responsable',
+          });
+        }
+      }
       caso.eventos = [{
         tipo: datos.tipo, fecha: datos.fecha, descripcion: datos.descripcion,
         responsable: datos.responsable, oficio: datos.oficio,
       }, ...(caso.eventos || [])];
       this.cerrarAtencion(false);
       window.PDI?.SocialKanbanView?.openDetalleCaso?.(caso._casoId || caso.id);
-      ToastView.show('Atención registrada', `${datos.tipo} del ${datos.fecha}.`, 'success');
+      if (seguimientoOk) {
+        ToastView.show('Atención registrada', `${datos.tipo} del ${datos.fecha}.`, 'success');
+      } else {
+        ToastView.show(
+          'Atención registrada',
+          'El evento quedó en el caso, pero no se pudo actualizar el expediente. Regístralo desde el expediente.',
+          'warning'
+        );
+      }
       window.PDI?.Bootstrap?.restaurarDatosLocales?.();
     } finally {
       if (boton) {

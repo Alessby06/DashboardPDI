@@ -169,7 +169,7 @@ test('el expediente no ofrece un acceso lateral a Social', () => {
   const vista = leer('scripts/views/ExpedienteView.js');
   assert.doesNotMatch(vista, /Gestionar caso en Área Social/);
   assert.doesNotMatch(vista, /href="\/social\?caso=/);
-  assert.doesNotMatch(vista, /puedeAcceder\("social"/);
+  assert.doesNotMatch(vista, /href="\/social/);
 });
 
 test('la ficha A1 marca el consentimiento real y no fija [X]', () => {
@@ -182,6 +182,58 @@ test('la ficha A1 marca el consentimiento real y no fija [X]', () => {
   assert.doesNotMatch(comp, /\[X\]/);
   assert.match(vista, /marcarConsentimiento/);
   assert.match(vista, /classList\.add\("open", "active", "is-visible"\)/);
+});
+
+test('orientación, canasta y kit tienen un registro real por beneficiario', () => {
+  const db = leer('scripts/core/db.js');
+  const api = readFileSync(new URL('../../api/expediente.mjs', RAIZ), 'utf8');
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const modal = leer('components/expediente/RegistroSeguimientoModal.astro');
+  const vista = leer('scripts/views/ExpedienteView.js');
+
+  assert.match(db, /atencion_usuario/);
+  assert.match(db, /entrega_material/);
+  assert.match(db, /orientacionDetalle/);
+  assert.match(db, /entregasMaterial/);
+  assert.match(db, /registrarOrientacion/);
+  assert.match(db, /registrarCanasta/);
+  assert.match(db, /registrarEntregaMaterial/);
+  assert.match(api, /orientaciones/);
+  assert.match(api, /entregas_material/);
+  assert.match(body, /data-registro="canasta"/);
+  assert.match(body, /data-registro="orientacion"/);
+  assert.match(body, /data-registro="kit"/);
+  assert.match(modal, /id="formRegistroSeguimiento"/);
+  assert.match(modal, /id="regSegTema"/);
+  assert.match(modal, /id="regSegTipoCanasta"/);
+  assert.match(modal, /id="regSegTipoKit"/);
+  assert.match(vista, /_abrirRegistroSeguimiento/);
+  assert.match(vista, /_guardarRegistroSeguimiento/);
+});
+
+test('el caso social escribe también el registro individual', () => {
+  const modales = leer('components/GlobalModals.astro');
+  const vista = leer('scripts/views/DerivacionView.js');
+  assert.match(modales, /value="Orientación Familiar"/);
+  assert.match(vista, /registrarCanasta\(/);
+  assert.match(vista, /registrarOrientacion\(/);
+});
+
+test('la ficha conserva los campos derivados al refrescar', () => {
+  const modelo = leer('scripts/models/BeneficiarioModel.js');
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.match(modelo, /const derivados = \[/);
+  assert.match(modelo, /nuevoVacio/);
+  assert.match(vista, /this\._usuarioActual = actual/);
+  assert.match(vista, /Array\.isArray\(valor\) && valor\.length === 0/);
+});
+
+test('la migración de entregas es idempotente', () => {
+  const migracion = readFileSync(new URL('../scripts/migracion-entregas-orientacion.surql', RAIZ), 'utf8');
+  assert.match(migracion, /DEFINE TABLE IF NOT EXISTS entrega_material/);
+  assert.match(migracion, /DEFINE FIELD IF NOT EXISTS facilitador_nombre ON atencion_usuario/);
+  assert.match(migracion, /DEFINE FIELD IF NOT EXISTS entregado_por_nombre ON canasta_alimentaria/);
+  assert.match(migracion, /Orientación Familiar/);
 });
 
 test('el alta exige exoneración y seguro sin defaults inventados', () => {
