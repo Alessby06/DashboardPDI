@@ -2626,6 +2626,7 @@ export const SocialKanbanView = {
       id: 'AuthSort',
       onSelect: (valor) => {
         this._authFiltros.orden = valor;
+        this._authSortMenu?.sync(valor);
         this._renderAuthBody();
       },
     }) || this._authSortMenu;

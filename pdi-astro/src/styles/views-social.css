@@ -4005,6 +4005,20 @@ body.pdi-derivacion-open {
 }
 
 @media (max-width: 640px) {
+  .auth-controls-card .audit-search-wrap {
+    order: -1;
+    flex: 1 1 100%;
+  }
+
+  .auth-controls-card .table-sort-wrap {
+    flex: 1 1 auto;
+  }
+
+  .auth-controls-card .padron-sort-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .auth-filter-grid {
     grid-template-columns: 1fr;
   }
