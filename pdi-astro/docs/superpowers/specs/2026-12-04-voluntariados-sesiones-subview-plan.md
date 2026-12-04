@@ -385,7 +385,7 @@ Dentro de `#cardSesionesA6`, mantener los IDs existentes (`cardSesionesA6`, `tbo
 
 - **Cabecera:** `h2.card-title` con “Sesiones de capacitación”; subtítulo exacto “Fecha, sede, temáticas, facilitador y canastas. La asistencia se marca por voluntaria.”; acciones: export icon `btnExportSesionesCSV` (`.btn.btn--secondary.btn--icon.export-btn`, `data-export="voluntariados-sesiones"`, `aria-label`/`title` “Exportar CSV: sesiones de capacitación”) y primaria `btnNuevaSesionA6` (`.btn.btn--primary`, icono `accion.agregar`, texto “Registrar sesión”).
 - **Resumen:** `.sesiones-resumen` con tres `.sesiones-resumen-item`; labels “Sesiones”, “Asistencias”, “Canastas” y valores `#sesionesStatTotal`, `#sesionesStatAsistencias`, `#sesionesStatCanastas` en `.sesiones-resumen-val`.
-- **Toolbar:** `.audit-toolbar.table-toolbar.sesiones-toolbar` con buscador `#buscarSesion` (placeholder “Buscar sede, temática o facilitador…”, `aria-label="Buscar sesiones"`), `<select class="form-control" id="filtroSesionSede" aria-label="Filtrar por sede">` con `Todas las sedes`, y `<SortMenu id="SesionesSort" options={OPCIONES_ORDEN_SESIONES} selected="reciente" />`.
+- **Toolbar:** `.audit-toolbar.sesiones-toolbar` (sin `table-toolbar`: esa clase impone una rejilla de cuatro columnas con el sort en la columna 2 y choca con el select de sede) con buscador `#buscarSesion` (placeholder “Buscar sede, temática o facilitador…”, `aria-label="Buscar sesiones"`), `<select class="form-control" id="filtroSesionSede" aria-label="Filtrar por sede">` con `Todas las sedes`, y `<SortMenu id="SesionesSort" options={OPCIONES_ORDEN_SESIONES} selected="reciente" />`.
 - **Empty state:** `#sesionesEmpty` (`hidden`) con icono `archivo.lista`, `#sesionesEmptyTitle` “Aún no hay sesiones de capacitación”, `#sesionesEmptyText` “Registra la primera para medir asistencia, temáticas y canastas.” y `#btnSesionVacia` (`.btn.btn--secondary`, “Registrar la primera sesión”).
 - **Tabla/móvil:** conservar `#sesionesTablaWrap` (`.table-responsive`) con la tabla actual, y `#mobileCardsSesionesA6` debajo.
 
@@ -665,6 +665,14 @@ Añadir al final de `views-voluntariados.css`:
   display: block;
 }
 
+.voluntarios-subview-panel > .sesiones-card {
+  margin-top: 0;
+}
+
+.sesiones-card-header {
+  padding: 16px 16px 0;
+}
+
 .sesiones-resumen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -711,6 +719,16 @@ Añadir al final de `views-voluntariados.css`:
   margin: 0 16px 12px;
 }
 
+.sesiones-toolbar .padron-sort-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.sesiones-toolbar .padron-sort-btn {
+  width: 100%;
+  min-width: 0;
+}
+
 .sesiones-empty {
   display: flex;
   flex-direction: column;
@@ -754,6 +772,13 @@ Añadir al final de `views-voluntariados.css`:
   margin-top: 6px;
 }
 
+.sesiones-cargando {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
 .sesiones-card-actions {
   display: flex;
   align-items: center;
@@ -794,7 +819,10 @@ Añadir al final de `views-voluntariados.css`:
 
 Notas de conflicto con estilos existentes:
 
-- `.sesiones-empty` ya existe para el mensaje dentro de la tabla. La regla nueva va después y redefine el bloque; el mensaje estático “Cargando sesiones…” solo se ve hasta el primer render.
+- `.sesiones-empty` ya existe para el mensaje dentro de la tabla. La fila “Cargando sesiones…” usa `.sesiones-cargando` para que las medidas del empty state (flex, padding 40px, márgenes) no deformen la celda de carga.
+- `.sesiones-toolbar` no lleva `.table-toolbar`: esa clase compartida fija cuatro columnas y asigna el sort a la columna 2, donde choca con el select de sede. La rejilla propia es de tres columnas.
+- `.sesiones-card-header` recibe padding de 16px porque `#view-voluntarios .card` no tiene padding y el resumen/toolbar se alinean a ese mismo inset.
+- El `margin-top: 16px` original de `.sesiones-card` se anula dentro del panel para no duplicar la separación de las pestañas.
 - `.sesiones-card-actions` ya existe con `display:flex`; esta regla añade `flex-wrap: wrap` para que el subtítulo largo no empuje las acciones.
 - `.sesiones-table .sesiones-col-num` ya tiene ancho y centrado; solo se añade `font-variant-numeric`.
 - No añadir hover sin `@media (hover: hover)`.
