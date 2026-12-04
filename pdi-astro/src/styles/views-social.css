@@ -3665,14 +3665,21 @@ body.pdi-derivacion-open {
   position: relative;
 }
 
-/* #menuAuthFiltros hereda .audit-filters-menu; solo gobierna visibilidad con [hidden]/.is-open */
-.auth-filter-popover {
+.auth-filter-dropdown .auth-filter-popover {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
+  width: min(460px, 92vw);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface, #fff);
+  box-shadow: var(--shadow-overlay);
   z-index: 1200;
   display: block;
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   transform: translateY(-4px) scale(0.97);
   transform-origin: top right;
   transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -3680,9 +3687,9 @@ body.pdi-derivacion-open {
 }
 
 .auth-filter-dropdown .auth-filter-popover.is-open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
   transform: none;
 }
 
