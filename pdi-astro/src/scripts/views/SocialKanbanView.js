@@ -130,6 +130,10 @@ export const SocialKanbanView = {
   },
 
   reiniciarEntrada() {
+    this._authFiltros = null;
+    this._authVista = 'pendientes';
+    this._authSeleccion?.clear();
+    this._solicitudExpandidaKey = null;
     this._haEntrado = false;
     this._lastRenderSerial = "";
     this._filtrosLeidos = false;
@@ -2499,6 +2503,13 @@ export const SocialKanbanView = {
       const l = typeof o === 'string' ? o : o.l;
       return `<option value="${escapar(v)}"${String(valor) === String(v) ? ' selected' : ''}>${escapar(l)}</option>`;
     }).join('');
+    const ordenOpciones = [
+      { v: 'antiguo', l: 'Más antiguas' },
+      { v: 'reciente', l: 'Más recientes' },
+      { v: 'urgencia', l: 'Urgencia (Alta primero)' },
+      { v: 'nombre', l: 'Nombre (A-Z)' },
+    ];
+    const ordenActual = ordenOpciones.find((o) => o.v === f.orden) || ordenOpciones[0];
     const countFiltros = this._authFiltrosActivosCount();
 
     return `<div class="auth-toolbar-wrap">
@@ -2520,16 +2531,18 @@ export const SocialKanbanView = {
               value="${escapar(f.q)}" autocomplete="off" aria-label="Buscar autorización">
           </div>
 
-          <div class="auth-sort-wrap">
-            <label class="auth-sort-label" for="authOrden">Ordenar:</label>
-            <select id="authOrden" class="auth-sort-select">
-              ${opciones([
-                { v: 'antiguo', l: 'Más antiguas' },
-                { v: 'reciente', l: 'Más recientes' },
-                { v: 'urgencia', l: 'Urgencia (Alta primero)' },
-                { v: 'nombre', l: 'Nombre (A-Z)' },
-              ], f.orden)}
-            </select>
+          <div class="padron-sort-wrap table-sort-wrap">
+            <div class="custom-dropdown padron-sort-dropdown" id="dropdownAuthSort">
+              <button type="button" class="btn-action padron-sort-btn" id="btnAuthSort"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="menuAuthSort">
+                <span class="padron-sort-prefix">Ordenar:</span>
+                <span class="padron-sort-value" id="AuthSortValue">${escapar(ordenActual.l)}</span>
+                ${iconHtml('nav.desplegar', { size: 12, className: 'filter-caret' })}
+              </button>
+              <div class="custom-dropdown-menu padron-sort-menu" id="menuAuthSort" role="listbox" aria-labelledby="btnAuthSort">
+                ${ordenOpciones.map((o) => `<button type="button" role="option" data-sort-value="${escapar(o.v)}" aria-selected="${f.orden === o.v ? 'true' : 'false'}">${escapar(o.l)}</button>`).join('')}
+              </div>
+            </div>
           </div>
 
           <div class="auth-filter-dropdown" id="authFilterDropdown">
@@ -2584,7 +2597,6 @@ export const SocialKanbanView = {
       ['authSede', 'sede'],
       ['authUrgencia', 'urgencia'],
       ['authAntiguedad', 'antiguedad'],
-      ['authOrden', 'orden'],
     ]) {
       const el = document.getElementById(id);
       if (el) this._authFiltros[clave] = el.value;
@@ -2598,6 +2610,8 @@ export const SocialKanbanView = {
       if (!btn || !menu) return;
       const estado = typeof abrir === 'boolean' ? abrir : menu.hidden;
       if (estado) {
+        document.getElementById('dropdownAuthSort')?.classList.remove('open');
+        document.getElementById('btnAuthSort')?.setAttribute('aria-expanded', 'false');
         menu.hidden = false;
         requestAnimationFrame(() => menu.classList.add('is-open'));
         btn.setAttribute('aria-expanded', 'true');
@@ -2607,6 +2621,15 @@ export const SocialKanbanView = {
         btn.setAttribute('aria-expanded', 'false');
       }
     };
+
+    this._authSortMenu = initSortMenu({
+      id: 'AuthSort',
+      onSelect: (valor) => {
+        this._authFiltros.orden = valor;
+        this._renderAuthBody();
+      },
+    }) || this._authSortMenu;
+    this._authSortMenu?.sync(this._authFiltros.orden);
 
     const resetFiltros = () => {
       this._authFiltros = {
@@ -2619,11 +2642,11 @@ export const SocialKanbanView = {
         ['authSede', 'sede'],
         ['authUrgencia', 'urgencia'],
         ['authAntiguedad', 'antiguedad'],
-        ['authOrden', 'orden'],
       ]) {
         const el = document.getElementById(id);
         if (el) el.value = this._authFiltros[clave];
       }
+      this._authSortMenu?.sync(this._authFiltros.orden);
       this._renderAuthBody();
     };
 
@@ -2638,7 +2661,20 @@ export const SocialKanbanView = {
       }
     });
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const menu = document.getElementById('menuAuthFiltros');
+      if (menu && !menu.hidden) {
+        togglePopover(false);
+        document.getElementById('btnAuthFiltros')?.focus();
+      }
+    });
+
     root.addEventListener('click', async (e) => {
+      if (e.target.closest('#btnAuthSort')) {
+        togglePopover(false);
+        return;
+      }
       if (e.target.closest('#btnAuthFiltros')) {
         e.stopPropagation();
         togglePopover();
@@ -2675,8 +2711,7 @@ export const SocialKanbanView = {
           this._authVista = vista;
           this._solicitudExpandidaKey = null;
           this._authFiltros.orden = vista === 'resueltas' ? 'reciente' : 'antiguo';
-          const orden = document.getElementById('authOrden');
-          if (orden) orden.value = this._authFiltros.orden;
+          this._authSortMenu?.sync(this._authFiltros.orden);
           root.querySelectorAll('[data-auth-vista]').forEach((btn) => {
             const activo = btn.dataset.authVista === vista;
             btn.classList.toggle('active', activo);
@@ -2790,7 +2825,7 @@ export const SocialKanbanView = {
     });
     }
 
-    for (const id of ['authBuscar', 'authTipo', 'authSede', 'authUrgencia', 'authAntiguedad', 'authOrden']) {
+    for (const id of ['authBuscar', 'authTipo', 'authSede', 'authUrgencia', 'authAntiguedad']) {
       const el = document.getElementById(id);
       if (!el) continue;
       el.addEventListener('input', () => {
@@ -2885,7 +2920,7 @@ export const SocialKanbanView = {
       ? `<div class="auth-bulk" role="region" aria-label="Aprobación masiva">
           <span><strong>${totalSeleccion}</strong> ${totalSeleccion === 1 ? 'inicio seleccionado' : 'inicios seleccionados'}</span>
           <div class="auth-bulk-actions">
-            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar${totalSeleccion ? '' : ' disabled'}>Aprobar inicios</button>
+            <button type="button" class="btn btn--primary btn--sm" data-auth-bulk-aprobar${totalSeleccion ? '' : ' disabled'}>Aprobar inicios de evaluación</button>
             <button type="button" class="btn btn--secondary btn--sm" data-auth-bulk-limpiar${totalSeleccion ? '' : ' disabled'}>Limpiar</button>
           </div>
         </div>`
@@ -2893,9 +2928,9 @@ export const SocialKanbanView = {
 
     const head = resueltas ? '' : `<div class="auth-queue-head">
       ${inicios.length
-        ? `<label class="auth-queue-selectall"><input type="checkbox" class="auth-check" data-auth-check-all ${seleccionados === inicios.length ? 'checked' : ''} aria-label="Seleccionar todos los inicios"> Seleccionar inicios</label>`
-        : '<span class="auth-queue-count">Sin inicios en esta vista</span>'}
-      <span class="auth-queue-count">${filas.length} ${filas.length === 1 ? 'solicitud' : 'solicitudes'}${hayFiltros ? ' con estos filtros' : ''}</span>
+        ? `<label class="auth-queue-selectall"><input type="checkbox" class="auth-check" data-auth-check-all ${seleccionados === inicios.length ? 'checked' : ''} aria-label="Seleccionar todos los inicios de evaluación"> Seleccionar inicios de evaluación</label>`
+        : ''}
+      <span class="auth-queue-count" style="margin-left:auto;">${filas.length} ${filas.length === 1 ? 'solicitud' : 'solicitudes'}${hayFiltros ? ' con estos filtros' : ''}</span>
     </div>`;
 
     body.innerHTML = `
