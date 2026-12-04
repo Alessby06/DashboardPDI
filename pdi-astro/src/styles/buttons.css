@@ -166,6 +166,17 @@
 }
 
 /* Descargas: un solo lenguaje visual en todas las secciones. */
+.export-btn {
+  /* En una barra de herramientas la descarga es una acción más: comparte
+     recuadro con ordenar y filtrar. El modal/inline ya usa secondary. */
+  --btn-bg: var(--surface-2);
+  --btn-ink: var(--text-main);
+  --btn-border: var(--border-subtle);
+  --btn-hover-bg: var(--surface-hover);
+  --btn-hover-ink: var(--text-main);
+  --btn-hover-border: var(--border-bright);
+}
+
 .export-btn svg {
   width: 16px;
   height: 16px;

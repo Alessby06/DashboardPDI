@@ -422,7 +422,7 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 
 ### Downloads / Exports
 - **Una sola acción:** todas las secciones usan “Exportar CSV”. Nunca “Descargar”, “Exportar” o “Descargar CSV” como variantes.
-- **Dos presentaciones permitidas:** icono solo (`.btn.btn--ghost.btn--icon.export-btn`, 38 px) en toolbars; icono + texto (`.btn.btn--secondary.export-btn`, 34/38 px) en cabeceras y modales. Nunca es la acción primaria.
+- **Dos presentaciones permitidas:** icono solo (`.btn.btn--secondary.btn--icon.export-btn`, 38 px, con recuadro como ordenar/filtrar) en toolbars; icono + texto (`.btn.btn--secondary.export-btn`, 34/38 px) en cabeceras y modales. Nunca es la acción primaria.
 - **Un solo flujo:** contar lo visible → si no hay datos, avisar → confirmar (modal; aviso inferior en Android) → marcar el botón ocupado → generar → avisar → restaurar.
 - **Un solo formato:** UTF-8 con BOM, separador `;`, todas las celdas entrecomilladas (RFC 4180) y CRLF. Vive en `utils/exportacion.js` y `CsvExporter.descargar`.
 - **Alcance:** se exporta el conjunto filtrado/visible, no la tabla completa.
