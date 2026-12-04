@@ -3567,16 +3567,40 @@ body.pdi-derivacion-open {
   overflow: visible;
 }
 
-.auth-controls-card .audit-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+/* Hereda la grilla global de .table-toolbar (views-comun.css) sin columna de
+   exportación: buscador 1.7fr, ordenar 1fr y filtros 1fr. */
+.auth-controls-card .audit-toolbar.table-toolbar {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.auth-controls-card .audit-search-wrap {
-  flex: 1 1 260px;
-  min-width: 200px;
+.auth-controls-card .auth-filter-dropdown {
+  grid-column: 3;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .auth-controls-card .audit-search-wrap {
+    flex: 1 1 100% !important;
+  }
+
+  .auth-controls-card .padron-sort-wrap {
+    order: 2;
+  }
+
+  .auth-controls-card .auth-filter-dropdown {
+    order: 3;
+    flex: 0 0 calc(50% - 4px);
+    width: auto;
+    max-width: calc(50% - 4px);
+    min-width: 0;
+  }
+
+  .auth-controls-card .btn-filter-toggle {
+    height: 44px;
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .auth-controls-card .padron-active-chips-bar {
@@ -3590,8 +3614,10 @@ body.pdi-derivacion-open {
 .auth-filter-dropdown .btn-filter-toggle {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 36px;
+  width: 100%;
+  height: 38px;
   padding: 0 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -4005,20 +4031,6 @@ body.pdi-derivacion-open {
 }
 
 @media (max-width: 640px) {
-  .auth-controls-card .audit-search-wrap {
-    order: -1;
-    flex: 1 1 100%;
-  }
-
-  .auth-controls-card .table-sort-wrap {
-    flex: 1 1 auto;
-  }
-
-  .auth-controls-card .padron-sort-btn {
-    width: 100%;
-    justify-content: space-between;
-  }
-
   .auth-filter-grid {
     grid-template-columns: 1fr;
   }
