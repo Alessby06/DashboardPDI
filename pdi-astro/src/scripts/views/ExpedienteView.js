@@ -905,7 +905,7 @@ export const ExpedienteView = {
     this._inertarFondo(true);
     this._pintarUsuario(resultado.usuario);
     if (typeof url !== "undefined" && url.searchParams.get("editar") === "1" && !this.isEditing) {
-      this.toggleEditMode();
+      this.toggleEdit();
     }
 
     const urlCompartible = this._urlCompartible().toString();
@@ -1041,7 +1041,7 @@ export const ExpedienteView = {
     if (!resultado.usuario) return this._pintarSinExpediente({ solicitud, resultado });
     this._pintarUsuario(resultado.usuario);
     if (typeof url !== "undefined" && url.searchParams.get("editar") === "1" && !this.isEditing) {
-      this.toggleEditMode();
+      this.toggleEdit();
     }
   },
 

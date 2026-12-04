@@ -219,6 +219,13 @@ test('el caso social escribe también el registro individual', () => {
   assert.match(vista, /registrarOrientacion\(/);
 });
 
+test('el modo edición se abre con el método real en los dos caminos', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.doesNotMatch(vista, /toggleEditMode/);
+  assert.match(vista, /searchParams\.get\("editar"\) === "1"[\s\S]{0,120}this\.toggleEdit\(\)/);
+  assert.match(vista, /toggleEdit\(\) \{/);
+});
+
 test('los registros se anulan con rastro y solo en modo edición', () => {
   const db = leer('scripts/core/db.js');
   const vista = leer('scripts/views/ExpedienteView.js');
