@@ -2545,7 +2545,7 @@ export const SocialKanbanView = {
             </div>
           </div>
 
-          <div class="audit-filters-dropdown auth-filter-dropdown" id="authFilterDropdown">
+          <div class="auth-filter-dropdown" id="authFilterDropdown">
             <button type="button" class="btn-action audit-filter-btn${countFiltros ? ' has-filters' : ''}" id="btnAuthFiltros"
               aria-haspopup="true" aria-expanded="false" aria-controls="menuAuthFiltros">
               ${iconHtml('accion.filtrar', { size: 15 })}
@@ -2553,7 +2553,7 @@ export const SocialKanbanView = {
               <span class="filter-badge-count" id="authActiveFiltersCount" ${countFiltros ? '' : 'style="display:none;"'}>${countFiltros}</span>
               ${iconHtml('nav.desplegar', { size: 13 })}
             </button>
-            <div class="audit-filters-menu auth-filter-popover" id="menuAuthFiltros" hidden>
+            <div class="auth-filter-popover" id="menuAuthFiltros" hidden>
               <div class="audit-filters-header">
                 <div class="audit-filters-header-title">
                   ${iconHtml('accion.filtrar', { size: 14 })}
