@@ -2619,7 +2619,7 @@ export const SocialKanbanView = {
         document.getElementById('btnAuthSort')?.setAttribute('aria-expanded', 'false');
         document.getElementById('authFilterDropdown')?.classList.add('open');
         menu.hidden = false;
-        requestAnimationFrame(() => menu.classList.add('is-open'));
+        menu.classList.add('is-open');
         btn.setAttribute('aria-expanded', 'true');
       } else {
         document.getElementById('authFilterDropdown')?.classList.remove('open');
