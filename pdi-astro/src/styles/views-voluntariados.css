@@ -2170,35 +2170,7 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 /* ===========================================================================
    SUBVISTA DE VOLUNTARIADOS: PESTAÑAS Y SESIONES DE CAPACITACIÓN
    =========================================================================== */
-.voluntarios-view-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 16px;
-}
-
-.voluntarios-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.voluntarios-tab-btn.active {
-  background: var(--surface-1);
-  border-color: var(--border-subtle);
-  color: var(--text-main);
-  box-shadow: var(--shadow-sm);
-}
+/* Las pestañas usan el estilo compartido de views-comun.css. */
 
 .voluntarios-subview-panel {
   display: none;
@@ -2386,10 +2358,6 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 }
 
 @media (max-width: 640px) {
-  .voluntarios-tab-btn {
-    min-height: 44px;
-  }
-
   .sesiones-resumen {
     grid-template-columns: 1fr;
   }
@@ -2401,11 +2369,5 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 
   .sesiones-resumen-item:last-child {
     border-bottom: 0;
-  }
-}
-
-@media (pointer: coarse) {
-  .voluntarios-tab-btn {
-    min-height: 44px;
   }
 }

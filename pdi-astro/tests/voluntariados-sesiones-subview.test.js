@@ -105,13 +105,29 @@ test('la vista cambia de panel y limpia filtros', () => {
 
 test('los estilos de la subvista usan clases y tokens del sistema', () => {
   const css = leer('src/styles/views-voluntariados.css');
+  const compartido = leer('src/styles/views-comun.css');
   for (const clase of [
-    '.voluntarios-view-tabs', '.voluntarios-tab-btn', '.voluntarios-subview-panel',
-    '.sesiones-resumen', '.sesiones-toolbar', '.sesiones-empty',
+    '.voluntarios-subview-panel', '.sesiones-resumen', '.sesiones-toolbar', '.sesiones-empty',
   ]) {
     assert.ok(css.includes(clase), `Falta ${clase}`);
   }
+  for (const clase of [
+    '.voluntarios-view-tabs', '.voluntarios-tab-btn',
+  ]) {
+    assert.ok(compartido.includes(clase), `Falta ${clase} en views-comun.css`);
+  }
   assert.doesNotMatch(css, /transition:\s*all/);
+  assert.doesNotMatch(compartido, /transition:\s*all/);
+});
+
+test('las subvistas comparten el mismo boton de pestaña', () => {
+  const comun = leer('src/styles/views-comun.css');
+  for (const clase of [
+    '.social-tab-btn', '.salud-tab-btn', '.educativo-tab-btn', '.colab-tab-btn', '.voluntarios-tab-btn',
+  ]) {
+    assert.ok(comun.includes(clase), `Falta ${clase} en views-comun.css`);
+  }
+  assert.match(comun, /\.social-view-tabs,[\s\S]{0,120}\.voluntarios-view-tabs/);
 });
 
 test('la subvista conserva los contratos existentes', () => {
@@ -139,7 +155,8 @@ test('la exportacion de sesiones usa la lista filtrada', () => {
 
 test('la toolbar de sesiones neutraliza la rejilla compartida y cumple touch', () => {
   const css = leer('src/styles/views-voluntariados.css');
+  const compartido = leer('src/styles/views-comun.css');
   assert.match(css, /#mainContent #view-voluntarios \.sesiones-toolbar/);
   assert.match(css, /#view-voluntarios \.audit-toolbar:not\(\.sesiones-toolbar\)/);
-  assert.match(css, /@media \(pointer: coarse\)[\s\S]{0,160}\.voluntarios-tab-btn/);
+  assert.match(compartido, /@media \(pointer: coarse\)[\s\S]{0,220}\.voluntarios-tab-btn/);
 });

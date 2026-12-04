@@ -745,43 +745,7 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Selector de pestañas / Subsecciones Sociales */
-    .social-view-tabs {
-      display: flex;
-      gap: 8px;
-      margin: 0 0 -10px 0;
-      flex-wrap: wrap;
-    }
-
-    .social-tab-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 14px;
-      font-size: 12.5px;
-      font-weight: 600;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
-      background: var(--surface-1);
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth), transform var(--dur-fast) var(--ease-smooth), opacity var(--dur-fast) var(--ease-smooth), filter var(--dur-fast) var(--ease-smooth), outline-color var(--dur-fast) var(--ease-smooth), translate var(--dur-fast) var(--ease-smooth), scale var(--dur-fast) var(--ease-smooth);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .social-tab-btn:hover {
-        background: var(--surface-hover);
-        color: var(--text-main);
-        border-color: var(--border-bright);
-      }
-    }
-
-    .social-tab-btn.active {
-      background: var(--brand-soft);
-      color: var(--text-brand-strong);
-      border-color: var(--gt-green-border);
-      box-shadow: none;
-    }
+    /* Las pestañas usan el estilo compartido de views-comun.css. */
 
     /* Subvistas de /social: un solo gesto, idéntico en escritorio y en móvil.
        El panel nuevo empuja al anterior en el sentido de la pestaña. El

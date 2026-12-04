@@ -1028,42 +1028,7 @@
    SUBVISTAS EDUCATIVO Y ACCIONES SOCIO-EDUCATIVAS (FICHA A5)
    ========================================================================== */
 
-.educativo-view-tabs {
-  display: flex;
-  gap: 8px;
-  margin: -16px 0 -8px 0;
-  flex-wrap: wrap;
-}
-
-.educativo-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-smooth), background-color var(--dur-fast) var(--ease-smooth), border-color var(--dur-fast) var(--ease-smooth), box-shadow var(--dur-fast) var(--ease-smooth);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .educativo-tab-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text-main);
-    border-color: var(--border-bright);
-  }
-}
-
-.educativo-tab-btn.active {
-  background: var(--brand-soft);
-  color: var(--text-brand-strong);
-  border-color: var(--gt-green-border);
-  box-shadow: none;
-}
+/* Las pestañas de Educativo usan el estilo compartido de views-comun.css. */
 
 /* Barra de sub-pestañas de instrumentos Ficha A5 */
 .educativo-subtabs-bar {
