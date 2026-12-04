@@ -3687,10 +3687,13 @@ body.pdi-derivacion-open {
 }
 
 .auth-filter-dropdown .auth-filter-popover.is-open {
+  display: block !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  transform: none;
+  max-height: none !important;
+  overflow: visible !important;
+  transform: none !important;
 }
 
 .auth-filter-popover[hidden] {
