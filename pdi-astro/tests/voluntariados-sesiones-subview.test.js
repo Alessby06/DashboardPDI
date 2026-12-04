@@ -69,3 +69,17 @@ test('la pagina declara las dos subvistas y el resumen de sesiones', () => {
   assert.match(pagina, /id="mobileCardsSesionesA6"/);
   assert.match(pagina, /id="btnExportSesionesCSV"/);
 });
+
+test('la vista cambia de panel y limpia filtros', () => {
+  const vista = leer('src/scripts/views/VoluntariadosView.js');
+  assert.match(vista, /cambiarVista\(vista/);
+  assert.match(vista, /viewVoluntariosSesiones/);
+  assert.match(vista, /_limpiarFiltrosSesiones/);
+  assert.match(vista, /sesionesStatTotal/);
+  assert.match(vista, /sesionesEmpty/);
+  assert.match(vista, /_estadoSesiones\(\)/);
+  assert.match(vista, /_sesionesVisibles\(\)/);
+  assert.match(vista, /_bindControlesSesiones/);
+  assert.match(vista, /_aplicarVista/);
+  assert.match(vista, /getError\(\)/);
+});

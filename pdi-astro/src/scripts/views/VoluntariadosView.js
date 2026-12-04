@@ -74,6 +74,7 @@ export const VoluntariadosView = {
   _sesionVoluntarioId: null,
   _sesionDisparador: null,
   _sesionesFiltros: { q: "", sede: "all", orden: "reciente" },
+  _vistaVoluntarios: "voluntarios",
 
   reiniciarEntrada() {
     this._haEntrado = false;
@@ -371,6 +372,8 @@ export const VoluntariadosView = {
     this._haEntrado = true;
 
     this._leerFiltrosDeURL();
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    this._aplicarVista(tab === "sesiones" ? "sesiones" : "voluntarios", { actualizarUrl: false });
     this._initSort();
     this._voluntarios = VoluntarioModel.getAll();
     this._renderActiveChips();
@@ -1213,29 +1216,178 @@ export const VoluntariadosView = {
     return estadoSesiones(SesionModel.getAll(), this._sesionesFiltros);
   },
 
+  _aplicarVista(vista, { actualizarUrl = true } = {}) {
+    const destino = vista === "sesiones" ? "sesiones" : "voluntarios";
+    this._vistaVoluntarios = destino;
+
+    const btnVol = document.getElementById("tabBtnVoluntarios");
+    const btnSes = document.getElementById("tabBtnSesiones");
+    const panelVol = document.getElementById("viewVoluntariosPadron");
+    const panelSes = document.getElementById("viewVoluntariosSesiones");
+    const acciones = document.getElementById("voluntariosHeaderActions");
+
+    if (btnVol) {
+      btnVol.classList.toggle("active", destino === "voluntarios");
+      btnVol.setAttribute("aria-selected", String(destino === "voluntarios"));
+    }
+    if (btnSes) {
+      btnSes.classList.toggle("active", destino === "sesiones");
+      btnSes.setAttribute("aria-selected", String(destino === "sesiones"));
+    }
+    if (panelVol) panelVol.classList.toggle("active", destino === "voluntarios");
+    if (panelSes) panelSes.classList.toggle("active", destino === "sesiones");
+    // Con la subvista de sesiones abierta, "Nuevo Voluntario" no compite con
+    // "Registrar sesión": queda una sola accion primaria en pantalla.
+    if (acciones) acciones.hidden = destino === "sesiones";
+
+    document.title = `${destino === "sesiones" ? "Sesiones de capacitación" : "Padrón de Voluntarios"} | Sistema PDI (Astro)`;
+
+    if (actualizarUrl) {
+      const url = new URL(window.location.href);
+      if (destino === "sesiones") url.searchParams.set("tab", "sesiones");
+      else url.searchParams.delete("tab");
+      window.history.replaceState(window.history.state, "", url.toString());
+    }
+  },
+
+  cambiarVista(vista, opciones = {}) {
+    this._aplicarVista(vista, opciones);
+    if (this._vistaVoluntarios === "sesiones") this._renderSesiones();
+  },
+
+  /**
+   * Reengancha los controles de la subvista. Se llama en cada render porque
+   * Astro reemplaza el DOM al navegar y los listeners puestos una vez en
+   * init() quedarian muertos. Las propiedades on* se sobrescriben, no se
+   * acumulan.
+   */
+  _bindControlesSesiones() {
+    const btnVol = document.getElementById("tabBtnVoluntarios");
+    if (btnVol) btnVol.onclick = () => this.cambiarVista("voluntarios");
+    const btnSes = document.getElementById("tabBtnSesiones");
+    if (btnSes) btnSes.onclick = () => this.cambiarVista("sesiones");
+
+    const buscarSesion = document.getElementById("buscarSesion");
+    if (buscarSesion) {
+      if (buscarSesion.value !== this._sesionesFiltros.q) buscarSesion.value = this._sesionesFiltros.q;
+      buscarSesion.oninput = (e) => {
+        this._sesionesFiltros.q = e.target.value;
+        this._renderSesiones();
+      };
+    }
+
+    const filtroSesionSede = document.getElementById("filtroSesionSede");
+    if (filtroSesionSede) {
+      filtroSesionSede.onchange = (e) => {
+        this._sesionesFiltros.sede = e.target.value;
+        this._renderSesiones();
+      };
+    }
+
+    const btnSesionVacia = document.getElementById("btnSesionVacia");
+    if (btnSesionVacia) btnSesionVacia.onclick = () => this.openModalSesionA6();
+
+    const btnNuevaSesion = document.getElementById("btnNuevaSesionA6");
+    if (btnNuevaSesion) btnNuevaSesion.onclick = () => this.openModalSesionA6();
+    const btnExportarSesiones = document.getElementById("btnExportSesionesCSV");
+    if (btnExportarSesiones) btnExportarSesiones.onclick = () => this.exportarSesionesCSV();
+
+    this._sesionesSortMenu = initSortMenu({
+      id: "SesionesSort",
+      onSelect: (valor) => {
+        this._sesionesFiltros.orden = valor;
+        this._renderSesiones();
+      },
+    });
+    this._sesionesSortMenu?.sync(this._sesionesFiltros.orden);
+  },
+
+  _limpiarFiltrosSesiones() {
+    this._sesionesFiltros = { q: "", sede: "all", orden: "reciente" };
+    const buscar = document.getElementById("buscarSesion");
+    if (buscar) buscar.value = "";
+    const select = document.getElementById("filtroSesionSede");
+    if (select) select.value = "all";
+    this._sesionesSortMenu?.sync("reciente");
+    this._renderSesiones();
+  },
+
   _renderSesiones() {
+    this._bindControlesSesiones();
+
     const tbody = document.getElementById("tbodySesionesA6");
     const movil = document.getElementById("mobileCardsSesionesA6");
     if (!tbody && !movil) return;
 
-    const badge = document.getElementById("sesionesCountBadge");
-    const mensaje = (texto, esError = false) => {
-      if (badge) badge.textContent = "—";
-      const html = `<div class="sesiones-empty${esError ? " sesiones-empty--error" : ""}">${escapar(texto)}</div>`;
-      if (tbody) tbody.innerHTML = `<tr><td colspan="7">${html}</td></tr>`;
-      if (movil) movil.innerHTML = html;
+    const resumen = this._sesionesResumen();
+    const setTexto = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(valor);
     };
+    setTexto("sesionesStatTotal", resumen.total);
+    setTexto("sesionesStatAsistencias", resumen.asistencias);
+    setTexto("sesionesStatCanastas", resumen.canastas);
 
-    const error = SesionModel.getError();
-    if (error) return mensaje(`No se pudieron cargar las sesiones: ${error}`, true);
+    const selectSede = document.getElementById("filtroSesionSede");
+    if (selectSede) {
+      const actual = this._sesionesFiltros.sede;
+      const sedes = this._sesionesSedes();
+      selectSede.innerHTML = '<option value="all">Todas las sedes</option>'
+        + sedes.map((sede) => `<option value="${escapar(sede)}">${escapar(sede)}</option>`).join("");
+      selectSede.value = [...selectSede.options].some((opcion) => opcion.value === actual) ? actual : "all";
+      this._sesionesFiltros.sede = selectSede.value;
+    }
+
+    const estado = this._estadoSesiones();
+    const tablaWrap = document.getElementById("sesionesTablaWrap");
+    const vacio = document.getElementById("sesionesEmpty");
+    const exportar = document.getElementById("btnExportSesionesCSV");
+    const accionVacia = document.getElementById("btnSesionVacia");
+
+    if (estado !== "lista") {
+      if (tablaWrap) tablaWrap.hidden = true;
+      if (movil) movil.hidden = true;
+      if (vacio) vacio.hidden = false;
+      if (exportar) exportar.disabled = true;
+
+      const titulo = document.getElementById("sesionesEmptyTitle");
+      const texto = document.getElementById("sesionesEmptyText");
+      if (estado === "error") {
+        if (titulo) titulo.textContent = "No se pudieron cargar las sesiones";
+        if (texto) texto.textContent = SesionModel.getError();
+        if (accionVacia) {
+          accionVacia.textContent = "Reintentar";
+          accionVacia.onclick = () => {
+            void SesionModel.cargar().then(() => this._renderSesiones());
+          };
+        }
+      } else if (estado === "vacio") {
+        if (titulo) titulo.textContent = "Aún no hay sesiones de capacitación";
+        if (texto) texto.textContent = "Registra la primera para medir asistencia, temáticas y canastas.";
+        if (accionVacia) {
+          accionVacia.textContent = "Registrar la primera sesión";
+          accionVacia.onclick = () => this.openModalSesionA6();
+        }
+      } else {
+        if (titulo) titulo.textContent = "Sin coincidencias";
+        if (texto) texto.textContent = "Prueba con otra sede o limpia la búsqueda.";
+        if (accionVacia) {
+          accionVacia.textContent = "Limpiar filtros";
+          accionVacia.onclick = () => this._limpiarFiltrosSesiones();
+        }
+      }
+      if (tbody) tbody.innerHTML = "";
+      return;
+    }
+
+    if (vacio) vacio.hidden = true;
+    if (tablaWrap) tablaWrap.hidden = false;
+    if (movil) movil.hidden = false;
+    if (exportar) exportar.disabled = false;
 
     // Las acreditaciones históricas (sin fecha ni sede) viven en la ficha de
     // cada voluntaria; aquí solo se listan sesiones reales.
-    const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
-    if (!sesiones.length) {
-      return mensaje("Sin sesiones registradas. Usa «Registrar sesión» para la primera.");
-    }
-    if (badge) badge.textContent = `${sesiones.length} sesione${sesiones.length === 1 ? "" : "s"}`;
+    const sesiones = this._sesionesVisibles();
 
     const filas = sesiones.map((sesion) => {
       const asistentes = (sesion.asistentes || [])
