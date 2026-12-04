@@ -22,6 +22,12 @@ import { CsvExporter } from '../utils/CsvExporter.js';
 import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
+import {
+  estadisticasSesiones,
+  estadoSesiones,
+  filtrarSesiones,
+  sedesDeSesiones,
+} from '../utils/sesionesVista.js';
 // Etiquetas de servicio desde el catálogo único de programas: un programa
 // nuevo aparece en chips y desplegables sin tocar nada aquí.
 const SERVICIO_LABELS = Object.fromEntries(
@@ -67,11 +73,13 @@ export const VoluntariadosView = {
   _guardandoSesion: false,
   _sesionVoluntarioId: null,
   _sesionDisparador: null,
+  _sesionesFiltros: { q: "", sede: "all", orden: "reciente" },
 
   reiniciarEntrada() {
     this._haEntrado = false;
     this._lastRenderSerial = "";
     this._filtrosLeidos = false;
+    this._sesionesFiltros = { q: "", sede: "all", orden: "reciente" };
   },
 
   _getEffectivePageSize() {
@@ -1186,6 +1194,23 @@ export const VoluntariadosView = {
       numero,
       texto: numero ? `${numero} participante(s) sin detalle nominal` : "Sin asistentes registrados",
     };
+  },
+
+  _sesionesVisibles() {
+    return filtrarSesiones(SesionModel.getAll(), this._sesionesFiltros);
+  },
+
+  _sesionesSedes() {
+    return sedesDeSesiones(SesionModel.getAll());
+  },
+
+  _sesionesResumen() {
+    return estadisticasSesiones(SesionModel.getAll());
+  },
+
+  _estadoSesiones() {
+    if (SesionModel.getError()) return "error";
+    return estadoSesiones(SesionModel.getAll(), this._sesionesFiltros);
   },
 
   _renderSesiones() {
