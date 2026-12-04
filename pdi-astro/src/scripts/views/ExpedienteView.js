@@ -23,6 +23,7 @@ import { puedeAcceder } from "../auth/RouteMap.js";
 import { moverFocoFueraDeModal } from "../utils/focoModal.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
 import { CasoSocialModel } from "../models/CasoSocialModel.js";
+import { SedeModel } from "../models/SedeModel.js";
 import { AuditModel } from "../models/AuditModel.js";
 import { ToastView } from "./ToastView.js";
 import { comprimirImagen } from "../utils/ImagenHelper.js";
@@ -80,9 +81,19 @@ function seleccionarValor(id, valor) {
   sel.value = valor;
 }
 
+/**
+ * Facilitadora de la sede del usuario. La sede es la fuente autoritativa;
+ * `b.facilitadora` queda como respaldo para registros viejos y, si no hay
+ * ninguno, se dice "No asignada" en vez de inventar un nombre.
+ */
+function facilitadoraDe(b) {
+  const sede = SedeModel.getPorNombre(b?.sede);
+  return sede?.facilitadora || b?.facilitadora || "No asignada";
+}
+
 /** Opciones del desplegable de parentesco, con la opcion guardada marcada. */
 function opcionesParentescoHtml(seleccionado) {
-  const valor = seleccionado || "Madre";
+  const valor = seleccionado || "No registrado";
   const opciones = PARENTESCOS.map((parentesco) =>
     `<option value="${escapar(parentesco)}"${parentesco === valor ? " selected" : ""}>${escapar(parentesco)}</option>`
   );
@@ -594,7 +605,7 @@ export const ExpedienteView = {
 
     const estado = document.getElementById("expDrawerEstado");
     if (estado) {
-      const valor = usuario.estado || "Activo";
+      const valor = usuario.estado || "Sin estado";
       const tono = valor === "Activo" ? "is-active" : (valor === "En Pausa" ? "is-paused" : "is-off");
       estado.className = `read-status ${tono}`;
       estado.innerHTML = `<span class="read-status-dot"></span>${escapar(valor)}`;
@@ -1288,7 +1299,7 @@ export const ExpedienteView = {
     this._set("expTrazCreadoFecha", b?.creadoEl || "No registrado");
     this._set("expTrazActualizadoPor", autor(b?.actualizadoPorNombre, b?.actualizadoPorId, b?.actualizadoPorRol));
     this._set("expTrazActualizadoFecha", b?.actualizadoEl || "No registrado");
-    this._set("expTrazEstado", b?.estado || "Activo");
+    this._set("expTrazEstado", b?.estado || "No registrado");
     this._set("expTrazBajaFecha", b?.fechaBaja || "No registrado");
     this._set("expTrazBajaPor", autor(b?.dadoBajaPorNombre, '', b?.dadoBajaPorRol));
     this._set("expTrazBajaMotivo", b?.motivoBaja || "No registrado");
@@ -1378,12 +1389,19 @@ export const ExpedienteView = {
     // desplegable, con el mismo control que usa el formulario de alta.
     this._set("expEdad", b.edad || "");
     this._set("expEdadSexo", `${b.edad} / ${b.sexo}`);
+    // El estado del carnet sale del dato, no de un "Usuario Activo" fijo.
+    const estadoCarnet = b.estado || "Sin estado";
+    const tonoCarnet = estadoCarnet === "Activo" ? "ok" : (estadoCarnet === "En Pausa" ? "warn" : "idle");
+    const estadoCarnetEl = document.getElementById("expPhotoStatus");
+    if (estadoCarnetEl) estadoCarnetEl.className = `status-mark status-mark--${tonoCarnet}`;
+    const estadoCarnetTexto = document.getElementById("expPhotoStatusText");
+    if (estadoCarnetTexto) estadoCarnetTexto.textContent = estadoCarnet;
     const selSexo = document.getElementById("expSexo");
     if (selSexo) selSexo.value = b.sexo === "F" ? "Femenino (F)" : "Masculino (M)";
     // El sexo es un dato del alta: display-only en el expediente (desplegable
     // bloqueado de siempre), asi que aqui no se toca al guardar.
 
-    this._set("expDireccion", b.direccion || "Mz. 4W Lt. 30, Comite 12");
+    this._set("expDireccion", b.direccion || "No registrada");
     // La referencia no se imprime como texto en el campo: se deja vacia con su
     // placeholder ("Sin referencia adicional"), para que el dato guardado no
     // arrastre leyendas escritas como si fueran datos. Va a mano y no con _set,
@@ -1405,7 +1423,9 @@ export const ExpedienteView = {
       }
       selDistritoSede.value = valorDS;
     }
-    this._set("expSede", `${b.distrito} - Sede ${b.sede}`);
+    this._set("expSede", (b.distrito || b.sede)
+      ? `${b.distrito || "Sin distrito"} - Sede ${b.sede || "Sin sede"}`
+      : "No registrado");
 
     // Exoneracion: desplegable con las 3 escalas de la ficha de inscripcion.
     // El dato guardado puede traer nomenclatura vieja ("50% (Aporte Reducido)",
@@ -1417,17 +1437,11 @@ export const ExpedienteView = {
     else if (txtExon.includes("50%")) valorExon = "50% (Semi-exonerado)";
     else if (txtExon.includes("0%")) valorExon = "0% (Aporte Ordinario)";
     else if (txtExon) valorExon = txtExon;
-    const selExon = document.getElementById("expExoneracion");
-    if (selExon && valorExon) {
-      if (![...selExon.options].some(o => o.value === valorExon)) {
-        selExon.add(new Option(valorExon, valorExon));
-      }
-      selExon.value = valorExon;
-    }
+    seleccionarValor("expExoneracion", valorExon || "No registrado");
 
     // Modalidad y estrategia: los dos desplegables del alta que antes no
     // llegaban al expediente. Se pintan con el mismo catalogo compartido.
-    seleccionarValor("expModalidad", b.modalidad || "Comunitaria");
+    seleccionarValor("expModalidad", b.modalidad || "No registrada");
     // La estrategia son varias: se marcan las casillas de las que trae el
     // usuario y, si el dato viene de una versión anterior, se reconstruye.
     const textoEstrategia = String(b.estrategia || "");
@@ -1444,7 +1458,7 @@ export const ExpedienteView = {
     window.__pdiEstrategias = window.__pdiEstrategias || {};
     window.__pdiEstrategias["expEstrategia"] = estrategias;
     window.PDI?.EstrategiaMultiSelect?.setValues("expEstrategia", estrategias);
-    this._set("expFacilitadora", b.facilitadora || "Coordinación Pastoral PDI");
+    this._set("expFacilitadora", facilitadoraDe(b));
     const badgeAsp = document.getElementById("expDerivadoAspBadge");
     if (badgeAsp) {
       badgeAsp.style.display = b.derivadoAsp ? "inline-block" : "none";
@@ -1452,19 +1466,19 @@ export const ExpedienteView = {
   },
 
   _pintarSalud(b) {
-    seleccionarValor("expSeguro", b.seguro || "SIS Gratuito");
+    seleccionarValor("expSeguro", b.seguro || "No registrado");
     // El centro de salud y la I.E. no se inventan: si no estan registrados,
     // el campo queda vacio para que se escriba el dato real.
     this._set("expCentroSalud", b.centroSalud || "");
-    this._set("expAlergiaDescripcion", b.alergiaDescripcion || "Ninguna");
+    this._set("expAlergiaDescripcion", b.alergiaDescripcion || "No registrada");
     const entradaAlergia = document.getElementById("expAlergiaDescripcion");
     if (entradaAlergia) {
       const tieneAlergia = b.alergiaDescripcion && b.alergiaDescripcion.toLowerCase() !== "ninguna";
       entradaAlergia.style.color = tieneAlergia ? "var(--status-danger, #ef4444)" : "var(--text-main)";
       entradaAlergia.style.fontWeight = tieneAlergia ? "700" : "500";
     }
-    seleccionarValor("expAlergiaTipo", b.alergiaTipo || "Ninguna");
-    seleccionarValor("expAlergiaSeveridad", b.alergiaSeveridad || "Leve");
+    seleccionarValor("expAlergiaTipo", b.alergiaTipo || "No registrada");
+    seleccionarValor("expAlergiaSeveridad", b.alergiaSeveridad || "No registrada");
     this._refrescarGravedadAlergia();
     // Peso, talla y hemoglobina son numeros, no una cadena compuesta: se
     // editan con su unidad en la etiqueta y se guardan como numero.
@@ -1494,20 +1508,22 @@ export const ExpedienteView = {
     // seleccionar, o el navegador no encontraria la opcion guardada.
     pintarGrados(document.getElementById("expGrado"), nivel, grado);
     this._set("expColegio", b.colegio || "");
-    this._set("expAsistencia", "94.2% de Asistencia (Sede Regular)");
-    this._set("expKits", "Kit Escolar Faber-Castell Entregado");
+    this._set("expAsistencia", b.asistencia || "No registrado");
+    this._set("expKits", b.kits || "No registrado");
   },
 
   _pintarEntornoFamiliar(b) {
-    this._set("expApoderado", `${b.apoderado} (${b.parentesco || "Madre"}) - DNI ${b.apoderadoDni || "-"}`);
-    this._set("expApoderadoNombre", b.apoderado);
-    seleccionarValor("expApoderadoParentesco", b.parentesco || "Madre");
+    // `expApoderado` no existe en el marcado actual: el nombre vive en
+    // `expApoderadoNombre`. Cada campo se pinta por separado y sin inventar
+    // el parentesco ni el DNI cuando faltan.
+    this._set("expApoderadoNombre", b.apoderado || "No registrado");
+    seleccionarValor("expApoderadoParentesco", b.parentesco || "No registrado");
     seleccionarValor("expApoderadoSexo", b.sexoApoderado || "");
-    this._set("expApoderadoDni", b.apoderadoDni || "En validacion");
+    this._set("expApoderadoDni", b.apoderadoDni || "-");
     this._set("expTelefono", b.telefono || "-");
     this._set("expApoderadoTel", b.telefono || "-");
     this._set("expTelefonoAlt", b.telefonoAlt || "No registrado");
-    this._set("expRetiro", b.retiroAutorizado || `${b.apoderado} (Apoderado Principal)`);
+    this._set("expRetiro", b.retiroAutorizado || (b.apoderado ? `${b.apoderado} (Apoderado Principal)` : "No registrado"));
 
     // Persona que Realizó la Inscripción (Ficha A1 - Bloque III)
     const inscribe = b.personaInscribe || null;
@@ -1541,7 +1557,7 @@ export const ExpedienteView = {
     // ninguna persona autorizada deja un hueco en el control de retiro seguro.
     const lista = (b.retiroPadron && b.retiroPadron.length > 0)
       ? b.retiroPadron
-      : [{ nombre: b.apoderado, dni: b.apoderadoDni || "41982341", parentesco: b.parentesco || "Madre", telefono: b.telefono }];
+      : [{ nombre: b.apoderado || "No registrado", dni: b.apoderadoDni || "", parentesco: b.parentesco || "No registrado", telefono: b.telefono || "" }];
 
     if (this.isEditing) {
       contenedor.innerHTML = lista.map((p, idx) => `
@@ -1622,13 +1638,16 @@ export const ExpedienteView = {
         </div>
         <div class="ley-cert-text">
           <strong>Certificación de Consentimiento Informado Válido</strong><br>
-          Otorgado y firmado digitalmente por el apoderado legal: <strong>${escapar(b.apoderado)}</strong> (DNI: <strong>${escapar(b.apoderadoDni || "41982341")}</strong>). Cumplimiento normativo vigente bajo la <strong>Ley N.° 29733</strong> y el <strong>D.S. N.° 016-2024-JUS</strong>.
+          Otorgado y firmado digitalmente por el apoderado legal: <strong>${escapar(b.apoderado || "No registrado")}</strong> (DNI: <strong>${escapar(b.apoderadoDni || "No registrado")}</strong>). Cumplimiento normativo vigente bajo la <strong>Ley N.° 29733</strong> y el <strong>D.S. N.° 016-2024-JUS</strong>.
         </div>
       </div>`;
   },
 
   _pintarSocial(b, caso) {
-    this._set("expVulnerabilidad", `${b.vulnerabilidad || 60}/100`);
+    const vulnerabilidad = b.vulnerabilidad;
+    this._set("expVulnerabilidad", vulnerabilidad !== undefined && vulnerabilidad !== null && vulnerabilidad !== ""
+      ? `${vulnerabilidad}/100`
+      : "No registrado");
     this._set(
       "expEstadoCasoSocial",
       caso ? `Derivación Activa · Urgencia ${caso.urgencia || "Media"}` : "Sin derivación activa"
@@ -2768,16 +2787,16 @@ export const ExpedienteView = {
     };
 
     // Folio y Cabecera
-    setTxt("a1FolioCodigo", b.codigo || "0000-IS2026");
-    setTxt("a1FolioFecha", b.fechaIngreso || (b.createdAt ? new Date(b.createdAt).toLocaleDateString("es-PE") : "01/03/2026"));
-    setTxt("a1FolioSede", b.sede ? `Sede ${b.sede}` : (b.distrito || "Comas"));
+    setTxt("a1FolioCodigo", b.codigo || "No registrado");
+    setTxt("a1FolioFecha", b.fechaIngreso || (b.createdAt ? new Date(b.createdAt).toLocaleDateString("es-PE") : "No registrada"));
+    setTxt("a1FolioSede", b.sede ? `Sede ${b.sede}` : (b.distrito || "Sin sede"));
 
     // Franja Superior
-    setTxt("a1TxtModalidad", b.modalidad || "Comunitaria");
-    const estrList = Array.isArray(b.estrategias) && b.estrategias.length ? b.estrategias.join(", ") : (b.estrategia || "Desayuno Infantil");
+    setTxt("a1TxtModalidad", b.modalidad || "No registrada");
+    const estrList = Array.isArray(b.estrategias) && b.estrategias.length ? b.estrategias.join(", ") : (b.estrategia || "No registrada");
     setTxt("a1TxtEstrategias", estrList);
-    setTxt("a1TxtExoneracion", b.exoneracionAporte || "100%");
-    setTxt("a1TxtFacilitadora", b.facilitadora || "Coordinación Pastoral PDI");
+    setTxt("a1TxtExoneracion", b.exoneracionAporte || "No registrado");
+    setTxt("a1TxtFacilitadora", facilitadoraDe(b));
     setTxt("a1TxtDerivadoAsp", b.derivadoAsp ? "[ SÍ ] Derivado Social Pastoral" : "[ NO ] Regular");
 
     // Bloque I: Datos Generales NNA
@@ -2788,11 +2807,13 @@ export const ExpedienteView = {
     setTxt("a1ValSexo", b.sexo === "F" ? "Femenino" : (b.sexo === "M" ? "Masculino" : (b.sexo || "No disponible")));
     setTxt("a1ValDireccion", b.direccion || "No disponible");
     setTxt("a1ValReferencia", b.referencia || "Sin referencia adicional");
-    setTxt("a1ValSeguro", b.seguro || "SIS Gratuito");
+    setTxt("a1ValSeguro", b.seguro || "No registrado");
     setTxt("a1ValColegio", b.colegio || "No disponible");
     setTxt("a1ValGrado", b.grado || "No disponible");
+    setTxt("a1ValDistrito", b.distrito || "No disponible");
+    setTxt("a1ValCentroSalud", b.centroSalud || "No disponible");
 
-    let txtAlergias = "Ninguna reportada";
+    let txtAlergias = "No registrada";
     if (b.alergias && Array.isArray(b.alergias) && b.alergias.length > 0) {
       txtAlergias = b.alergias.map(a => `${a.tipo || "Alergia"}: ${a.descripcion || ""}`).join("; ");
     } else if (b.alergiasNotas) {
@@ -2800,37 +2821,43 @@ export const ExpedienteView = {
     }
     setTxt("a1ValAlergias", txtAlergias);
 
-    // Bloque II: Datos del Apoderado
-    setTxt("a1ValApodNombre", b.apoderado || "No disponible");
-    setTxt("a1ValApodDni", b.apoderadoDni || "No disponible");
-    setTxt("a1ValApodParentesco", b.parentesco || "Madre");
-    setTxt("a1ValApodTelefono", b.telefono || "No disponible");
-    setTxt("a1ValApodTelAlt", b.telefonoAlt || "No registrado");
+    // Bloque II: Datos del Apoderado. Los IDs del marcado usan "Apo", no
+    // "Apod": antes la ficha imprimía siempre "No disponible".
+    setTxt("a1ValApoNombre", b.apoderado || "No registrado");
+    setTxt("a1ValApoDni", b.apoderadoDni || "No disponible");
+    setTxt("a1ValApoParentesco", b.parentesco || "No registrado");
+    setTxt("a1ValApoTel", b.telefono || "No disponible");
+    setTxt("a1ValApoTelAlt", b.telefonoAlt || "No registrado");
 
     // Bloque III: Persona Quien Inscribe
     const inscribe = b.personaInscribe || null;
     const esMismo = !inscribe || inscribe.mismoApoderado !== false;
+    setTxt("a1ValInscribeCondicion", esMismo ? "Mismo apoderado titular" : "Tercero / familiar");
     if (esMismo) {
-      setTxt("a1ValInscNombre", b.apoderado || "No disponible");
-      setTxt("a1ValInscDni", b.apoderadoDni || "No disponible");
-      setTxt("a1ValInscParentesco", `${b.parentesco || "Apoderado"} (Misma persona titular)`);
-      setTxt("a1ValInscTelefono", b.telefono || "No disponible");
+      setTxt("a1ValInscribeNombre", b.apoderado || "No registrado");
+      setTxt("a1ValInscribeDni", b.apoderadoDni || "No disponible");
+      setTxt("a1ValInscribeParentesco", `${b.parentesco || "No registrado"} (Misma persona titular)`);
+      setTxt("a1ValInscribeTel", b.telefono || "No disponible");
     } else {
-      setTxt("a1ValInscNombre", inscribe.nombre || b.apoderado);
-      setTxt("a1ValInscDni", inscribe.dni || b.apoderadoDni || "No disponible");
-      setTxt("a1ValInscParentesco", inscribe.parentesco || "Tercero / Familiar");
-      setTxt("a1ValInscTelefono", inscribe.telefono || b.telefono || "No disponible");
+      setTxt("a1ValInscribeNombre", inscribe.nombre || b.apoderado || "No registrado");
+      setTxt("a1ValInscribeDni", inscribe.dni || b.apoderadoDni || "No disponible");
+      setTxt("a1ValInscribeParentesco", inscribe.parentesco || "Tercero / Familiar");
+      setTxt("a1ValInscribeTel", inscribe.telefono || b.telefono || "No disponible");
     }
 
     // Bloque IV: Modalidad de Salida y Personas Acreditadas
-    const modRetiro = b.modalidadRetiro === "solo" ? "AUTORIZADO A SALIR SOLO DE SEDE" : "EN COMPAÑÍA DE ADULTO RESPONSABLE ACREDITADO";
+    const modRetiro = !b.modalidadRetiro
+      ? "No registrado"
+      : (b.modalidadRetiro === "solo"
+        ? "AUTORIZADO A SALIR SOLO DE SEDE"
+        : "EN COMPAÑÍA DE ADULTO RESPONSABLE ACREDITADO");
     setTxt("a1ValRetiroMod", modRetiro);
 
     const listaRetiro = Array.isArray(b.retiroPadron) && b.retiroPadron.length > 0
       ? b.retiroPadron
-      : [{ nombre: b.apoderado, dni: b.apoderadoDni, parentesco: b.parentesco || "Apoderado" }];
+      : [{ nombre: b.apoderado || "No registrado", dni: b.apoderadoDni || "", parentesco: b.parentesco || "No registrado" }];
 
-    setTxt("a1ValRetiroNombre1", listaRetiro[0] ? `${listaRetiro[0].nombre} (${listaRetiro[0].parentesco || "Apoderado"})` : "No disponible");
+    setTxt("a1ValRetiroNombre1", listaRetiro[0] ? `${listaRetiro[0].nombre || "No registrado"} (${listaRetiro[0].parentesco || "No registrado"})` : "No disponible");
     setTxt("a1ValRetiroDni1", listaRetiro[0] ? (listaRetiro[0].dni || "No disponible") : "No disponible");
     setTxt("a1ValRetiroNombre2", listaRetiro[1] ? `${listaRetiro[1].nombre} (${listaRetiro[1].parentesco || "Familiar"})` : "No registrado");
     setTxt("a1ValRetiroDni2", listaRetiro[1] ? (listaRetiro[1].dni || "No disponible") : "No disponible");

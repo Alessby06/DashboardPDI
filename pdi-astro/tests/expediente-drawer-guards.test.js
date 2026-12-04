@@ -124,3 +124,20 @@ test('la fachada del expediente se gestiona desde el preview', () => {
   assert.doesNotMatch(vista, /_editando/);
   assert.match(vista, /accion === "cambiar"/);
 });
+
+test('el expediente no inventa datos cuando falta el campo', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.doesNotMatch(vista, /Coordinación Pastoral PDI/);
+  assert.doesNotMatch(vista, /41982341/);
+  assert.doesNotMatch(vista, /Mz\. 4W/);
+  assert.doesNotMatch(vista, /94\.2%|Kit Escolar Faber/);
+  assert.doesNotMatch(vista, /\|\| 60\}/);
+  assert.match(vista, /facilitadoraDe/);
+});
+
+test('el popover de exoneración se ancla al grupo', () => {
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const css = leer('styles/views-expediente.css');
+  assert.match(body, /exp-exoneracion-group/);
+  assert.match(css, /\.exp-exoneracion-group \.exoneracion-tooltip/);
+});

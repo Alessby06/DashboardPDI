@@ -448,6 +448,23 @@
       }
     }
 
+    /* El popover se ancla al grupo, no al icono: asi no se sale por la
+       izquierda del panel ni lo recorta el overflow del drawer. */
+    .exp-exoneracion-group {
+      position: relative;
+    }
+
+    .exp-exoneracion-group .exoneracion-info-wrap {
+      position: static;
+    }
+
+    .exp-exoneracion-group .exoneracion-tooltip {
+      left: 0;
+      right: 0;
+      width: auto;
+      max-width: none;
+    }
+
     .exoneracion-tooltip .tooltip-title {
       font-weight: 700;
       color: var(--text-brand);
@@ -824,19 +841,21 @@
   padding: 4px 12px !important;
   font-size: 11.5px !important;
   gap: 6px !important;
-  color: var(--on-solid) !important;
-  background: rgb(var(--brand-rgb)) !important;
-  border-color: rgb(var(--brand-rgb)) !important;
+  color: var(--chart-blue-ink) !important;
+  background: var(--gt-green-bg) !important;
+  border-color: var(--chart-blue-border) !important;
   text-decoration: none !important;
   border-radius: var(--radius-sm) !important;
-  display: inline-flex !important;
-  align-items: center !important;
+  display: inline-flex;
+  align-items: center;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-maps-nav:hover {
-    background: #0369a1 !important;
-    opacity: 0.95;
+    background: rgb(var(--brand-rgb)) !important;
+    border-color: rgb(var(--brand-rgb)) !important;
+    color: var(--on-solid) !important;
+    opacity: 1;
   }
 }
 

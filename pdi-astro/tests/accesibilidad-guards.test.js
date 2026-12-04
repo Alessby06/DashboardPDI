@@ -26,7 +26,8 @@ test('los estados activos y el enlace de ruta usan tinta con contraste', () => {
   const ficha = leer('styles/ficha-read.css');
   const expediente = leer('styles/views-expediente.css');
   assert.match(ficha, /\.read-status\.is-active[\s\S]{0,180}--chart-blue-ink/);
-  assert.match(expediente, /\.btn-maps-nav[\s\S]{0,220}rgb\(var\(--brand-rgb\)\)/);
+  assert.match(expediente, /\.btn-maps-nav[\s\S]{0,260}--chart-blue-ink/);
+  assert.match(expediente, /\.btn-maps-nav:hover[\s\S]{0,220}rgb\(var\(--brand-rgb\)\)/);
 });
 
 test('las fotos no ocultan su texto visible con aria-label', () => {

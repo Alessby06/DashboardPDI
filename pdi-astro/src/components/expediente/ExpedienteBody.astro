@@ -120,9 +120,9 @@ const { modo = "pagina" } = Astro.props;
               <!-- SVG Avatar o Foto Dinámica -->
             </div>
             <div style="width:100%;">
-              <span class="status-mark status-mark--ok">
+              <span class="status-mark status-mark--ok" id="expPhotoStatus">
                 <span class="status-mark-dot" aria-hidden="true"></span>
-                <span>Usuario Activo</span>
+                <span id="expPhotoStatusText">Sin estado</span>
               </span>
               <div id="expPhotoName"
                 style="font-size:13.5px; font-weight:700; color:var(--text-main); line-height:1.3;"></div>
@@ -212,15 +212,16 @@ const { modo = "pagina" } = Astro.props;
                   ))}
                 </select>
               </div>
-              <div class="form-group">
+              <div class="form-group exp-exoneracion-group">
                 <div class="exp-label-row">
                   <label style="margin-bottom:0;">Exoneración de Aporte:</label>
                   <div class="exoneracion-info-wrap">
                     <button type="button" class="btn-exoneracion-info"
+                      aria-describedby="expExoneracionTooltip"
                       title="Información sobre los porcentajes de exoneración">
                       <Icon name="estado.info" size={13} />
                     </button>
-                    <div class="exoneracion-tooltip">
+                    <div class="exoneracion-tooltip" id="expExoneracionTooltip" role="tooltip">
                       <div class="tooltip-title">Escalas de Exoneración de Aporte:</div>
                       <div class="tooltip-item">
                         <span class="tooltip-pct pct-100">100%</span>
@@ -242,6 +243,7 @@ const { modo = "pagina" } = Astro.props;
                 </div>
                 <select class="form-control" id="expExoneracion" disabled style="opacity:1;"
                   title="Escalas identicas a la ficha de inscripcion">
+                  <option value="No registrado">No registrado</option>
                   {EXONERACIONES.map((opcion) => (
                     <option value={opcion.valor}>{opcion.etiqueta}</option>
                   ))}
@@ -251,6 +253,7 @@ const { modo = "pagina" } = Astro.props;
                 <label>Modalidad de Intervención:</label>
                 <select class="form-control" id="expModalidad" disabled style="opacity:1;"
                   title="Las mismas modalidades de la ficha de inscripcion">
+                  <option value="No registrada">No registrada</option>
                   {MODALIDADES.map((opcion) => (
                     <option value={opcion.valor}>{opcion.etiqueta}</option>
                   ))}
@@ -334,6 +337,7 @@ const { modo = "pagina" } = Astro.props;
             <label>Tipo de Seguro:</label>
             <select class="form-control" id="expSeguro" disabled style="opacity:1;"
               title="Los mismos seguros de la ficha de inscripcion">
+              <option value="No registrado">No registrado</option>
               {SEGUROS.map((opcion) => (
                 <option value={opcion.valor}>{opcion.etiqueta}</option>
               ))}
@@ -350,6 +354,7 @@ const { modo = "pagina" } = Astro.props;
           <div class="form-group">
             <label>Tipo de alergia:</label>
             <select class="form-control" id="expAlergiaTipo" disabled style="opacity:1;">
+              <option value="No registrada">No registrada</option>
               {TIPOS_ALERGIA.map((opcion) => (
                 <option value={opcion.valor}>{opcion.etiqueta}</option>
               ))}
@@ -358,6 +363,7 @@ const { modo = "pagina" } = Astro.props;
           <div class="form-group">
             <label>Gravedad:</label>
             <select class="form-control" id="expAlergiaSeveridad" disabled style="opacity:1;">
+              <option value="No registrada">No registrada</option>
               {SEVERIDADES_ALERGIA.map((opcion) => (
                 <option value={opcion.valor}>{opcion.etiqueta}</option>
               ))}
@@ -450,6 +456,7 @@ const { modo = "pagina" } = Astro.props;
               <label>Parentesco:</label>
               <select class="form-control" id="expApoderadoParentesco" disabled style="opacity:1;"
                 title="Los mismos parentescos de la ficha de inscripcion">
+                <option value="No registrado">No registrado</option>
                 {PARENTESCOS.map((parentesco) => (
                   <option value={parentesco}>{parentesco}</option>
                 ))}
