@@ -3,6 +3,7 @@
 // Cada log() escribe en la nube bajo el nuevo contrato estructurado con severidades,
 // módulos oficiales y diffs normalizados para cumplimiento de la Ley N.° 29733.
 import { crearBitacora } from '../core/db.js';
+import { borrarCache } from '../core/cache.js';
 
 export const AuditModel = {
   _logs: null,
@@ -143,6 +144,8 @@ export const AuditModel = {
     this._logs.unshift(entry);
     // Persistencia real en bitacora_auditoria
     await crearBitacora(entry);
+    // La copia cacheada de bitácora ya no refleja la lista: se invalida.
+    borrarCache('bitacora');
     return entry;
   },
 
