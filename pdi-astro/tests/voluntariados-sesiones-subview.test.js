@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { asistentesDeSesion, estadisticasSesiones, estadoSesiones, filtrarSesiones, sedesDeSesiones } from '../src/scripts/utils/sesionesVista.js';
 
@@ -43,4 +45,27 @@ test('estadoSesiones distingue vacio, sin coincidencias y lista', () => {
   assert.equal(estadoSesiones([], { q: '', sede: 'all', orden: 'reciente' }), 'vacio');
   assert.equal(estadoSesiones(sesiones, { q: 'no-existe', sede: 'all', orden: 'reciente' }), 'sin-coincidencias');
   assert.equal(estadoSesiones(sesiones, { q: '', sede: 'all', orden: 'reciente' }), 'lista');
+});
+
+const RAIZ = path.join(import.meta.dirname, '..');
+const leer = (ruta) => fs.readFileSync(path.join(RAIZ, ruta), 'utf8');
+
+test('la pagina declara las dos subvistas y el resumen de sesiones', () => {
+  const pagina = leer('src/pages/voluntariados.astro');
+  for (const id of [
+    'tabBtnVoluntarios', 'tabBtnSesiones',
+    'viewVoluntariosPadron', 'viewVoluntariosSesiones',
+    'voluntariosHeaderActions',
+    'sesionesStatTotal', 'sesionesStatAsistencias', 'sesionesStatCanastas',
+    'buscarSesion', 'filtroSesionSede',
+    'sesionesEmpty', 'btnSesionVacia', 'sesionesTablaWrap',
+  ]) {
+    assert.match(pagina, new RegExp(`id="${id}"`));
+  }
+  assert.match(pagina, /<SortMenu[\s\S]{0,80}id="SesionesSort"/);
+  assert.match(pagina, /OPCIONES_ORDEN_SESIONES/);
+  assert.match(pagina, /id="cardSesionesA6"/);
+  assert.match(pagina, /id="tbodySesionesA6"/);
+  assert.match(pagina, /id="mobileCardsSesionesA6"/);
+  assert.match(pagina, /id="btnExportSesionesCSV"/);
 });

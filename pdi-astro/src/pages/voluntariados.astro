@@ -42,6 +42,12 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
   { valor: 'ingreso-desc', etiqueta: 'Ingreso (reciente)' },
   { valor: 'ingreso-asc', etiqueta: 'Ingreso (antiguo)' },
 ];
+const OPCIONES_ORDEN_SESIONES = [
+  { valor: 'reciente', etiqueta: 'Más recientes' },
+  { valor: 'antigua', etiqueta: 'Más antiguas' },
+  { valor: 'sede', etiqueta: 'Sede (A-Z)' },
+  { valor: 'asistentes', etiqueta: 'Más asistentes' },
+];
 ---
 
 <AppLayout title="Padrón de Voluntarios" currentPage="voluntariados">
@@ -51,7 +57,7 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
               <h1>Padrón de Voluntarios y Personal de Apoyo</h1>
               <p>Gestión de voluntarias de sede, promotoras de apoyo, capacitaciones oficiales y asignación territorial.</p>
             </div>
-            <div class="view-actions">
+            <div class="view-actions" id="voluntariosHeaderActions">
               <button type="button" class="btn-action primary pdi-motion" data-pdi-on="click" data-pdi-h="h171" title="Registrar nuevo voluntario o personal de apoyo">
                 <Icon name="accion.agregar" size={15} />
                 <span>Nuevo Voluntario</span>
@@ -59,8 +65,22 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
             </div>
           </div>
 
+          <div class="voluntarios-view-tabs" role="tablist" aria-label="Secciones de Voluntariados">
+            <button type="button" class="voluntarios-tab-btn active" id="tabBtnVoluntarios"
+              role="tab" aria-selected="true" aria-controls="viewVoluntariosPadron">
+              <Icon name="persona.grupo" size={16} />
+              <span>Voluntarios</span>
+            </button>
+            <button type="button" class="voluntarios-tab-btn" id="tabBtnSesiones"
+              role="tab" aria-selected="false" aria-controls="viewVoluntariosSesiones">
+              <Icon name="archivo.lista" size={16} />
+              <span>Sesiones de capacitación</span>
+            </button>
+          </div>
+
           <!-- Barra de Filtros y Búsqueda Rápida de Voluntariados -->
-          <div class="card" id="cardVoluntariosPadron" style="position: relative; z-index: 80;">
+          <div class="voluntarios-subview-panel active" id="viewVoluntariosPadron" role="tabpanel" aria-labelledby="tabBtnVoluntarios">
+            <div class="card" id="cardVoluntariosPadron" style="position: relative; z-index: 80;">
             <div class="audit-toolbar table-toolbar">
               <div class="audit-search-wrap">
                 <Icon name="accion.buscar" size={2} class="audit-search-icon" />
@@ -225,32 +245,70 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
               </div>
             </div>
           </div>
+        </div>
 
+        <div class="voluntarios-subview-panel" id="viewVoluntariosSesiones" role="tabpanel" aria-labelledby="tabBtnSesiones">
           <!-- Sesiones de capacitación: mismo registro que el servicio alimentario -->
           <div class="card sesiones-card" id="cardSesionesA6">
             <div class="card-header sesiones-card-header">
               <div class="sesiones-card-heading">
-                <div class="card-title">Sesiones de capacitación</div>
+                <h2 class="card-title">Sesiones de capacitación</h2>
                 <p class="sesiones-card-subtitle">
-                  Fecha, sede, temáticas, facilitador y donación de canastas. La asistencia se marca por voluntaria.
+                  Fecha, sede, temáticas, facilitador y canastas. La asistencia se marca por voluntaria.
                 </p>
               </div>
               <div class="sesiones-card-actions">
-                <span class="sesiones-count" id="sesionesCountBadge" aria-live="polite">—</span>
-                <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn"
+                <button type="button" class="btn btn--secondary btn--icon export-btn"
                   id="btnExportSesionesCSV"
                   data-export="voluntariados-sesiones"
                   aria-label="Exportar CSV: sesiones de capacitación" title="Exportar CSV: sesiones de capacitación">
                   <Icon name="accion.descargar" size={16} />
                 </button>
-                <button type="button" class="btn-action primary pdi-motion" id="btnNuevaSesionA6"
+                <button type="button" class="btn btn--primary" id="btnNuevaSesionA6"
                   title="Registrar una sesión de capacitación">
-                  <Icon name="accion.agregar" size={15} />
+                  <Icon name="accion.agregar" size={16} />
                   <span>Registrar sesión</span>
                 </button>
               </div>
             </div>
-            <div class="table-responsive">
+
+            <div class="sesiones-resumen" aria-label="Resumen de sesiones">
+              <div class="sesiones-resumen-item">
+                <span class="sesiones-resumen-label">Sesiones</span>
+                <strong class="sesiones-resumen-val" id="sesionesStatTotal">0</strong>
+              </div>
+              <div class="sesiones-resumen-item">
+                <span class="sesiones-resumen-label">Asistencias</span>
+                <strong class="sesiones-resumen-val" id="sesionesStatAsistencias">0</strong>
+              </div>
+              <div class="sesiones-resumen-item">
+                <span class="sesiones-resumen-label">Canastas</span>
+                <strong class="sesiones-resumen-val" id="sesionesStatCanastas">0</strong>
+              </div>
+            </div>
+
+            <div class="audit-toolbar table-toolbar sesiones-toolbar">
+              <div class="audit-search-wrap">
+                <Icon name="accion.buscar" size={15} class="audit-search-icon" />
+                <input type="search" class="audit-search-input" id="buscarSesion"
+                  placeholder="Buscar sede, temática o facilitador…" autocomplete="off" aria-label="Buscar sesiones">
+              </div>
+              <select class="form-control" id="filtroSesionSede" aria-label="Filtrar por sede">
+                <option value="all">Todas las sedes</option>
+              </select>
+              <SortMenu id="SesionesSort" options={OPCIONES_ORDEN_SESIONES} selected="reciente" />
+            </div>
+
+            <div class="sesiones-empty" id="sesionesEmpty" hidden>
+              <div class="sesiones-empty-icon" aria-hidden="true">
+                <Icon name="archivo.lista" size={20} />
+              </div>
+              <strong id="sesionesEmptyTitle">Aún no hay sesiones de capacitación</strong>
+              <p id="sesionesEmptyText">Registra la primera para medir asistencia, temáticas y canastas.</p>
+              <button type="button" class="btn btn--secondary" id="btnSesionVacia">Registrar la primera sesión</button>
+            </div>
+
+            <div class="table-responsive" id="sesionesTablaWrap">
               <table class="data-table sesiones-table">
                 <thead>
                   <tr>
@@ -274,6 +332,7 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
             </div>
             <div class="sesiones-a6-mobile" id="mobileCardsSesionesA6"></div>
           </div>
+        </div>
         </section>
 
   <ModalSesionA6 />
