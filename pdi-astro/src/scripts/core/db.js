@@ -4115,7 +4115,7 @@ export async function fetchSesiones() {
     );
     return { ok: true, datos: mapearSesiones(sesiones, asistencias) };
   } catch (err) {
-    const error = String(err?.message || 'No se pudieron leer las sesiones A6.');
+    const error = String(err?.message || 'No se pudieron leer las sesiones de capacitación.');
     console.warn('[PDI] Sesiones A6 no disponibles:', error);
     return { ok: false, datos: [], error };
   }
@@ -4158,7 +4158,7 @@ export async function crearSesion(ui = {}) {
     });
     return { ok: true };
   } catch (err) {
-    avisarFallo('Registro de sesión A6', err);
+    avisarFallo('Registro de sesión de capacitación', err);
     return { ok: false, error: String(err?.message || 'No se pudo guardar la sesión.') };
   }
 }

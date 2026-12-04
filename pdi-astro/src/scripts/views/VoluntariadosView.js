@@ -629,7 +629,7 @@ export const VoluntariadosView = {
             </td>
             <td>
               <div class="padron-rewards-wrap">
-                <div class="padron-metric-item" title="Capacitaciones A6 cursadas">
+                <div class="padron-metric-item" title="Capacitaciones cursadas">
                   ${iconHtml("educacion.grado", { size: 13 })}
                   <span>${capCount} ${capCount === 1 ? "capacitación" : "capacitaciones"}</span>
                 </div>
@@ -1425,7 +1425,7 @@ export const VoluntariadosView = {
         AuditModel.log(
           "Sistema",
           "Coordinación",
-          "Sesión A6",
+          "Sesión de capacitación",
           "VOLUNTARIADO",
           `Sesión "${tematica}" (${fecha}) en ${sede || "sin sede"} con ${asistentes.length} asistentes`,
           null,
@@ -1450,7 +1450,7 @@ export const VoluntariadosView = {
       return;
     }
 
-    const headers = ["Código", "Nombres", "Apellidos", "DNI", "Celular", "Edad", "Distrito", "Sede Asignada", "Servicio", "Rol", "Estrategia", "Capacitaciones (A6)", "Estado"];
+    const headers = ["Código", "Nombres", "Apellidos", "DNI", "Celular", "Edad", "Distrito", "Sede Asignada", "Servicio", "Rol", "Estrategia", "Capacitaciones", "Estado"];
     const rows = list.map(v => [
       `"${v.codigo}"`,
       `"${v.nombres}"`,
