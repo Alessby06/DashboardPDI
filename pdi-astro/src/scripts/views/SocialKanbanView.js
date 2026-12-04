@@ -2617,10 +2617,12 @@ export const SocialKanbanView = {
       if (estado) {
         document.getElementById('dropdownAuthSort')?.classList.remove('open');
         document.getElementById('btnAuthSort')?.setAttribute('aria-expanded', 'false');
+        document.getElementById('authFilterDropdown')?.classList.add('open');
         menu.hidden = false;
         requestAnimationFrame(() => menu.classList.add('is-open'));
         btn.setAttribute('aria-expanded', 'true');
       } else {
+        document.getElementById('authFilterDropdown')?.classList.remove('open');
         menu.classList.remove('is-open');
         menu.hidden = true;
         btn.setAttribute('aria-expanded', 'false');
