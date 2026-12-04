@@ -2553,12 +2553,17 @@ export const SocialKanbanView = {
               <span class="filter-badge-count" id="authActiveFiltersCount" ${countFiltros ? '' : 'style="display:none;"'}>${countFiltros}</span>
               ${iconHtml('nav.desplegar', { size: 13 })}
             </button>
-            <div class="auth-filter-popover" id="menuAuthFiltros" hidden>
-              <div class="auth-filter-popover-head">
-                <strong>Filtros de Autorizaciones</strong>
-                <button type="button" class="btn-text-subtle" id="btnAuthResetFiltros">Restablecer</button>
+            <div class="custom-dropdown-menu audit-filters-menu auth-filter-popover" id="menuAuthFiltros" hidden>
+              <div class="audit-filters-header">
+                <div class="audit-filters-header-title">
+                  ${iconHtml('accion.filtrar', { size: 14 })}
+                  <span>Filtros de Autorizaciones</span>
+                </div>
+                <div class="audit-filters-header-actions">
+                  <button type="button" class="btn-text-subtle" id="btnAuthResetFiltros">Restablecer</button>
+                </div>
               </div>
-              <div class="auth-filter-grid">
+              <div class="audit-filter-grid">
                 <label class="audit-filter-field">
                   <span class="audit-field-label">Tipo</span>
                   <select id="authTipo" class="form-control">${opciones(TIPOS_AUTORIZACION, f.tipo)}</select>

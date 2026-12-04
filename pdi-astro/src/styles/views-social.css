@@ -3665,36 +3665,18 @@ body.pdi-derivacion-open {
   position: relative;
 }
 
+/* #menuAuthFiltros hereda .audit-filters-menu; solo gobierna visibilidad con [hidden]/.is-open */
 .auth-filter-popover {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  width: min(380px, 92vw);
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-overlay);
   z-index: 1200;
-  font-size: 12.5px;
+  display: block;
   opacity: 0;
   transform: translateY(-4px) scale(0.97);
   transform-origin: top right;
   transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
     transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.auth-filter-popover .audit-field-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.auth-filter-popover .form-control {
-  font-size: 12.5px;
-  height: 36px;
 }
 
 .auth-filter-popover.is-open {
