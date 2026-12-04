@@ -181,6 +181,7 @@ test('la ficha A1 marca el consentimiento real y no fija [X]', () => {
   assert.match(comp, /id="a1ChkFlujo"/);
   assert.doesNotMatch(comp, /\[X\]/);
   assert.match(vista, /marcarConsentimiento/);
+  assert.match(vista, /classList\.add\("open", "active", "is-visible"\)/);
 });
 
 test('el alta exige exoneración y seguro sin defaults inventados', () => {

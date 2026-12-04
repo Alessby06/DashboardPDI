@@ -2882,7 +2882,9 @@ export const ExpedienteView = {
     if (modal) {
       modal.removeAttribute("inert");
       modal.setAttribute("aria-hidden", "false");
-      modal.classList.add("is-visible");
+      // El CSS global abre los modales con .open/.active; .is-visible solo no
+      // alcanzaba y la ficha quedaba en display:none.
+      modal.classList.add("open", "active", "is-visible");
       document.body.style.overflow = "hidden";
     }
   },
@@ -2894,7 +2896,7 @@ export const ExpedienteView = {
       this._focoFichaA1 = null;
       modal.setAttribute("inert", "");
       modal.setAttribute("aria-hidden", "true");
-      modal.classList.remove("is-visible");
+      modal.classList.remove("open", "active", "is-visible");
       document.body.style.overflow = "";
     }
   },
