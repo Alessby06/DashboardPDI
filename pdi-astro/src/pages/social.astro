@@ -4,6 +4,7 @@ import FilterPanel from '../components/FilterPanel.astro';
 import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
 import EvaluacionPanel from '../components/EvaluacionPanel.astro';
+import TalleresBtfPanel from '../components/TalleresBtfPanel.astro';
 import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
 import { ORDEN_SOCIAL } from '../scripts/utils/filtrosSocial.js';
 import '../styles/views-social.css';
@@ -26,26 +27,31 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
               try {
                 var tab = new URLSearchParams(window.location.search).get('tab');
                 var rol = localStorage.getItem('pdi_active_role') || 'coord';
-                if (tab === 'btf') { window.location.replace('/btf'); return; }
-                if (tab === 'jac') { window.location.replace('/jac'); return; }
+                if (tab === 'jac' && (rol === 'coord' || rol === 'facilitadora' || rol === 'admin')) {
+                  window.location.replace('/salud?subview=jac');
+                  return;
+                }
                 var activeTab = 'kanban';
                 if (tab === 'autorizaciones' && (rol === 'coord' || rol === 'admin')) activeTab = 'autorizaciones';
                 if (tab === 'mis-solicitudes' && rol === 'social') activeTab = 'mis-solicitudes';
                 if (tab === 'evaluacion' && (rol === 'coord' || rol === 'social' || rol === 'admin')) activeTab = 'evaluacion';
+                if (tab === 'btf' && (rol === 'coord' || rol === 'social' || rol === 'admin')) activeTab = 'btf';
 
                 var k = document.getElementById('viewSocialKanban');
                 var a = document.getElementById('viewSocialAutorizaciones');
                 var m = document.getElementById('viewSocialMisSolicitudes');
                 var e = document.getElementById('viewSocialEvaluacion');
+                var b = document.getElementById('viewSocialBtf');
                 if (k) k.classList.toggle('active', activeTab === 'kanban');
                 if (a) a.classList.toggle('active', activeTab === 'autorizaciones');
                 if (m) m.classList.toggle('active', activeTab === 'mis-solicitudes');
                 if (e) e.classList.toggle('active', activeTab === 'evaluacion');
+                if (b) b.classList.toggle('active', activeTab === 'btf');
 
                 var btnSocial = document.querySelector('#sidebarNav .nav-btn[data-page="social"]');
                 var btnAut = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
                 var btnMisSol = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
-                if (btnSocial) btnSocial.classList.toggle('active', activeTab === 'kanban' || activeTab === 'evaluacion');
+                if (btnSocial) btnSocial.classList.toggle('active', activeTab === 'kanban' || activeTab === 'evaluacion' || activeTab === 'btf');
                 if (btnAut) btnAut.classList.toggle('active', activeTab === 'autorizaciones');
                 if (btnMisSol) btnMisSol.classList.toggle('active', activeTab === 'mis-solicitudes');
               } catch(e) {}
@@ -60,10 +66,14 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                 <p>Bandeja de casos sociales, solicitudes de cambio de estado y evaluación socioeconómica del caso.</p>
               </div>
               <div class="view-actions">
-                <a class="btn btn--secondary" href="/btf" id="btnIrTalleresBtf">
+                <button type="button" class="btn btn--secondary" id="btnIrTalleresBtf"
+                  aria-controls="viewSocialBtf"
+                  data-pdi-on="click"
+                  data-pdi-call="PDI.SocialKanbanView.switchSocialTab"
+                  data-pdi-args='["btf"]'>
                   <Icon name="nav.grupo" size={16} />
                   <span>Talleres BTF</span>
-                </a>
+                </button>
                 <button type="button" class="btn btn--primary" id="btnNuevaDerivacion">
                   <Icon name="accion.agregar" size={16} />
                   <span>Nueva Derivación</span>
@@ -320,6 +330,8 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
               <div id="containerListaMisSolicitudes"></div>
             </div>
           </div>
+
+          <TalleresBtfPanel />
 
         </section>
 

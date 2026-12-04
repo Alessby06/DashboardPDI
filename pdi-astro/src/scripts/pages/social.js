@@ -111,6 +111,9 @@ function montar() {
   } else if (tab === "autorizaciones" && (rol === "coord" || rol === "admin")) {
     SocialKanbanView.activarPanelDirecto("autorizaciones");
     SocialKanbanView.renderVistaAutorizaciones();
+  } else if (tab === "btf" && (rol === "coord" || rol === "social" || rol === "admin")) {
+    SocialKanbanView.activarPanelDirecto("btf");
+    void SocialKanbanView.abrirBtf();
   } else if (tab === "mis-solicitudes" && rol === "social") {
     SocialKanbanView.activarPanelDirecto("mis-solicitudes");
     SocialKanbanView.renderVistaMisSolicitudes();

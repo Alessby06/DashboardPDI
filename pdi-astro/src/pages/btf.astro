@@ -1,19 +1,16 @@
 ---
-import AppLayout from '../layouts/AppLayout.astro';
-import TalleresBtfPanel from '../components/TalleresBtfPanel.astro';
-import '../styles/views-social.css';
+// BTF vive dentro de ASP. Esta ruta solo conserva los enlaces antiguos.
+export const prerender = true;
 ---
-
-<AppLayout title="Talleres BTF (ASP)" currentPage="btf">
-  <section class="app-view active" id="view-btf">
-    <div class="social-view-tabs" role="tablist" aria-label="Área Social Pastoral">
-      <a class="social-tab-btn" href="/social" data-parent-section style="text-decoration: none;">Servicio Social Pastoral</a>
-      <span class="social-tab-btn active" role="tab" aria-selected="true">Talleres BTF</span>
-    </div>
-    <TalleresBtfPanel active />
-  </section>
-
-  <script>
-    import '../scripts/pages/btf.js';
-  </script>
-</AppLayout>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content="0;url=/social?tab=btf" />
+    <link rel="canonical" href="/social?tab=btf" />
+    <title>Talleres BTF</title>
+  </head>
+  <body>
+    <p><a href="/social?tab=btf">Ir a Talleres BTF</a></p>
+  </body>
+</html>

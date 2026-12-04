@@ -341,6 +341,14 @@ Rejillas del tablero, en este orden:
 - **Paneles de datos:** `repeat(auto-fit, minmax(min(100%, 340px), 1fr))`, `gap` 20.
 - **Contenido:** `repeat(auto-fit, minmax(350px, 1fr))`, `gap` 20.
 
+### Subviews
+
+- Una sección que pertenece a un servicio vive **dentro de su página madre** como panel (`.social-subview-panel`), no como página suelta ni como entrada de sidebar.
+- La URL de la subvista es la de la madre con su selector: `?tab=` en ASP y `?subview=` en Salud.
+- El sidebar mantiene activo al padre; la subvista actualiza el título del documento y `aria-selected`.
+- Las rutas antiguas se conservan como redirección ligera, no como una segunda implementación.
+- Ejemplos: BTF en `/social?tab=btf`; JAC en `/salud?subview=jac`.
+
 ### Dashboard Layout
 
 - **Hero:** `1.3fr 1fr 1fr` sin gap; una sola superficie con divisores de 1 px.

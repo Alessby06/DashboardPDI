@@ -131,6 +131,10 @@ export const EncuentrosJacView = {
   _pickerTemporal: null,
 
   async init(sedeInicial = '') {
+    if (this._inicializado) {
+      this.render();
+      return;
+    }
     try {
       await EncuentroJacModel.cargar();
       await EncuentroJacModel.cargarAsistencias();
@@ -148,6 +152,14 @@ export const EncuentrosJacView = {
     }
     this.enlazarFormulario();
     this.enlazarAuxiliares();
+    if (!this._escuchaDatos) {
+      this._escuchaDatos = true;
+      document.addEventListener('pdi:datos-actualizados', () => {
+        if (document.getElementById('viewSocialJac')?.classList.contains('active')) {
+          this.render();
+        }
+      });
+    }
     this.poblarAliados();
     this.poblarResponsables();
     this.aplicarAlcanceSedes();
@@ -159,6 +171,7 @@ export const EncuentrosJacView = {
       }
     }
     this.render();
+    this._inicializado = true;
   },
 
   /** Nombres de sede que la cuenta puede ver; null = todas. */

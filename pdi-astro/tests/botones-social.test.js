@@ -8,7 +8,8 @@ const leer = (ruta) => fs.readFileSync(path.join(RAIZ, ruta), 'utf8');
 
 test('social usa el sistema canónico de botones', () => {
   const social = leer('src/pages/social.astro');
-  assert.match(social, /import '\.\.\/styles\/buttons\.css'/);
+  const layout = leer('src/layouts/AppLayout.astro');
+  assert.match(layout, /import '\.\.\/styles\/buttons\.css'/);
   assert.match(social, /class="btn btn--primary"/);
   assert.match(social, /class="btn btn--secondary"/);
   assert.doesNotMatch(social, /class="btn-action/);

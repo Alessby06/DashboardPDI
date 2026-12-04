@@ -9,6 +9,7 @@ import { AccionNutricionalModel } from '../models/AccionNutricionalModel.js';
 import { BeneficiarioModel } from '../models/BeneficiarioModel.js';
 import { VoluntarioModel } from '../models/VoluntarioModel.js';
 import { TalleresReposteriaView } from './TalleresReposteriaView.js';
+import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -52,13 +53,15 @@ export const AccionesNutricionalesView = {
 
     // Comprobar parámetro en URL
     const urlParams = new URLSearchParams(window.location.search);
-    const subview = urlParams.get('subview');
+    const subview = urlParams.get('subview') || urlParams.get('tab');
     if (subview === 'colectiva' || subview === 'campanas' || subview === 'capacitaciones') {
       this.cambiarPestanaPrincipal('colectiva');
       if (subview === 'campanas') this.cambiarSubseccion('campanas');
       if (subview === 'capacitaciones') this.cambiarSubseccion('capacitaciones');
     } else if (subview === 'reposteria') {
       this.cambiarPestanaPrincipal('reposteria');
+    } else if (subview === 'jac') {
+      this.cambiarPestanaPrincipal('jac');
     }
 
     // Mientras la nube responde se muestra lo que haya; al hidratar o migrar
@@ -96,6 +99,7 @@ export const AccionesNutricionalesView = {
     const btnInd = porId('tabBtnSaludIndividual');
     const btnCol = porId('tabBtnSaludColectiva');
     const btnRep = porId('tabBtnSaludReposteria');
+    const btnJac = porId('tabBtnSaludJac');
 
     if (btnInd) {
       btnInd.addEventListener('click', () => this.cambiarPestanaPrincipal('individual'));
@@ -105,6 +109,9 @@ export const AccionesNutricionalesView = {
     }
     if (btnRep) {
       btnRep.addEventListener('click', () => this.cambiarPestanaPrincipal('reposteria'));
+    }
+    if (btnJac) {
+      btnJac.addEventListener('click', () => this.cambiarPestanaPrincipal('jac'));
     }
 
     const btnExportMon = porId('btnExportMonitoreoRepartoCSV');
@@ -133,9 +140,11 @@ export const AccionesNutricionalesView = {
     const btnInd = porId('tabBtnSaludIndividual');
     const btnCol = porId('tabBtnSaludColectiva');
     const btnRep = porId('tabBtnSaludReposteria');
+    const btnJac = porId('tabBtnSaludJac');
     const viewInd = porId('viewSaludIndividual');
     const viewCol = porId('viewSaludColectiva');
     const viewRep = porId('viewSaludReposteria');
+    const viewJac = porId('viewSocialJac');
 
     if (btnInd) {
       btnInd.classList.toggle('active', tab === 'individual');
@@ -149,14 +158,22 @@ export const AccionesNutricionalesView = {
       btnRep.classList.toggle('active', tab === 'reposteria');
       btnRep.setAttribute('aria-selected', tab === 'reposteria' ? 'true' : 'false');
     }
+    if (btnJac) {
+      btnJac.classList.toggle('active', tab === 'jac');
+      btnJac.setAttribute('aria-selected', tab === 'jac' ? 'true' : 'false');
+    }
 
     if (viewInd) viewInd.style.display = tab === 'individual' ? '' : 'none';
     if (viewCol) viewCol.style.display = tab === 'colectiva' ? '' : 'none';
     if (viewRep) viewRep.style.display = tab === 'reposteria' ? '' : 'none';
+    if (viewJac) {
+      viewJac.classList.toggle('active', tab === 'jac');
+      viewJac.style.display = tab === 'jac' ? 'block' : 'none';
+    }
 
     try {
       const url = new URL(window.location);
-      if (tab === 'colectiva' || tab === 'reposteria') {
+      if (tab === 'colectiva' || tab === 'reposteria' || tab === 'jac') {
         url.searchParams.set('subview', tab);
       } else {
         url.searchParams.delete('subview');
@@ -169,7 +186,19 @@ export const AccionesNutricionalesView = {
     } else if (tab === 'reposteria') {
       TalleresReposteriaView.poblarDatalists();
       TalleresReposteriaView.render();
+    } else if (tab === 'jac') {
+      if (EncuentrosJacView._inicializado) EncuentrosJacView.render();
+      else void EncuentrosJacView.init();
     }
+
+    const TITULOS = {
+      individual: 'Desayuno Infantil',
+      colectiva: 'Sesiones, Monitoreo y Campañas',
+      reposteria: 'Talleres de Repostería',
+      jac: 'Encuentros JAC',
+    };
+    document.title = `${TITULOS[tab] || TITULOS.individual} | Sistema PDI (Astro)`;
+
     resizeLenis(window.__pdiScroll?.main);
   },
 

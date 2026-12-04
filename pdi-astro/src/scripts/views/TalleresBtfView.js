@@ -135,6 +135,11 @@ export const TalleresBtfView = {
   _pickerTemporal: null,
 
   async init() {
+    if (this._inicializado) {
+      this.render();
+      this.renderCiclos();
+      return;
+    }
     try {
       await TallerBtfModel.cargar();
       await TallerBtfModel.cargarCiclos();
@@ -153,6 +158,15 @@ export const TalleresBtfView = {
     }
     this.enlazarFormulario();
     this.enlazarAuxiliares();
+    if (!this._escuchaDatos) {
+      this._escuchaDatos = true;
+      document.addEventListener('pdi:datos-actualizados', () => {
+        if (document.getElementById('viewSocialBtf')?.classList.contains('active')) {
+          this.poblarCasos();
+          this.render();
+        }
+      });
+    }
     this.poblarAliados();
     this.poblarResponsables();
     this.poblarCiclos();
@@ -160,6 +174,7 @@ export const TalleresBtfView = {
     this.renderCiclos();
     this.aplicarAlcanceSedes();
     this.render();
+    this._inicializado = true;
   },
 
   /** Nombres de sede que la cuenta puede ver; null = todas. */

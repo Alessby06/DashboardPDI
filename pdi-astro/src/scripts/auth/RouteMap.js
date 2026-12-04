@@ -96,21 +96,21 @@ export const PAGINAS = {
   },
 
   btf: {
-    ruta: "/btf",
+    ruta: "/social?tab=btf",
     etiqueta: "Talleres BTF (ASP)",
-    view: "view-btf",
+    view: "viewSocialBtf",
     grupo: "Operación",
-    enMenu: true,
-    allowedRoles: ["coord", "social", "admin", "facilitadora"],
+    enMenu: false,
+    allowedRoles: ["coord", "social", "admin"],
   },
 
   jac: {
-    ruta: "/jac",
+    ruta: "/salud?subview=jac",
     etiqueta: "Encuentros JAC",
-    view: "view-jac",
+    view: "viewSocialJac",
     grupo: "Operación",
-    enMenu: true,
-    allowedRoles: ["coord", "facilitadora", "social", "admin"],
+    enMenu: false,
+    allowedRoles: ["coord", "facilitadora", "admin"],
   },
 
   sedes: {

@@ -15,7 +15,6 @@ import { escapar, escaparEnManejador } from "../utils/HtmlHelper.js";;
 import { SEDES_NOMBRES } from "../core/catalogos.js";
 import { iconHtml } from '../../data/iconos.js';
 import { TalleresBtfView } from './TalleresBtfView.js';
-import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { prepararTarjetas, animarTarjetas } from '../utils/FlipTabla.js';
 import { fetchEvaluaciones, fetchEvaluacionesPendientes, fetchEvaluacionesResueltas, resolverEvaluacion, guardarInformeSocial as guardarInformeSocialDB } from '../core/db.js';
@@ -87,7 +86,6 @@ const TITULOS_TAB = {
   autorizaciones: "Autorizaciones ASP",
   "mis-solicitudes": "Mis Solicitudes ASP",
   btf: "Talleres BTF (Buen Trato en Familia)",
-  jac: "Encuentros JAC (Juntos Aprendemos en Cristo)",
 };
 
 const FACETAS_SOCIAL = {
@@ -238,6 +236,16 @@ export const SocialKanbanView = {
     }
     this._enlazarTarjetas();
     this.renderKanban();
+  },
+
+  /** Abre BTF dentro de ASP; la primera vez carga sus datos. */
+  abrirBtf() {
+    if (TalleresBtfView._inicializado) {
+      TalleresBtfView.render();
+      TalleresBtfView.renderCiclos();
+      return;
+    }
+    return TalleresBtfView.init();
   },
 
   /** Busqueda comun a la lista y a los contadores de faceta. */
@@ -2001,8 +2009,6 @@ export const SocialKanbanView = {
     if (panelMisSolicitudes) panelMisSolicitudes.classList.toggle("active", tabKey === "mis-solicitudes");
     const panelBtf = document.getElementById("viewSocialBtf");
     if (panelBtf) panelBtf.classList.toggle("active", tabKey === "btf");
-    const panelJac = document.getElementById("viewSocialJac");
-    if (panelJac) panelJac.classList.toggle("active", tabKey === "jac");
     const panelEvaluacion = document.getElementById("viewSocialEvaluacion");
     if (panelEvaluacion) panelEvaluacion.classList.toggle("active", tabKey === "evaluacion");
 
@@ -2011,7 +2017,7 @@ export const SocialKanbanView = {
     const btnAutorizaciones = document.querySelector('#sidebarNav .nav-btn[data-subview="autorizaciones"]');
     const btnMisSolicitudes = document.querySelector('#sidebarNav .nav-btn[data-subview="mis-solicitudes"]');
 
-    if (btnSocial) btnSocial.classList.toggle("active", tabKey === "kanban" || tabKey === "btf" || tabKey === "jac" || tabKey === "evaluacion");
+    if (btnSocial) btnSocial.classList.toggle("active", tabKey === "kanban" || tabKey === "btf" || tabKey === "evaluacion");
     if (btnAutorizaciones) btnAutorizaciones.classList.toggle("active", tabKey === "autorizaciones");
     if (btnMisSolicitudes) btnMisSolicitudes.classList.toggle("active", tabKey === "mis-solicitudes");
 
@@ -2055,9 +2061,7 @@ export const SocialKanbanView = {
       } else if (tabKey === "mis-solicitudes") {
         this.renderVistaMisSolicitudes();
       } else if (tabKey === "btf") {
-        TalleresBtfView.render();
-      } else if (tabKey === "jac") {
-        EncuentrosJacView.render();
+        void this.abrirBtf();
       } else if (tabKey === "evaluacion") {
         void this.abrirEvaluacion(contexto || {});
       } else {
@@ -2068,7 +2072,7 @@ export const SocialKanbanView = {
     // Dirección del empuje: avanzar en el orden de las pestañas empuja hacia la
     // izquierda y retroceder hacia la derecha. La mecánica es única: la misma
     // en escritorio y en móvil, solo cambia el recorrido (--social-dx).
-    const ORDEN_TABS = ["kanban", "evaluacion", "autorizaciones", "mis-solicitudes", "btf", "jac"];
+    const ORDEN_TABS = ["kanban", "evaluacion", "autorizaciones", "mis-solicitudes", "btf"];
     const panelActivo = document.querySelector(".social-subview-panel.active");
     const tabActual = panelActivo?.id === "viewSocialAutorizaciones"
       ? "autorizaciones"
@@ -2076,7 +2080,7 @@ export const SocialKanbanView = {
         ? "mis-solicitudes"
         : panelActivo?.id === "viewSocialEvaluacion"
           ? "evaluacion"
-          : panelActivo?.id === "viewSocialBtf" ? "btf" : panelActivo?.id === "viewSocialJac" ? "jac" : "kanban";
+          : panelActivo?.id === "viewSocialBtf" ? "btf" : "kanban";
     const desde = ORDEN_TABS.indexOf(tabActual);
     const hasta = ORDEN_TABS.indexOf(tabKey);
     document.documentElement.dataset.socialDir =
