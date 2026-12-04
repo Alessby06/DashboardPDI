@@ -83,3 +83,14 @@ test('la vista cambia de panel y limpia filtros', () => {
   assert.match(vista, /_aplicarVista/);
   assert.match(vista, /getError\(\)/);
 });
+
+test('los estilos de la subvista usan clases y tokens del sistema', () => {
+  const css = leer('src/styles/views-voluntariados.css');
+  for (const clase of [
+    '.voluntarios-view-tabs', '.voluntarios-tab-btn', '.voluntarios-subview-panel',
+    '.sesiones-resumen', '.sesiones-toolbar', '.sesiones-empty',
+  ]) {
+    assert.ok(css.includes(clase), `Falta ${clase}`);
+  }
+  assert.doesNotMatch(css, /transition:\s*all/);
+});
