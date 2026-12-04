@@ -61,6 +61,14 @@ async function iniciar() {
   // tablas; ahora solo la que esta a la vista.
   publicarRefresco(montar);
 
+  // Las sesiones no viven en el snapshot clínico. Con LIVE, un cambio externo
+  // dispara re-hidratación; aquí re-cargamos SesionModel y repintamos.
+  document.addEventListener("pdi:datos-actualizados", (e) => {
+    const tablas = e?.detail?.tablas;
+    if (Array.isArray(tablas) && !tablas.includes("sesion") && !tablas.includes("sesion_asistencia")) return;
+    void SesionModel.cargar().then(() => montar());
+  });
+
   console.log("[PDI] Voluntariados lista (voluntariados.html).");
 }
 

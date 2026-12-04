@@ -329,7 +329,13 @@ async function ejecutarLote(ql) {
 const TABLAS_LIVE = [
   'persona', 'inscripcion', 'tamizaje_hemoglobina', T_VINCULO,
   'sede', 'caso_social', 'solicitud_caso', 'voluntario',
-  'asistencia_diaria'
+  'asistencia_diaria',
+  // Ya se hidratan en SQL_LOTE o aparte; sin LIVE un cambio desde otra cuenta
+  // no disparaba re-hidratación. La vigilancia tolera la falla si falta la tabla.
+  'accion_programa', 'evaluacion_socioeconomica', 'colaborador',
+  // Las sesiones no viven en el snapshot, pero disparan recarga y el evento
+  // permite que SesionModel se re-cargue (ver pages/voluntariados.js).
+  'sesion', 'sesion_asistencia'
 ];
 
 /**
@@ -469,24 +475,55 @@ async function suscribirLive() {
     const ids = (Array.isArray(res) ? res : []).map(b =>
       Array.isArray(b) ? b[0] : (b?.result ?? b?.value ?? b)
     );
-    // liveOf es local: las diez suscripciones cuelgan en paralelo sin red.
-    const subs = await Promise.all(ids.filter(Boolean).map(async id => {
+    // liveOf es local: las suscripciones cuelgan en paralelo sin red. No se
+    // filtra `ids` antes de mapear: el índice conserva la tabla emisora.
+    const subs = await Promise.all(ids.map(async (id, i) => {
+      if (!id) return null;
+      const tabla = TABLAS_LIVE[i];
       const sub = await _db.liveOf(id);
       sub.subscribe(() => {
         if (generacionActual !== _liveGeneracion) return;
         if (_estado !== 'ok') return;
+        if (tabla) _pendientesTablas.add(tabla);
         clearTimeout(_tempDebounceLive);
         _tempDebounceLive = setTimeout(() => {
+          const tablas = [..._pendientesTablas];
+          _pendientesTablas.clear();
           borrarCachesSesionPrefijo('expediente:');
-          if (_estado === 'ok') hidratar(true);
+          if (_estado === 'ok') hidratar(true, 'live', tablas);
         }, 400);
       });
       return sub;
     }));
-    _liveHandle.push(...subs);
+    _liveHandle.push(...subs.filter(Boolean));
   } catch (e) {
     console.warn('[PDI] Live sync no disponible:', e?.message || e);
   }
+}
+
+/**
+ * Evento único de datos. `detail` describe qué cambió: `origen` ('live',
+ * 'hidratar' o 'manual'), `tablas` (lista o null si se recargó todo), `ts` y
+ * `version`. Los eventos ajenos sin `detail` siguen funcionando.
+ */
+function dispararActualizacion(origen = 'hidratar', tablas = null) {
+  if (typeof document === 'undefined') return;
+  document.dispatchEvent(new CustomEvent('pdi:datos-actualizados', {
+    detail: { origen, tablas, ts: Date.now(), version: _versionEscrituras },
+  }));
+}
+
+/** Suscripción por tabla. Sin info de tabla, se avisa por si acaso. */
+export function suscribirDatos(tablas, cb) {
+  if (typeof document === 'undefined' || typeof cb !== 'function') return () => {};
+  const interesa = Array.isArray(tablas) ? new Set(tablas) : null;
+  const handler = (e) => {
+    const emitidas = e?.detail?.tablas;
+    if (!interesa || !Array.isArray(emitidas)) { cb(e); return; }
+    if (emitidas.some((t) => interesa.has(t))) cb(e);
+  };
+  document.addEventListener('pdi:datos-actualizados', handler);
+  return () => document.removeEventListener('pdi:datos-actualizados', handler);
 }
 
 /** Re-hidratación por evento LIVE: una sola pasada, artistas equivalents. */
@@ -502,6 +539,8 @@ let _avisoColaboradores = false;
 // eso la aplicacion de datasets se difiere mientras haya escrituras
 // pendientes y se relanza en cuanto terminan.
 let _escriturasEnVuelo = 0;
+// Tablas que dispararon LIVE y aún no se han notificado tras la re-hidratación.
+const _pendientesTablas = new Set();
 // Version monotona de escrituras. Una hidratacion anota la version al salir a
 // la red; si al volver la version cambio, su snapshot es anterior a una
 // escritura y se descarta (aunque la escritura ya haya terminado).
@@ -630,7 +669,7 @@ const SQL_LOTE_HIDRATACION = [
    ORDER BY fecha DESC, creado_el DESC;`,
 ].join('\n');
 
-export async function hidratar(promedioSilencioso = false) {
+export async function hidratar(promedioSilencioso = false, origen = 'hidratar', tablas = null) {
   // Con una escritura en vuelo, el snapshot que traeria esta hidratacion es
   // anterior al cambio: se pospone hasta que la nube confirme.
   if (_escriturasEnVuelo > 0) {
@@ -728,7 +767,7 @@ export async function hidratar(promedioSilencioso = false) {
       _avisoConexionMostrado = false;
       _ultimoError = null;
       cambiarEstado('ok');
-      document.dispatchEvent(new CustomEvent('pdi:datos-actualizados'));
+      dispararActualizacion(origen, tablas);
       refrescarVistaActual();
       if (!promedioSilencioso) {
         console.log('[PDI] Sincronización completa con SurrealDB Cloud.',
