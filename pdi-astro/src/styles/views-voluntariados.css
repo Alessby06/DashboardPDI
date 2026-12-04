@@ -1781,7 +1781,301 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   }
 }
 
-/* Sesiones A6 en movil: tarjetas en lugar de una tabla comprimida. */
+/* ===========================================================================
+   Sesiones de capacitación: misma tarjeta, misma tabla y mismo modal que el
+   resto del sistema. El registro de alta se comparte con Servicio Alimentario.
+   =========================================================================== */
+
+.sesiones-card {
+  margin-top: 16px;
+}
+
+.sesiones-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sesiones-card-heading {
+  min-width: 0;
+}
+
+.sesiones-card-subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.sesiones-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sesiones-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.sesiones-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  background: var(--surface-1);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.sesiones-empty--error {
+  color: var(--text-danger);
+}
+
+.sesiones-table .sesiones-col-num {
+  width: 112px;
+  text-align: center;
+}
+
+.sesiones-table .sesiones-col-detail {
+  width: 84px;
+  text-align: right;
+}
+
+.sesiones-table .sesiones-col-fecha {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sesion-sede {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-main);
+}
+
+.sesion-distrito {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.sesion-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sesion-tema {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-main);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sesion-tema--vacio {
+  color: var(--text-dim);
+}
+
+.sesion-num {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.sesion-num-label {
+  display: block;
+  max-width: 96px;
+  margin: 0 auto;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-ver-detalle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-brand);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.btn-ver-detalle:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-ver-detalle:hover {
+    background: var(--surface-2);
+    border-color: var(--text-brand);
+  }
+}
+
+/* Campos del alta: catálogo A6 compartido con el formulario de Salud. */
+.vol-form-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.vol-check-grid {
+  display: grid;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.sesion-check-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: 12px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.sesion-check-card:has(input:checked) {
+  border-color: var(--text-brand);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sesion-check-card:hover {
+    background: var(--surface-2);
+  }
+}
+
+.sesion-asistentes-grid {
+  display: grid;
+  gap: 2px;
+  max-height: 190px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.sesion-asistentes-grid label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text-main);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sesion-asistentes-grid label:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* Detalle de solo lectura: se abre desde filas y tarjetas móviles. */
+.sesion-detalle-box {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(86vh, 720px);
+}
+
+.sesion-detalle-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sesion-detalle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+}
+
+.sesion-detalle-grid > div {
+  min-width: 0;
+}
+
+.sesion-detalle-span {
+  grid-column: 1 / -1;
+}
+
+.sesion-detalle-grid dt,
+.sesion-detalle-label {
+  margin: 0 0 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.sesion-detalle-grid dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.sesion-detalle-block {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sesion-detalle-block .sesion-detalle-label {
+  margin-bottom: 8px;
+}
+
+.sesion-detalle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sesion-detalle-chip {
+  padding: 4px 9px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-main);
+  font-size: 12px;
+}
+
+.sesion-detalle-vacio,
+.sesion-detalle-obs {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* En movil, tarjetas en lugar de una tabla comprimida. */
 .sesiones-a6-mobile {
   display: none;
   padding: 12px;
@@ -1808,6 +2102,16 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   color: var(--text-muted);
 }
 
+.sesion-a6-card-fecha {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.sesion-a6-card-sede {
+  text-align: right;
+}
+
 .sesion-a6-card-tema {
   font-size: 13px;
   font-weight: 700;
@@ -1827,11 +2131,38 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   color: var(--text-dim);
 }
 
+.sesion-a6-card-detalle {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 @media (max-width: 768px) {
   #cardSesionesA6 .table-responsive {
     display: none;
   }
   .sesiones-a6-mobile {
     display: flex;
+  }
+  .sesiones-card-header {
+    align-items: flex-start;
+  }
+  .sesiones-card-actions {
+    width: 100%;
+  }
+  .sesiones-count {
+    margin-right: auto;
+  }
+  .sesion-detalle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-ver-detalle,
+  .sesion-check-card {
+    transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+  }
+  .btn-ver-detalle:active {
+    transform: none;
   }
 }

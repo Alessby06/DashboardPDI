@@ -1,0 +1,77 @@
+---
+import Icon from './Icon.astro';
+---
+
+<!-- ==========================================
+     DETALLE DE SESIÓN: lo mismo que lista el padrón, sin altas duplicadas
+     ========================================== -->
+<div
+  class="modal-backdrop drawer"
+  id="modalDetalleSesion"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="detalleSesionTitulo"
+  aria-hidden="true"
+  inert
+>
+  <div class="modal-box drawer-box sesion-detalle-box">
+    <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
+
+    <div class="modal-header">
+      <div>
+        <h3 id="detalleSesionTitulo" style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-main);">
+          Detalle de la sesión
+        </h3>
+        <p id="detalleSesionSubtitulo" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
+          Capacitación a voluntarias
+        </p>
+      </div>
+      <button type="button" class="btn-close-modal" id="btnCerrarDetalleSesion" aria-label="Cerrar panel">
+        <Icon name="accion.cerrar" size={18} />
+      </button>
+    </div>
+
+    <div class="modal-body sesion-detalle-body">
+      <dl class="sesion-detalle-grid">
+        <div>
+          <dt>Fecha</dt>
+          <dd id="detalleSesionFecha">—</dd>
+        </div>
+        <div>
+          <dt>Sede y distrito</dt>
+          <dd id="detalleSesionSede">—</dd>
+        </div>
+        <div class="sesion-detalle-span">
+          <dt>Temáticas impartidas</dt>
+          <dd id="detalleSesionTematica">—</dd>
+        </div>
+        <div>
+          <dt>Facilitador(a)</dt>
+          <dd id="detalleSesionFacilitador">—</dd>
+        </div>
+        <div>
+          <dt>Canastas donadas</dt>
+          <dd id="detalleSesionCanastas">—</dd>
+        </div>
+        <div class="sesion-detalle-span">
+          <dt>Lugares que participaron</dt>
+          <dd id="detalleSesionLugares">—</dd>
+        </div>
+      </dl>
+
+      <section class="sesion-detalle-block" aria-labelledby="detalleSesionAsistentesLabel">
+        <h4 class="sesion-detalle-label" id="detalleSesionAsistentesLabel">Asistentes</h4>
+        <div class="sesion-detalle-chips" id="detalleSesionAsistentes"></div>
+      </section>
+
+      <section class="sesion-detalle-block" aria-labelledby="detalleSesionObsLabel">
+        <h4 class="sesion-detalle-label" id="detalleSesionObsLabel">Observaciones</h4>
+        <p class="sesion-detalle-obs" id="detalleSesionObservaciones">—</p>
+      </section>
+    </div>
+
+    <div class="modal-footer vol-modal-footer">
+      <button type="button" class="btn-action primary" id="btnCerrarDetalleSesionFoot">Cerrar</button>
+    </div>
+  </div>
+</div>

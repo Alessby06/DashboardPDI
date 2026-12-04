@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { TEMATICAS_A6 } from '../src/scripts/core/consultasSesion.js';
 
 // Guardas de la fase 2: la sesión A6 es la fuente de la capacitación y la
 // canasta es una donación de la sesión, no un contador por voluntaria.
@@ -99,6 +100,42 @@ test('la tarjeta de sesiones tiene versión móvil en tarjetas', () => {
   assert.match(pagina, /id="mobileCardsSesionesA6"/);
   assert.match(vista, /sesion-a6-card/);
   assert.match(css, /\.sesiones-a6-mobile/);
+});
+
+test('el orden entra en la clave de repintado antes del guard', () => {
+  const vista = leer('scripts/views/VoluntariadosView.js');
+  const iOrdenar = vista.indexOf('list = this._ordenarLista(list)');
+  const iSerial = vista.indexOf('const serial =', iOrdenar);
+  assert.ok(iOrdenar > 0 && iSerial > iOrdenar);
+  assert.match(vista.slice(iSerial, iSerial + 140), /\$\{this\._sortKey\}-\$\{this\._sortDir\}/);
+});
+
+test('el catálogo A6 es el mismo en Salud y en Voluntariados', () => {
+  const salud = leer('pages/salud.astro');
+  const valores = [...salud.matchAll(/name="chkCapTematica" value="([^"]+)"/g)]
+    .map((coincidencia) => coincidencia[1]);
+  assert.deepEqual(valores, TEMATICAS_A6);
+});
+
+test('el alta del padrón usa el catálogo compartido y calcula participantes', () => {
+  const modal = leer('components/ModalSesionA6.astro');
+  const vista = leer('scripts/views/VoluntariadosView.js');
+  assert.match(modal, /id="sesionTematica" class="vol-check-grid"/);
+  assert.match(modal, /id="sesionSede" class="form-control" required/);
+  assert.match(modal, /id="sesionAdultos"[^>]*readonly/);
+  assert.match(vista, /TEMATICAS_A6/);
+  assert.match(vista, /_actualizarConteoParticipantes/);
+});
+
+test('la tarjeta ofrece detalle y exportación de sesiones', () => {
+  const pagina = leer('pages/voluntariados.astro');
+  const vista = leer('scripts/views/VoluntariadosView.js');
+  const css = leer('styles/views-voluntariados.css');
+  assert.match(pagina, /id="btnExportSesionesCSV"/);
+  assert.match(pagina, /<SesionDetalleModal \/>/);
+  assert.match(vista, /exportarSesionesCSV/);
+  assert.match(vista, /openDetalleSesion/);
+  assert.match(css, /\.btn-ver-detalle/);
 });
 
 test('el toast sube cuando hay un drawer abierto', () => {

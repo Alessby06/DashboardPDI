@@ -11,6 +11,7 @@ import '../styles/views-export-icon.css';
 import { SEDES_POR_DISTRITO } from '../scripts/core/catalogos.js';
 import Icon from '../components/Icon.astro';
 import ModalSesionA6 from '../components/ModalSesionA6.astro';
+import SesionDetalleModal from '../components/SesionDetalleModal.astro';
 
 const OPCIONES_DISTRITO = Object.keys(SEDES_POR_DISTRITO).map((distrito) => ({ valor: distrito, etiqueta: distrito }));
 const OPCIONES_SERVICIO = OPCIONES_VOLUNTARIADO.map((opcion) => ({ valor: opcion.valor, etiqueta: opcion.etiqueta }));
@@ -225,38 +226,47 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
             </div>
           </div>
 
-          <!-- Sesiones A6: el registro real de la ficha, separado del padrón -->
-          <div class="card" id="cardSesionesA6" style="margin-top: 16px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border-subtle);">
-              <div>
-                <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">
-                  Sesiones de capacitación
-                </div>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-                  Fecha, sede, temática, facilitador y canastas donadas. La asistencia se marca por voluntaria.
-                </div>
+          <!-- Sesiones de capacitación: mismo registro que el servicio alimentario -->
+          <div class="card sesiones-card" id="cardSesionesA6">
+            <div class="card-header sesiones-card-header">
+              <div class="sesiones-card-heading">
+                <div class="card-title">Sesiones de capacitación</div>
+                <p class="sesiones-card-subtitle">
+                  Fecha, sede, temáticas, facilitador y donación de canastas. La asistencia se marca por voluntaria.
+                </p>
               </div>
-              <button type="button" class="btn-action btn-secondary" id="btnNuevaSesionA6">
-                <Icon name="accion.agregar" size={15} />
-                <span>Registrar sesión</span>
-              </button>
+              <div class="sesiones-card-actions">
+                <span class="sesiones-count" id="sesionesCountBadge" aria-live="polite">—</span>
+                <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn"
+                  id="btnExportSesionesCSV"
+                  data-export="voluntariados-sesiones"
+                  aria-label="Exportar CSV: sesiones de capacitación" title="Exportar CSV: sesiones de capacitación">
+                  <Icon name="accion.descargar" size={16} />
+                </button>
+                <button type="button" class="btn-action primary pdi-motion" id="btnNuevaSesionA6"
+                  title="Registrar una sesión de capacitación">
+                  <Icon name="accion.agregar" size={15} />
+                  <span>Registrar sesión</span>
+                </button>
+              </div>
             </div>
             <div class="table-responsive">
-              <table class="data-table">
+              <table class="data-table sesiones-table">
                 <thead>
                   <tr>
                     <th>Fecha</th>
-                    <th>Sede</th>
-                    <th>Temática</th>
-                    <th>Facilitador</th>
-                    <th>Asistentes</th>
-                    <th>Canastas</th>
+                    <th>Sede y distrito</th>
+                    <th>Temáticas</th>
+                    <th>Facilitador(a)</th>
+                    <th class="sesiones-col-num">Asistentes</th>
+                    <th class="sesiones-col-num">Canastas</th>
+                    <th class="sesiones-col-detail"><span class="sr-only">Detalle</span></th>
                   </tr>
                 </thead>
                 <tbody id="tbodySesionesA6">
                   <tr>
-                    <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">
-                      Cargando sesiones…
+                    <td colspan="7">
+                      <div class="sesiones-empty">Cargando sesiones…</div>
                     </td>
                   </tr>
                 </tbody>
@@ -267,6 +277,7 @@ const OPCIONES_ORDEN_VOLUNTARIOS = [
         </section>
 
   <ModalSesionA6 />
+  <SesionDetalleModal />
 
   <script>
     import '../scripts/pages/voluntariados.js';

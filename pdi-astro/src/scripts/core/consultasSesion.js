@@ -43,6 +43,21 @@ FOR $a IN $asistentes {
 COMMIT TRANSACTION;`;
 }
 
+/**
+ * Temáticas de la hoja de capacitaciones del formulario oficial. Ambas altas
+ * (Salud y Voluntariados) escriben la misma sesión, así que el catálogo vive
+ * aquí y no en cada formulario: si diverge, el historial se parte mal.
+ */
+export const TEMATICAS_A6 = [
+  "Higiene y manipulación de alimentos",
+  "Malnutrición",
+  "Anemia en la 1ra infancia",
+  "Anemia en la 2da infancia",
+  "Grupo de Alimentos",
+  "Platos y refrigerios saludable",
+  "Bienestar emocional y habitos saludables",
+];
+
 /** "A, B,, C" -> ['A', 'B', 'C'] */
 export function normalizarLugares(texto) {
   return String(texto || "")

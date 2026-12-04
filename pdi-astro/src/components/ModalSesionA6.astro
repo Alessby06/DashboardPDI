@@ -39,8 +39,10 @@ import Icon from './Icon.astro';
             <input type="date" id="sesionFecha" class="form-control" required>
           </div>
           <div>
-            <label for="sesionSede" class="vol-form-label">Sede / lugar de la sesión</label>
-            <select id="sesionSede" class="form-control"></select>
+            <label for="sesionSede" class="vol-form-label">Sede / lugar de la sesión *</label>
+            <select id="sesionSede" class="form-control" required>
+              <option value="">Selecciona sede…</option>
+            </select>
             <input type="hidden" id="sesionDistrito">
           </div>
 
@@ -50,11 +52,11 @@ import Icon from './Icon.astro';
               placeholder="Sepáralos con coma: Año Nuevo, El Progreso">
           </div>
 
-          <div>
-            <label for="sesionTematica" class="vol-form-label">Temática *</label>
-            <select id="sesionTematica" class="form-control"></select>
+          <div class="vol-form-span">
+            <span class="vol-form-label" id="labelSesionTematica">Temáticas impartidas * <span class="vol-form-hint">Marcación múltiple</span></span>
+            <div id="sesionTematica" class="vol-check-grid" role="group" aria-labelledby="labelSesionTematica"></div>
           </div>
-          <div id="sesionTematicaOtraWrap" hidden>
+          <div id="sesionTematicaOtraWrap" class="vol-form-span" hidden>
             <label for="sesionTematicaOtra" class="vol-form-label">Otra temática *</label>
             <input type="text" id="sesionTematicaOtra" class="form-control" maxlength="120"
               placeholder="Escribe la temática impartida">
@@ -71,8 +73,10 @@ import Icon from './Icon.astro';
           </div>
 
           <div>
-            <label for="sesionAdultos" class="vol-form-label">Participantes adultos</label>
-            <input type="number" id="sesionAdultos" class="form-control" min="0" value="0" inputmode="numeric">
+            <label for="sesionAdultos" class="vol-form-label">Participantes</label>
+            <input type="number" id="sesionAdultos" class="form-control" min="0" value="0" readonly
+              title="Se calcula con las asistentes marcadas">
+            <span class="vol-form-hint">Se calcula solo con las asistentes marcadas.</span>
           </div>
           <div>
             <label for="sesionNinos" class="vol-form-label">Participantes niños/as</label>
@@ -88,8 +92,7 @@ import Icon from './Icon.astro';
 
           <div class="vol-form-span">
             <label class="vol-form-label">Asistentes (voluntarias) *</label>
-            <div id="sesionAsistentes"
-              style="max-height: 190px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px; display: grid; gap: 8px;">
+            <div id="sesionAsistentes" class="sesion-asistentes-grid">
             </div>
           </div>
 

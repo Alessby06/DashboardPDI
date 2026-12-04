@@ -3,9 +3,9 @@ import { prepararFilas, animarFilas, pintarTarjetas } from '../utils/FlipTabla.j
 // Vista: Padrón y Gestión de Voluntariados y Personal Comunitario (PDI)
 // Asociación Cultural Johannes Gutenberg - Lima Norte
 
-import { VoluntarioModel, TEMATICAS_CAPACITACION } from '../models/VoluntarioModel.js';
+import { VoluntarioModel } from '../models/VoluntarioModel.js';
 import { SesionModel } from '../models/SesionModel.js';
-import { normalizarLugares } from '../core/consultasSesion.js';
+import { TEMATICAS_A6, normalizarLugares } from '../core/consultasSesion.js';
 import { crear as crearFiltros } from '../utils/Filters.js';
 import { crearStore } from '../utils/FilterStore.js';
 import { Responsive } from '../utils/Responsive.js';
@@ -255,15 +255,21 @@ export const VoluntariadosView = {
       });
     }
 
-    // Sesiones A6: abrir, cerrar y guardar desde el mismo modal.
+    // Sesiones: un alta compartida con Salud y un detalle de solo lectura.
     const btnNuevaSesion = document.getElementById("btnNuevaSesionA6");
     if (btnNuevaSesion) btnNuevaSesion.onclick = () => this.openModalSesionA6();
-
+    const btnExportarSesiones = document.getElementById("btnExportSesionesCSV");
+    if (btnExportarSesiones) btnExportarSesiones.onclick = () => this.exportarSesionesCSV();
     const btnCerrarSesion = document.getElementById("btnCerrarSesionA6");
     if (btnCerrarSesion) btnCerrarSesion.onclick = () => this.closeModalSesionA6();
 
     const btnCancelarSesion = document.getElementById("btnCancelarSesionA6");
     if (btnCancelarSesion) btnCancelarSesion.onclick = () => this.closeModalSesionA6();
+
+    const btnCerrarDetalle = document.getElementById("btnCerrarDetalleSesion");
+    if (btnCerrarDetalle) btnCerrarDetalle.onclick = () => this.closeDetalleSesion();
+    const btnCerrarDetalleFoot = document.getElementById("btnCerrarDetalleSesionFoot");
+    if (btnCerrarDetalleFoot) btnCerrarDetalleFoot.onclick = () => this.closeDetalleSesion();
 
     const formSesion = document.getElementById("formSesionA6");
     if (formSesion) formSesion.addEventListener("submit", (e) => this.saveSesionA6(e));
@@ -271,11 +277,23 @@ export const VoluntariadosView = {
     const selectSede = document.getElementById("sesionSede");
     if (selectSede) selectSede.addEventListener("change", () => this._sesionSedeChange());
 
-    const selectTema = document.getElementById("sesionTematica");
-    if (selectTema) selectTema.addEventListener("change", () => this._sesionTematicaChange());
+    const temas = document.getElementById("sesionTematica");
+    if (temas) temas.addEventListener("change", (e) => {
+      if (e.target?.matches?.("input[type=checkbox]")) this._sesionTematicaChange();
+    });
+
+    const asistentes = document.getElementById("sesionAsistentes");
+    if (asistentes) asistentes.addEventListener("change", () => this._actualizarConteoParticipantes());
 
     const selectFac = document.getElementById("sesionFacilitador");
     if (selectFac) selectFac.addEventListener("change", () => this._sesionFacilitadorChange());
+
+    // La tabla y las tarjetas móviles se redibujan, así que el detalle va por
+    // delegación: un solo listener aunque cambien las filas.
+    document.addEventListener("click", (e) => {
+      const boton = e.target.closest?.("[data-sesion-detalle]");
+      if (boton) this.openDetalleSesion(boton.getAttribute("data-sesion-detalle"));
+    });
 
     // Close dropdowns on outside click
     document.addEventListener("click", (e) => {
@@ -431,12 +449,16 @@ export const VoluntariadosView = {
       list = list.filter(v => v.estado === this._filterEstado);
     }
 
-    // Clave con la variante activa incluida: mismo motivo que en
-    // BeneficiariosView, para que cruzar el corte de 768 px no deje la tabla
-    // vacia al saltarse el repinto de abajo.
+    // La clave debe representar lo que se va a pintar, no solo lo que se
+    // filtró: ordenar antes evita que sortBy cambie el menú y deje la tabla
+    // quieta porque el serial seguía siendo el de la lista sin ordenar.
+    list = this._ordenarLista(list);
+
+    // La variante activa también entra en la clave: al cruzar 768 px la otra
+    // tabla queda como residuo y no debe contar como contenido pintado.
     const enMovil = Responsive.esMovil();
 
-    const serial = `${enMovil ? 'M' : 'D'}|${this._searchQuery}_${this._filterDistrito.join(',')}_${this._filterServicio.join(',')}_${this._filterRol.join(',')}_${this._filterEstado}_` +
+    const serial = `${enMovil ? 'M' : 'D'}|${this._sortKey}-${this._sortDir}|${this._searchQuery}_${this._filterDistrito.join(',')}_${this._filterServicio.join(',')}_${this._filterRol.join(',')}_${this._filterEstado}_` +
       list.map(v => [
         v.id, v.estado, v.nombres, v.apellidos, v.dni, v.celular,
         v.distrito, v.sedeAsignada, v.servicio, v.rol, v.estrategia,
@@ -455,7 +477,6 @@ export const VoluntariadosView = {
     }
     this._lastRenderSerial = serial;
 
-    list = this._ordenarLista(list);
     this._filteredList = list;
     this._updateFacetCounts();
     this._updateActiveFilterBadge();
@@ -1152,29 +1173,43 @@ export const VoluntariadosView = {
     return vol ? `${vol.nombres} ${vol.apellidos}`.trim() : String(codigo || "");
   },
 
+  _cortar(texto, limite) {
+    const limpio = String(texto || "");
+    return limpio.length > limite ? `${limpio.slice(0, limite - 1).trimEnd()}…` : limpio;
+  },
+
+  _resumenAsistentes(asistentes, sesion) {
+    if (asistentes.length) return { numero: asistentes.length, texto: asistentes.join(", ") };
+    const numero = Number(sesion?.participantesAdultos) || 0;
+    return {
+      numero,
+      texto: numero ? `${numero} participante(s) sin detalle nominal` : "Sin asistentes registrados",
+    };
+  },
+
   _renderSesiones() {
     const tbody = document.getElementById("tbodySesionesA6");
     const movil = document.getElementById("mobileCardsSesionesA6");
     if (!tbody && !movil) return;
 
-    const mensaje = (texto, tono) => {
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(${tono});">${escapar(texto)}</td></tr>`;
-      }
-      if (movil) {
-        movil.innerHTML = `<div class="sesion-a6-card"><span class="read-text">${escapar(texto)}</span></div>`;
-      }
+    const badge = document.getElementById("sesionesCountBadge");
+    const mensaje = (texto, esError = false) => {
+      if (badge) badge.textContent = "—";
+      const html = `<div class="sesiones-empty${esError ? " sesiones-empty--error" : ""}">${escapar(texto)}</div>`;
+      if (tbody) tbody.innerHTML = `<tr><td colspan="7">${html}</td></tr>`;
+      if (movil) movil.innerHTML = html;
     };
 
     const error = SesionModel.getError();
-    if (error) return mensaje(`No se pudieron cargar las sesiones: ${error}`, "--text-muted");
+    if (error) return mensaje(`No se pudieron cargar las sesiones: ${error}`, true);
 
     // Las acreditaciones históricas (sin fecha ni sede) viven en la ficha de
     // cada voluntaria; aquí solo se listan sesiones reales.
     const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
     if (!sesiones.length) {
-      return mensaje("Sin sesiones registradas. Usa «Registrar sesión» para la primera.", "--text-dim");
+      return mensaje("Sin sesiones registradas. Usa «Registrar sesión» para la primera.");
     }
+    if (badge) badge.textContent = `${sesiones.length} sesione${sesiones.length === 1 ? "" : "s"}`;
 
     const filas = sesiones.map((sesion) => {
       const asistentes = (sesion.asistentes || [])
@@ -1183,44 +1218,74 @@ export const VoluntariadosView = {
       return {
         sesion,
         asistentes,
+        tematicas: String(sesion.tematica || "")
+          .split(" · ")
+          .map((tema) => tema.trim())
+          .filter(Boolean),
         fecha: this._fechaCorta(sesion.fecha),
         canastas: Number(sesion.canastasDonadas) || 0,
+        qid: escapar(sesion._qid || sesion.id || ""),
       };
     });
 
     if (tbody) {
-      tbody.innerHTML = filas.map(({ sesion, asistentes, fecha, canastas }) => {
-        const quien = asistentes.length
-          ? asistentes.join(", ")
-          : `${sesion.participantesAdultos} adulto(s)`;
+      tbody.innerHTML = filas.map(({ sesion, asistentes, tematicas, fecha, canastas, qid }) => {
+        const { numero, texto } = this._resumenAsistentes(asistentes, sesion);
+        const temas = tematicas.length
+          ? tematicas.map((tema) => `<span class="sesion-tema">${escapar(tema)}</span>`).join("")
+          : `<span class="sesion-tema sesion-tema--vacio">—</span>`;
         return `
           <tr>
-            <td>${escapar(fecha)}</td>
-            <td>${escapar(sesion.sede || "—")}</td>
-            <td>${escapar(sesion.tematica)}</td>
+            <td class="sesiones-col-fecha">${escapar(fecha)}</td>
+            <td>
+              <span class="sesion-sede">${escapar(sesion.sede || "—")}</span>
+              ${sesion.distrito ? `<span class="sesion-distrito">${escapar(sesion.distrito)}</span>` : ""}
+            </td>
+            <td><div class="sesion-temas">${temas}</div></td>
             <td>${escapar(sesion.facilitadorNombre || "—")}</td>
-            <td>${escapar(quien)}</td>
-            <td>${canastas}</td>
+            <td class="sesiones-col-num">
+              <span class="sesion-num">${numero}</span>
+              <span class="sesion-num-label" title="${escapar(texto)}">${escapar(this._cortar(texto, 40))}</span>
+            </td>
+            <td class="sesiones-col-num">
+              <span class="sesion-num">${canastas}</span>
+              <span class="sesion-num-label">canastas</span>
+            </td>
+            <td class="sesiones-col-detail">
+              <button type="button" class="btn-ver-detalle" data-sesion-detalle="${qid}"
+                aria-label="Ver detalle de la sesión del ${escapar(fecha)}" title="Ver detalle">
+                ${iconHtml("accion.abrir", { size: 14 })}
+                <span>Ver</span>
+              </button>
+            </td>
           </tr>
         `;
       }).join("");
     }
 
     if (movil) {
-      movil.innerHTML = filas.map(({ sesion, asistentes, fecha, canastas }) => `
-        <article class="sesion-a6-card">
-          <div class="sesion-a6-card-top">
-            <span>${escapar(fecha)}</span>
-            <span>${escapar(sesion.sede || "—")}</span>
-          </div>
-          <div class="sesion-a6-card-tema">${escapar(sesion.tematica)}</div>
-          <div class="sesion-a6-card-asistentes">${escapar(asistentes.length ? asistentes.join(", ") : `${sesion.participantesAdultos} adulto(s) sin detalle`)}</div>
-          <div class="sesion-a6-card-meta">
-            <span>Facilitador: ${escapar(sesion.facilitadorNombre || "—")}</span>
-            <span>${canastas} canasta${canastas === 1 ? "" : "s"}</span>
-          </div>
-        </article>
-      `).join("");
+      movil.innerHTML = filas.map(({ sesion, asistentes, tematicas, fecha, canastas, qid }) => {
+        const { numero, texto } = this._resumenAsistentes(asistentes, sesion);
+        return `
+          <article class="sesion-a6-card">
+            <div class="sesion-a6-card-top">
+              <span class="sesion-a6-card-fecha">${escapar(fecha)}</span>
+              <span class="sesion-a6-card-sede">${escapar(sesion.sede || "—")}</span>
+            </div>
+            <div class="sesion-a6-card-tema">${escapar(tematicas.join(" · ") || "—")}</div>
+            <div class="sesion-a6-card-asistentes" title="${escapar(texto)}">
+              ${numero} asistente${numero === 1 ? "" : "s"} · ${escapar(this._cortar(texto, 54))}
+            </div>
+            <div class="sesion-a6-card-meta">
+              <span>Facilitador: ${escapar(sesion.facilitadorNombre || "—")}</span>
+              <span>${canastas} canasta${canastas === 1 ? "" : "s"}</span>
+            </div>
+            <button type="button" class="btn-ver-detalle sesion-a6-card-detalle" data-sesion-detalle="${qid}">
+              Ver detalle ${iconHtml("accion.abrir", { size: 13 })}
+            </button>
+          </article>
+        `;
+      }).join("");
     }
   },
 
@@ -1232,15 +1297,20 @@ export const VoluntariadosView = {
   },
 
   _sesionTematicaChange() {
-    const select = document.getElementById("sesionTematica");
     const wrap = document.getElementById("sesionTematicaOtraWrap");
     const otra = document.getElementById("sesionTematicaOtra");
-    const esOtra = select?.value === "__otra__";
+    const esOtra = document.querySelector('#sesionTematica input[value="__otra__"]')?.checked || false;
     if (wrap) wrap.hidden = !esOtra;
     if (otra) {
       otra.required = esOtra;
       if (!esOtra) otra.value = "";
     }
+  },
+
+  _actualizarConteoParticipantes() {
+    const adultos = document.getElementById("sesionAdultos");
+    if (!adultos) return;
+    adultos.value = document.querySelectorAll("#sesionAsistentes input[type=checkbox]:checked").length;
   },
 
   _sesionFacilitadorChange() {
@@ -1252,6 +1322,79 @@ export const VoluntariadosView = {
     if (otro) {
       otro.required = esOtro;
       if (!esOtro) otro.value = "";
+    }
+  },
+
+  openDetalleSesion(qid) {
+    const sesion = SesionModel.getAll()
+      .find((item) => String(item._qid || item.id || "") === String(qid || ""));
+    const modal = document.getElementById("modalDetalleSesion");
+    if (!sesion || !modal) return;
+
+    this._detalleDisparador = document.activeElement;
+    const asistentes = (sesion.asistentes || [])
+      .map((item) => this._nombreVoluntario(item.codigo))
+      .filter(Boolean);
+    const tematicas = String(sesion.tematica || "")
+      .split(" · ")
+      .map((tema) => tema.trim())
+      .filter(Boolean);
+    const fecha = this._fechaCorta(sesion.fecha);
+
+    const escribir = (id, valor) => {
+      const nodo = document.getElementById(id);
+      if (nodo) nodo.textContent = valor || "—";
+    };
+    escribir("detalleSesionTitulo", tematicas[0] || "Sesión de capacitación");
+    escribir("detalleSesionSubtitulo", `${fecha}${sesion.sede ? ` · ${sesion.sede}` : ""}`);
+    escribir("detalleSesionFecha", fecha);
+    escribir("detalleSesionSede", [sesion.sede, sesion.distrito].filter(Boolean).join(" · "));
+    escribir("detalleSesionTematica", tematicas.join(" · "));
+    escribir("detalleSesionFacilitador", sesion.facilitadorNombre);
+    escribir("detalleSesionCanastas", `${Number(sesion.canastasDonadas) || 0} canastas donadas`);
+    escribir("detalleSesionLugares", (sesion.lugares || []).join(", ") || sesion.sede);
+    escribir("detalleSesionObservaciones", sesion.observaciones || "Sin observaciones.");
+
+    const chips = document.getElementById("detalleSesionAsistentes");
+    if (chips) {
+      chips.replaceChildren();
+      if (!asistentes.length) {
+        const vacio = document.createElement("span");
+        vacio.className = "sesion-detalle-vacio";
+        vacio.textContent = `Sin asistencia nominal. Participantes registrados: ${Number(sesion.participantesAdultos) || 0}.`;
+        chips.append(vacio);
+      } else {
+        for (const nombre of asistentes) {
+          const chip = document.createElement("span");
+          chip.className = "sesion-detalle-chip";
+          chip.textContent = nombre;
+          chips.append(chip);
+        }
+      }
+    }
+
+    modal.onclick = (evento) => {
+      if (evento.target === modal) this.closeDetalleSesion();
+    };
+    modal.removeAttribute("inert");
+    modal.removeAttribute("aria-hidden");
+    modal.classList.add("open");
+    requestAnimationFrame(() => {
+      document.getElementById("btnCerrarDetalleSesion")?.focus({ preventScroll: true });
+    });
+  },
+
+  closeDetalleSesion() {
+    const modal = document.getElementById("modalDetalleSesion");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+
+    const disparador = this._detalleDisparador;
+    this._detalleDisparador = null;
+    if (disparador?.isConnected && typeof disparador.focus === "function") {
+      disparador.focus({ preventScroll: true });
     }
   },
 
@@ -1270,9 +1413,10 @@ export const VoluntariadosView = {
 
     const sede = document.getElementById("sesionSede");
     if (sede) {
-      sede.innerHTML = Object.entries(SEDES_POR_DISTRITO).flatMap(([distrito, lista]) =>
-        lista.map((nombre) => `<option value="${escapar(nombre)}" data-distrito="${escapar(distrito)}">${escapar(etiquetaSede(nombre))}</option>`),
-      ).join("");
+      sede.innerHTML = `<option value="">Selecciona sede…</option>`
+        + Object.entries(SEDES_POR_DISTRITO).flatMap(([distrito, lista]) =>
+          lista.map((nombre) => `<option value="${escapar(nombre)}" data-distrito="${escapar(distrito)}">${escapar(etiquetaSede(nombre))}</option>`),
+        ).join("");
     }
 
     const vol = voluntarioId ? VoluntarioModel.getById(voluntarioId) : null;
@@ -1284,9 +1428,17 @@ export const VoluntariadosView = {
 
     const tema = document.getElementById("sesionTematica");
     if (tema) {
-      tema.innerHTML = TEMATICAS_CAPACITACION.map((t) =>
-        `<option value="${escapar(t)}">${escapar(t)}</option>`,
-      ).join("") + `<option value="__otra__">Otra temática…</option>`;
+      tema.innerHTML = [
+        ...TEMATICAS_A6.map((nombre) => `
+          <label class="sesion-check-card">
+            <input type="checkbox" name="chkSesionTematica" value="${escapar(nombre)}">
+            <span>${escapar(nombre)}</span>
+          </label>`),
+        `<label class="sesion-check-card">
+          <input type="checkbox" name="chkSesionTematica" value="__otra__">
+          <span>Otra temática…</span>
+        </label>`,
+      ].join("");
     }
     this._sesionTematicaChange();
 
@@ -1316,6 +1468,7 @@ export const VoluntariadosView = {
           }).join("")
         : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;
     }
+    this._actualizarConteoParticipantes();
 
     const subtitulo = document.getElementById("sesionA6Subtitulo");
     if (subtitulo) {
@@ -1360,10 +1513,12 @@ export const VoluntariadosView = {
     const sede = sedeEl?.value || "";
     const distrito = sedeEl?.selectedOptions?.[0]?.dataset?.distrito || "";
 
-    let tematica = document.getElementById("sesionTematica")?.value || "";
-    if (tematica === "__otra__") {
-      tematica = String(document.getElementById("sesionTematicaOtra")?.value || "").trim();
-    }
+    const tematicas = [...document.querySelectorAll('#sesionTematica input[name="chkSesionTematica"]:checked')]
+      .map((input) => (input.value === "__otra__"
+        ? String(document.getElementById("sesionTematicaOtra")?.value || "").trim()
+        : input.value))
+      .filter(Boolean);
+    const tematica = tematicas.join(" · ");
 
     const facilitadorEl = document.getElementById("sesionFacilitador");
     let facilitadorId = facilitadorEl?.value || "";
@@ -1383,8 +1538,12 @@ export const VoluntariadosView = {
       ToastView.show("Falta la fecha", "Indica el día en que se realizó la sesión.", "warning");
       return;
     }
+    if (!sede) {
+      ToastView.show("Falta la sede", "Selecciona el lugar donde se realizó la sesión.", "warning");
+      return;
+    }
     if (!tematica) {
-      ToastView.show("Falta la temática", "Elige una temática o escribe la que se impartió.", "warning");
+      ToastView.show("Faltan temáticas", "Marca al menos una temática o escribe la que se impartió.", "warning");
       return;
     }
     if (!asistentes.length) {
@@ -1483,18 +1642,14 @@ export const VoluntariadosView = {
       const asistentes = (sesion.asistentes || [])
         .map((a) => this._nombreVoluntario(a.codigo))
         .filter(Boolean);
-      const texto = asistentes.length
-        ? asistentes.join(', ')
-        : (Number(sesion.participantesAdultos)
-          ? `${Number(sesion.participantesAdultos)} participante(s) sin detalle nominal`
-          : 'Sin asistentes registrados');
+      const { texto } = this._resumenAsistentes(asistentes, sesion);
       return [
         this._fechaCorta(sesion.fecha),
         sesion.sede || "",
         sesion.distrito || "",
         sesion.tematica || "",
         sesion.facilitadorNombre || "",
-        texto,
+        texto || "",
         Number(sesion.canastasDonadas) || 0,
       ];
     });
