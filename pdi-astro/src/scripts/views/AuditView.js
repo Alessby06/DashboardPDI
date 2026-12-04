@@ -81,7 +81,7 @@ function escribirEstado(estado) {
   if (estado.hasta) params.set('hasta', estado.hasta);
   if (estado.orden !== 'reciente') params.set('orden', estado.orden);
   if (estado.pagina > 1) params.set('pagina', String(estado.pagina));
-  if (estado.tam !== 25) params.set('tam', String(estado.tam));
+  if (estado.tam !== 20) params.set('tam', String(estado.tam));
   const query = params.toString();
   const url = `${window.location.pathname}${query ? `?${query}` : ''}`;
   try { window.history.replaceState(null, '', url); } catch { /* sin history */ }

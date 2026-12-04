@@ -19,10 +19,9 @@ export const DashboardView = {
   reiniciarEntrada() {
     this._haEntrado = false;
     this._enlazado = false;
-    const desdeUrl = this._leerFiltroSedeDeURL();
-    if (desdeUrl && desdeUrl !== "all") {
-      this._filtroSede = desdeUrl;
-    }
+    // La URL es la única fuente al entrar: sin `sede`, se vuelve a "all" en
+    // vez de arrastrar el filtro de la navegación anterior.
+    this._filtroSede = this._leerFiltroSedeDeURL() || "all";
   },
 
   _leerFiltroSedeDeURL() {
@@ -46,6 +45,7 @@ export const DashboardView = {
         url.searchParams.delete("distrito");
       } else {
         url.searchParams.set("sede", sede);
+        url.searchParams.delete("distrito");
       }
       const queryStr = url.searchParams.toString();
       const nuevoPath = url.pathname + (queryStr ? `?${queryStr}` : "") + url.hash;
