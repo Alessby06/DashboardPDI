@@ -94,3 +94,17 @@ test('los estilos de la subvista usan clases y tokens del sistema', () => {
   }
   assert.doesNotMatch(css, /transition:\s*all/);
 });
+
+test('la subvista conserva los contratos existentes', () => {
+  const pagina = leer('src/pages/voluntariados.astro');
+  const vista = leer('src/scripts/views/VoluntariadosView.js');
+  assert.match(pagina, /<ModalSesionA6 \/>/);
+  assert.match(pagina, /<SesionDetalleModal \/>/);
+  assert.match(vista, /exportarSesionesCSV/);
+  assert.match(vista, /openDetalleSesion/);
+});
+
+test('las pestañas no animan el cambio de subvista', () => {
+  const css = leer('src/styles/views-voluntariados.css');
+  assert.doesNotMatch(css, /voluntarios-subview-panel[^}]*transition/s);
+});
