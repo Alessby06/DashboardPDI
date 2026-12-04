@@ -81,7 +81,7 @@ export const onRequest = async (context, next) => {
       pass: import.meta.env.SURREAL_PASS,
     });
     return new Response(JSON.stringify(token), {
-      status: 200, headers: { 'Content-Type': 'application/json' },
+      status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
   } catch (err) {
     console.error('[pdi/token] no se pudo emitir el token (dev):', err?.message || err);
@@ -90,7 +90,7 @@ export const onRequest = async (context, next) => {
         error: 'El servidor no pudo conceder acceso a la base de datos.',
         detalle: String(err?.message || err),
       }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } },
+      { status: 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } },
     );
   }
 };

@@ -100,16 +100,15 @@ export default {
         cache.cacheadoHasta = ahora + TTL_CACHE_MS;
         console.log('[pdi/token] token emitido para', ip);
       }
-      return Response.json({
-        token: cache.token,
-        exp: cache.exp,
-        duracion: DURACION_TOKEN_SEGUNDOS,
-      });
+      return Response.json(
+        { token: cache.token, exp: cache.exp, duracion: DURACION_TOKEN_SEGUNDOS },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
     } catch (err) {
       console.error('[pdi/token] no se pudo emitir el token:', err?.message || err);
       return Response.json(
         { error: 'El servidor no pudo conceder acceso a la base de datos.' },
-        { status: 502 },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
       );
     }
   },
