@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------
-   Sistema canónico de botones (social)
+   Sistema canónico de botones (global)
    Cuatro roles: acción, alternativa, terciaria y peligro.
    Dos tamaños: 38 px (barras, drawers) y 34 px (tarjetas).
    El estado nunca se comunica con un color de relleno nuevo: la acción va
