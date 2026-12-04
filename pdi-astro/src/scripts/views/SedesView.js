@@ -194,7 +194,7 @@ export const SedesView = {
 
         <div class="sedes-metric-item">
           <div class="sedes-metric-icon yellow">
-            ${iconHtml("dinero.banco", { size: 18 })}
+            ${iconHtml("nav.sedes", { size: 18 })}
           </div>
           <div class="sedes-metric-data">
             <span class="sedes-metric-num">${escapar(stats.totalAliados)} aliados</span>
@@ -796,7 +796,7 @@ export const SedesView = {
         <div class="sedes-detail-header">
           <div class="sedes-detail-title-group">
             <div class="sedes-detail-avatar">
-              ${iconHtml("dinero.banco", { size: 24 })}
+              ${iconHtml("nav.sedes", { size: 22 })}
             </div>
             <div class="sedes-detail-heading">
               <h2 class="sedes-detail-name" id="sedesDetailTitulo">Sede ${escapar(sede.nombre)}</h2>
