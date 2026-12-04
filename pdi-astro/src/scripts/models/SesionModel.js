@@ -6,6 +6,7 @@
 //  muestra en vez de fingir que no hay sesiones.
 // ===========================================================================
 import { fetchSesiones, crearSesion } from '../core/db.js';
+import { estadisticasSesiones } from '../utils/sesionesVista.js';
 
 export const SesionModel = {
   _data: [],
@@ -69,13 +70,7 @@ export const SesionModel = {
   },
 
   stats() {
-    return {
-      total: this._data.length,
-      canastas: this._data.reduce(
-        (total, sesion) => total + (Number(sesion.canastasDonadas) || 0),
-        0,
-      ),
-    };
+    return estadisticasSesiones(this._data);
   },
 
   async crear(datos) {
