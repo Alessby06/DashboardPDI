@@ -59,7 +59,7 @@ test('no queda un vercel.json en el subdirectorio que Vercel no lee', () => {
 // respuesta era 304: Vercel ya lo tenía, el navegador preguntaba igual). Con
 // stale-while-revalidate entrega su copia al instante y revalida en segundo
 // plano, así que el viaje sale del camino crítico.
-const FUENTE_HTML = '/((?!_astro|assets|fonts|api).*)';
+const FUENTE_HTML = '/((?!_astro|assets|fonts|js|api).*)';
 
 test('el HTML de la aplicación se sirve al instante y revalida en segundo plano', () => {
   const c = cabecerasDe(FUENTE_HTML);
@@ -68,7 +68,14 @@ test('el HTML de la aplicación se sirve al instante y revalida en segundo plano
   assert.equal(c['cache-control'], 'public, max-age=0, stale-while-revalidate=86400');
 });
 
-test('la regla del HTML no cubre assets, fuentes ni la API', () => {
+test('los scripts sin hash de /js se revalidan antes que servir una copia vieja', () => {
+  const c = cabecerasDe('/js/(.*)');
+  assert.equal(c['cache-control'], 'public, max-age=0, must-revalidate');
+  const patron = new RegExp(`^${FUENTE_HTML}$`);
+  assert.equal(patron.test('/js/pdi-inline-handlers.js'), false);
+});
+
+test('la regla del HTML no cubre assets, fuentes, scripts ni la API', () => {
   const patron = new RegExp(`^${FUENTE_HTML}$`);
   for (const ruta of ['/padron', '/dashboard', '/expediente', '/salud', '/voluntariados']) {
     assert.ok(patron.test(ruta), `el HTML de ${ruta} debería cachearse`);
@@ -77,6 +84,7 @@ test('la regla del HTML no cubre assets, fuentes ni la API', () => {
     '/_astro/padron.CB2.js',
     '/assets/jg-icon.png',
     '/fonts/manrope-latin.woff2',
+    '/js/pdi-inline-handlers.js',
     '/api/beneficiarios',
   ]) {
     assert.equal(patron.test(ruta), false, `${ruta} no puede quedar con la caché del HTML`);

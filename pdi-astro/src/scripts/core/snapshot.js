@@ -17,6 +17,7 @@
 // ===========================================================================
 
 import {
+  CLAVES_DATOS,
   PREFIJO_CACHE,
   VERSION_DATOS,
   alcanceActual,
@@ -95,6 +96,7 @@ export function leerSnapshot() {
 /** Borra la copia al cambiar de usuario o cerrar sesión. */
 export function limpiarSnapshot() {
   removerItemStorage(CLAVE_SNAPSHOT);
+  for (const clave of CLAVES_DATOS) removerItemStorage(clave);
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const clave = localStorage.key(i);

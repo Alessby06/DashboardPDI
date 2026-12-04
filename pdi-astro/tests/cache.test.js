@@ -2,6 +2,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  CLAVES_DATOS,
   TTL,
   VERSION_DATOS,
   guardarCache,
@@ -31,6 +32,20 @@ beforeEach(() => {
   local.setItem('pdi_usuario_login', 'admin');
   local.setItem('pdi_active_role', 'admin');
   local.setItem('pdi_usuario_sedes', '[]');
+});
+
+test('limpiarSnapshot borra los espejos que vivían fuera del prefijo', async () => {
+  const { limpiarSnapshot } = await import('../src/scripts/core/snapshot.js');
+  for (const clave of CLAVES_DATOS) localStorage.setItem(clave, '{"v":5}');
+  sessionStorage.setItem('pdi_cache_v1:expediente:persona:1', '{}');
+
+  limpiarSnapshot();
+
+  for (const clave of CLAVES_DATOS) {
+    assert.equal(localStorage.getItem(clave), null, `${clave} quedó viva tras limpiar`);
+  }
+  assert.equal(sessionStorage.getItem('pdi_cache_v1:expediente:persona:1'), null);
+  assert.equal(localStorage.getItem('pdi_usuario_login'), 'admin', 'la sesión no es caché');
 });
 
 test('guarda y lee una copia con el alcance actual', () => {

@@ -33,6 +33,26 @@ const CLAVES = {
   sedes: "pdi_usuario_sedes",
 };
 
+/**
+ * Espejos de datos que no usan el prefijo de cachés: hojas A5/A6, JAC, BTF,
+ * repostería y colaboradores. Se registran aquí para que limpiar caché borre
+ * también lo que vivía fuera de `pdi_cache_v1:`. No incluye sesión, tema,
+ * preferencias ni la cola de auditoría pendiente: esos no son caché.
+ */
+export const CLAVES_DATOS = [
+  "pdi_colaboradores_data",
+  "pdi_acciones_educativas",
+  "pdi_monitoreos_educativos",
+  "pdi_seguimientos_educativos",
+  "pdi_monitoreo_reparto_di",
+  "pdi_capacitaciones_voluntarias_di",
+  "pdi_sesiones_familias_di",
+  "pdi_campanas_salud_cred_di",
+  "pdi_encuentros_jac",
+  "pdi_talleres_btf",
+  "pdi_talleres_reposteria",
+];
+
 /** TTL por familia, en milisegundos. La vista y la precarga usan el mismo. */
 export const TTL = {
   bitacora: 10 * 60 * 1000,
