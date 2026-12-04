@@ -30,7 +30,7 @@
 .colab-view-tabs {
   display: flex;
   gap: 8px;
-  margin: 0 0 16px 0;
+  margin: -16px 0 -8px 0;
   flex-wrap: wrap;
 }
 
