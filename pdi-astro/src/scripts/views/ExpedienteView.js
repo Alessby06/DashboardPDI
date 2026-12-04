@@ -2792,7 +2792,7 @@ export const ExpedienteView = {
 
     // Folio y Cabecera
     setTxt("a1FolioCodigo", b.codigo || "No registrado");
-    setTxt("a1FolioFecha", b.fechaIngreso || (b.createdAt ? new Date(b.createdAt).toLocaleDateString("es-PE") : "No registrada"));
+    setTxt("a1FolioFecha", b.fechaIngreso || b.creadoEl || "No registrada");
     setTxt("a1FolioSede", b.sede ? `Sede ${b.sede}` : "Sin sede");
 
     // Franja Superior
