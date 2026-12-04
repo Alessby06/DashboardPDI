@@ -58,3 +58,9 @@ Guides:
 - **Integración explícita.** Al terminar, cada sesión informa archivos modificados, pruebas ejecutadas y limitaciones. El integrador revisa los diffs y combina solo los hunks asignados. Los cambios de un worktree no aparecen en el checkout canónico ni en su `localhost` hasta integrarlos.
 - **Checkpoints.** Cierra cada lote lógico con un diff revisable. Un commit facilita recuperar cambios, pero no es un bloqueo ni sustituye la asignación de archivos.
 - **Servidores aislados.** Un servidor por checkout y puerto. Los worktrees usan puertos y cachés propios; nunca compartas `node_modules/.vite` entre worktrees.
+
+## Verificación visual con Playwright al terminar
+
+- **Obligatoria al cerrar cualquier cambio visible o interactivo.** Antes de dar por terminado un trabajo, ejecuta Playwright sobre la página o flujo afectado, toma capturas de pantalla e inspecciónalas visualmente (no te limites a códigos de salida o conteos de nodos).
+- **Criterio estricto, cero complacencia.** Evalúa con ojo crítico si el cambio realmente resuelve el problema y si no dejó nada roto (alineación, truncamientos, estados residuales tras navegación SPA, consola sin errores ni regresiones en vistas vecinas).
+- **Iterar y reportar ajustes.** Si en la inspección visual detectas cualquier detalle defectuoso o incompleto, corrígelo y vuelve a verificar con Playwright antes de responder. Al finalizar, indica explícitamente qué ajustes realizaste tras la revisión visual (o si pasó limpio a la primera).
