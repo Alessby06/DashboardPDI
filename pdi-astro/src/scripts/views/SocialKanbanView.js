@@ -2546,7 +2546,7 @@ export const SocialKanbanView = {
           </div>
 
           <div class="auth-filter-dropdown" id="authFilterDropdown">
-            <button type="button" class="btn-filter-toggle${countFiltros ? ' has-filters' : ''}" id="btnAuthFiltros"
+            <button type="button" class="btn-action audit-filter-btn${countFiltros ? ' has-filters' : ''}" id="btnAuthFiltros"
               aria-haspopup="true" aria-expanded="false" aria-controls="menuAuthFiltros">
               ${iconHtml('accion.filtrar', { size: 15 })}
               <span>Filtros</span>
