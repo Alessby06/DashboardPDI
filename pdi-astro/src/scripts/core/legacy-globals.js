@@ -155,7 +155,7 @@ window.openModalExportGeneric = (config) => {
   if (titleEl && config.title) titleEl.textContent = config.title;
   if (subEl && config.subtitle) subEl.textContent = config.subtitle;
   if (descEl && config.description) descEl.innerHTML = config.description;
-  if (legalEl && config.legal) legalEl.textContent = config.legal;
+  if (legalEl) legalEl.textContent = config.legal || 'Uso interno';
 
   if (badgeEl) badgeEl.textContent = `${count} ${config.unit || "registros"}`;
 
@@ -181,87 +181,88 @@ window.openModalExportGeneric = (config) => {
   }
 };
 
+/** Puente único: todas las exportaciones pasan por el modelo global. */
+function exportarCon(config, generar) {
+  window.PDI?.Exportar?.solicitar({
+    ...config,
+    generar: () => {
+      if (typeof generar !== 'function') throw new Error('Exportador no disponible');
+      return generar();
+    },
+  });
+}
+
 window.openModalExportAudit = () => {
   const av = window.PDI?.AuditView || window.PDI?.DashboardView;
   const logs = av?._filteredAuditLogs || av?._currentAuditLogs || (window.PDI?.AuditModel?.getAll ? window.PDI.AuditModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga de Bitácora de Auditoría",
-    subtitle: "Confirmación de generación de reporte forense",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la trazabilidad completa de eventos registrados.`,
-    count: logs.length,
-    unit: "eventos",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportAuditCSV?.(logs);
-    }
-  });
+  exportarCon({
+    id: 'auditoria',
+    titulo: 'Exportar bitácora de auditoría',
+    subtitulo: 'Confirmación de generación de reporte forense',
+    descripcion: 'Se generará un archivo CSV con la trazabilidad completa de los eventos registrados.',
+    unidad: 'eventos',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: logs,
+  }, () => window.PDI?.AppController?.exportAuditCSV?.(logs));
 };
 
 window.openModalExportPadron = () => {
   const bv = window.PDI?.BeneficiariosView;
   const list = bv?._filteredBeneficiarios || (window.PDI?.BeneficiarioModel?.getAll ? window.PDI.BeneficiarioModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga del Padrón de Usuarios",
-    subtitle: "Consolidado institucional del Padrón Único de Usuarios",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la identidad central, escolaridad, tamizajes y servicios activos de los usuarios. El archivo se descargará como <strong style="font-family: var(--mono-font);">padron_pdi_usuarios_2026.csv</strong>.`,
-    count: list.length,
-    unit: "usuarios",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportCSV?.(list);
-    }
-  });
+  exportarCon({
+    id: 'padron',
+    titulo: 'Exportar padrón de usuarios',
+    subtitulo: 'Consolidado institucional del Padrón Único de Usuarios',
+    descripcion: 'Se generará un archivo CSV con la identidad, escolaridad, tamizajes y servicios de los usuarios visibles.',
+    unidad: 'usuarios',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportCSV?.(list));
 };
 
 window.openModalExportVoluntarios = () => {
   const vv = window.PDI?.VoluntariadosView;
   const list = vv?._filteredList || (window.PDI?.VoluntarioModel?.getAll ? window.PDI.VoluntarioModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga del Padrón de Voluntariados",
-    subtitle: "Consolidado oficial de personal comunitario y promotoras",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la asignación territorial, capacitaciones oficiales y rol de voluntarias.`,
-    count: list.length,
-    unit: "voluntarias",
-    legal: "Ley N.° 28238 / Ley N.° 29733",
-    onConfirm: () => {
-      if (typeof vv?.exportCSV === "function") {
-        vv.exportCSV(list);
-      } else if (typeof window.exportVoluntariosCSV === "function") {
-        window.exportVoluntariosCSV();
-      }
-    }
+  exportarCon({
+    id: 'voluntariados',
+    titulo: 'Exportar padrón de voluntariados',
+    subtitulo: 'Consolidado oficial de personal comunitario y promotoras',
+    descripcion: 'Se generará un archivo CSV con la asignación territorial, capacitaciones y rol de las voluntarias visibles.',
+    unidad: 'voluntarias',
+    legal: 'Ley N.° 28238 / Ley N.° 29733',
+    datos: list,
+  }, () => {
+    const fn = window.PDI?.VoluntariadosView?.exportCSV;
+    if (typeof fn === 'function') return fn.call(window.PDI.VoluntariadosView, list);
+    return window.exportVoluntariosCSV?.();
   });
 };
 
 window.openModalExportDashboard = () => {
   const list = window.PDI?.BeneficiarioModel?.getAll ? window.PDI.BeneficiarioModel.getAll() : [];
-  window.openModalExportGeneric({
-    title: "Descarga de Informe Consolidado",
-    subtitle: "Reporte general operativo del Programa de Desarrollo Integral",
-    description: `Se generará un consolidado oficial en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con el padrón general de usuarios y métricas clave.`,
-    count: list.length,
-    unit: "registros consolidados",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportCSV?.(list);
-    }
-  });
+  exportarCon({
+    id: 'dashboard-parte',
+    titulo: 'Exportar informe consolidado',
+    subtitulo: 'Reporte general operativo del Programa de Desarrollo Integral',
+    descripcion: 'Se generará un archivo CSV con el padrón general de usuarios y las métricas clave.',
+    unidad: 'registros',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportCSV?.(list));
 };
 
 window.openModalExportSalud = () => {
   const sv = window.PDI?.SaludCredView;
   const list = sv?._filteredBeneficiarios || (window.PDI?.BeneficiarioModel?.getAll ? window.PDI.BeneficiarioModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga del Reporte CRED",
-    subtitle: "Control antropométrico y tamizaje de anemia",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con el dosaje de hemoglobina, el semáforo de anemia y la suplementación ferrosa de los usuarios.`,
-    count: list.length,
-    unit: "evaluaciones",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportSaludCSV?.(list);
-    }
-  });
+  exportarCon({
+    id: 'salud',
+    titulo: 'Exportar reporte CRED',
+    subtitulo: 'Control antropométrico y tamizaje de anemia',
+    descripcion: 'Se generará un archivo CSV con el dosaje de hemoglobina, el semáforo de anemia y la suplementación de los usuarios visibles.',
+    unidad: 'evaluaciones',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportSaludCSV?.(list));
 };
 
 window.openModalExportEducativo = () => {
@@ -271,50 +272,45 @@ window.openModalExportEducativo = () => {
   const mapa = datos.mapa || {};
   const sedeTexto = meta.sede ? ` · ${meta.sede}` : "";
   const diaTexto = meta.dia ? ` · ${meta.dia}` : "";
-  window.openModalExportGeneric({
-    title: "Descarga de la Jornada de Asistencia",
-    subtitle: "Consolidado de la Casita del Saber",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la asistencia marcada, el motivo de las faltas justificadas y la ración de la jornada seleccionada${sedeTexto}${diaTexto}.`,
-    count: list.length,
-    unit: "usuarios",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportCasitasCSV?.(list, mapa, meta);
-    }
-  });
+  exportarCon({
+    id: 'educativo',
+    titulo: 'Exportar jornada de asistencia',
+    subtitulo: 'Consolidado de la Casita del Saber',
+    descripcion: `Se generará un archivo CSV con la asistencia, las faltas justificadas y la ración de la jornada${sedeTexto}${diaTexto}.`,
+    unidad: 'usuarios',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportCasitasCSV?.(list, mapa, meta));
 };
 
 window.openModalExportSocial = () => {
   const sv = window.PDI?.SocialKanbanView;
   const list = sv?._filteredCasos || (window.PDI?.CasoSocialModel?.getAll ? window.PDI.CasoSocialModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga de la Bandeja ASP",
-    subtitle: "Derivaciones del Área Social Pastoral",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la etapa, la urgencia, el puntaje de vulnerabilidad y la situación encontrada de cada caso social.`,
-    count: list.length,
-    unit: "casos",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportCasosSocialesCSV?.(list);
-    }
-  });
+  exportarCon({
+    id: 'social',
+    titulo: 'Exportar bandeja ASP',
+    subtitulo: 'Derivaciones del Área Social Pastoral',
+    descripcion: 'Se generará un archivo CSV con la etapa, urgencia, vulnerabilidad y situación de cada caso visible.',
+    unidad: 'casos',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportCasosSocialesCSV?.(list));
 };
 
 window.openModalExportSedes = () => {
   const sv = window.PDI?.SedesView;
   const list = sv?._filteredSedes || (window.PDI?.SedeModel?.getAll ? window.PDI.SedeModel.getAll() : []);
-  window.openModalExportGeneric({
-    title: "Descarga del Directorio Territorial",
-    subtitle: "Sedes, iglesias aliadas y personal en campo",
-    description: `Se generará un archivo consolidado en formato <strong style="font-family: var(--mono-font); color: var(--text-brand);">.CSV</strong> con la dirección, el aforo, la ocupación y los datos de contacto de cada sede.`,
-    count: list.length,
-    unit: "sedes",
-    legal: "Ley N.° 29733 (Datos Personales)",
-    onConfirm: () => {
-      window.PDI?.AppController?.exportSedesCSV?.(list);
-    }
-  });
+  exportarCon({
+    id: 'sedes',
+    titulo: 'Exportar directorio territorial',
+    subtitulo: 'Sedes, iglesias aliadas y personal en campo',
+    descripcion: 'Se generará un archivo CSV con la dirección, aforo, ocupación y contacto de las sedes visibles.',
+    unidad: 'sedes',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: list,
+  }, () => window.PDI?.AppController?.exportSedesCSV?.(list));
 };
+
 
 window.closeModalExportAudit = () => {
   const modal = document.getElementById("modalConfirmExportAudit");

@@ -746,10 +746,6 @@ export const AccionesNutricionalesView = {
   // --- EXPORTACIONES A CSV ---
   exportarMonitoreoCSV() {
     const lista = AccionNutricionalModel.getAllMonitoreos();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay registros de monitoreo para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Modalidad', 'Estrategia', 'Incidente Alimentos', 'Sobraron Raciones', 'Inadecuada Manipulacion', 'Alimentos Piso', 'Ambiente Sucio', 'Familias Orientadas', 'Observaciones', 'Facilitadora'];
     const rows = lista.map(i => [
       i.id, i.fecha, i.sede, i.distrito, i.modalidad, i.estrategia,
@@ -760,53 +756,73 @@ export const AccionesNutricionalesView = {
       i.observacionesItems?.ambienteSucio ? 'SÍ' : 'NO',
       i.familiasOrientadas, i.observacionesDetalle, i.facilitadora,
     ]);
-    CsvExporter._descargar(`Monitoreo_Reparto_Inocuidad_DI_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de monitoreo de reparto descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'salud-monitoreo',
+      boton: document.getElementById('btnExportMonitoreoRepartoCSV'),
+      titulo: 'Exportar monitoreo de reparto',
+      subtitulo: 'Inocuidad alimentaria',
+      descripcion: 'Se generará un archivo CSV con los monitoreos de reparto registrados.',
+      unidad: 'monitoreos',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`monitoreo_reparto_inocuidad_di_${hoyISO()}.csv`, headers, rows),
+    });
   },
 
   exportarCapacitacionesCSV() {
     const lista = AccionNutricionalModel.getAllCapacitaciones();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay capacitaciones registradas para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Tematicas', 'Participantes', 'Asistentes', 'Lugares Participantes', 'Canastas Donadas', 'Observaciones', 'Responsable'];
     const rows = lista.map(i => [
       i.id, i.fecha, i.sede, i.distrito, (i.tematicas || []).join('; '),
       i.participantes, i.asistentesNombres, i.lugaresParticipantes, i.canastas, i.observaciones, i.creadoPor,
     ]);
-    CsvExporter._descargar(`Capacitaciones_Voluntarias_DI_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de capacitaciones a voluntarias descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'salud-capacitaciones',
+      boton: document.getElementById('btnExportCapacitacionesCSV'),
+      titulo: 'Exportar capacitaciones a voluntarias',
+      subtitulo: 'Servicio Alimentario',
+      descripcion: 'Se generará un archivo CSV con las capacitaciones registradas.',
+      unidad: 'capacitaciones',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`capacitaciones_voluntarias_di_${hoyISO()}.csv`, headers, rows),
+    });
   },
 
   exportarSesionesFamiliasCSV() {
     const lista = AccionNutricionalModel.getAllSesionesFamilias();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay sesiones registradas para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Modalidad', 'Estrategia', 'Tematicas', 'Adultos', 'Ninos', 'Canastas', 'Observaciones', 'Facilitadora'];
     const rows = lista.map(i => [
       i.id, i.fecha, i.sede, i.distrito, i.modalidad, i.estrategia,
       (i.tematicas || []).join('; '), i.participantesAdultos, i.participantesNinos, i.canastas, i.observaciones, i.facilitadora,
     ]);
-    CsvExporter._descargar(`Sesiones_Educativas_Familias_DI_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de sesiones a familias descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'salud-sesiones',
+      boton: document.getElementById('btnExportSesionesFamiliasCSV'),
+      titulo: 'Exportar sesiones educativas',
+      subtitulo: 'Sesiones con familias',
+      descripcion: 'Se generará un archivo CSV con las sesiones educativas registradas.',
+      unidad: 'sesiones',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`sesiones_educativas_familias_di_${hoyISO()}.csv`, headers, rows),
+    });
   },
 
   exportarCampanasSaludCSV() {
     const lista = AccionNutricionalModel.getAllCampanasSalud();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay atenciones de campañas para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Establecimiento Salud', 'Usuario', 'Resultado Hb', 'Intervenciones', 'Observaciones', 'Responsable'];
     const rows = lista.map(i => [
       i.id, i.fecha, i.sede, i.distrito, i.establecimientoSalud, i.beneficiarioNombre,
       i.resultadoHb, (i.intervenciones || []).join('; '), i.observaciones, i.creadoPor,
     ]);
-    CsvExporter._descargar(`Campanas_Integrales_Salud_CRED_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de campañas integrales de salud descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'salud-campanas',
+      boton: document.getElementById('btnExportCampanasSaludCSV'),
+      titulo: 'Exportar campañas de salud',
+      subtitulo: 'Campañas integrales CRED',
+      descripcion: 'Se generará un archivo CSV con las atenciones de campañas registradas.',
+      unidad: 'atenciones',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`campanas_integrales_salud_cred_${hoyISO()}.csv`, headers, rows),
+    });
   },
 };
 

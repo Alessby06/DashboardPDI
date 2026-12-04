@@ -18,6 +18,7 @@ import { OPCIONES_VOLUNTARIADO, SERVICIOS_VOLUNTARIADO, claseAvatarServicio, cla
 import { SEDES_POR_DISTRITO, etiquetaSede } from '../core/catalogos.js';
 import { SedeModel } from '../models/SedeModel.js';
 import { contarOpciones } from "../utils/FacetCounts.js";
+import { CsvExporter } from '../utils/CsvExporter.js';
 import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
@@ -1446,38 +1447,72 @@ export const VoluntariadosView = {
   exportCSV() {
     const list = (this._filteredList && this._filteredList.length > 0) ? this._filteredList : VoluntarioModel.getAll();
     if (list.length === 0) {
-      ToastView.show("Sin Registros", "No hay registros de voluntariados para exportar.", "warning");
-      return;
+      ToastView.show("Sin datos para exportar", "No hay voluntariados en esta vista.", "warning");
+      return "";
     }
 
     const headers = ["Código", "Nombres", "Apellidos", "DNI", "Celular", "Edad", "Distrito", "Sede Asignada", "Servicio", "Rol", "Estrategia", "Capacitaciones", "Estado"];
     const rows = list.map(v => [
-      `"${v.codigo}"`,
-      `"${v.nombres}"`,
-      `"${v.apellidos}"`,
-      `"${v.dni}"`,
-      `"${v.celular}"`,
+      v.codigo,
+      v.nombres,
+      v.apellidos,
+      v.dni,
+      v.celular,
       v.edad,
-      `"${v.distrito}"`,
-      `"${v.sedeAsignada}"`,
-      `"${v.servicio}"`,
-      `"${v.rol}"`,
-      `"${v.estrategia}"`,
-      `"${SesionModel.tematicasDeVoluntario(v.codigo).join('; ')}"`,
-      `"${v.estado}"`
+      v.distrito,
+      v.sedeAsignada,
+      v.servicio,
+      v.rol,
+      v.estrategia,
+      SesionModel.tematicasDeVoluntario(v.codigo).join('; '),
+      v.estado
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Padron_Voluntariados_PDI_Johannes_Gutenberg_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    return CsvExporter.descargar(
+      `padron_voluntariados_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
+  },
 
+  // Exportar sesiones de capacitación (mismo registro que Salud)
+  exportarSesionesCSV() {
+    const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
+    const headers = ["Fecha", "Sede", "Distrito", "Tematicas", "Facilitador", "Asistentes", "Canastas"];
+    const rows = sesiones.map((sesion) => {
+      const asistentes = (sesion.asistentes || [])
+        .map((a) => this._nombreVoluntario(a.codigo))
+        .filter(Boolean);
+      const texto = asistentes.length
+        ? asistentes.join(', ')
+        : (Number(sesion.participantesAdultos)
+          ? `${Number(sesion.participantesAdultos)} participante(s) sin detalle nominal`
+          : 'Sin asistentes registrados');
+      return [
+        this._fechaCorta(sesion.fecha),
+        sesion.sede || "",
+        sesion.distrito || "",
+        sesion.tematica || "",
+        sesion.facilitadorNombre || "",
+        texto,
+        Number(sesion.canastasDonadas) || 0,
+      ];
+    });
+
+    return window.PDI?.Exportar?.solicitar({
+      id: "voluntariados-sesiones",
+      boton: document.getElementById("btnExportSesionesCSV"),
+      titulo: "Exportar sesiones de capacitación",
+      subtitulo: "Sesiones A6 compartidas con el servicio alimentario",
+      descripcion: "Se generará un archivo CSV con las sesiones, asistentes y canastas registradas.",
+      unidad: "sesiones",
+      datos: sesiones,
+      generar: () => CsvExporter.descargar(
+        `sesiones_capacitacion_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        rows,
+      ),
+    });
   },
 
   // Helpers

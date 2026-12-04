@@ -15,6 +15,7 @@ import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
 import { distritoDeSede } from '../core/catalogos.js';
+import { CsvExporter } from '../utils/CsvExporter.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -43,22 +44,6 @@ function cerrarDrawer(id) {
     focoAntesDrawer.focus({ preventScroll: true });
   }
   focoAntesDrawer = null;
-}
-
-function descargarCsv(nombre, filas) {
-  if (!Array.isArray(filas) || !filas.length) return false;
-  const celda = (valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`;
-  const contenido = filas.map((fila) => fila.map(celda).join(',')).join('\r\n');
-  const blob = new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
 }
 
 function edadDe(beneficiario) {
@@ -542,12 +527,21 @@ export const EncuentrosJacView = {
   exportarReporte() {
     const filas = this._reporteJacFilas || [];
     if (filas.length <= 1) {
-      ToastView.show('Sin datos', 'No hay encuentros para exportar en ese mes.', 'warning');
+      ToastView.show('Sin datos para exportar', 'No hay encuentros JAC en ese mes.', 'warning');
       return;
     }
+    const [encabezados, ...resto] = filas;
     const mes = porId('reporteJacMes')?.value || 'reporte';
-    descargarCsv(`reporte-jac-${mes}.csv`, filas);
-    ToastView.show('CSV generado', 'La descarga del reporte JAC comenzó.', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'jac',
+      boton: porId('btnExportarReporteJac'),
+      titulo: 'Exportar reporte JAC',
+      subtitulo: `Juntos Aprendemos en Cristo · ${mes}`,
+      descripcion: 'Se generará un archivo CSV con los encuentros del mes seleccionado.',
+      unidad: 'encuentros',
+      datos: resto,
+      generar: () => CsvExporter.descargar(`reporte_jac_${mes}.csv`, encabezados, resto),
+    });
   },
 
   poblarResponsables() {

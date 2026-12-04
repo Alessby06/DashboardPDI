@@ -138,12 +138,13 @@ const OPCIONES_ORDEN_CUENTAS = [
 
         <button
           type="button"
-          class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion"
+          class="btn btn--ghost btn--icon table-export-btn export-btn"
           id="btnExportCuentasCSV"
-          aria-label="Exportar listado de cuentas filtrado"
-          title="Exportar listado de cuentas filtrado (CSV)"
+          data-export="cuentas"
+          aria-label="Exportar CSV: listado de cuentas filtrado"
+          title="Exportar CSV: listado de cuentas filtrado"
         >
-          <Icon name="accion.descargar" size={18} />
+          <Icon name="accion.descargar" size={16} />
         </button>
       </div>
 

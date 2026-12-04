@@ -65,16 +65,13 @@ test('el detalle no se pliega: las secciones quedan siempre visibles', () => {
   assert.match(cssVista, /dash-clinica-bloque/);
 });
 
-test('exportar usa el modal de descarga compartido antes de descargar', () => {
+test('exportar usa el modelo global antes de descargar', () => {
   assert.doesNotMatch(vista, /import \{ confirmar \}/);
-  const iConfirmar = vista.indexOf('window.openModalExportGeneric({');
-  const iDescarga = vista.indexOf('CsvExporter._descargar');
-  assert.ok(iConfirmar > 0 && iDescarga > iConfirmar);
-  assert.match(vista, /Descarga del Parte Diario/);
-  assert.match(vista, /corte del .+ para /);
-  assert.match(vista, /onConfirm: \(\) => this\.exportarParteDiario\(\)/);
+  assert.match(vista, /window\.PDI\?\.Exportar\?\.solicitar\(\{/);
+  assert.match(vista, /titulo: "Exportar parte diario"/);
+  assert.match(vista, /generar: \(\) => this\.exportarParteDiario\(\)/);
+  assert.match(vista, /CsvExporter\.descargar\(nombreArchivo, encabezados, filas\)/);
   assert.doesNotMatch(vista, /ToastView\.mostrar/);
-  assert.match(vista, /ToastView\.show\([^,]+,\s*"",\s*"warning"\)/);
 });
 
 test('el caret respeta movimiento reducido', () => {

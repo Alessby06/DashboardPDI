@@ -6,6 +6,7 @@ import { iconHtml } from '../../data/iconos.js';
 import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
 import { fetchBitacora } from '../core/db.js';
 import { ToastView } from './ToastView.js';
+import { CsvExporter } from '../utils/CsvExporter.js';
 import {
   ETIQUETA_SEVERIDAD,
   formatearFechaAbsoluta,
@@ -244,7 +245,23 @@ export const AuditView = {
       cerrarDrawer.addEventListener('click', () => AuditoriaDrawer.cerrar());
     }
 
-    document.getElementById('btnExportAuditCSV')?.addEventListener('click', () => void this.exportarCSV());
+    const btnExportAudit = document.getElementById('btnExportAuditCSV');
+    if (btnExportAudit && btnExportAudit.dataset.exportBound !== '1') {
+      btnExportAudit.dataset.exportBound = '1';
+      btnExportAudit.addEventListener('click', () => {
+        window.PDI?.Exportar?.solicitar({
+          id: 'auditoria',
+          boton: btnExportAudit,
+          titulo: 'Exportar bitácora de auditoría',
+          subtitulo: 'Confirmación de generación de reporte forense',
+          descripcion: 'Se generará un archivo CSV con la trazabilidad de los eventos filtrados.',
+          unidad: 'eventos',
+          legal: 'Ley N.° 29733 (Datos Personales)',
+          contar: () => this._total,
+          generar: () => this.exportarCSV(),
+        });
+      });
+    }
 
     this._sortMenu = initSortMenu({
       id: 'AuditoriaSort',
@@ -760,56 +777,44 @@ export const AuditView = {
   // --- Exportación ----------------------------------------------------------
 
   async exportarCSV() {
-    const boton = document.getElementById('btnExportAuditCSV');
-    if (boton) boton.disabled = true;
-    try {
-      const filas = [];
-      let pagina = 1;
-      let total = Infinity;
-      while (filas.length < 1000 && filas.length < total) {
-        const respuesta = await fetchBitacora({
-          q: this._estado.q,
-          modulo: this._estado.modulo,
-          severidad: this._estado.severidad,
-          autor: this._estado.autor,
-          desde: this._estado.desde,
-          hasta: this._estado.hasta,
-          orden: this._estado.orden,
-          pagina,
-          tam: 50,
-        });
-        if (respuesta.error) break;
-        total = respuesta.total;
-        filas.push(...respuesta.logs);
-        if (!respuesta.logs.length) break;
-        pagina += 1;
-      }
-
-      const encabezado = ['Fecha', 'Título', 'Módulo', 'Severidad', 'Autor', 'Usuario', 'Rol', 'Entidad', 'Resumen'];
-      const lineas = [encabezado, ...filas.map((e) => [
-        formatearFechaAbsoluta(e.iso),
-        e.titulo,
-        e.modulo,
-        ETIQUETA_SEVERIDAD[e.severidad] || '',
-        e.autor.nombre,
-        e.autor.usuario,
-        e.autor.rol,
-        e.entidad.etiqueta,
-        e.resumen,
-      ])].map((fila) => fila.map((valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-
-      const blob = new Blob([`\uFEFF${lineas}`], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `auditoria-${hoyLima()}.csv`;
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      URL.revokeObjectURL(url);
-    } finally {
-      if (boton) boton.disabled = false;
+    const filas = [];
+    let pagina = 1;
+    let total = Infinity;
+    while (filas.length < 1000 && filas.length < total) {
+      const respuesta = await fetchBitacora({
+        q: this._estado.q,
+        modulo: this._estado.modulo,
+        severidad: this._estado.severidad,
+        autor: this._estado.autor,
+        desde: this._estado.desde,
+        hasta: this._estado.hasta,
+        orden: this._estado.orden,
+        pagina,
+        tam: 50,
+      });
+      if (respuesta.error) break;
+      total = respuesta.total;
+      filas.push(...respuesta.logs);
+      if (!respuesta.logs.length) break;
+      pagina += 1;
     }
+
+    if (!filas.length) throw new Error('No se pudo cargar la bitácora.');
+
+    const encabezados = ['Fecha', 'Título', 'Módulo', 'Severidad', 'Autor', 'Usuario', 'Rol', 'Entidad', 'Resumen'];
+    const cuerpo = filas.map((e) => [
+      formatearFechaAbsoluta(e.iso),
+      e.titulo,
+      e.modulo,
+      ETIQUETA_SEVERIDAD[e.severidad] || '',
+      e.autor.nombre,
+      e.autor.usuario,
+      e.autor.rol,
+      e.entidad.etiqueta,
+      e.resumen,
+    ]);
+
+    return CsvExporter.descargar(`auditoria_${hoyLima()}.csv`, encabezados, cuerpo);
   },
 };
 

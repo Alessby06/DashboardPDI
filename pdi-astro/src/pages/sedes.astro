@@ -88,10 +88,11 @@ const OPCIONES_ORDEN_SEDES = [
                       />
               </FilterPanel>
 
-              <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportSedesCSV"
+              <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportSedesCSV"
+                data-export="sedes"
                 data-pdi-on="click" data-pdi-h="h145"
-                aria-label="Descargar el directorio de sedes filtrado" title="Descargar el directorio filtrado">
-                <Icon name="accion.descargar" size={18} />
+                aria-label="Exportar CSV: directorio de sedes filtrado" title="Exportar CSV: directorio de sedes filtrado">
+                <Icon name="accion.descargar" size={16} />
               </button>
             </div>
 

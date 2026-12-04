@@ -1,25 +1,15 @@
-// Utilidad: Exportador Tabular de Datos CSV
-//
-// Todos los valores salen entrecomillados y con las comillas dobles internas
-// duplicadas (RFC 4180). Los nombres, las direcciones y los detalles de
-// operacion pueden traerlas, y una comilla suelta desplazaba las columnas.
-// El BOM inicial y el CRLF final son para que Excel abra el archivo en
-// espanol sin pedir la codificacion ni pegar todas las filas en una sola.
-export const CsvExporter = {
-  /** Envuelve un valor en comillas y duplica las comillas internas. */
-  _celda(valor) {
-    if (valor === null || valor === undefined) return '""';
-    return `"${String(valor).replace(/"/g, '""')}"`;
-  },
+// ===========================================================================
+//  Utilidad: Exportador Tabular de Datos CSV
+// ===========================================================================
+//  El formato (BOM, punto y coma, comillas, CRLF) vive en utils/exportacion.js.
+//  Aquí solo se decide qué columnas lleva cada reporte y se dispara la descarga.
+// ===========================================================================
+import { construirCsv } from './exportacion.js';
 
+export const CsvExporter = {
   /** Compone las filas y dispara la descarga del archivo. */
   _descargar(nombreArchivo, encabezados, filas) {
-    const lineas = [
-      encabezados.map(h => this._celda(h)).join(","),
-      ...filas.map(fila => fila.map(c => this._celda(c)).join(","))
-    ];
-
-    const blob = new Blob(["\uFEFF" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([construirCsv(encabezados, filas)], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -28,6 +18,12 @@ export const CsvExporter = {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    return nombreArchivo;
+  },
+
+  /** Alias pública para los reportes que arman sus propias columnas. */
+  descargar(nombreArchivo, encabezados, filas) {
+    return this._descargar(nombreArchivo, encabezados, filas);
   },
 
   /** Padron de Beneficiarios (Padron). */
@@ -39,7 +35,7 @@ export const CsvExporter = {
       Array.isArray(b.servicios) ? b.servicios.join("; ") : "",
       b.seguro, b.hb, b.anemia, b.vulnerabilidad
     ]);
-    this._descargar("padron_pdi_usuarios_2026.csv", encabezados, filas);
+    return this._descargar("padron_pdi_usuarios_2026.csv", encabezados, filas);
   },
 
   /** Bitacora de Auditoria. */
@@ -61,7 +57,7 @@ export const CsvExporter = {
       l.detail || "",
       l.diff ? JSON.stringify(l.diff) : ""
     ]);
-    this._descargar("bitacora_auditoria_pdi_ley29733.csv", encabezados, filas);
+    return this._descargar("bitacora_auditoria_pdi_ley29733.csv", encabezados, filas);
   },
 
   /** Control antropometrico CRED (Salud y Nutricion). */
@@ -73,7 +69,7 @@ export const CsvExporter = {
       b.anemia && b.anemia !== "Normal" ? "Sulfato Ferroso 1 dosis/dia" : "Dieta Preventiva",
       b.seguro
     ]);
-    this._descargar("padron_salud_cred_pdi.csv", encabezados, filas);
+    return this._descargar("padron_salud_cred_pdi.csv", encabezados, filas);
   },
 
   /** Asistencia de una jornada de la Casita del Saber (Educativo).
@@ -114,7 +110,7 @@ export const CsvExporter = {
     const partes = ["asistencia_casita"];
     if (meta.sede) partes.push(slug(meta.sede));
     if (meta.dia) partes.push(meta.dia);
-    this._descargar(`${partes.join("_")}.csv`, encabezados, filas);
+    return this._descargar(`${partes.join("_")}.csv`, encabezados, filas);
   },
 
   /** Bandeja de derivaciones del Area Social Pastoral (Social). */
@@ -138,7 +134,7 @@ export const CsvExporter = {
         c.situacionEncontrada || c.detalle, c.accionesPrevias
       ];
     });
-    this._descargar("casos_sociales_asp_pdi.csv", encabezados, filas);
+    return this._descargar("casos_sociales_asp_pdi.csv", encabezados, filas);
   },
 
   /** Directorio territorial de Sedes e Iglesias. */
@@ -149,7 +145,7 @@ export const CsvExporter = {
       s.facilitadora, s.facilitadoraCargo, s.facilitadoraTel, s.aforoMax, s.ninosInscritos, s.porcentajeOcupacion,
       Array.isArray(s.servicios) ? s.servicios.join("; ") : ""
     ]);
-    this._descargar("directorio_sedes_pdi.csv", encabezados, filas);
+    return this._descargar("directorio_sedes_pdi.csv", encabezados, filas);
   }
 };
 

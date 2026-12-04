@@ -723,10 +723,6 @@ export const AccionesEducativasView = {
 
   exportarBibliotecaCSV() {
     const lista = this._accionesBiblioteca();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay sesiones de Biblioteca Comunitaria para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Actividad', 'NNA', 'Adultos', 'Libros', 'Observaciones', 'Mediadora'];
     const rows = lista.map(item => [
       item.id,
@@ -740,8 +736,16 @@ export const AccionesEducativasView = {
       item.observaciones || '',
       item.facilitadora || '',
     ]);
-    CsvExporter._descargar(`Biblioteca_Comunitaria_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de Biblioteca Comunitaria descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'educativo-biblioteca',
+      boton: document.getElementById('btnExportBibliotecaCSV'),
+      titulo: 'Exportar historial de biblioteca',
+      subtitulo: 'Biblioteca Comunitaria',
+      descripcion: 'Se generará un archivo CSV con las sesiones de biblioteca visibles.',
+      unidad: 'sesiones',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`biblioteca_comunitaria_${hoyISO()}.csv`, headers, rows),
+    });
   },
 
   renderTablaAcciones() {
@@ -867,10 +871,6 @@ export const AccionesEducativasView = {
 
   exportarAccionesCSV() {
     const lista = AccionEducativaModel.getAllAcciones();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay acciones registradas para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Modalidad', 'Estrategia', 'Acciones', 'Adultos', 'Niños', 'Canastas', 'Observaciones', 'Facilitadora'];
     const rows = lista.map(item => [
       item.id,
@@ -886,16 +886,20 @@ export const AccionesEducativasView = {
       item.observaciones,
       item.facilitadora,
     ]);
-    CsvExporter._descargar(`Acciones_SocioEducativas_Casita_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de acciones socio-educativas descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'educativo-acciones',
+      boton: document.getElementById('btnExportAccionesCSV'),
+      titulo: 'Exportar acciones socioeducativas',
+      subtitulo: 'Casita del Saber',
+      descripcion: 'Se generará un archivo CSV con las acciones comunitarias registradas.',
+      unidad: 'acciones',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`acciones_socioeducativas_casita_${hoyISO()}.csv`, headers, rows),
+    });
   },
 
   exportarMonitoreoCSV() {
     const lista = AccionEducativaModel.getAllMonitoreos();
-    if (!lista.length) {
-      ToastView.show('Sin datos', 'No hay monitoreos registrados para exportar', 'warning');
-      return;
-    }
     const headers = ['ID', 'Fecha', 'Sede', 'Distrito', 'Obs Espacio', 'Obs Promotora', 'Obs Usuarios', 'Obs Cuidadores', 'Detalle', 'Facilitadora'];
     const rows = lista.map(item => [
       item.id,
@@ -909,8 +913,16 @@ export const AccionesEducativasView = {
       item.observacionesDetalle,
       item.facilitadora,
     ]);
-    CsvExporter._descargar(`Monitoreo_Lugares_Atencion_Casita_${hoyISO()}.csv`, headers, rows);
-    ToastView.show('Descarga iniciada', 'Reporte CSV de monitoreo descargado', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'educativo-monitoreo',
+      boton: document.getElementById('btnExportMonitoreoCSV'),
+      titulo: 'Exportar monitoreo de lugares',
+      subtitulo: 'Casita del Saber',
+      descripcion: 'Se generará un archivo CSV con los monitoreos de espacios y atención.',
+      unidad: 'monitoreos',
+      datos: lista,
+      generar: () => CsvExporter.descargar(`monitoreo_lugares_atencion_casita_${hoyISO()}.csv`, headers, rows),
+    });
   },
 };
 

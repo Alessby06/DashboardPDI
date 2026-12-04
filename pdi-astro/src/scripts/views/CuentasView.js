@@ -20,8 +20,8 @@ import { fetchSedes } from '../core/db.js';
 import { SedeModel } from '../models/SedeModel.js';
 import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
 import { confirmar } from '../ui/confirmacion.js';
-import { confirmarDescarga } from '../ui/descargaToast.js';
 import { initSortMenu } from '../ui/SortMenu.js';
+import { CsvExporter } from '../utils/CsvExporter.js';
 
 // La lista de cuentas se cachea aparte del snapshot; su TTL vive en cache.js.
 
@@ -1705,48 +1705,48 @@ function limpiarTodosLosFiltros() {
 function exportarCsv() {
   const lista = obtenerFiltradasYOrdenadas();
   if (!lista.length) {
-    aviso('Sin registros', 'No hay cuentas en la vista actual para exportar.', 'warning');
+    aviso('Sin datos para exportar', 'No hay cuentas en esta vista.', 'warning');
     return;
   }
 
-  const celda = (valor) => {
-    let texto = String(valor ?? '');
-    if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
-    return `"${texto.replace(/"/g, '""')}"`;
+  // Las cuentas pueden empezar con =, +, - o @. Se neutralizan para que Excel
+  // no las interprete como fórmulas al abrir el CSV.
+  const seguro = (valor) => {
+    const texto = String(valor ?? '');
+    return /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
   };
+  const encabezados = ['Nombre', 'Usuario', 'Rol', 'Sedes', 'Estado', 'Correo', 'Teléfono', 'Clave pendiente', '2FA'];
+  const filas = lista.map((c) => {
+    const sedesTexto = esRolAlcanceGlobal(c.rol) || !normalizarListaSedes(c.sedes).length
+      ? 'Todas las sedes'
+      : normalizarListaSedes(c.sedes).map(nombreSede).join('; ');
+    return [
+      c.nombre,
+      `@${c.usuario}`,
+      ROLES[c.rol] || c.rol,
+      sedesTexto,
+      c.activo ? 'Activa' : 'Desactivada',
+      c.correo || '',
+      c.telefono || '',
+      c.debeCambiarClave ? 'Sí' : 'No',
+      c.totpActivo ? 'Activo' : 'No',
+    ].map(seguro);
+  });
 
-  confirmarDescarga({
+  window.PDI?.Exportar?.solicitar({
+    id: 'cuentas',
+    boton: document.getElementById('btnExportCuentasCSV'),
     titulo: 'Exportar listado de cuentas',
-    mensaje: `Se descargará un archivo CSV con ${lista.length} ${lista.length === 1 ? 'cuenta' : 'cuentas'} (sin contraseñas ni secretos).`,
-    onConfirm: () => {
-      const encabezados = ['Nombre', 'Usuario', 'Rol', 'Sedes', 'Estado', 'Correo', 'Teléfono', 'Clave pendiente', '2FA'];
-      const filas = lista.map((c) => {
-        const sedesTexto = esRolAlcanceGlobal(c.rol) || !normalizarListaSedes(c.sedes).length
-          ? 'Todas las sedes'
-          : normalizarListaSedes(c.sedes).map(nombreSede).join('; ');
-        return [
-          c.nombre,
-          `@${c.usuario}`,
-          ROLES[c.rol] || c.rol,
-          sedesTexto,
-          c.activo ? 'Activa' : 'Desactivada',
-          c.correo || '',
-          c.telefono || '',
-          c.debeCambiarClave ? 'Sí' : 'No',
-          c.totpActivo ? 'Activo' : 'No',
-        ].map(celda).join(',');
-      });
-      const csv = '\uFEFF' + [encabezados.map(celda).join(','), ...filas].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cuentas-pdi-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    },
+    subtitulo: 'Sin contraseñas ni secretos',
+    descripcion: 'Se generará un archivo CSV con las cuentas visibles, su rol, sedes y estado de acceso.',
+    unidad: 'cuentas',
+    legal: 'Ley N.° 29733 (Datos Personales)',
+    datos: lista,
+    generar: () => CsvExporter.descargar(
+      `cuentas_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      encabezados,
+      filas,
+    ),
   });
 }
 

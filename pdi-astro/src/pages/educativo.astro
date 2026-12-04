@@ -189,10 +189,11 @@ const OPCIONES_ORDEN_CASITAS = [
                       />
               </FilterPanel>
 
-              <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportEducativoCSV"
+              <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportEducativoCSV"
+                data-export="educativo"
                 data-pdi-on="click" data-pdi-h="h085"
-                aria-label="Descargar la jornada de asistencia" title="Descargar la jornada">
-                <Icon name="accion.descargar" size={18} />
+                aria-label="Exportar CSV: jornada de asistencia" title="Exportar CSV: jornada de asistencia">
+                <Icon name="accion.descargar" size={16} />
               </button>
             </div>
 
@@ -470,8 +471,10 @@ const OPCIONES_ORDEN_CASITAS = [
                     Registro consolidado de actividades grupales por sede y fecha
                   </div>
                 </div>
-                <button type="button" class="btn-action-icon table-export-btn" id="btnExportAccionesCSV" title="Descargar reporte en CSV">
-                  <Icon name="accion.descargar" size={18} />
+                <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportAccionesCSV"
+                  data-export="educativo-acciones"
+                  aria-label="Exportar CSV: acciones socioeducativas" title="Exportar CSV: acciones socioeducativas">
+                  <Icon name="accion.descargar" size={16} />
                 </button>
               </div>
 
@@ -578,8 +581,10 @@ const OPCIONES_ORDEN_CASITAS = [
                     Historial de visitas de supervisión y estado de las sedes
                   </div>
                 </div>
-                <button type="button" class="btn-action-icon table-export-btn" id="btnExportMonitoreoCSV" title="Descargar reporte en CSV">
-                  <Icon name="accion.descargar" size={18} />
+                <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportMonitoreoCSV"
+                  data-export="educativo-monitoreo"
+                  aria-label="Exportar CSV: monitoreo de lugares" title="Exportar CSV: monitoreo de lugares">
+                  <Icon name="accion.descargar" size={16} />
                 </button>
               </div>
 
@@ -730,8 +735,10 @@ const OPCIONES_ORDEN_CASITAS = [
                   Registro de sesiones de lectura, cuentacuentos y préstamo de libros por sede.
                 </div>
               </div>
-              <button type="button" class="btn-action-icon table-export-btn" id="btnExportBibliotecaCSV" title="Descargar historial de biblioteca en CSV">
-                <Icon name="accion.descargar" size={18} />
+              <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportBibliotecaCSV"
+                data-export="educativo-biblioteca"
+                aria-label="Exportar CSV: historial de biblioteca" title="Exportar CSV: historial de biblioteca">
+                <Icon name="accion.descargar" size={16} />
               </button>
             </div>
 

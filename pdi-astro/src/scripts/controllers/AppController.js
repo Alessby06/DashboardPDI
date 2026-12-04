@@ -23,37 +23,37 @@ export const AppController = {
   /** Descarga el padron en CSV (filtrado o completo). */
   exportCSV(customList) {
     const datos = customList || BeneficiarioModel.getAll();
-    CsvExporter.exportBeneficiarios(datos);
+    return CsvExporter.exportBeneficiarios(datos);
   },
 
   /** Descarga la bitacora de auditoria en CSV (filtrada o completa). */
   exportAuditCSV(customLogs) {
     const logs = customLogs || AuditModel.getAll();
-    CsvExporter.exportAuditLogs(logs);
+    return CsvExporter.exportAuditLogs(logs);
   },
 
   /** Descarga las evaluaciones CRED en CSV (filtradas o completas). */
   exportSaludCSV(customList) {
     const list = customList || BeneficiarioModel.getAll();
-    CsvExporter.exportSalud(list);
+    return CsvExporter.exportSalud(list);
   },
 
   /** Descarga el pase de asistencia de la Casita del Saber en CSV. */
   exportCasitasCSV(customList, asistenciaMap, meta) {
     const list = customList || BeneficiarioModel.getAll();
-    CsvExporter.exportCasitas(list, asistenciaMap, meta);
+    return CsvExporter.exportCasitas(list, asistenciaMap, meta);
   },
 
   /** Descarga las derivaciones del Area Social Pastoral en CSV. */
   exportCasosSocialesCSV(customList) {
     const list = customList || [];
-    CsvExporter.exportCasosSociales(list);
+    return CsvExporter.exportCasosSociales(list);
   },
 
   /** Descarga el directorio territorial de sedes en CSV. */
   exportSedesCSV(customList) {
     const list = customList || [];
-    CsvExporter.exportSedes(list);
+    return CsvExporter.exportSedes(list);
   },
 };
 

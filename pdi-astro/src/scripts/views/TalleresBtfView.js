@@ -16,6 +16,7 @@ import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
 import { distritoDeSede } from '../core/catalogos.js';
+import { CsvExporter } from '../utils/CsvExporter.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -44,22 +45,6 @@ function cerrarDrawer(id) {
     focoAntesDrawer.focus({ preventScroll: true });
   }
   focoAntesDrawer = null;
-}
-
-function descargarCsv(nombre, filas) {
-  if (!Array.isArray(filas) || !filas.length) return false;
-  const celda = (valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`;
-  const contenido = filas.map((fila) => fila.map(celda).join(',')).join('\r\n');
-  const blob = new Blob(['\ufeff' + contenido], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
 }
 
 function hoyISO() {
@@ -318,12 +303,21 @@ export const TalleresBtfView = {
   exportarReporte() {
     const filas = this._reporteBtfFilas || [];
     if (filas.length <= 1) {
-      ToastView.show('Sin datos', 'No hay sesiones para exportar en ese mes.', 'warning');
+      ToastView.show('Sin datos para exportar', 'No hay sesiones BTF en ese mes.', 'warning');
       return;
     }
+    const [encabezados, ...resto] = filas;
     const mes = porId('reporteBtfMes')?.value || 'reporte';
-    descargarCsv(`reporte-btf-${mes}.csv`, filas);
-    ToastView.show('CSV generado', 'La descarga del reporte BTF comenzó.', 'success');
+    return window.PDI?.Exportar?.solicitar({
+      id: 'btf',
+      boton: porId('btnExportarReporteBtf'),
+      titulo: 'Exportar reporte BTF',
+      subtitulo: `Buen Trato en Familia · ${mes}`,
+      descripcion: 'Se generará un archivo CSV con las sesiones del mes seleccionado.',
+      unidad: 'sesiones',
+      datos: resto,
+      generar: () => CsvExporter.descargar(`reporte_btf_${mes}.csv`, encabezados, resto),
+    });
   },
 
   renderCiclos() {

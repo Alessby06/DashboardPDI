@@ -17,6 +17,7 @@ import { iconHtml } from '../../data/iconos.js';
 import { avatarHtml } from "../utils/Avatar.js";
 import { elegirReenganche, moverFocoFueraDeModal } from "../utils/focoModal.js";
 import { coincideTamizaje } from "../utils/tamizaje.js";
+import { CsvExporter } from "../utils/CsvExporter.js";
 // Filtros del modulo CRED que viajan en la URL. Valores tomados de los
 // desplegables de salud.html.
 const FILTROS_SALUD = {
@@ -1327,15 +1328,8 @@ export const SaludCredView = {
     }
   },
 
-  /** Escapa una celda CSV (separador ';' compatible con Excel en español). */
-  _csvCelda(valor) {
-    const s = valor == null ? "" : String(valor);
-    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  },
-
   /**
-   * Exporta el historial visible del usuario como .csv (UTF-8 con BOM, punto y
-   * coma: lo abre Excel directo en es-PE). Una fila por prueba activa.
+   * Exporta el historial visible del usuario como .csv (formato único global).
    */
   exportarHistorialCsv() {
     const b = this._allBeneficiarios.find(x => x.id === this._pruebaUsuarioId)
@@ -1346,36 +1340,35 @@ export const SaludCredView = {
       : (b.hb != null ? [{ fecha: "", hb: b.hb, hbAjustada: null, peso: b.peso, talla: b.talla }] : []);
     if (regs.length === 0) {
       (window.PDI?.ToastView || ToastView).show(
-        "Sin datos", "Este usuario no tiene pruebas activas que exportar.", "info");
+        "Sin datos para exportar", "Este usuario no tiene pruebas activas.", "warning");
       return;
     }
 
-    const filas = [[
+    const encabezados = [
       "Fecha", "Hemoglobina (g/dL)", "Hb ajustada (g/dL)", "Peso (kg)", "Talla (cm)",
       "Diagnóstico MINSA", "Acción sugerida",
-    ]];
-    regs.forEach(t => {
+    ];
+    const filas = regs.map(t => {
       const calc = AnemiaCalculator.calculate(t.hb);
       const fecha = t.fecha ? new Date(t.fecha) : null;
-      filas.push([
+      return [
         fecha && !isNaN(fecha.getTime()) ? fecha.toISOString().slice(0, 10) : "",
         t.hb ?? "", t.hbAjustada ?? "", t.peso ?? "", t.talla ?? "",
         calc.label, calc.accion,
-      ]);
+      ];
     });
 
-    const csv = "\uFEFF" + filas.map(f => f.map(v => this._csvCelda(v)).join(";")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `tamizajes_${String(b.codigo || "usuario").replace(/[^\w-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 400);
+    const archivo = `tamizajes_${String(b.codigo || "usuario").replace(/[^\w-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
+    const generar = () => CsvExporter.descargar(archivo, encabezados, filas);
 
-
+    const exportador = window.PDI?.Exportar;
+    if (exportador?.ejecutar) {
+      return exportador.ejecutar({
+        boton: document.querySelector('[data-export="salud-historial"]'),
+        generar,
+      });
+    }
+    return generar();
   },
 
   /**

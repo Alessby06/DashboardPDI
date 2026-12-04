@@ -1005,7 +1005,9 @@
       flex-wrap: wrap;
     }
 
+    .download-toast-actions .btn,
     .download-toast-actions .btn-action,
+    .toast-confirmacion-actions .btn,
     .toast-confirmacion-actions .btn-action {
       min-height: 34px;
       padding: 0 14px;

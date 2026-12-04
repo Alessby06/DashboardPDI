@@ -39,7 +39,7 @@ export function confirmarDescarga({ titulo = "Descargar reporte", mensaje = "", 
     confirmarModal({
       titulo,
       mensaje,
-      confirmar: "Descargar",
+      confirmar: "Exportar CSV",
       cancelar: "Cancelar",
     }).then((ok) => (ok ? onConfirm?.() : onCancel?.()));
     return;
@@ -71,8 +71,8 @@ export function confirmarDescarga({ titulo = "Descargar reporte", mensaje = "", 
       </div>
     </div>
     <div class="download-toast-actions">
-      <button type="button" class="btn-action btn-secondary" data-cancelar>Cancelar</button>
-      <button type="button" class="btn-action primary" data-descargar>Descargar</button>
+      <button type="button" class="btn btn--secondary btn--sm" data-cancelar>Cancelar</button>
+      <button type="button" class="btn btn--primary btn--sm" data-descargar>Exportar CSV</button>
     </div>
   `;
 

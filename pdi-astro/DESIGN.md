@@ -420,6 +420,14 @@ No se usan 4, 8, 12 ni 20 px en superficies, con dos excepciones documentadas: l
 - **Micro action:** 30×30 con icono en puntero fino; con puntero grueso, 44×44. Toda acción táctil mide al menos 44 px de alto (PRODUCT.md).
 - **Hover / Focus:** fondo Hover, borde Rule Strong; foco visible con anillo de 2 px de `--border-focus` (#1b1a17 en claro; #f4efe5 en oscuro), 15,2:1 / 16,5:1. El verde no se usa para el foco.
 
+### Downloads / Exports
+- **Una sola acción:** todas las secciones usan “Exportar CSV”. Nunca “Descargar”, “Exportar” o “Descargar CSV” como variantes.
+- **Dos presentaciones permitidas:** icono solo (`.btn.btn--ghost.btn--icon.export-btn`, 38 px) en toolbars; icono + texto (`.btn.btn--secondary.export-btn`, 34/38 px) en cabeceras y modales. Nunca es la acción primaria.
+- **Un solo flujo:** contar lo visible → si no hay datos, avisar → confirmar (modal; aviso inferior en Android) → marcar el botón ocupado → generar → avisar → restaurar.
+- **Un solo formato:** UTF-8 con BOM, separador `;`, todas las celdas entrecomilladas (RFC 4180) y CRLF. Vive en `utils/exportacion.js` y `CsvExporter.descargar`.
+- **Alcance:** se exporta el conjunto filtrado/visible, no la tabla completa.
+- **Estados:** vacío “Sin datos para exportar”; éxito “Exportación lista”; error “No se pudo exportar”. El botón lleva `aria-busy` y se restaura incluso si falla.
+
 ### Inputs / Fields
 - **Style:** fondo Paper, borde Rule, radio 10, padding 10/14, 14 px. En los modales los campos van sobre Paper para dar un paso de tono frente a la Surface del diálogo.
 - **Focus (Quiet Focus):** los campos (`input`, `textarea`, `select`) nunca muestran `outline`, anillos gruesos ni halos `box-shadow` al enfocarlos con puntero o teclado (`outline: none; box-shadow: none;` en `base.css`). Como máximo, un cambio sutil de `border-color` a Rule Strong. Prohibido añadir `outline: 2px solid var(--border-focus)` en campos de entrada.

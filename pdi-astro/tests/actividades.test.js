@@ -168,7 +168,8 @@ test('los reportes tienen filtro, tabla y exportación CSV', () => {
     const src = fs.readFileSync(path.join(RAIZ, 'src', 'scripts', 'views', archivo), 'utf8');
     assert.match(src, /renderReporte/);
     assert.match(src, /exportarReporte/);
-    assert.match(src, /descargarCsv/);
+    assert.match(src, /CsvExporter\.descargar/);
+    assert.match(src, /Exportar\?\.solicitar/);
   }
   for (const panel of ['TalleresBtfPanel.astro', 'EncuentrosJacPanel.astro']) {
     const src = fs.readFileSync(path.join(RAIZ, 'src', 'components', panel), 'utf8');

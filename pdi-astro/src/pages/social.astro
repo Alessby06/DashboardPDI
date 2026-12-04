@@ -147,10 +147,11 @@ const OPCIONES_SEDE = SEDES_OPERATIVAS.map((sede) => ({ valor: sede.nombre, etiq
                       </div>
               </FilterPanel>
 
-              <button type="button" class="btn btn--ghost btn--icon" id="btnExportSocialCSV"
+              <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportSocialCSV"
+                data-export="social"
                 data-pdi-on="click" data-pdi-h="h151"
-                aria-label="Descargar la bandeja ASP filtrada" title="Descargar la bandeja filtrada">
-                <Icon name="accion.descargar" size={18} />
+                aria-label="Exportar CSV: bandeja ASP filtrada" title="Exportar CSV: bandeja ASP filtrada">
+                <Icon name="accion.descargar" size={16} />
               </button>
             </div>
 

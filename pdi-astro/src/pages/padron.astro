@@ -238,10 +238,11 @@ const OPCIONES_ORDEN_PADRON = [
                       />
               </FilterPanel>
 
-              <button type="button" class="btn-action-icon btn-audit-export-icon table-export-btn pdi-motion" id="btnExportPadronCSV"
+              <button type="button" class="btn btn--ghost btn--icon table-export-btn export-btn" id="btnExportPadronCSV"
+                data-export="padron"
                 data-pdi-on="click" data-pdi-h="h110"
-                aria-label="Descargar el padrón filtrado" title="Descargar el padrón filtrado">
-                <Icon name="accion.descargar" size={18} />
+                aria-label="Exportar CSV: padrón filtrado" title="Exportar CSV: padrón filtrado">
+                <Icon name="accion.descargar" size={16} />
               </button>
             </div>
 

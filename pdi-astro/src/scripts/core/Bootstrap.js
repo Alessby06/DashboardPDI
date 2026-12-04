@@ -37,6 +37,7 @@ import {
 } from "./db.js";
 import { guardarCache, leerCache, TTL } from "./snapshot.js";
 import { iniciarEstadoCarga } from "./LoadingState.js";
+import "../ui/exportar.js";
 
 /**
  * Deja la bitácora lista antes de que se abra Historial de Cambios.

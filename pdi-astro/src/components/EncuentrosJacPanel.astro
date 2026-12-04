@@ -314,8 +314,11 @@ const { active = false } = Astro.props;
                     </div>
                   </div>
                   <div class="modal-footer">
-                    <button type="button" class="btn-action btn-secondary" id="btnReporteJacCerrar">Cerrar</button>
-                    <button type="button" class="btn-action primary" id="btnExportarReporteJac">Exportar CSV</button>
+                    <button type="button" class="btn btn--secondary btn--sm" id="btnReporteJacCerrar">Cerrar</button>
+                    <button type="button" class="btn btn--secondary btn--sm export-btn" id="btnExportarReporteJac" data-export="jac">
+                      <Icon name="accion.descargar" size={16} />
+                      <span>Exportar CSV</span>
+                    </button>
                   </div>
                 </div>
               </div>

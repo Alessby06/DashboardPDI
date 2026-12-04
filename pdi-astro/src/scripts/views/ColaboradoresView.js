@@ -14,6 +14,7 @@ import { initSortMenu } from '../ui/SortMenu.js';
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
 import { distritoDeSede, SEDES_NOMBRES } from '../core/catalogos.js';
+import { CsvExporter } from '../utils/CsvExporter.js';
 
 const DISTRITOS = ['Comas', 'Carabayllo', 'El Agustino'];
 
@@ -360,6 +361,9 @@ export const ColaboradoresView = {
     });
 
     res = ordenarColaboradores(res, ordenActual);
+
+    // La descarga usa exactamente lo que está viendo la persona.
+    this._ultimaLista = res;
 
     this.renderChipsActivos();
     this.actualizarFacetas();
@@ -1312,10 +1316,10 @@ export const ColaboradoresView = {
   },
 
   exportCSV() {
-    const datos = ColaboradorModel.getAll();
+    const datos = this._ultimaLista?.length ? this._ultimaLista : ColaboradorModel.getAll();
     if (!datos || datos.length === 0) {
-      ToastView.show('Directorio Vacío', 'No hay colaboradores para exportar.', 'warning');
-      return;
+      ToastView.show('Sin datos para exportar', 'No hay colaboradores en esta vista.', 'warning');
+      return '';
     }
 
     const encabezados = [
@@ -1344,22 +1348,12 @@ export const ColaboradoresView = {
       c.estado
     ]);
 
-    const celda = v => `"${String(v || '').replace(/"/g, '""')}"`;
-    const lineas = [
-      encabezados.map(celda).join(','),
-      ...filas.map(f => f.map(celda).join(','))
-    ];
-
-    const blob = new Blob(['\uFEFF' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `red_territorial_colaboradores_pdi_${new Date().getFullYear()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
+    return CsvExporter.descargar(
+      `directorio_colaboradores_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      encabezados,
+      filas,
+    );
+  },
 };
 
 if (typeof window !== 'undefined') {
@@ -1372,7 +1366,23 @@ if (typeof window !== 'undefined') {
   window.editarColaborador = id => ColaboradoresView.openModalEditar(id);
   window.eliminarColaborador = id => ColaboradoresView.eliminar(id);
   window.cerrarModalColaborador = () => ColaboradoresView.cerrarModal();
-  window.exportColaboradoresCSV = () => ColaboradoresView.exportCSV();
+  window.exportColaboradoresCSV = () => {
+    const boton = document.getElementById('btnExportColabCSV');
+    const datos = ColaboradoresView._ultimaLista?.length
+      ? ColaboradoresView._ultimaLista
+      : ColaboradorModel.getAll();
+    window.PDI?.Exportar?.solicitar({
+      id: 'colaboradores',
+      boton,
+      titulo: 'Exportar directorio de colaboradores',
+      subtitulo: 'Red territorial, instituciones y roles',
+      descripcion: 'Se generará un archivo CSV con los colaboradores visibles y sus datos de contacto.',
+      unidad: 'colaboradores',
+      legal: 'Ley N.° 29733 (Datos Personales)',
+      datos,
+      generar: () => ColaboradoresView.exportCSV(),
+    });
+  };
   window.setFilterColabDistrito = d => ColaboradoresView.setFilterDistrito(d);
   window.setFilterColabEstrategia = e => ColaboradoresView.setFilterEstrategia(e);
   window.setFilterColabRol = r => ColaboradoresView.setFilterRol(r);

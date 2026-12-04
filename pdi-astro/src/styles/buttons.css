@@ -164,3 +164,14 @@
     transform: none;
   }
 }
+
+/* Descargas: un solo lenguaje visual en todas las secciones. */
+.export-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.export-btn.is-busy {
+  opacity: 0.72;
+  cursor: progress;
+}
