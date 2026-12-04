@@ -131,24 +131,30 @@ export const EncuentrosJacView = {
   _pickerTemporal: null,
 
   async init(sedeInicial = '') {
-    if (this._inicializado) {
-      this.render();
-      return;
+    const panel = document.getElementById('viewSocialJac');
+    if (this._panelEnlazado !== panel) {
+      this._panelEnlazado = panel;
+      this._boundAux = false;
     }
-    try {
-      await EncuentroJacModel.cargar();
-      await EncuentroJacModel.cargarAsistencias();
-      const migracion = await EncuentroJacModel.migrarLocales();
-      if (migracion.errores > 0) {
-        ToastView.show(
-          'Migración parcial de JAC',
-          `Se subieron ${migracion.migrados} encuentros; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
-          'warning'
-        );
+    if (!this._inicializado) {
+      let cargado = true;
+      try {
+        await EncuentroJacModel.cargar();
+        await EncuentroJacModel.cargarAsistencias();
+        const migracion = await EncuentroJacModel.migrarLocales();
+        if (migracion.errores > 0) {
+          ToastView.show(
+            'Migración parcial de JAC',
+            `Se subieron ${migracion.migrados} encuentros; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
+            'warning'
+          );
+        }
+      } catch (err) {
+        cargado = false;
+        console.warn('[EncuentrosJacView] No se pudieron cargar los encuentros:', err?.message || err);
+        ToastView.show('No se pudieron cargar los encuentros', 'Revisa la conexión e inténtalo de nuevo.', 'danger');
       }
-    } catch (err) {
-      console.warn('[EncuentrosJacView] No se pudieron cargar los encuentros:', err?.message || err);
-      ToastView.show('No se pudieron cargar los encuentros', 'Revisa la conexión e inténtalo de nuevo.', 'danger');
+      this._inicializado = cargado;
     }
     this.enlazarFormulario();
     this.enlazarAuxiliares();
@@ -171,7 +177,6 @@ export const EncuentrosJacView = {
       }
     }
     this.render();
-    this._inicializado = true;
   },
 
   /** Nombres de sede que la cuenta puede ver; null = todas. */

@@ -238,13 +238,8 @@ export const SocialKanbanView = {
     this.renderKanban();
   },
 
-  /** Abre BTF dentro de ASP; la primera vez carga sus datos. */
+  /** Abre BTF dentro de ASP. init() reengancha el DOM y solo carga datos una vez. */
   abrirBtf() {
-    if (TalleresBtfView._inicializado) {
-      TalleresBtfView.render();
-      TalleresBtfView.renderCiclos();
-      return;
-    }
     return TalleresBtfView.init();
   },
 

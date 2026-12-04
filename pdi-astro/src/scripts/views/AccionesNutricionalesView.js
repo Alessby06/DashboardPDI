@@ -187,8 +187,7 @@ export const AccionesNutricionalesView = {
       TalleresReposteriaView.poblarDatalists();
       TalleresReposteriaView.render();
     } else if (tab === 'jac') {
-      if (EncuentrosJacView._inicializado) EncuentrosJacView.render();
-      else void EncuentrosJacView.init();
+      void EncuentrosJacView.init();
     }
 
     const TITULOS = {

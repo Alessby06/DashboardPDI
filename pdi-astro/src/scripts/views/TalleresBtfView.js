@@ -135,26 +135,31 @@ export const TalleresBtfView = {
   _pickerTemporal: null,
 
   async init() {
-    if (this._inicializado) {
-      this.render();
-      this.renderCiclos();
-      return;
+    const panel = document.getElementById('viewSocialBtf');
+    if (this._panelEnlazado !== panel) {
+      this._panelEnlazado = panel;
+      this._boundAux = false;
     }
-    try {
-      await TallerBtfModel.cargar();
-      await TallerBtfModel.cargarCiclos();
-      await TallerBtfModel.cargarAsistencias();
-      const migracion = await TallerBtfModel.migrarLocales();
-      if (migracion.errores > 0) {
-        ToastView.show(
-          'Migración parcial de BTF',
-          `Se subieron ${migracion.migrados} talleres; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
-          'warning'
-        );
+    if (!this._inicializado) {
+      let cargado = true;
+      try {
+        await TallerBtfModel.cargar();
+        await TallerBtfModel.cargarCiclos();
+        await TallerBtfModel.cargarAsistencias();
+        const migracion = await TallerBtfModel.migrarLocales();
+        if (migracion.errores > 0) {
+          ToastView.show(
+            'Migración parcial de BTF',
+            `Se subieron ${migracion.migrados} talleres; ${migracion.errores} quedaron pendientes y se conservan en este equipo.`,
+            'warning'
+          );
+        }
+      } catch (err) {
+        cargado = false;
+        console.warn('[TalleresBtfView] No se pudieron cargar los talleres:', err?.message || err);
+        ToastView.show('No se pudieron cargar los talleres', 'Revisa la conexión e inténtalo de nuevo.', 'danger');
       }
-    } catch (err) {
-      console.warn('[TalleresBtfView] No se pudieron cargar los talleres:', err?.message || err);
-      ToastView.show('No se pudieron cargar los talleres', 'Revisa la conexión e inténtalo de nuevo.', 'danger');
+      this._inicializado = cargado;
     }
     this.enlazarFormulario();
     this.enlazarAuxiliares();
@@ -174,7 +179,6 @@ export const TalleresBtfView = {
     this.renderCiclos();
     this.aplicarAlcanceSedes();
     this.render();
-    this._inicializado = true;
   },
 
   /** Nombres de sede que la cuenta puede ver; null = todas. */
