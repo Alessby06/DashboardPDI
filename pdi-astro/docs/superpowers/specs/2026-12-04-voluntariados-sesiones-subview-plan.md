@@ -381,84 +381,13 @@ Abrir `viewVoluntariosSesiones` antes de `#cardSesionesA6` y cerrarlo después d
 
 - [ ] **Step 4: Rebuild the sessions card interior**
 
-Dentro de `#cardSesionesA6`, reemplazar la cabecera y añadir resumen/toolbar/empty state. Mantener los IDs existentes.
+Dentro de `#cardSesionesA6`, mantener los IDs existentes (`cardSesionesA6`, `tbodySesionesA6`, `mobileCardsSesionesA6`, `btnExportSesionesCSV`) y estructurar así:
 
-Cabecera:
-
-```html
-<div class="card-header sesiones-card-header">
-  <div class="sesiones-card-heading">
-    <h2 class="card-title">Sesiones de capacitación</h2>
-    <p class="sesiones-card-subtitle">
-      Fecha, sede, temáticas, facilitador y canastas. La asistencia se marca por voluntaria.
-    </p>
-  </div>
-  <div class="sesiones-card-actions">
-    <button type="button" class="btn btn--secondary btn--icon export-btn"
-      id="btnExportSesionesCSV" data-export="voluntariados-sesiones"
-      aria-label="Exportar CSV: sesiones de capacitación" title="Exportar CSV: sesiones de capacitación">
-      <Icon name="accion.descargar" size={16} />
-    </button>
-    <button type="button" class="btn btn--primary" id="btnNuevaSesionA6">
-      <Icon name="accion.agregar" size={16} />
-      <span>Registrar sesión</span>
-    </button>
-  </div>
-</div>
-```
-
-Resumen:
-
-```html
-<div class="sesiones-resumen" aria-label="Resumen de sesiones">
-  <div class="sesiones-resumen-item">
-    <span class="sesiones-resumen-label">Sesiones</span>
-    <strong class="sesiones-resumen-val" id="sesionesStatTotal">0</strong>
-  </div>
-  <div class="sesiones-resumen-item">
-    <span class="sesiones-resumen-label">Asistencias</span>
-    <strong class="sesiones-resumen-val" id="sesionesStatAsistencias">0</strong>
-  </div>
-  <div class="sesiones-resumen-item">
-    <span class="sesiones-resumen-label">Canastas</span>
-    <strong class="sesiones-resumen-val" id="sesionesStatCanastas">0</strong>
-  </div>
-</div>
-```
-
-Toolbar:
-
-```html
-<div class="audit-toolbar table-toolbar sesiones-toolbar">
-  <div class="audit-search-wrap">
-    <Icon name="accion.buscar" size={15} class="audit-search-icon" />
-    <input type="search" class="audit-search-input" id="buscarSesion"
-      placeholder="Buscar sede, temática o facilitador…" autocomplete="off" aria-label="Buscar sesiones">
-  </div>
-  <select class="form-control" id="filtroSesionSede" aria-label="Filtrar por sede">
-    <option value="all">Todas las sedes</option>
-  </select>
-  <SortMenu id="SesionesSort" options={OPCIONES_ORDEN_SESIONES} selected="reciente" />
-</div>
-```
-
-Empty state y tabla:
-
-```html
-<div class="sesiones-empty" id="sesionesEmpty" hidden>
-  <div class="sesiones-empty-icon" aria-hidden="true">
-    <Icon name="archivo.lista" size={20} />
-  </div>
-  <strong id="sesionesEmptyTitle">Aún no hay sesiones de capacitación</strong>
-  <p id="sesionesEmptyText">Registra la primera para medir asistencia, temáticas y canastas.</p>
-  <button type="button" class="btn btn--secondary" id="btnSesionVacia">Registrar la primera sesión</button>
-</div>
-
-<div class="table-responsive" id="sesionesTablaWrap">
-  <table class="data-table sesiones-table">…</table>
-</div>
-<div class="sesiones-a6-mobile" id="mobileCardsSesionesA6"></div>
-```
+- **Cabecera:** `h2.card-title` con “Sesiones de capacitación”; subtítulo exacto “Fecha, sede, temáticas, facilitador y canastas. La asistencia se marca por voluntaria.”; acciones: export icon `btnExportSesionesCSV` (`.btn.btn--secondary.btn--icon.export-btn`, `data-export="voluntariados-sesiones"`, `aria-label`/`title` “Exportar CSV: sesiones de capacitación”) y primaria `btnNuevaSesionA6` (`.btn.btn--primary`, icono `accion.agregar`, texto “Registrar sesión”).
+- **Resumen:** `.sesiones-resumen` con tres `.sesiones-resumen-item`; labels “Sesiones”, “Asistencias”, “Canastas” y valores `#sesionesStatTotal`, `#sesionesStatAsistencias`, `#sesionesStatCanastas` en `.sesiones-resumen-val`.
+- **Toolbar:** `.audit-toolbar.table-toolbar.sesiones-toolbar` con buscador `#buscarSesion` (placeholder “Buscar sede, temática o facilitador…”, `aria-label="Buscar sesiones"`), `<select class="form-control" id="filtroSesionSede" aria-label="Filtrar por sede">` con `Todas las sedes`, y `<SortMenu id="SesionesSort" options={OPCIONES_ORDEN_SESIONES} selected="reciente" />`.
+- **Empty state:** `#sesionesEmpty` (`hidden`) con icono `archivo.lista`, `#sesionesEmptyTitle` “Aún no hay sesiones de capacitación”, `#sesionesEmptyText` “Registra la primera para medir asistencia, temáticas y canastas.” y `#btnSesionVacia` (`.btn.btn--secondary`, “Registrar la primera sesión”).
+- **Tabla/móvil:** conservar `#sesionesTablaWrap` (`.table-responsive`) con la tabla actual, y `#mobileCardsSesionesA6` debajo.
 
 - [ ] **Step 5: Run test to verify it passes**
 
@@ -477,15 +406,19 @@ git commit -m "feat(voluntariados): markup de subvista de sesiones"
 ### Task 4: Comportamiento de pestañas y render de sesiones
 
 **Files:**
-- Modify: `src/scripts/views/VoluntariadosView.js` (`init`, `_attachEventListeners`, `_renderSesiones`)
+- Modify: `src/scripts/views/VoluntariadosView.js` (`render`, `reiniciarEntrada`, `_renderSesiones`, nuevos helpers)
 - Test: `tests/voluntariados-sesiones-subview.test.js`
 
 **Interfaces:**
 - Consumes: helpers de Task 2; `initSortMenu`; `ModalSesionA6` vía `openModalSesionA6()`.
 - Produces:
-  - `VoluntariadosView.cambiarVista(vista, { actualizarUrl = true } = {})` con `vista: 'voluntarios' | 'sesiones'`.
+  - `VoluntariadosView._vistaVoluntarios: 'voluntarios' | 'sesiones'`.
+  - `_aplicarVista(vista, { actualizarUrl = true } = {})`: solo estado DOM, `aria-selected`, título y URL.
+  - `cambiarVista(vista, opciones)`: aplica la vista y repinta sesiones si toca.
+  - `_bindControlesSesiones(): void`: enlaza pestañas, buscador, sede, empty state y sort menu; idempotente porque se llama en cada `_renderSesiones()`.
   - `_limpiarFiltrosSesiones(): void`.
   - `_renderSesiones()` actualiza resumen, sede, empty state y tabla.
+- Nota de ciclo de vida: en navegación SPA, `init()` corre una sola vez por carga, pero `render()` corre en cada entrada. Por eso las pestañas y controles se sincronizan en `render()`/`_renderSesiones()`, no en `init()`.
 
 - [ ] **Step 1: Write the failing source test**
 
@@ -499,6 +432,8 @@ test('la vista cambia de panel y limpia filtros', () => {
   assert.match(vista, /sesionesEmpty/);
   assert.match(vista, /_estadoSesiones\(\)/);
   assert.match(vista, /_sesionesVisibles\(\)/);
+  assert.match(vista, /_bindControlesSesiones/);
+  assert.match(vista, /_aplicarVista/);
   assert.match(vista, /getError\(\)/);
 });
 ```
@@ -515,7 +450,7 @@ Añadir a `VoluntariadosView`:
 ```js
 _vistaVoluntarios: 'voluntarios',
 
-cambiarVista(vista, { actualizarUrl = true } = {}) {
+_aplicarVista(vista, { actualizarUrl = true } = {}) {
   const destino = vista === 'sesiones' ? 'sesiones' : 'voluntarios';
   this._vistaVoluntarios = destino;
 
@@ -539,14 +474,17 @@ cambiarVista(vista, { actualizarUrl = true } = {}) {
 
   document.title = `${destino === 'sesiones' ? 'Sesiones de capacitación' : 'Padrón de Voluntarios'} | Sistema PDI (Astro)`;
 
-  if (destino === 'sesiones') this._renderSesiones();
-
   if (actualizarUrl) {
     const url = new URL(window.location.href);
     if (destino === 'sesiones') url.searchParams.set('tab', 'sesiones');
     else url.searchParams.delete('tab');
     window.history.replaceState(window.history.state, '', url.toString());
   }
+},
+
+cambiarVista(vista, opciones = {}) {
+  this._aplicarVista(vista, opciones);
+  if (this._vistaVoluntarios === 'sesiones') this._renderSesiones();
 },
 ```
 
@@ -556,125 +494,72 @@ En `reiniciarEntrada()`, añadir:
 this._sesionesFiltros = { q: '', sede: 'all', orden: 'reciente' };
 ```
 
-En `_attachEventListeners()`:
-
-```js
-const btnVol = document.getElementById('tabBtnVoluntarios');
-if (btnVol) btnVol.onclick = () => this.cambiarVista('voluntarios');
-const btnSes = document.getElementById('tabBtnSesiones');
-if (btnSes) btnSes.onclick = () => this.cambiarVista('sesiones');
-
-const buscarSesion = document.getElementById('buscarSesion');
-if (buscarSesion) {
-  buscarSesion.oninput = (e) => {
-    this._sesionesFiltros.q = e.target.value;
-    this._renderSesiones();
-  };
-}
-const filtroSesionSede = document.getElementById('filtroSesionSede');
-if (filtroSesionSede) {
-  filtroSesionSede.onchange = (e) => {
-    this._sesionesFiltros.sede = e.target.value;
-    this._renderSesiones();
-  };
-}
-const btnSesionVacia = document.getElementById('btnSesionVacia');
-if (btnSesionVacia) btnSesionVacia.onclick = () => this.openModalSesionA6();
-
-this._sesionesSortMenu = initSortMenu({
-  id: 'SesionesSort',
-  onSelect: (valor) => {
-    this._sesionesFiltros.orden = valor;
-    this._renderSesiones();
-  },
-});
-this._sesionesSortMenu?.sync(this._sesionesFiltros.orden);
-```
-
-Al final de `_attachEventListeners()` o en `init()`:
+En `render()` (línea ~361), después de `_leerFiltrosDeURL()` y antes de `applyFilters(...)`, sincronizar la pestaña con la URL:
 
 ```js
 const tab = new URLSearchParams(window.location.search).get('tab');
-this.cambiarVista(tab === 'sesiones' ? 'sesiones' : 'voluntarios', { actualizarUrl: false });
+this._aplicarVista(tab === 'sesiones' ? 'sesiones' : 'voluntarios', { actualizarUrl: false });
 ```
+
+Así `applyFilters()` (que ya llama a `_renderSesiones()`) pinta la subvista correcta en cada entrada SPA, sin depender de que `init()` vuelva a correr.
+
+Crear `_bindControlesSesiones()` y llamarlo como primera línea de `_renderSesiones()`:
+
+```js
+_bindControlesSesiones() {
+  const btnVol = document.getElementById('tabBtnVoluntarios');
+  if (btnVol) btnVol.onclick = () => this.cambiarVista('voluntarios');
+  const btnSes = document.getElementById('tabBtnSesiones');
+  if (btnSes) btnSes.onclick = () => this.cambiarVista('sesiones');
+
+  const buscarSesion = document.getElementById('buscarSesion');
+  if (buscarSesion) {
+    if (buscarSesion.value !== this._sesionesFiltros.q) buscarSesion.value = this._sesionesFiltros.q;
+    buscarSesion.oninput = (e) => {
+      this._sesionesFiltros.q = e.target.value;
+      this._renderSesiones();
+    };
+  }
+  const filtroSesionSede = document.getElementById('filtroSesionSede');
+  if (filtroSesionSede) {
+    filtroSesionSede.onchange = (e) => {
+      this._sesionesFiltros.sede = e.target.value;
+      this._renderSesiones();
+    };
+  }
+  const btnSesionVacia = document.getElementById('btnSesionVacia');
+  if (btnSesionVacia) btnSesionVacia.onclick = () => this.openModalSesionA6();
+
+  const btnNuevaSesion = document.getElementById('btnNuevaSesionA6');
+  if (btnNuevaSesion) btnNuevaSesion.onclick = () => this.openModalSesionA6();
+  const btnExportarSesiones = document.getElementById('btnExportSesionesCSV');
+  if (btnExportarSesiones) btnExportarSesiones.onclick = () => this.exportarSesionesCSV();
+
+  this._sesionesSortMenu = initSortMenu({
+    id: 'SesionesSort',
+    onSelect: (valor) => {
+      this._sesionesFiltros.orden = valor;
+      this._renderSesiones();
+    },
+  });
+  this._sesionesSortMenu?.sync(this._sesionesFiltros.orden);
+},
+```
+
+No añadir estas líneas a `_attachEventListeners()`: ese método corre una sola vez y el DOM puede cambiar tras una navegación SPA. Usar propiedades `onclick`/`oninput`/`onchange` (no `addEventListener`) evita listeners duplicados al repintar.
 
 - [ ] **Step 4: Rewrite `_renderSesiones()`**
 
-```js
-_renderSesiones() {
-  const estado = this._estadoSesiones();
-  const resumen = this._sesionesResumen();
-  const setTxt = (id, valor) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = String(valor);
-  };
-  setTxt('sesionesStatTotal', resumen.total);
-  setTxt('sesionesStatAsistencias', resumen.asistencias);
-  setTxt('sesionesStatCanastas', resumen.canastas);
+Sustituir la cabecera y el `mensaje()` viejo por este flujo; conservar el `map` que enriquece `filas` y el render actual de tabla/tarjetas. Eliminar del método las referencias a `sesionesCountBadge` y el helper `mensaje()`: el estado vacío/error ya no vive dentro de la tabla.
 
-  const select = document.getElementById('filtroSesionSede');
-  if (select) {
-    const actual = this._sesionesFiltros.sede;
-    select.innerHTML = '<option value="all">Todas las sedes</option>'
-      + this._sesionesSedes().map((sede) => `<option value="${escapar(sede)}">${escapar(sede)}</option>`).join('');
-    select.value = [...select.options].some((o) => o.value === actual) ? actual : 'all';
-    this._sesionesFiltros.sede = select.value;
-  }
-
-  const vacio = document.getElementById('sesionesEmpty');
-  const tabla = document.getElementById('sesionesTablaWrap');
-  const movil = document.getElementById('mobileCardsSesionesA6');
-  const exportar = document.getElementById('btnExportSesionesCSV');
-  const titulo = document.getElementById('sesionesEmptyTitle');
-  const texto = document.getElementById('sesionesEmptyText');
-  const accion = document.getElementById('btnSesionVacia');
-
-  if (estado !== 'lista') {
-    if (tabla) tabla.hidden = true;
-    if (movil) movil.hidden = true;
-    if (vacio) vacio.hidden = false;
-    if (exportar) exportar.disabled = true;
-    if (estado === 'error') {
-      if (titulo) titulo.textContent = 'No se pudieron cargar las sesiones';
-      if (texto) texto.textContent = SesionModel.getError();
-      if (accion) {
-        accion.textContent = 'Reintentar';
-        accion.onclick = () => { void SesionModel.cargar().then(() => this._renderSesiones()); };
-      }
-    } else if (estado === 'vacio') {
-      if (titulo) titulo.textContent = 'Aún no hay sesiones de capacitación';
-      if (texto) texto.textContent = 'Registra la primera para medir asistencia, temáticas y canastas.';
-      if (accion) { accion.textContent = 'Registrar la primera sesión'; accion.onclick = () => this.openModalSesionA6(); }
-    } else {
-      if (titulo) titulo.textContent = 'Sin coincidencias';
-      if (texto) texto.textContent = 'Prueba con otra sede o limpia la búsqueda.';
-      if (accion) { accion.textContent = 'Limpiar filtros'; accion.onclick = () => this._limpiarFiltrosSesiones(); }
-    }
-    return;
-  }
-
-  if (vacio) vacio.hidden = true;
-  if (tabla) tabla.hidden = false;
-  if (movil) movil.hidden = false;
-  if (exportar) exportar.disabled = false;
-
-  const sesiones = this._sesionesVisibles();
-  const filas = sesiones.map((sesion) => {
-    const asistentes = (sesion.asistentes || [])
-      .map((a) => this._nombreVoluntario(a.codigo))
-      .filter(Boolean);
-    return {
-      sesion,
-      asistentes,
-      tematicas: String(sesion.tematica || '').split(' · ').map((t) => t.trim()).filter(Boolean),
-      fecha: this._fechaCorta(sesion.fecha),
-      canastas: Number(sesion.canastasDonadas) || 0,
-      qid: escapar(sesion._qid || sesion.id || ''),
-    };
-  });
-  // ... mantener el render actual de tabla y tarjetas, usando `filas` ...
-}
-```
+0. Llamar primero a `this._bindControlesSesiones()` para reenganchar pestañas, buscador, sede, empty state y sort menu tras cada repintado o navegación SPA.
+1. Escribir `#sesionesStatTotal`, `#sesionesStatAsistencias` y `#sesionesStatCanastas` con `_sesionesResumen()`.
+2. Repoblar `#filtroSesionSede` con “Todas las sedes” + `_sesionesSedes()` (usar `escapar`); conservar la sede actual si sigue existiendo, si no `all`, y reflejar el valor final en `this._sesionesFiltros.sede` para que el filtro no quede apuntando a una sede desaparecida.
+3. Si `_estadoSesiones() !== 'lista'`: ocultar `#sesionesTablaWrap` y `#mobileCardsSesionesA6`, mostrar `#sesionesEmpty`, deshabilitar `#btnExportSesionesCSV` y configurar:
+   - `error`: título “No se pudieron cargar las sesiones”, texto `SesionModel.getError()`, acción “Reintentar” → `SesionModel.cargar().then(() => this._renderSesiones())`.
+   - `vacio`: título “Aún no hay sesiones de capacitación”, texto “Registra la primera para medir asistencia, temáticas y canastas.”, acción “Registrar la primera sesión” → `openModalSesionA6()`.
+   - `sin-coincidencias`: título “Sin coincidencias”, texto “Prueba con otra sede o limpia la búsqueda.”, acción “Limpiar filtros” → `_limpiarFiltrosSesiones()`.
+4. Si es `lista`: ocultar `#sesionesEmpty`, mostrar tabla/móvil, habilitar export, tomar `const sesiones = this._sesionesVisibles()` y mantener el `map` actual de `filas` (`sesion`, `asistentes`, `tematicas`, `fecha`, `canastas`, `qid`).
 
 `_limpiarFiltrosSesiones()`:
 
@@ -869,6 +754,18 @@ Añadir al final de `views-voluntariados.css`:
   margin-top: 6px;
 }
 
+.sesiones-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.sesiones-table .sesiones-col-num {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 900px) {
   .sesiones-toolbar {
     grid-template-columns: 1fr;
@@ -895,9 +792,11 @@ Añadir al final de `views-voluntariados.css`:
 }
 ```
 
-Ajustar si hace falta:
-- `.sesiones-card-actions` ya existe; asegurar `display:flex; gap:8px; flex-wrap:wrap; align-items:center;`.
-- `.sesiones-table .sesiones-col-num` ya existe; añadir `font-variant-numeric: tabular-nums;`.
+Notas de conflicto con estilos existentes:
+
+- `.sesiones-empty` ya existe para el mensaje dentro de la tabla. La regla nueva va después y redefine el bloque; el mensaje estático “Cargando sesiones…” solo se ve hasta el primer render.
+- `.sesiones-card-actions` ya existe con `display:flex`; esta regla añade `flex-wrap: wrap` para que el subtítulo largo no empuje las acciones.
+- `.sesiones-table .sesiones-col-num` ya tiene ancho y centrado; solo se añade `font-variant-numeric`.
 - No añadir hover sin `@media (hover: hover)`.
 
 - [ ] **Step 4: Run test and build**
@@ -968,8 +867,10 @@ Abrir en el navegador con HMR:
 2. Clic “Sesiones de capacitación”: resumen, toolbar, empty state; el sidebar sigue en Voluntariados.
 3. “Registrar sesión” abre el modal A6; cancelar vuelve a la subvista.
 4. `/voluntariados?tab=sesiones`: recarga y abre en sesiones.
-5. Buscar algo sin coincidencias: “Sin coincidencias” + “Limpiar filtros”.
-6. Móvil: tarjetas y resumen apilado, sin scroll horizontal en el panel.
+5. Navegar a otra sección y volver con el botón del sidebar a Voluntariados: debe abrir el padrón (sin `tab`), con la pestaña “Voluntarios” activa.
+6. Navegar a `/voluntariados?tab=sesiones` por SPA (no recarga completa): la subvista de sesiones debe abrir y sus controles responder.
+7. Buscar algo sin coincidencias: “Sin coincidencias” + “Limpiar filtros”.
+8. Móvil: tarjetas y resumen apilado, sin scroll horizontal en el panel.
 
 - [ ] **Step 6: Commit**
 
@@ -984,5 +885,6 @@ git commit -m "test(voluntariados): regresion de subvista de sesiones"
 
 - **Spec coverage:** pestañas (Task 3/4), resumen (Task 1/2/4), toolbar (Task 3/4), tabla/tarjetas (Task 4), empty states (Task 4/5), URL/título/sidebar (Task 4), CSS/tokens (Task 5), pruebas (Task 1-6).
 - **Type consistency:** `SesionModel.stats()` devuelve `{ total, asistencias, canastas }` y `_sesionesResumen()` devuelve lo mismo; `cambiarVista` acepta `'voluntarios' | 'sesiones'`.
+- **Ciclo de vida SPA:** la pestaña se resuelve desde la URL en `render()` y los controles se reenlazan en cada `_renderSesiones()` con `_bindControlesSesiones()`; `init()` no es el único punto de entrada. Esto cubre volver a Voluntariados desde otra sección y los enlaces con `?tab=sesiones`.
 - **Review Focus:** los cinco casos tienen prueba o verificación manual: vacío, sin coincidencias, legado, fallback de asistentes y deep link/SPA.
 - **Proportion:** el plan define interfaces, IDs, copy y estilos; no transcribe el render completo de la tabla, que ya existe y se reutiliza.
