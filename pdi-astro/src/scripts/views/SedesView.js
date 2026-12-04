@@ -885,8 +885,9 @@ export const SedesView = {
               ${iconHtml("nav.voluntarios", { size: 15 })}
               <span>Equipo Territorial Vinculado (${colabsSede.length})</span>
             </div>
-            <a href="/colaboradores?sede=${encodeURIComponent(sede.nombre)}" class="colab-sede-link" style="font-size:12px; text-decoration:none; color:var(--pdi-primary); font-weight:600;">
-              Ver en directorio →
+            <a href="/colaboradores?sede=${encodeURIComponent(sede.nombre)}" class="colab-sede-link">
+              <span>Ver en directorio</span>
+              <span class="colab-sede-link-arrow" aria-hidden="true">→</span>
             </a>
           </div>
           ${colabsSede.length > 0 ? `
