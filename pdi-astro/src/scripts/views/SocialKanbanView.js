@@ -2553,7 +2553,7 @@ export const SocialKanbanView = {
               <span class="filter-badge-count" id="authActiveFiltersCount" ${countFiltros ? '' : 'style="display:none;"'}>${countFiltros}</span>
               ${iconHtml('nav.desplegar', { size: 13 })}
             </button>
-            <div class="custom-dropdown-menu audit-filters-menu auth-filter-popover" id="menuAuthFiltros" hidden>
+            <div class="audit-filters-menu auth-filter-popover" id="menuAuthFiltros" hidden>
               <div class="audit-filters-header">
                 <div class="audit-filters-header-title">
                   ${iconHtml('accion.filtrar', { size: 14 })}
