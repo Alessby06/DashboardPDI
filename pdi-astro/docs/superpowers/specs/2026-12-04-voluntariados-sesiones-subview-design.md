@@ -20,7 +20,7 @@ La tabla y las tarjetas móviles ya tienen una base razonable. El problema princ
 
 1. **Subvista con pestañas dentro de Voluntariados:** `Voluntarios · Sesiones de capacitación`. Es el mismo patrón de subnavegación de Salud y evita una entrada nueva en el sidebar.
 2. **URL propia:** `?tab=sesiones`; sin parámetro se muestra `Voluntarios`. El sidebar mantiene activo “Padrón de Voluntarios”.
-3. **Una sola acción primaria:** “Registrar sesión” en la cabecera de la subvista. Exportar queda como acción secundaria de icono.
+3. **Una sola acción primaria:** “Registrar sesión” en la cabecera de la subvista. Exportar queda como acción secundaria de icono. Mientras la subvista de sesiones está activa, la acción “Nuevo Voluntario” del header de la página se oculta para no dejar dos primarias en pantalla.
 4. **Resumen antes de la tabla:** tres métricas —Sesiones, Asistencias, Canastas— para dar lectura rápida y evitar el badge “—”.
 5. **Empty state compuesto:** si no hay sesiones, no se pinta la tabla; se muestra icono, título, explicación y una acción secundaria “Registrar la primera sesión”. La primaria de la cabecera sigue siendo la principal.
 6. **Estado vacío con filtros distinto:** si hay sesiones pero los filtros no devuelven nada, el copy es “Sin coincidencias” y la acción es “Limpiar filtros”.
