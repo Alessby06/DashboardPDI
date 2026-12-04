@@ -219,11 +219,31 @@ test('el caso social escribe también el registro individual', () => {
   assert.match(vista, /registrarOrientacion\(/);
 });
 
+test('los registros se anulan con rastro y solo en modo edición', () => {
+  const db = leer('scripts/core/db.js');
+  const vista = leer('scripts/views/ExpedienteView.js');
+  const drawerCss = leer('styles/expediente-drawer.css');
+  const migracion = readFileSync(new URL('../scripts/migracion-entregas-orientacion.surql', RAIZ), 'utf8');
+
+  assert.match(db, /export async function anularRegistro/);
+  assert.match(db, /motivo_anulacion/);
+  assert.match(db, /anulado_por_nombre/);
+  assert.match(db, /activo !== false/);
+  assert.match(db, /ORDER BY fecha DESC, creado_el DESC/);
+  assert.match(vista, /_abrirAnulacion/);
+  assert.match(vista, /data-anular-tabla/);
+  assert.match(vista, /_hayCambiosSinGuardar/);
+  assert.match(vista, /Activa Editar Datos para registrar un seguimiento/);
+  assert.match(drawerCss, /body:not\(\.pdi-editando\) \.exp-record-link/);
+  assert.match(migracion, /anulado_por_nombre ON atencion_usuario/);
+  assert.match(migracion, /motivo_anulacion ON entrega_material/);
+});
+
 test('la ficha conserva los campos derivados al refrescar', () => {
   const modelo = leer('scripts/models/BeneficiarioModel.js');
   const vista = leer('scripts/views/ExpedienteView.js');
   assert.match(modelo, /const derivados = \[/);
-  assert.match(modelo, /nuevoVacio/);
+  assert.match(modelo, /datos\[campo\] === undefined/);
   assert.match(vista, /this\._usuarioActual = actual/);
   assert.match(vista, /Array\.isArray\(valor\) && valor\.length === 0/);
 });

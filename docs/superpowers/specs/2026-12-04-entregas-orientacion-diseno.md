@@ -12,6 +12,7 @@ El expediente mostraba «Canasta Alimentaria», «Orientación Familiar en Nutri
 - **Alcance:** la orientación individual es la fuente del expediente. Las sesiones grupales siguen siendo métricas agregadas; no se les inventa una lista nominal.
 - **Permisos:** salud/social registran canasta y orientación; educativo registra kits; coordinación/admin pueden registrar todo.
 - **Caso social:** «Entrega de Canasta» y «Orientación Familiar» escriben también la fila individual del beneficiario, para que el historial del caso y el expediente no diverjan.
+- **Anulación:** no se edita una entrega guardada. Se anula con un motivo obligatorio (`activo = false`, `anulado_por_nombre`, `anulado_el`, `motivo_anulacion`), queda en el historial como «Anulado» y el campo vuelve al último registro activo. Las acciones de agregar y anular solo se muestran en modo edición; si hay cambios de ficha sin guardar, se bloquean.
 
 ## No objetivos
 

@@ -333,8 +333,10 @@ body:not(.pdi-editando) #modalExpedienteDrawer .form-group.exp-readible > .exp-r
   margin-top: 6px;
 }
 
-/* Registrar una entrega mientras se editan campos puede pisar el borrador. */
-body.pdi-editando .exp-record-actions {
+/* Las acciones de seguimiento viven dentro de Editar Datos: en lectura solo
+   se consulta el historial. */
+body:not(.pdi-editando) .exp-record-link,
+body:not(.pdi-editando) .exp-record-annul {
   display: none;
 }
 

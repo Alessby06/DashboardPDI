@@ -419,8 +419,9 @@ export const BeneficiarioModel = {
     const indices = list.map((b, i) => (coincide(b) ? i : -1)).filter(i => i >= 0);
     if (!indices.length) return null;
     // Campos calculados de tablas que pueden faltar en una respuesta antigua
-    // de /api/expediente. Un dato vacío no debe borrar el que ya está en el
-    // modelo mientras el despliegue se propaga.
+    // de /api/expediente. Solo se conserva el valor local si el campo no vino
+    // en la respuesta; un `''`, `null` o `[]` sí es un dato válido: significa
+    // que ya no hay registros activos (por ejemplo, tras una anulación).
     const derivados = [
       "asistencia", "canastaEntregada", "canastaDetalle", "canastas",
       "orientacionFamiliar", "orientacionDetalle", "orientaciones",
@@ -430,13 +431,9 @@ export const BeneficiarioModel = {
     indices.forEach((i) => {
       const fusion = { ...list[i], ...datos };
       for (const campo of derivados) {
-        const nuevo = datos[campo];
-        const viejo = list[i][campo];
-        const nuevoVacio = nuevo === undefined || nuevo === null || nuevo === ""
-          || (Array.isArray(nuevo) && nuevo.length === 0);
-        const viejoVacio = viejo === undefined || viejo === null || viejo === ""
-          || (Array.isArray(viejo) && viejo.length === 0);
-        if (nuevoVacio && !viejoVacio) fusion[campo] = viejo;
+        if (datos[campo] === undefined && list[i][campo] !== undefined) {
+          fusion[campo] = list[i][campo];
+        }
       }
       normalizado = normalizeBeneficiarioServicios(fusion);
       list[i] = normalizado;

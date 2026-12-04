@@ -34,14 +34,20 @@ const CAMPOS_EXPEDIENTE = `
    WHERE inscripcion_id.${F_USUARIO} = $parent.id AND anulado != true) AS asistencia_vigente,
   (SELECT estado, fecha FROM asistencia_diaria_archivo
    WHERE inscripcion_id.${F_USUARIO} = $parent.id) AS asistencia_archivo,
-  (SELECT fecha, tipo_canasta, motivo, entregado_por_nombre FROM canasta_alimentaria
-   WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY fecha DESC) AS canastas,
-  (SELECT tema_tratado, fecha, dirigida_a, observacion FROM atencion_usuario
+  (SELECT id, inscripcion_id, fecha, tipo_canasta, motivo, entregado_por_nombre,
+     activo, anulado_por_nombre, anulado_el, motivo_anulacion
+   FROM canasta_alimentaria
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id ORDER BY fecha DESC, creado_el DESC) AS canastas,
+  (SELECT id, inscripcion_id, tema_tratado, fecha, dirigida_a, observacion,
+     activo, anulado_por_nombre, anulado_el, motivo_anulacion
+   FROM atencion_usuario
    WHERE inscripcion_id.${F_USUARIO} = $parent.id AND tipo = 'ORIENTACION'
-   ORDER BY fecha DESC) AS orientaciones,
-  (SELECT fecha, tipo, detalle, entregado_por_nombre FROM entrega_material
-   WHERE inscripcion_id.${F_USUARIO} = $parent.id AND activo = true
-   ORDER BY fecha DESC) AS entregas_material,
+   ORDER BY fecha DESC, creado_el DESC) AS orientaciones,
+  (SELECT id, inscripcion_id, fecha, tipo, detalle, entregado_por_nombre,
+     activo, anulado_por_nombre, anulado_el, motivo_anulacion
+   FROM entrega_material
+   WHERE inscripcion_id.${F_USUARIO} = $parent.id
+   ORDER BY fecha DESC, creado_el DESC) AS entregas_material,
   (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
    WHERE persona_id = $parent.id AND activo = true
    ORDER BY fecha_evaluacion DESC) AS evaluaciones,

@@ -30,7 +30,7 @@ import { comprimirImagen } from "../utils/ImagenHelper.js";
 import { confirmar } from "../ui/confirmacion.js";
 import { confirmarEnToast } from "../ui/toastConfirmacion.js";
 import { crear as crearFiltros } from "../utils/Filters.js";
-import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario, registrarOrientacion, registrarCanasta, registrarEntregaMaterial } from "../core/db.js";
+import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario, registrarOrientacion, registrarCanasta, registrarEntregaMaterial, anularRegistro } from "../core/db.js";
 import { guardarCacheSesion, leerCacheSesionDetalle, borrarCacheSesion } from "../core/snapshot.js";
 import { PARENTESCOS, PROGRAMAS, valoresDeGrado } from "../../data/opcionesBeneficiario.js";
 import {
@@ -198,6 +198,7 @@ export const ExpedienteView = {
   _modoRegistro: "",
   _focoRegistro: null,
   _escapeRegistroBound: false,
+  _anularDelegateBound: false,
 
   _obtenerFiltros() {
     if (!this._filtros) this._filtros = crearFiltros(FILTROS_EXPEDIENTE);
@@ -1172,9 +1173,35 @@ export const ExpedienteView = {
         this._cerrarRegistroSeguimiento();
       }, true);
     }
+    if (!this._anularDelegateBound) {
+      this._anularDelegateBound = true;
+      document.addEventListener("click", (evento) => {
+        const boton = evento.target.closest?.("[data-anular-id]");
+        if (!boton) return;
+        evento.preventDefault();
+        void this._abrirAnulacion(
+          boton.dataset.anularTabla,
+          boton.dataset.anularId,
+          boton.dataset.anularResumen || "",
+          boton.dataset.anularInscripcion || ""
+        );
+      });
+    }
   },
 
   _abrirRegistroSeguimiento(modo) {
+    if (!this.isEditing) {
+      ToastView.show("Modo lectura", "Activa Editar Datos para registrar un seguimiento.", "warning");
+      return;
+    }
+    if (this._hayCambiosSinGuardar()) {
+      ToastView.show(
+        "Cambios sin guardar",
+        "Guarda o descarta los cambios de la ficha antes de registrar un seguimiento.",
+        "warning"
+      );
+      return;
+    }
     const b = this._usuarioActual;
     if (!b?._inscripcionId) {
       ToastView.show("Sin inscripción", "El usuario no tiene una inscripción activa.", "warning");
@@ -1228,6 +1255,46 @@ export const ExpedienteView = {
     setTimeout(() => document.getElementById(primero)?.focus(), 60);
   },
 
+  async _abrirAnulacion(tabla, id, resumen, inscripcionId) {
+    if (!this.isEditing) {
+      ToastView.show("Modo lectura", "Activa Editar Datos para anular un registro.", "warning");
+      return;
+    }
+    if (this._hayCambiosSinGuardar()) {
+      ToastView.show(
+        "Cambios sin guardar",
+        "Guarda o descarta los cambios de la ficha antes de anular un registro.",
+        "warning"
+      );
+      return;
+    }
+    const modo = tabla === "atencion_usuario"
+      ? "orientacion"
+      : (tabla === "canasta_alimentaria" ? "canasta" : "kit");
+    if (!this._puedeRegistrarSeguimiento(modo)) return;
+
+    const motivo = await confirmar({
+      titulo: "Anular registro",
+      mensaje: `Se anulará «${resumen}». El registro quedará en el historial con el motivo.`,
+      confirmar: "Anular",
+      cancelar: "Cancelar",
+      peligro: true,
+      campo: {
+        etiqueta: "Motivo de anulación",
+        placeholder: "Ej. Se registró el kit equivocado",
+      },
+    });
+    if (!motivo) return;
+
+    const ok = await anularRegistro(tabla, id, motivo, inscripcionId || this._usuarioActual?._inscripcionId || "");
+    if (!ok) return;
+    ToastView.show("Registro anulado", "El campo muestra ahora el registro activo anterior.", "success");
+    this.isEditing = false;
+    document.body.classList.remove("pdi-editando");
+    this._pidHidratado = null;
+    await this._hidratarExpediente(this._usuarioActual);
+  },
+
   _cerrarRegistroSeguimiento() {
     const modal = document.getElementById("modalRegistroSeguimiento");
     if (!modal) return;
@@ -1242,10 +1309,18 @@ export const ExpedienteView = {
 
   async _guardarRegistroSeguimiento(evento) {
     evento.preventDefault();
+    const feedback = document.getElementById("regSegFeedback");
+    if (!this.isEditing) {
+      if (feedback) feedback.textContent = "Activa Editar Datos antes de guardar un seguimiento.";
+      return;
+    }
+    if (this._hayCambiosSinGuardar()) {
+      if (feedback) feedback.textContent = "Guarda o descarta los cambios de la ficha antes de registrar un seguimiento.";
+      return;
+    }
     const b = this._usuarioActual;
     const modo = this._modoRegistro || document.getElementById("regSegModo")?.value || "";
     const form = document.getElementById("formRegistroSeguimiento");
-    const feedback = document.getElementById("regSegFeedback");
     if (!b?._inscripcionId || !modo) return;
     if (form && !form.checkValidity()) {
       form.reportValidity();
@@ -1305,6 +1380,10 @@ export const ExpedienteView = {
 
     this._cerrarRegistroSeguimiento();
     ToastView.show("Registro guardado", "El expediente se actualizó con el nuevo registro.", "success");
+    // El registro ya está confirmado y no había cambios de ficha pendientes:
+    // se sale de edición para que el repintado muestre el dato nuevo.
+    this.isEditing = false;
+    document.body.classList.remove("pdi-editando");
     this._pidHidratado = null;
     await this._hidratarExpediente(b);
   },
@@ -1702,7 +1781,7 @@ export const ExpedienteView = {
 
   /** Historial breve bajo cada campo; la fuente es la tabla, no un contador. */
   _pintarHistorialRegistros(b) {
-    const pintar = (id, filas, formato) => {
+    const pintar = (id, filas, tabla, modo, formato) => {
       const detalle = document.getElementById(id);
       if (!detalle) return;
       const items = Array.isArray(filas) ? filas.filter(Boolean).slice(0, 8) : [];
@@ -1713,17 +1792,36 @@ export const ExpedienteView = {
         return;
       }
       detalle.hidden = false;
-      if (lista) {
-        lista.innerHTML = items.map((fila) => `<li>${escapar(formato(fila))}</li>`).join("");
-      }
+      if (!lista) return;
+      const puedeAnular = this._puedeRegistrarSeguimiento(modo);
+      lista.innerHTML = items.map((fila) => {
+        const texto = formato(fila);
+        const anulado = fila.activo === false;
+        const motivo = anulado && fila.motivo_anulacion
+          ? `<span class="exp-record-reason">${escapar(fila.motivo_anulacion)}</span>`
+          : "";
+        const boton = !anulado && puedeAnular && fila.id
+          ? `<button type="button" class="exp-record-annul"
+              data-anular-tabla="${tabla}"
+              data-anular-id="${escapar(String(fila.id))}"
+              data-anular-inscripcion="${escapar(String(fila.inscripcion_id || ""))}"
+              data-anular-resumen="${escapar(texto)}">Anular</button>`
+          : "";
+        return `<li class="${anulado ? "is-anulado" : ""}">
+          <span class="exp-record-text">${escapar(texto)}</span>
+          ${anulado ? '<span class="exp-record-badge">Anulado</span>' : ""}
+          ${motivo}
+          ${boton}
+        </li>`;
+      }).join("");
     };
 
     const fecha = (valor) => String(valor || "").slice(0, 10);
-    pintar("expCanastaHistorial", b.canastas, (f) =>
+    pintar("expCanastaHistorial", b.canastas, "canasta_alimentaria", "canasta", (f) =>
       [fecha(f.fecha), f.tipo_canasta, f.motivo, f.entregado_por_nombre].filter(Boolean).join(" · "));
-    pintar("expOrientacionHistorial", b.orientaciones, (f) =>
+    pintar("expOrientacionHistorial", b.orientaciones, "atencion_usuario", "orientacion", (f) =>
       [fecha(f.fecha), f.tema_tratado, f.dirigida_a, f.observacion].filter(Boolean).join(" · "));
-    pintar("expKitsHistorial", b.entregasMaterial, (f) =>
+    pintar("expKitsHistorial", b.entregasMaterial, "entrega_material", "kit", (f) =>
       [fecha(f.fecha), f.tipo, f.detalle, f.entregado_por_nombre].filter(Boolean).join(" · "));
   },
 

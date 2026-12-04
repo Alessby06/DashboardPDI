@@ -17,6 +17,21 @@ DEFINE FIELD IF NOT EXISTS observacion ON atencion_usuario TYPE option<string>;
 
 DEFINE FIELD IF NOT EXISTS entregado_por_nombre ON canasta_alimentaria TYPE option<string>;
 
+-- Anulación con rastro: nunca se borra la fila, se marca inactiva y se
+-- guarda quién, cuándo y por qué. Las filas antiguas sin `activo` siguen
+-- contando como activas (`activo != false`).
+DEFINE FIELD IF NOT EXISTS creado_el ON atencion_usuario TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS activo ON atencion_usuario TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS anulado_por_nombre ON atencion_usuario TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS anulado_el ON atencion_usuario TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS motivo_anulacion ON atencion_usuario TYPE option<string>;
+
+DEFINE FIELD IF NOT EXISTS creado_el ON canasta_alimentaria TYPE datetime DEFAULT time::now();
+DEFINE FIELD IF NOT EXISTS activo ON canasta_alimentaria TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS anulado_por_nombre ON canasta_alimentaria TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS anulado_el ON canasta_alimentaria TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS motivo_anulacion ON canasta_alimentaria TYPE option<string>;
+
 DEFINE TABLE IF NOT EXISTS entrega_material TYPE NORMAL SCHEMAFULL PERMISSIONS FULL;
 
 DEFINE FIELD IF NOT EXISTS inscripcion_id ON entrega_material TYPE record<inscripcion>;
@@ -26,7 +41,11 @@ DEFINE FIELD IF NOT EXISTS tipo ON entrega_material TYPE string
 DEFINE FIELD IF NOT EXISTS detalle ON entrega_material TYPE option<string>;
 DEFINE FIELD IF NOT EXISTS sede_id ON entrega_material TYPE record<sede>;
 DEFINE FIELD IF NOT EXISTS entregado_por_nombre ON entrega_material TYPE string DEFAULT '';
+DEFINE FIELD IF NOT EXISTS creado_el ON entrega_material TYPE datetime DEFAULT time::now();
 DEFINE FIELD IF NOT EXISTS activo ON entrega_material TYPE bool DEFAULT true;
+DEFINE FIELD IF NOT EXISTS anulado_por_nombre ON entrega_material TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS anulado_el ON entrega_material TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS motivo_anulacion ON entrega_material TYPE option<string>;
 
 DEFINE INDEX IF NOT EXISTS idx_entrega_material_inscripcion
   ON entrega_material FIELDS inscripcion_id, fecha;
