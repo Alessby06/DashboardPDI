@@ -555,7 +555,7 @@ Sustituir la cabecera y el `mensaje()` viejo por este flujo; conservar el `map` 
 0. Llamar primero a `this._bindControlesSesiones()` para reenganchar pestañas, buscador, sede, empty state y sort menu tras cada repintado o navegación SPA.
 1. Escribir `#sesionesStatTotal`, `#sesionesStatAsistencias` y `#sesionesStatCanastas` con `_sesionesResumen()`.
 2. Repoblar `#filtroSesionSede` con “Todas las sedes” + `_sesionesSedes()` (usar `escapar`); conservar la sede actual si sigue existiendo, si no `all`, y reflejar el valor final en `this._sesionesFiltros.sede` para que el filtro no quede apuntando a una sede desaparecida.
-3. Si `_estadoSesiones() !== 'lista'`: ocultar `#sesionesTablaWrap` y `#mobileCardsSesionesA6`, mostrar `#sesionesEmpty`, deshabilitar `#btnExportSesionesCSV` y configurar:
+3. Si `_estadoSesiones() !== 'lista'`: ocultar `#sesionesTablaWrap` y `#mobileCardsSesionesA6`, mostrar `#sesionesEmpty`, deshabilitar `#btnExportSesionesCSV` y configurar el copy con `copyEstadoSesiones(estado, SesionModel.getError())` (helper puro en `sesionesVista.js`):
    - `error`: título “No se pudieron cargar las sesiones”, texto `SesionModel.getError()`, acción “Reintentar” → `SesionModel.cargar().then(() => this._renderSesiones())`.
    - `vacio`: título “Aún no hay sesiones de capacitación”, texto “Registra la primera para medir asistencia, temáticas y canastas.”, acción “Registrar la primera sesión” → `openModalSesionA6()`.
    - `sin-coincidencias`: título “Sin coincidencias”, texto “Prueba con otra sede o limpia la búsqueda.”, acción “Limpiar filtros” → `_limpiarFiltrosSesiones()`.
@@ -729,6 +729,37 @@ Añadir al final de `views-voluntariados.css`:
   min-width: 0;
 }
 
+/* views-filters-pc.css aplica una rejilla de cuatro columnas y manda el sort
+   a la columna 2 a #mainContent .card > .audit-toolbar. Dos IDs recuperan la
+   rejilla propia: buscador, sede, orden. */
+#mainContent #view-voluntarios .sesiones-toolbar {
+  grid-template-columns: minmax(0, 1fr) 180px 210px;
+  grid-template-rows: auto;
+  padding: 0;
+  margin: 0 16px 12px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .audit-search-wrap {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .pdi-select {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .padron-sort-wrap {
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  justify-self: stretch;
+  white-space: normal;
+}
+
 .sesiones-empty {
   display: flex;
   flex-direction: column;
@@ -792,8 +823,15 @@ Añadir al final de `views-voluntariados.css`:
 }
 
 @media (max-width: 900px) {
-  .sesiones-toolbar {
+  #mainContent #view-voluntarios .sesiones-toolbar {
     grid-template-columns: 1fr;
+  }
+
+  #mainContent #view-voluntarios .sesiones-toolbar .audit-search-wrap,
+  #mainContent #view-voluntarios .sesiones-toolbar .pdi-select,
+  #mainContent #view-voluntarios .sesiones-toolbar .padron-sort-wrap {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 
@@ -815,14 +853,25 @@ Añadir al final de `views-voluntariados.css`:
     border-bottom: 0;
   }
 }
+
+@media (pointer: coarse) {
+  .voluntarios-tab-btn {
+    min-height: 44px;
+  }
+}
 ```
 
 Notas de conflicto con estilos existentes:
 
 - `.sesiones-empty` ya existe para el mensaje dentro de la tabla. La fila “Cargando sesiones…” usa `.sesiones-cargando` para que las medidas del empty state (flex, padding 40px, márgenes) no deformen la celda de carga.
 - `.sesiones-toolbar` no lleva `.table-toolbar`: esa clase compartida fija cuatro columnas y asigna el sort a la columna 2, donde choca con el select de sede. La rejilla propia es de tres columnas.
+- `views-filters-pc.css` vuelve a imponer cuatro columnas a `#mainContent .card > .audit-toolbar` en ≥769 px; el bloque con dos IDs lo neutraliza y restaura buscador → sede → orden.
+- La regla móvil `#view-voluntarios .audit-toolbar` del final de la hoja lleva `:not(.sesiones-toolbar)`: su `padding:10px 12px !important` no debe aplicarse a la toolbar de sesiones.
+- `.voluntarios-tab-btn` mantiene 44 px en `pointer: coarse`, no solo por debajo de 640 px.
 - `.sesiones-card-header` recibe padding de 16px porque `#view-voluntarios .card` no tiene padding y el resumen/toolbar se alinean a ese mismo inset.
 - El `margin-top: 16px` original de `.sesiones-card` se anula dentro del panel para no duplicar la separación de las pestañas.
+- La exportación usa `this._sesionesVisibles()`: exporta lo mismo que la tabla filtrada, no todas las sesiones.
+- El copy del empty state vive en `copyEstadoSesiones(estado, detalle)` para probar los tres estados sin DOM.
 - `.sesiones-card-actions` ya existe con `display:flex`; esta regla añade `flex-wrap: wrap` para que el subtítulo largo no empuje las acciones.
 - `.sesiones-table .sesiones-col-num` ya tiene ancho y centrado; solo se añade `font-variant-numeric`.
 - No añadir hover sin `@media (hover: hover)`.
@@ -869,6 +918,22 @@ test('la subvista conserva los contratos existentes', () => {
 test('las pestañas no animan el cambio de subvista', () => {
   const css = leer('src/styles/views-voluntariados.css');
   assert.doesNotMatch(css, /voluntarios-subview-panel[^}]*transition/s);
+});
+
+test('la exportacion de sesiones usa la lista filtrada', () => {
+  const vista = leer('src/scripts/views/VoluntariadosView.js');
+  const inicio = vista.indexOf('\n  exportarSesionesCSV() {');
+  const fin = vista.indexOf('\n  },', inicio);
+  const cuerpo = vista.slice(inicio, fin);
+  assert.match(cuerpo, /this\._sesionesVisibles\(\)/);
+  assert.doesNotMatch(cuerpo, /getAll\(\)\.filter/);
+});
+
+test('la toolbar de sesiones neutraliza la rejilla compartida y cumple touch', () => {
+  const css = leer('src/styles/views-voluntariados.css');
+  assert.match(css, /#mainContent #view-voluntarios \.sesiones-toolbar/);
+  assert.match(css, /#view-voluntarios \.audit-toolbar:not\(\.sesiones-toolbar\)/);
+  assert.match(css, /@media \(pointer: coarse\)[\s\S]{0,160}\.voluntarios-tab-btn/);
 });
 ```
 
