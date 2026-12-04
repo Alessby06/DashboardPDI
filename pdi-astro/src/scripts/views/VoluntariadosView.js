@@ -23,6 +23,7 @@ import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
 import {
+  copyEstadoSesiones,
   estadisticasSesiones,
   estadoSesiones,
   filtrarSesiones,
@@ -1352,28 +1353,21 @@ export const VoluntariadosView = {
 
       const titulo = document.getElementById("sesionesEmptyTitle");
       const texto = document.getElementById("sesionesEmptyText");
-      if (estado === "error") {
-        if (titulo) titulo.textContent = "No se pudieron cargar las sesiones";
-        if (texto) texto.textContent = SesionModel.getError();
+      const copy = copyEstadoSesiones(estado, SesionModel.getError());
+      if (copy) {
+        if (titulo) titulo.textContent = copy.titulo;
+        if (texto) texto.textContent = copy.texto;
         if (accionVacia) {
-          accionVacia.textContent = "Reintentar";
-          accionVacia.onclick = () => {
-            void SesionModel.cargar().then(() => this._renderSesiones());
-          };
-        }
-      } else if (estado === "vacio") {
-        if (titulo) titulo.textContent = "Aún no hay sesiones de capacitación";
-        if (texto) texto.textContent = "Registra la primera para medir asistencia, temáticas y canastas.";
-        if (accionVacia) {
-          accionVacia.textContent = "Registrar la primera sesión";
-          accionVacia.onclick = () => this.openModalSesionA6();
-        }
-      } else {
-        if (titulo) titulo.textContent = "Sin coincidencias";
-        if (texto) texto.textContent = "Prueba con otra sede o limpia la búsqueda.";
-        if (accionVacia) {
-          accionVacia.textContent = "Limpiar filtros";
-          accionVacia.onclick = () => this._limpiarFiltrosSesiones();
+          accionVacia.textContent = copy.accion;
+          if (estado === "error") {
+            accionVacia.onclick = () => {
+              void SesionModel.cargar().then(() => this._renderSesiones());
+            };
+          } else if (estado === "vacio") {
+            accionVacia.onclick = () => this.openModalSesionA6();
+          } else {
+            accionVacia.onclick = () => this._limpiarFiltrosSesiones();
+          }
         }
       }
       if (tbody) tbody.innerHTML = "";
@@ -1814,7 +1808,7 @@ export const VoluntariadosView = {
 
   // Exportar sesiones de capacitación (mismo registro que Salud)
   exportarSesionesCSV() {
-    const sesiones = SesionModel.getAll().filter((sesion) => !sesion.legado);
+    const sesiones = this._sesionesVisibles();
     const headers = ["Fecha", "Sede", "Distrito", "Tematicas", "Facilitador", "Asistentes", "Canastas"];
     const rows = sesiones.map((sesion) => {
       const asistentes = (sesion.asistentes || [])

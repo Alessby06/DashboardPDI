@@ -69,3 +69,29 @@ export function estadoSesiones(sesiones = [], filtros = {}) {
   if (!vigentes.length) return 'vacio';
   return filtrarSesiones(vigentes, filtros).length ? 'lista' : 'sin-coincidencias';
 }
+
+/** Copy y accion del empty state; `null` cuando hay filas que mostrar. */
+export function copyEstadoSesiones(estado, detalle = '') {
+  if (estado === 'error') {
+    return {
+      titulo: 'No se pudieron cargar las sesiones',
+      texto: detalle,
+      accion: 'Reintentar',
+    };
+  }
+  if (estado === 'vacio') {
+    return {
+      titulo: 'Aún no hay sesiones de capacitación',
+      texto: 'Registra la primera para medir asistencia, temáticas y canastas.',
+      accion: 'Registrar la primera sesión',
+    };
+  }
+  if (estado === 'sin-coincidencias') {
+    return {
+      titulo: 'Sin coincidencias',
+      texto: 'Prueba con otra sede o limpia la búsqueda.',
+      accion: 'Limpiar filtros',
+    };
+  }
+  return null;
+}

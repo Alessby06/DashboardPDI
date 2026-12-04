@@ -506,7 +506,7 @@
     line-height: 1.4;
   }
 
-  #view-voluntarios .audit-toolbar {
+  #view-voluntarios .audit-toolbar:not(.sesiones-toolbar) {
     padding: 10px 12px !important;
     gap: 8px !important;
     flex-wrap: wrap !important;
@@ -2272,6 +2272,51 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   min-width: 0;
 }
 
+/* La hoja compartida de filtros de escritorio (views-filters-pc.css) aplica
+   una rejilla de cuatro columnas a #mainContent .card > .audit-toolbar y
+   manda el sort a la columna 2. Aquí se recupera la rejilla propia de tres
+   columnas: buscador, sede, orden. Dos IDs para ganar a la hoja compartida. */
+#mainContent #view-voluntarios .sesiones-toolbar {
+  grid-template-columns: minmax(0, 1fr) 180px 210px;
+  grid-template-rows: auto;
+  padding: 0;
+  margin: 0 16px 12px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .audit-search-wrap {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .pdi-select {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+}
+
+#mainContent #view-voluntarios .sesiones-toolbar .padron-sort-wrap {
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  justify-self: stretch;
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  #mainContent #view-voluntarios .sesiones-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  #mainContent #view-voluntarios .sesiones-toolbar .audit-search-wrap,
+  #mainContent #view-voluntarios .sesiones-toolbar .pdi-select,
+  #mainContent #view-voluntarios .sesiones-toolbar .padron-sort-wrap {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
 .sesiones-empty {
   display: flex;
   flex-direction: column;
@@ -2356,5 +2401,11 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 
   .sesiones-resumen-item:last-child {
     border-bottom: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .voluntarios-tab-btn {
+    min-height: 44px;
   }
 }

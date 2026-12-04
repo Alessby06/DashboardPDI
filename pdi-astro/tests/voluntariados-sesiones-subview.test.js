@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { asistentesDeSesion, estadisticasSesiones, estadoSesiones, filtrarSesiones, sedesDeSesiones } from '../src/scripts/utils/sesionesVista.js';
+import { asistentesDeSesion, copyEstadoSesiones, estadisticasSesiones, estadoSesiones, filtrarSesiones, sedesDeSesiones } from '../src/scripts/utils/sesionesVista.js';
 
 const sesionesStats = [
   { asistentes: [{ codigo: 'V1' }, { codigo: 'V2' }], participantesAdultos: 0, canastasDonadas: 5, legado: false },
@@ -45,6 +45,25 @@ test('estadoSesiones distingue vacio, sin coincidencias y lista', () => {
   assert.equal(estadoSesiones([], { q: '', sede: 'all', orden: 'reciente' }), 'vacio');
   assert.equal(estadoSesiones(sesiones, { q: 'no-existe', sede: 'all', orden: 'reciente' }), 'sin-coincidencias');
   assert.equal(estadoSesiones(sesiones, { q: '', sede: 'all', orden: 'reciente' }), 'lista');
+});
+
+test('copyEstadoSesiones distingue vacio, sin coincidencias y error', () => {
+  assert.deepEqual(copyEstadoSesiones('vacio'), {
+    titulo: 'Aún no hay sesiones de capacitación',
+    texto: 'Registra la primera para medir asistencia, temáticas y canastas.',
+    accion: 'Registrar la primera sesión',
+  });
+  assert.deepEqual(copyEstadoSesiones('sin-coincidencias'), {
+    titulo: 'Sin coincidencias',
+    texto: 'Prueba con otra sede o limpia la búsqueda.',
+    accion: 'Limpiar filtros',
+  });
+  assert.deepEqual(copyEstadoSesiones('error', 'Fallo de red'), {
+    titulo: 'No se pudieron cargar las sesiones',
+    texto: 'Fallo de red',
+    accion: 'Reintentar',
+  });
+  assert.equal(copyEstadoSesiones('lista'), null);
 });
 
 const RAIZ = path.join(import.meta.dirname, '..');
@@ -107,4 +126,20 @@ test('la subvista conserva los contratos existentes', () => {
 test('las pestañas no animan el cambio de subvista', () => {
   const css = leer('src/styles/views-voluntariados.css');
   assert.doesNotMatch(css, /voluntarios-subview-panel[^}]*transition/s);
+});
+
+test('la exportacion de sesiones usa la lista filtrada', () => {
+  const vista = leer('src/scripts/views/VoluntariadosView.js');
+  const inicio = vista.indexOf('\n  exportarSesionesCSV() {');
+  const fin = vista.indexOf('\n  },', inicio);
+  const cuerpo = vista.slice(inicio, fin);
+  assert.match(cuerpo, /this\._sesionesVisibles\(\)/);
+  assert.doesNotMatch(cuerpo, /getAll\(\)\.filter/);
+});
+
+test('la toolbar de sesiones neutraliza la rejilla compartida y cumple touch', () => {
+  const css = leer('src/styles/views-voluntariados.css');
+  assert.match(css, /#mainContent #view-voluntarios \.sesiones-toolbar/);
+  assert.match(css, /#view-voluntarios \.audit-toolbar:not\(\.sesiones-toolbar\)/);
+  assert.match(css, /@media \(pointer: coarse\)[\s\S]{0,160}\.voluntarios-tab-btn/);
 });
