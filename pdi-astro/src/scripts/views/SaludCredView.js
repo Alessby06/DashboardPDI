@@ -51,6 +51,11 @@ export const SaludCredView = {
   _filtros: null,
   _filtrosLeidos: false,
 
+  reiniciarEntrada() {
+    this._filtrosLeidos = false;
+    this._lastRenderSerial = "";
+  },
+
   // Fuente de verdad de las facetas; los campos _filter* son su espejo.
   _store: null,
 

@@ -71,6 +71,7 @@ export const VoluntariadosView = {
   reiniciarEntrada() {
     this._haEntrado = false;
     this._lastRenderSerial = "";
+    this._filtrosLeidos = false;
   },
 
   _getEffectivePageSize() {

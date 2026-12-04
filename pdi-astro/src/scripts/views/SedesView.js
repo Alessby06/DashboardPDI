@@ -55,6 +55,12 @@ export const SedesView = {
   _filtros: null,
   _filtrosLeidos: false,
 
+  reiniciarEntrada() {
+    this._filtrosLeidos = false;
+    this._selectedSedeId = null;
+    this._sedeEnURL = false;
+  },
+
   _obtenerFiltros() {
     if (!this._filtros) {
       this._filtros = crearFiltros(FILTROS_SEDES);

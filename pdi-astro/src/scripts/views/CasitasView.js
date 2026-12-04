@@ -76,6 +76,11 @@ export const CasitasView = {
   _filtros: null,
   _filtrosLeidos: false,
 
+  reiniciarEntrada() {
+    this._filtrosLeidos = false;
+    this._lastRenderSerial = "";
+  },
+
   _store: null,
 
   _fjPendiente: null,

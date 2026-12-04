@@ -95,6 +95,8 @@ async function iniciar() {
 
   if (!(await arrancarComun())) return;
 
+  CasitasView.reiniciarEntrada?.();
+
   enlazar();
 
   montar();

@@ -82,6 +82,7 @@ export const BeneficiariosView = {
   reiniciarEntrada() {
     this._haEntrado = false;
     this._lastRenderSerial = "";
+    this._filtrosLeidos = false;
     this._expandidos.clear();
   },
 

@@ -53,6 +53,8 @@ async function iniciar() {
   // nada mas que hacer en este documento.
   if (!(await arrancarComun())) return;
 
+  SaludCredView.reiniciarEntrada?.();
+
   enlazar();
   montar();
 

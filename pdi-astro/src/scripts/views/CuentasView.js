@@ -18,7 +18,7 @@ import {
 } from '../utils/cuentasValidacion.js';
 import { fetchSedes } from '../core/db.js';
 import { SedeModel } from '../models/SedeModel.js';
-import { guardarCache, leerCache, TTL } from '../core/snapshot.js';
+import { guardarCache, leerCache, borrarCache, TTL } from '../core/snapshot.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { initSortMenu } from '../ui/SortMenu.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
@@ -942,6 +942,7 @@ async function cargar({ destacar = false } = {}) {
   actualId = String(res.datos.actualId || '');
   cuentas = Array.isArray(res.datos.cuentas) ? res.datos.cuentas : [];
   render({ destacar });
+  borrarCache('cuentas');
   guardarCache('cuentas', cuentas, { ttlMs: TTL.cuentas });
 }
 
@@ -2141,6 +2142,9 @@ async function cerrarSolicitudRecuperacion(id, cierre) {
 }
 
 async function iniciar() {
+  filtro = { texto: '', roles: new Set(), sedes: new Set(), estado: '' };
+  ordenActual = 'nombre-asc';
+  paginaActual = 1;
   enlazar();
   montarRecuperacion();
 
