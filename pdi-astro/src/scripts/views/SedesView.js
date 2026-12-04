@@ -798,9 +798,9 @@ export const SedesView = {
             <div class="sedes-detail-avatar">
               ${iconHtml("dinero.banco", { size: 24 })}
             </div>
-            <div style="display:flex; align-items:baseline; flex-wrap:wrap; gap:10px;">
-              <h2 class="sedes-detail-name" id="sedesDetailTitulo" style="margin:0;">Sede ${escapar(sede.nombre)}</h2>
-              ${sede.distrito ? `<span class="sedes-detail-meta">· ${escapar(sede.distrito)}</span>` : ""}
+            <div class="sedes-detail-heading">
+              <h2 class="sedes-detail-name" id="sedesDetailTitulo">Sede ${escapar(sede.nombre)}</h2>
+              ${sede.distrito ? `<span class="sedes-detail-meta">${iconHtml("lugar.ubicacion", { size: 12 })}<span>${escapar(sede.distrito)}</span></span>` : ""}
             </div>
           </div>
           <div class="sedes-detail-actions">
