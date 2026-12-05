@@ -734,9 +734,9 @@ export const SaludCredView = {
                 <button type="button" class="row-action" ${attrsDe(`window.openHistorialTamizaje ? window.openHistorialTamizaje(${escaparEnManejador(b.id)}) : window.openExpediente(${escaparEnManejador(b.id)})`)} title="Historial de tamizajes de hemoglobina" aria-label="Ver historial de tamizajes de hemoglobina">
                   ${iconHtml("accion.ver", { size: 15 })}
                 </button>
-                <button type="button" class="row-action" ${attrsDe(`window.openExpediente(${escaparEnManejador(b.id)})`)} title="Abrir expediente integral" aria-label="Abrir expediente integral">
+                <a href="${this._urlExpediente(b)}" class="row-action" title="Abrir expediente integral" aria-label="Abrir expediente integral">
                   ${iconHtml("archivo.documento", { size: 15 })}
-                </button>
+                </a>
               </div>
             </td>
           </tr>
@@ -809,10 +809,14 @@ export const SaludCredView = {
                     ${iconHtml("accion.agregar", { size: 15, style: "margin-right:6px;" })}
                     Registrar dosaje
                   </button>
-                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center;" ${attrsDe(`event.stopPropagation(); window.openHistorialTamizaje ? window.openHistorialTamizaje(${escaparEnManejador(b.id)}) : window.openExpediente(${escaparEnManejador(b.id)})`)}>
+                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center; margin-bottom:6px;" ${attrsDe(`event.stopPropagation(); window.openHistorialTamizaje ? window.openHistorialTamizaje(${escaparEnManejador(b.id)}) : window.openExpediente(${escaparEnManejador(b.id)})`)}>
                     ${iconHtml("accion.ver", { size: 15, style: "margin-right:6px;" })}
                     Historial de Tamizajes (Hb)
                   </button>
+                  <a href="${this._urlExpediente(b)}" class="btn-action btn-secondary" style="width:100%; justify-content:center; text-decoration:none;" ${attrsDe(`event.stopPropagation();`)}>
+                    ${iconHtml("archivo.documento", { size: 15, style: "margin-right:6px;" })}
+                    Abrir expediente
+                  </a>
                 </div>
               </div>
 
@@ -912,6 +916,25 @@ export const SaludCredView = {
    * = mejora en verde, baja = empeora en rojo). Sin dos pruebas no hay
    * tendencia y no se pinta nada.
    */
+  /**
+   * Enlace al expediente del usuario. Usa id para activos; para retirados
+   * cae a codigo/persona para no abrir un homónimo del padrón activo.
+   */
+  _urlExpediente(b) {
+    if (!b) return "/expediente";
+    const inactivo = b.estado === "Inactivo" || b.estado === "Retirado";
+    if (!inactivo && b.id != null && b.id !== "") {
+      return `/expediente?id=${encodeURIComponent(b.id)}`;
+    }
+    const params = new URLSearchParams();
+    if (inactivo) params.set("archivo", "1");
+    if (b._personaId) params.set("persona", b._personaId);
+    else if (b.codigo) params.set("codigo", b.codigo);
+    else if (b.id != null && b.id !== "") params.set("id", b.id);
+    const qs = params.toString();
+    return qs ? `/expediente?${qs}` : "/expediente";
+  },
+
   /** Formatea peso y talla evitando concatenar "No disponible" con unidades. */
   _formatearAntropometria(peso, talla, vacio = "Sin registro") {
     if (peso == null && talla == null) return vacio;
