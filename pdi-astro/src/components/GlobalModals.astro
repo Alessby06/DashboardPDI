@@ -1604,29 +1604,29 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
               <div class="vol-form-span">
                 <fieldset class="vol-disp">
                   <legend class="vol-form-label">Disponibilidad y Turnos</legend>
-                  <div class="vol-disp-grid">
-                    <div class="vol-disp-field">
-                      <span class="vol-disp-caption">Días</span>
+                  <div class="vol-disp-rows">
+                    <div class="vol-disp-row">
+                      <span class="vol-disp-label">Días</span>
                       <div class="vol-disp-range">
                         <select id="volDispDiaInicio" class="form-control" aria-label="Día de inicio">
                           <option value="">Desde</option>
                           {DIAS.map((dia, i) => <option value={i}>{dia}</option>)}
                         </select>
-                        <span class="vol-disp-sep" aria-hidden="true">a</span>
+                        <span class="vol-disp-arrow" aria-hidden="true">→</span>
                         <select id="volDispDiaFin" class="form-control" aria-label="Día de fin">
                           <option value="">Hasta</option>
                           {DIAS.map((dia, i) => <option value={i}>{dia}</option>)}
                         </select>
                       </div>
                     </div>
-                    <div class="vol-disp-field">
-                      <span class="vol-disp-caption">Horario</span>
+                    <div class="vol-disp-row">
+                      <span class="vol-disp-label">Horario</span>
                       <div class="vol-disp-range">
                         <select id="volDispHoraInicio" class="form-control" aria-label="Hora de inicio">
                           <option value="">Inicio</option>
                           {HORAS.map((hora) => <option value={hora}>{hora}</option>)}
                         </select>
-                        <span class="vol-disp-sep" aria-hidden="true">a</span>
+                        <span class="vol-disp-arrow" aria-hidden="true">→</span>
                         <select id="volDispHoraFin" class="form-control" aria-label="Hora de fin">
                           <option value="">Fin</option>
                           {HORAS.map((hora) => <option value={hora}>{hora}</option>)}
