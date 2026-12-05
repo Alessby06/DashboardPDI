@@ -19,10 +19,10 @@ import Icon from './Icon.astro';
 
     <div class="modal-header">
       <div>
-        <h3 id="sesionA6Titulo" style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-main);">
+        <h3 id="sesionA6Titulo" class="vol-drawer-title">
           Registrar sesión de capacitación
         </h3>
-        <p id="sesionA6Subtitulo" style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
+        <p id="sesionA6Subtitulo" class="vol-drawer-sub">
           Capacitación a voluntarias
         </p>
       </div>
@@ -33,75 +33,108 @@ import Icon from './Icon.astro';
 
     <form id="formSesionA6" class="vol-modal-form">
       <div class="modal-body vol-modal-body">
-        <div class="vol-form-grid-2">
-          <div>
-            <label for="sesionFecha" class="vol-form-label">Fecha *</label>
-            <input type="date" id="sesionFecha" class="form-control" required>
-          </div>
-          <div>
-            <label for="sesionSede" class="vol-form-label">Sede / lugar de la sesión *</label>
-            <select id="sesionSede" class="form-control" required>
-              <option value="">Selecciona sede…</option>
-            </select>
-            <input type="hidden" id="sesionDistrito">
-          </div>
+        <section class="vol-form-group" aria-labelledby="sesionGrupoDatos">
+          <h4 class="vol-form-group-title" id="sesionGrupoDatos">
+            <Icon name="fecha.calendario" size={14} /> Datos de la sesión
+          </h4>
+          <div class="vol-form-grid-2">
+            <div>
+              <label for="sesionFecha" class="vol-form-label">Fecha *</label>
+              <input type="date" id="sesionFecha" class="form-control" required>
+            </div>
+            <div>
+              <label for="sesionSede" class="vol-form-label">Sede / lugar de la sesión *</label>
+              <select id="sesionSede" class="form-control" required>
+                <option value="">Selecciona sede…</option>
+              </select>
+              <input type="hidden" id="sesionDistrito">
+            </div>
 
-          <div class="vol-form-span">
-            <label for="sesionLugares" class="vol-form-label">Lugares que participaron</label>
-            <input type="text" id="sesionLugares" class="form-control"
-              placeholder="Sepáralos con coma: Año Nuevo, El Progreso">
-          </div>
-
-          <div class="vol-form-span">
-            <span class="vol-form-label" id="labelSesionTematica">Temáticas impartidas * <span class="vol-form-hint">Marcación múltiple</span></span>
-            <div id="sesionTematica" class="vol-check-grid" role="group" aria-labelledby="labelSesionTematica"></div>
-          </div>
-          <div id="sesionTematicaOtraWrap" class="vol-form-span" hidden>
-            <label for="sesionTematicaOtra" class="vol-form-label">Otra temática *</label>
-            <input type="text" id="sesionTematicaOtra" class="form-control" maxlength="120"
-              placeholder="Escribe la temática impartida">
-          </div>
-
-          <div>
-            <label for="sesionFacilitador" class="vol-form-label">Facilitador(a)</label>
-            <select id="sesionFacilitador" class="form-control"></select>
-          </div>
-          <div id="sesionFacilitadorOtroWrap" hidden>
-            <label for="sesionFacilitadorOtro" class="vol-form-label">Nombre del facilitador</label>
-            <input type="text" id="sesionFacilitadorOtro" class="form-control" maxlength="120"
-              placeholder="Persona que no está en el padrón">
-          </div>
-
-          <div>
-            <label for="sesionAdultos" class="vol-form-label">Participantes</label>
-            <input type="number" id="sesionAdultos" class="form-control" min="0" value="0" readonly
-              title="Se calcula con las asistentes marcadas">
-            <span class="vol-form-hint">Se calcula solo con las asistentes marcadas.</span>
-          </div>
-          <div>
-            <label for="sesionNinos" class="vol-form-label">Participantes niños/as</label>
-            <input type="number" id="sesionNinos" class="form-control" min="0" value="0" inputmode="numeric">
-          </div>
-          <div>
-            <label for="sesionCanastas" class="vol-form-label">Canastas donadas</label>
-            <input type="number" id="sesionCanastas" class="form-control" min="0" value="0" inputmode="numeric">
-          </div>
-          <div style="display: flex; align-items: flex-end; padding-bottom: 2px; font-size: 11.5px; line-height: 1.4; color: var(--text-dim);">
-            Donación de la sesión. No es un estímulo por voluntaria.
-          </div>
-
-          <div class="vol-form-span">
-            <label class="vol-form-label">Asistentes (voluntarias) *</label>
-            <div id="sesionAsistentes" class="sesion-asistentes-grid">
+            <div class="vol-form-span">
+              <label for="sesionLugares" class="vol-form-label">Lugares que participaron</label>
+              <input type="text" id="sesionLugares" class="form-control"
+                placeholder="Año Nuevo, El Progreso">
+              <span class="vol-form-hint">Opcional. Separa los lugares con comas.</span>
             </div>
           </div>
+        </section>
 
-          <div class="vol-form-span">
-            <label for="sesionObservaciones" class="vol-form-label">Observaciones</label>
-            <textarea id="sesionObservaciones" class="form-control vol-textarea" rows="2" maxlength="300"
-              placeholder="Notas de la sesión, acuerdos o incidencias"></textarea>
+        <section class="vol-form-group" aria-labelledby="sesionGrupoTematicas">
+          <h4 class="vol-form-group-title" id="sesionGrupoTematicas">
+            <Icon name="educacion.libro" size={14} /> Temáticas
+          </h4>
+          <div class="vol-form-grid-2">
+            <div class="vol-form-span">
+              <span class="vol-form-label" id="labelSesionTematica">Temáticas impartidas *</span>
+              <div id="sesionTematica" class="vol-check-grid" role="group" aria-labelledby="labelSesionTematica"></div>
+              <span class="vol-form-hint">Marca una o varias.</span>
+            </div>
+            <div id="sesionTematicaOtraWrap" class="vol-form-span" hidden>
+              <label for="sesionTematicaOtra" class="vol-form-label">Otra temática *</label>
+              <input type="text" id="sesionTematicaOtra" class="form-control" maxlength="120"
+                placeholder="Escribe la temática impartida">
+            </div>
           </div>
-        </div>
+        </section>
+
+        <section class="vol-form-group" aria-labelledby="sesionGrupoParticipantes">
+          <h4 class="vol-form-group-title" id="sesionGrupoParticipantes">
+            <Icon name="persona.grupo" size={14} /> Facilitación y participantes
+          </h4>
+          <div class="vol-form-grid-2">
+            <div>
+              <label for="sesionFacilitador" class="vol-form-label">Facilitador(a)</label>
+              <select id="sesionFacilitador" class="form-control"></select>
+            </div>
+            <div id="sesionFacilitadorOtroWrap" hidden>
+              <label for="sesionFacilitadorOtro" class="vol-form-label">Nombre del facilitador</label>
+              <input type="text" id="sesionFacilitadorOtro" class="form-control" maxlength="120"
+                placeholder="Persona que no está en el padrón">
+            </div>
+
+            <div>
+              <label for="sesionAdultos" class="vol-form-label">Participantes</label>
+              <input type="number" id="sesionAdultos" class="form-control" min="0" value="0" readonly
+                title="Se calcula con las asistentes marcadas">
+              <span class="vol-form-hint">Se calcula solo con las asistentes marcadas.</span>
+            </div>
+            <div>
+              <label for="sesionNinos" class="vol-form-label">Participantes niños/as</label>
+              <input type="number" id="sesionNinos" class="form-control" min="0" value="0" inputmode="numeric">
+            </div>
+            <div>
+              <label for="sesionCanastas" class="vol-form-label">Canastas donadas</label>
+              <input type="number" id="sesionCanastas" class="form-control" min="0" value="0" inputmode="numeric">
+              <span class="vol-form-hint">Donación de la sesión. No es un estímulo por voluntaria.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="vol-form-group" aria-labelledby="sesionGrupoAsistencia">
+          <h4 class="vol-form-group-title" id="sesionGrupoAsistencia">
+            <Icon name="estado.ok" size={14} /> Asistencia
+          </h4>
+          <div class="vol-form-grid-2">
+            <div class="vol-form-span">
+              <label class="vol-form-label">Asistentes (voluntarias) *</label>
+              <div id="sesionAsistentes" class="sesion-asistentes-grid"></div>
+              <span class="vol-form-hint">Marca a las voluntarias que asistieron.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="vol-form-group" aria-labelledby="sesionGrupoNotas">
+          <h4 class="vol-form-group-title" id="sesionGrupoNotas">
+            <Icon name="archivo.documento" size={14} /> Notas
+          </h4>
+          <div class="vol-form-grid-2">
+            <div class="vol-form-span">
+              <label for="sesionObservaciones" class="vol-form-label">Observaciones</label>
+              <textarea id="sesionObservaciones" class="form-control vol-textarea" rows="2" maxlength="300"
+                placeholder="Notas de la sesión, acuerdos o incidencias"></textarea>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="modal-footer vol-modal-footer">

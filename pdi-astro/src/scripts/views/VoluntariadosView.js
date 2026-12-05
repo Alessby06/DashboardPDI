@@ -1747,9 +1747,9 @@ export const VoluntariadosView = {
         ? activos.map((v) => {
             const nombre = `${v.nombres} ${v.apellidos}`.trim();
             const marcado = vol && v.codigo === vol.codigo ? "checked" : "";
-            return `<label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-main);">
+            return `<label class="sesion-check-card">
               <input type="checkbox" value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" ${marcado}>
-              <span>${escapar(nombre)} <span style="color:var(--text-dim);">· ${escapar(v.codigo)}</span></span>
+              <span>${escapar(nombre)}<span class="sesion-check-meta">${escapar(v.codigo)}</span></span>
             </label>`;
           }).join("")
         : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;

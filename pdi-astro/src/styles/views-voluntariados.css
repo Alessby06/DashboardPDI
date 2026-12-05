@@ -2034,58 +2034,88 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 
 .vol-check-grid {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  max-height: 160px;
-  overflow-y: auto;
 }
 
 .sesion-check-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 9px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 9px 11px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface-1);
   font-size: 12px;
+  line-height: 1.35;
   color: var(--text-main);
   cursor: pointer;
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
 }
 
+.sesion-check-card > span {
+  min-width: 0;
+}
+
+.sesion-check-card input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text-brand);
+}
+
 .sesion-check-card:has(input:checked) {
   border-color: var(--text-brand);
+  background: var(--brand-soft);
+}
+
+.sesion-check-meta {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sesion-check-card:hover {
     background: var(--surface-2);
   }
+
+  .sesion-check-card:has(input:checked):hover {
+    background: var(--brand-soft);
+  }
 }
 
 .sesion-asistentes-grid {
   display: grid;
-  gap: 2px;
-  max-height: 190px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 260px;
   overflow: auto;
-  padding: 8px;
+  padding: 10px;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
 }
 
-.sesion-asistentes-grid label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  color: var(--text-main);
+.sesion-asistentes-grid .sesion-check-card {
+  background: var(--surface-1);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sesion-asistentes-grid label:hover {
-    background: var(--surface-2);
+@media (max-width: 640px) {
+  .vol-check-grid,
+  .sesion-asistentes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .sesion-check-card {
+    min-height: 44px;
   }
 }
 
