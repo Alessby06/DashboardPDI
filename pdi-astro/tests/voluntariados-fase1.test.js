@@ -22,7 +22,7 @@ test('la capacitación se llama capacitación, no taller', () => {
   const modales = leer('components/GlobalModals.astro');
   const vista = leer('scripts/views/VoluntariadosView.js');
   assert.doesNotMatch(modales, /Registrar taller/);
-  assert.match(modales, /Registrar capacitación/);
+  assert.match(modales, /Sesiones de capacitación/);
   assert.doesNotMatch(vista, /Registrar taller/);
   assert.doesNotMatch(vista, /Taller "/);
 });

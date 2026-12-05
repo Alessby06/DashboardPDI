@@ -23,6 +23,11 @@ import { initSortMenu } from "../ui/SortMenu.js";
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
 import {
+  formatearDisponibilidad,
+  parseDisponibilidad,
+  rangoDisponibilidadValido,
+} from '../utils/disponibilidad.js';
+import {
   copyEstadoSesiones,
   estadisticasSesiones,
   estadoSesiones,
@@ -76,6 +81,7 @@ export const VoluntariadosView = {
   _sesionDisparador: null,
   _sesionesFiltros: { q: "", sede: "all", orden: "reciente" },
   _vistaVoluntarios: "voluntarios",
+  _disponibilidadLegacy: "",
 
   reiniciarEntrada() {
     this._haEntrado = false;
@@ -265,6 +271,12 @@ export const VoluntariadosView = {
         this._resetFoto();
       });
     }
+
+    // Disponibilidad: rango de días y horas; el texto se genera solo.
+    ["volDispDiaInicio", "volDispDiaFin", "volDispHoraInicio", "volDispHoraFin"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => this._actualizarDisponibilidad());
+    });
 
     // Sesiones: un alta compartida con Salud y un detalle de solo lectura.
     const btnNuevaSesion = document.getElementById("btnNuevaSesionA6");
@@ -850,6 +862,79 @@ export const VoluntariadosView = {
   },
 
   // Modal Inscripción (Ficha A4 / A5)
+  _pintarDisponibilidad(texto) {
+    const rango = parseDisponibilidad(texto);
+    this._disponibilidadLegacy = rango ? "" : String(texto || "").trim();
+    const set = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el) el.value = valor;
+    };
+    if (rango) {
+      set("volDispDiaInicio", String(rango.diaInicio));
+      set("volDispDiaFin", String(rango.diaFin));
+      set("volDispHoraInicio", rango.horaInicio);
+      set("volDispHoraFin", rango.horaFin);
+    } else {
+      set("volDispDiaInicio", "");
+      set("volDispDiaFin", "");
+      set("volDispHoraInicio", "");
+      set("volDispHoraFin", "");
+    }
+    this._actualizarDisponibilidad();
+  },
+
+  _actualizarDisponibilidad() {
+    const diaInicio = document.getElementById("volDispDiaInicio")?.value;
+    const diaFin = document.getElementById("volDispDiaFin")?.value;
+    const horaInicio = document.getElementById("volDispHoraInicio")?.value;
+    const horaFin = document.getElementById("volDispHoraFin")?.value;
+    const hidden = document.getElementById("volInputDisponibilidad");
+    const resumen = document.getElementById("volDispResumen");
+    const aviso = document.getElementById("volDispAviso");
+
+    const completo = diaInicio !== "" && diaFin !== "" && Boolean(horaInicio) && Boolean(horaFin);
+    if (!completo) {
+      if (hidden) hidden.value = this._disponibilidadLegacy || "";
+      if (resumen) {
+        resumen.textContent = this._disponibilidadLegacy
+          ? `Valor actual: ${this._disponibilidadLegacy}`
+          : "Sin turno definido";
+      }
+      if (aviso) {
+        aviso.hidden = true;
+        aviso.textContent = "";
+      }
+      return;
+    }
+
+    const rango = {
+      diaInicio: Number(diaInicio),
+      diaFin: Number(diaFin),
+      horaInicio,
+      horaFin,
+    };
+    if (!rangoDisponibilidadValido(rango)) {
+      if (hidden) hidden.value = "";
+      if (resumen) resumen.textContent = "Revisa el rango de días y horas.";
+      if (aviso) {
+        aviso.hidden = false;
+        aviso.textContent = rango.diaInicio > rango.diaFin
+          ? "El día final debe ser igual o posterior al inicial."
+          : "La hora final debe ser posterior a la inicial.";
+      }
+      return;
+    }
+
+    const texto = formatearDisponibilidad(rango);
+    this._disponibilidadLegacy = "";
+    if (hidden) hidden.value = texto;
+    if (resumen) resumen.textContent = texto;
+    if (aviso) {
+      aviso.hidden = true;
+      aviso.textContent = "";
+    }
+  },
+
   openModalInscripcion(voluntarioId = null) {
     this._currentEditingId = voluntarioId;
     const modal = document.getElementById("modalInscripcionVoluntario");
@@ -879,7 +964,7 @@ export const VoluntariadosView = {
         this._setVal("volSelectEstrategia", vol.estrategia);
         this._setVal("volSelectTipo", vol.tipoVoluntariado);
         this._setVal("volSelectEstado", vol.estado);
-        this._setVal("volInputDisponibilidad", vol.disponibilidad);
+        this._pintarDisponibilidad(vol.disponibilidad);
         this._setVal("volInputObservaciones", vol.observaciones);
       }
     } else {
@@ -891,6 +976,7 @@ export const VoluntariadosView = {
       this._setVal("volSelectEstrategia", "Atención Fija");
       this._setVal("volSelectTipo", "Distribución y Cocina");
       this._setVal("volSelectEstado", "Activo");
+      this._pintarDisponibilidad("");
     }
 
     modal.classList.add("open");
@@ -921,6 +1007,37 @@ export const VoluntariadosView = {
     const estado = this._getVal("volSelectEstado");
     const disponibilidad = this._getVal("volInputDisponibilidad");
     const observaciones = this._getVal("volInputObservaciones");
+
+    // Disponibilidad: si se empezó a elegir un rango, debe quedar completo y
+    // ordenado. Si no se tocó, se conserva el texto anterior o queda vacío.
+    const dispDiaInicio = this._getVal("volDispDiaInicio");
+    const dispDiaFin = this._getVal("volDispDiaFin");
+    const dispHoraInicio = this._getVal("volDispHoraInicio");
+    const dispHoraFin = this._getVal("volDispHoraFin");
+    const dispElegidos = [dispDiaInicio, dispDiaFin, dispHoraInicio, dispHoraFin].filter(Boolean).length;
+    if (dispElegidos > 0 && dispElegidos < 4) {
+      marcarError("volDispHoraFin", "Completa el rango de días y horas de disponibilidad.", { focus: true });
+      return;
+    }
+    if (dispElegidos === 4) {
+      const rangoDisp = {
+        diaInicio: Number(dispDiaInicio),
+        diaFin: Number(dispDiaFin),
+        horaInicio: dispHoraInicio,
+        horaFin: dispHoraFin,
+      };
+      if (!rangoDisponibilidadValido(rangoDisp)) {
+        const diaInvalido = rangoDisp.diaInicio > rangoDisp.diaFin;
+        marcarError(
+          diaInvalido ? "volDispDiaFin" : "volDispHoraFin",
+          diaInvalido
+            ? "El día final debe ser igual o posterior al inicial."
+            : "La hora final debe ser posterior a la inicial.",
+          { focus: true },
+        );
+        return;
+      }
+    }
 
     // La sede y el distrito deben pertenecer al mismo territorio. Se conserva
     // una sede antigua fuera de catalogo solo si el registro ya estaba asi y no
@@ -1115,14 +1232,6 @@ export const VoluntariadosView = {
     set("fichaVolCanastasDonadas", String(
       sesiones.reduce((total, sesion) => total + (Number(sesion.canastasDonadas) || 0), 0),
     ));
-
-    const btnCap = document.getElementById("btnFichaVolRegistrarCap");
-    if (btnCap) {
-      btnCap.onclick = () => {
-        this.closeModalFicha();
-        this.openModalSesionA6(vol.id);
-      };
-    }
 
     const btnEdit = document.getElementById("btnFichaVolEditar");
     if (btnEdit) {
