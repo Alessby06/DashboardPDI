@@ -254,6 +254,7 @@ export const SaludCredView = {
   },
 
   renderTable(beneficiarios) {
+    this._enlazarExpedienteDrawer();
     this._leerFiltrosDeURL();
     this._initSort();
     if (beneficiarios && Array.isArray(beneficiarios)) {
@@ -916,6 +917,39 @@ export const SaludCredView = {
    * = mejora en verde, baja = empeora en rojo). Sin dos pruebas no hay
    * tendencia y no se pinta nada.
    */
+  _expedienteDrawerListo: false,
+
+  /**
+   * Abre el expediente en drawer al hacer clic en la acción de fila/tarjeta,
+   * igual que en Padrón. El <a href> queda como fallback si el módulo falla.
+   */
+  _enlazarExpedienteDrawer() {
+    if (this._expedienteDrawerListo) return;
+    this._expedienteDrawerListo = true;
+    document.addEventListener("click", (evento) => {
+      const enlace = evento.target?.closest?.('a[href^="/expediente?"]');
+      if (!enlace || !enlace.closest("#view-salud")) return;
+      if (evento.defaultPrevented || evento.button !== 0
+        || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+      evento.preventDefault();
+      void this._abrirExpedienteDrawer(enlace.getAttribute("href"), enlace);
+    }, true);
+  },
+
+  async _abrirExpedienteDrawer(href, disparador = null, navegarSiFalla = true) {
+    if (!href) return;
+    try {
+      const { ExpedienteView } = await import("../views/ExpedienteView.js");
+      if (ExpedienteView.abrirEnDrawer(href, disparador)) return;
+    } catch (error) {
+      // Si el módulo no carga, el enlace sigue siendo la salida.
+    }
+    if (navegarSiFalla) {
+      window.location.href = href;
+      return;
+    }
+  },
+
   /**
    * Enlace al expediente del usuario. Usa id para activos; para retirados
    * cae a codigo/persona para no abrir un homónimo del padrón activo.
