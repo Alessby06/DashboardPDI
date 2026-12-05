@@ -113,6 +113,6 @@ test('el panel de filtros se despliega y se pliega', () => {
 test('la bandeja no duplica consultas antes de tener casos', () => {
   const vista = leer('scripts/views/SocialKanbanView.js');
   assert.match(vista, /_mostrarCargandoAutorizaciones/);
-  assert.match(vista, /!this\._casosCargados && !\(model\.getAll\?\.\(\) \|\| \[\]\)\.length/);
+  assert.match(vista, /if \(!this\._casosCargados\)/);
   assert.match(vista, /Promise\.allSettled\(\[\s*fetchEvaluacionesPendientes\(\),\s*fetchEvaluacionesResueltas\(50\),/);
 });

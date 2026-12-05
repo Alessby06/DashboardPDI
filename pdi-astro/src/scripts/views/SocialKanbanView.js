@@ -3005,11 +3005,10 @@ export const SocialKanbanView = {
       return;
     }
 
-    // En la carga inicial montar() se ejecuta antes de que la nube entregue
-    // los casos; sin datos, este render solo duplicaba las consultas de
-    // evaluaciones. cargarCasosCompletos() vuelve a llamarlo con datos.
-    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
-    if (!this._casosCargados && !(model.getAll?.() || []).length) {
+    // En la carga inicial montar() se ejecuta antes de que la capa entregue
+    // los casos; sin la bandera, este render solo duplicaba las consultas de
+    // evaluaciones. cargarCasosCompletos() vuelve a llamarlo con los datos.
+    if (!this._casosCargados) {
       this._mostrarCargandoAutorizaciones();
       return;
     }
