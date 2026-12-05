@@ -64,23 +64,25 @@ export const TalleresReposteriaView = {
       }
     }
 
-    const dlMaestras = porId('datalistMaestrasRep');
-    if (dlMaestras) {
+    const selectMaestras = porId('repMaestra');
+    if (selectMaestras) {
       try {
+        const elegido = String(selectMaestras.value || usuarioActivo().nombre).trim();
+        const nombres = new Set([elegido, usuarioActivo().nombre]);
         const vols = typeof VoluntarioModel?.getAll === 'function' ? VoluntarioModel.getAll() : [];
-        const vistos = new Set();
-        const opts = [];
-        vols.forEach(v => {
+        vols.forEach((v) => {
           if (v.estado && v.estado !== 'Activo') return;
           const serv = String(v.servicio || '').toLowerCase();
           if (!serv.includes('reposter') && !serv.includes('desayuno')) return;
           const nom = `${v.nombres || ''} ${v.apellidos || ''}`.trim();
-          if (nom && !vistos.has(nom.toLowerCase())) {
-            vistos.add(nom.toLowerCase());
-            opts.push(`<option value="${escapar(nom)}">${escapar(v.servicio || 'Voluntaria')} · ${escapar(v.sede || v.distrito || '')}</option>`);
-          }
+          if (nom) nombres.add(nom);
         });
-        dlMaestras.innerHTML = opts.join('');
+        const lista = [...nombres]
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+        selectMaestras.innerHTML = `<option value="">Selecciona...</option>`
+          + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
+        selectMaestras.value = elegido;
       } catch {
         // Sin voluntarias cargadas
       }

@@ -53,6 +53,8 @@ test('Educativo usa selectores para responsable y acciones', () => {
   const edu = leer('src/pages/educativo.astro');
   assert.match(edu, /id="aseFacilitadora" class="form-control"/);
   assert.match(edu, /id="segFacilitadora" class="form-control"/);
+  assert.match(edu, /id="bibMediadora" class="form-control"/);
+  assert.doesNotMatch(edu, /datalistVoluntariasEdu/);
   for (const id of ['aseAcciones', 'segAcciones']) {
     assert.match(edu, new RegExp(`id="${id}"[^>]*multiple`), `${id} debe ser multiple`);
   }
@@ -64,6 +66,17 @@ test('Educativo usa selectores para responsable y acciones', () => {
   assert.match(vista, /porId\('segAcciones'\)\?\.selectedOptions/);
   assert.match(vista, /poblarFacilitadores\('aseFacilitadora'/);
   assert.match(vista, /poblarFacilitadores\('segFacilitadora'/);
+  assert.match(vista, /poblarFacilitadores\('bibMediadora'/);
+});
+
+test('Repostería elige la maestra del padrón', () => {
+  const salud = leer('src/pages/salud.astro');
+  assert.match(salud, /id="repMaestra" class="form-control"/);
+  assert.doesNotMatch(salud, /datalistMaestrasRep/);
+
+  const vista = leer('src/scripts/views/TalleresReposteriaView.js');
+  assert.match(vista, /porId\('repMaestra'\)/);
+  assert.match(vista, /selectMaestras\.innerHTML/);
 });
 
 test('los pickers del drawer de Voluntariados siguen el tamaño del select', () => {

@@ -89,7 +89,7 @@ export const AccionesEducativasView = {
       document.addEventListener('pdi:datos-actualizados', () => {
         this.poblarFacilitadores('aseFacilitadora');
         this.poblarFacilitadores('segFacilitadora');
-        this.poblarDatalistVoluntarias();
+        this.poblarFacilitadores('bibMediadora');
         this.renderTablas();
       });
     }
@@ -311,45 +311,6 @@ export const AccionesEducativasView = {
 
     if (estado.origen && document.contains(estado.origen)) {
       estado.origen.focus({ preventScroll: true });
-    }
-  },
-
-  poblarDatalistVoluntarias() {
-    const datalist = porId('datalistVoluntariasEdu');
-    if (!datalist || datalist.children.length > 0) return;
-    try {
-      const voluntarias = typeof VoluntarioModel?.getAll === 'function' ? VoluntarioModel.getAll() : [];
-      const colaboradores = typeof ColaboradorModel?.getAll === 'function' ? ColaboradorModel.getAll() : [];
-      const opciones = [];
-      const nombresVistos = new Set();
-
-      voluntarias.forEach(v => {
-        if (v.estado === 'Activo') {
-          const nombreCompleto = `${v.nombres || ''} ${v.apellidos || ''}`.trim();
-          if (nombreCompleto && !nombresVistos.has(nombreCompleto.toLowerCase())) {
-            nombresVistos.add(nombreCompleto.toLowerCase());
-            const servicio = v.servicio || 'Voluntaria';
-            const sede = v.sede || v.distrito || '';
-            opciones.push(`<option value="${escapar(nombreCompleto)}">${escapar(servicio)}${sede ? ` · ${escapar(sede)}` : ''}</option>`);
-          }
-        }
-      });
-
-      colaboradores.forEach(c => {
-        if (c.categoria === 'pdi' && c.estado === 'Activo') {
-          const nombreCompleto = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
-          if (nombreCompleto && !nombresVistos.has(nombreCompleto.toLowerCase())) {
-            nombresVistos.add(nombreCompleto.toLowerCase());
-            const cargo = c.tipoColaborador || 'Facilitadora';
-            const sede = c.sedeInstitucion || c.distrito || '';
-            opciones.push(`<option value="${escapar(nombreCompleto)}">${escapar(cargo)}${sede ? ` · ${escapar(sede)}` : ''}</option>`);
-          }
-        }
-      });
-
-      datalist.innerHTML = opciones.join('');
-    } catch (err) {
-      console.warn('[AccionesEducativasView] Error al poblar datalist de voluntarias:', err);
     }
   },
 
@@ -651,13 +612,13 @@ export const AccionesEducativasView = {
     if (!form || form.dataset.bound === 'true') return;
     form.dataset.bound = 'true';
 
-    this.poblarDatalistVoluntarias();
+    this.poblarFacilitadores('bibMediadora', usuarioActivo().nombre);
 
     const inputFecha = porId('bibFecha');
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
     const inputMed = porId('bibMediadora');
-    if (inputMed && !inputMed.value) inputMed.value = usuarioActivo().nombre;
+    this.poblarFacilitadores('bibMediadora', inputMed?.value || usuarioActivo().nombre);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
