@@ -7,6 +7,9 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'https://mvc-pdi.vercel.app';
 
 export default defineConfig({
   testDir: './e2e',
+  // La suite local de layout vive en e2e/layout y se ejecuta con
+  // playwright.layout.config.js contra un preview con mocks.
+  testIgnore: '**/layout/**',
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
