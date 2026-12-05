@@ -2859,7 +2859,12 @@ export const ExpedienteView = {
     // que ya tuviera cada persona por su posicion.
     const tarjetasRetiro = document.querySelectorAll("#expRetiroPadronContainer [data-retiro-card]");
     if (tarjetasRetiro.length > 0) {
-      const padronAnterior = Array.isArray(b.retiroPadron) ? b.retiroPadron : [];
+      // La foto vive solo en la copia que se está editando hasta que se guarda.
+      // Una hidratación de fondo puede reemplazar el modelo; no debe borrar la
+      // foto que el usuario acaba de elegir.
+      const padronAnterior = Array.isArray(this._usuarioActual?.retiroPadron)
+        ? this._usuarioActual.retiroPadron
+        : (Array.isArray(b.retiroPadron) ? b.retiroPadron : []);
       let dniRetiroIncompleto = false;
       let campoDniRetiroIncompleto = null;
       let telefonoRetiroIncompleto = false;
