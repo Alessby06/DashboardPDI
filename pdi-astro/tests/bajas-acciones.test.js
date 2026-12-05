@@ -23,3 +23,14 @@ test('padrón y voluntariados ofrecen baja en Acciones como colaboradores', () =
   assert.match(css, /\.row-action--danger:hover/);
   assert.match(css, /var\(--text-danger\)/);
 });
+
+test('la columna Acciones reserva ancho para los tres botones', () => {
+  const padronCss = leer('src/styles/views-padron.css');
+  const volCss = leer('src/styles/views-voluntariados.css');
+
+  // Tres botones de 30 px, dos huecos de 6 y el padding de la celda: 130 px.
+  // Con un 9 % / 10 % el tercero se recortaba por debajo de 1600 px.
+  assert.match(padronCss, /#tablaBeneficiarios thead th:nth-child\(7\)\s*\{\s*width:\s*132px/);
+  assert.match(padronCss, /#tablaBeneficiarios\s*\{[^}]*min-width:\s*940px/s);
+  assert.match(volCss, /#cardVoluntariosPadron \.data-table thead th:nth-child\(7\),\s*#cardVoluntariosPadron \.data-table tbody td:nth-child\(7\)\s*\{\s*width:\s*132px/s);
+});

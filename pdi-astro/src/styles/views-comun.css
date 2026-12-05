@@ -1199,8 +1199,8 @@
 /* ===========================================================================
    ACCIONES DE FILA ESTANDARIZADAS (SOLO PC / ESCRITORIO)
    Botones cuadrados y solo icono, idénticos en padrón, salud y voluntariados:
-   el ojo abre el expediente/ficha y el lápiz entra directo a editar. Nada de
-   icono + texto y sin botón de eliminar.
+   el ojo abre el expediente/ficha, el lápiz entra directo a editar y la
+   papelera da de baja (roja solo al pasar el puntero). Nada de icono + texto.
    =========================================================================== */
 @media (min-width: 769px) {
   .row-actions {

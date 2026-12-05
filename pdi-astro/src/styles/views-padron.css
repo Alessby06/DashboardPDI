@@ -738,7 +738,11 @@
 
 #tablaBeneficiarios {
   width: 100%;
-  min-width: 0;
+  /* Mismo suelo que las tablas de salud, educativo, auditoría y
+     voluntariados: por debajo de 940 px el contenedor desplaza en horizontal
+     en vez de comprimir las siete columnas hasta partir "Activo" en tres
+     líneas. */
+  min-width: 940px;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -755,15 +759,17 @@
   vertical-align: middle;
 }
 
-/* Anchos para las 7 columnas actuales. La suma da 100 %; Estado y Acciones
-   conservan holgura para «Inactivo» y para el botón de la fila. */
-#tablaBeneficiarios thead th:nth-child(1) { width: 22%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(2) { width: 15%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(3) { width: 17%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(4) { width: 11%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(5) { width: 17%; text-align: left; }
+/* Anchos para las 7 columnas actuales. Las seis de datos suman 86 % y Acciones
+   se queda con 132 px fijos: tres botones de 30 px más sus huecos y el padding
+   de la celda miden 130 px, así que un porcentaje la dejaba recortada cuando la
+   ventana bajaba de 1600 px. */
+#tablaBeneficiarios thead th:nth-child(1) { width: 21%; text-align: left; }
+#tablaBeneficiarios thead th:nth-child(2) { width: 14%; text-align: left; }
+#tablaBeneficiarios thead th:nth-child(3) { width: 16%; text-align: left; }
+#tablaBeneficiarios thead th:nth-child(4) { width: 10%; text-align: left; }
+#tablaBeneficiarios thead th:nth-child(5) { width: 16%; text-align: left; }
 #tablaBeneficiarios thead th:nth-child(6) { width: 9%;  text-align: left; }
-#tablaBeneficiarios thead th:nth-child(7) { width: 9%;  text-align: center; }
+#tablaBeneficiarios thead th:nth-child(7) { width: 132px; text-align: center; }
 
 #tablaBeneficiarios tbody td:last-child {
   overflow: visible;
