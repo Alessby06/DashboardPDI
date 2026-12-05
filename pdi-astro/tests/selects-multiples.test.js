@@ -18,6 +18,14 @@ test('el select propio admite selección múltiple con casillas', () => {
   assert.match(css, /\.pdi-select-trigger\.form-control \{\s*font-size: 13px;/);
   assert.match(css, /\.pdi-select-check \{/);
   assert.match(css, /\.pdi-select-option\[aria-selected="true"\] \.pdi-select-check/);
+  assert.match(css, /\.pdi-select-search \{/);
+});
+
+test('las listas largas permiten buscar sin tildes', () => {
+  const js = leer('src/scripts/ui/customSelect.js');
+  assert.match(js, /select\.options\.length > 8/);
+  assert.match(js, /className = 'pdi-select-search'/);
+  assert.match(js, /normalizarTexto\(item\.textContent\)\.includes\(q\)/);
 });
 
 test('Salud usa selectores múltiples para asistentes, temáticas y sedes', () => {

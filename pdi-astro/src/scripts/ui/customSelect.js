@@ -11,6 +11,7 @@
 // ===========================================================================
 
 import { iconHtml } from '../../data/iconos.js';
+import { normalizarTexto } from '../utils/texto.js';
 
 const MARCA = 'data-pdi-select';
 const CLASE_WRAP = 'pdi-select';
@@ -86,6 +87,28 @@ const construirMenu = (select, menu) => {
   menu.textContent = '';
   let contenedor = menu;
   let grupoActual = null;
+
+  // Las listas largas (personas del sistema) necesitan buscar sin recorrer
+  // decenas de opciones. Solo aparece cuando de verdad hay muchas.
+  const muchas = select.options.length > 8;
+  if (muchas) {
+    const buscador = document.createElement('input');
+    buscador.type = 'search';
+    buscador.className = 'pdi-select-search';
+    buscador.placeholder = 'Buscar...';
+    buscador.setAttribute('aria-label', 'Buscar opción');
+    buscador.addEventListener('input', () => {
+      const q = normalizarTexto(buscador.value);
+      menu.querySelectorAll('.pdi-select-option').forEach((item) => {
+        item.hidden = Boolean(q) && !normalizarTexto(item.textContent).includes(q);
+      });
+      menu.querySelectorAll('.pdi-select-group').forEach((grupo) => {
+        grupo.hidden = ![...grupo.querySelectorAll('.pdi-select-option')].some((item) => !item.hidden);
+      });
+    });
+    menu.append(buscador);
+  }
+
   [...select.options].forEach((opcion, indice) => {
     if (opcion.hidden) return;
     // El select puede agrupar con <optgroup>. El listbox conserva esa
@@ -268,11 +291,13 @@ const abrir = (select) => {
 
   const activa = menu.querySelector('[aria-selected="true"]:not(:disabled)')
     || menu.querySelector('.pdi-select-option:not(:disabled)');
-  if (activa) {
+  const buscador = menu.querySelector('.pdi-select-search');
+  const foco = buscador || activa;
+  if (foco) {
     // El menú puede abrirse hacia arriba: enfocar sin desplazar evita que la
     // primera opción quede cortada por el borde superior.
-    try { activa.focus({ preventScroll: true }); }
-    catch { activa.focus(); }
+    try { foco.focus({ preventScroll: true }); }
+    catch { foco.focus(); }
   }
 };
 
@@ -338,13 +363,13 @@ const avanzarFoco = (select, haciaAtras) => {
 
 const tecladoMenu = (evento, select) => {
   const menu = evento.currentTarget;
-  const items = [...menu.querySelectorAll('.pdi-select-option:not(:disabled)')];
+  const items = [...menu.querySelectorAll('.pdi-select-option:not(:disabled):not([hidden])')];
   if (!items.length) return;
   const indice = items.indexOf(document.activeElement);
 
   if (evento.key === 'ArrowDown') {
     evento.preventDefault();
-    items[Math.min(indice + 1, items.length - 1)]?.focus();
+    items[Math.min(Math.max(indice + 1, 0), items.length - 1)]?.focus();
   } else if (evento.key === 'ArrowUp') {
     evento.preventDefault();
     items[Math.max(indice - 1, 0)]?.focus();
