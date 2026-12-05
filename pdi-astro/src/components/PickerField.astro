@@ -1,0 +1,61 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  label: string;
+  placeholder?: string;
+  title?: string;
+  subtitle?: string;
+  searchPlaceholder?: string;
+  multiple?: boolean;
+  required?: boolean;
+  hint?: string;
+  clase?: string;
+}
+
+const {
+  id,
+  label,
+  placeholder = 'Selecciona...',
+  title = label,
+  subtitle = '',
+  searchPlaceholder = 'Buscar...',
+  multiple = false,
+  required = false,
+  hint = '',
+  clase = '',
+} = Astro.props;
+---
+
+<div class={`form-group ${clase}`.trim()}>
+  <label for={`${id}-trigger`} class="form-label">
+    {label}{required && <span class="req"> *</span>}
+  </label>
+  <div class="vol-picker-field">
+    <button
+      type="button"
+      class="vol-picker-trigger"
+      id={`${id}-trigger`}
+      data-picker-trigger={id}
+      aria-haspopup="dialog"
+      aria-controls="pdiSelectionDrawer"
+    >
+      <span data-picker-resumen>{placeholder}</span>
+      <span class="vol-picker-caret" aria-hidden="true"><Icon name="nav.desplegar" size={12} /></span>
+    </button>
+    <select
+      id={id}
+      data-pdi-select="native"
+      data-placeholder={placeholder}
+      data-picker-title={title}
+      data-picker-subtitle={subtitle}
+      data-picker-search={searchPlaceholder}
+      {...(multiple ? { multiple: true } : {})}
+      hidden
+    >
+      <slot />
+    </select>
+  </div>
+  {hint && <div class="pdi-picker-hint">{hint}</div>}
+</div>

@@ -83,6 +83,7 @@ export const TalleresReposteriaView = {
         selectMaestras.innerHTML = `<option value="">Selecciona...</option>`
           + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
         selectMaestras.value = elegido;
+        window.PDI?.SelectionDrawer?.refresh?.(selectMaestras);
       } catch {
         // Sin voluntarias cargadas
       }

@@ -28,19 +28,35 @@ test('las listas largas permiten buscar sin tildes', () => {
   assert.match(js, /normalizarTexto\(item\.textContent\)\.includes\(q\)/);
 });
 
-test('Salud usa selectores múltiples para asistentes, temáticas y sedes', () => {
+const bloqueComponente = (texto, id) => {
+  const inicio = texto.indexOf(`id="${id}"`);
+  if (inicio < 0) return '';
+  return texto.slice(inicio, texto.indexOf('>', inicio) + 1);
+};
+
+test('Salud usa el drawer único para sus selectores', () => {
   const salud = leer('src/pages/salud.astro');
+  assert.match(salud, /import PickerField from/);
+  assert.match(salud, /selection-drawer\.css/);
   for (const id of ['capVolAsistentes', 'capVolTematicas', 'capVolLugaresParticipantes', 'sesFamTematicas', 'camSalIntervenciones']) {
-    assert.match(salud, new RegExp(`id="${id}"[^>]*multiple`), `${id} debe ser multiple`);
+    const bloque = bloqueComponente(salud, id);
+    assert.ok(bloque, `falta ${id}`);
+    assert.match(bloque, /multiple/, `${id} debe ser multiple`);
+  }
+  for (const id of ['monRepFacilitadora', 'sesFamFacilitadora', 'repMaestra']) {
+    const bloque = bloqueComponente(salud, id);
+    assert.ok(bloque, `falta ${id}`);
+    assert.doesNotMatch(bloque, /multiple/, `${id} debe ser simple`);
+    assert.match(bloque, /searchPlaceholder/);
   }
   assert.doesNotMatch(salud, /name="chkCapAsistente"/);
   assert.doesNotMatch(salud, /name="chkCapTematica"/);
   assert.doesNotMatch(salud, /name="chkSesTematica"/);
   assert.doesNotMatch(salud, /name="chkCamIntervencion"/);
-  assert.match(salud, /id="monRepFacilitadora" class="form-control"/);
-  assert.match(salud, /id="sesFamFacilitadora" class="form-control"/);
+  assert.doesNotMatch(salud, /datalistMaestrasRep/);
 
   const vista = leer('src/scripts/views/AccionesNutricionalesView.js');
+  assert.match(vista, /SelectionDrawer\.js/);
   assert.match(vista, /porId\('capVolAsistentes'\)\?\.selectedOptions/);
   assert.match(vista, /porId\('capVolTematicas'\)\?\.selectedOptions/);
   assert.match(vista, /porId\('sesFamTematicas'\)\?\.selectedOptions/);
@@ -49,19 +65,26 @@ test('Salud usa selectores múltiples para asistentes, temáticas y sedes', () =
   assert.match(vista, /poblarFacilitadores\('sesFamFacilitadora'/);
 });
 
-test('Educativo usa selectores para responsable y acciones', () => {
+test('Educativo usa el drawer único para personas y acciones', () => {
   const edu = leer('src/pages/educativo.astro');
-  assert.match(edu, /id="aseFacilitadora" class="form-control"/);
-  assert.match(edu, /id="segFacilitadora" class="form-control"/);
-  assert.match(edu, /id="bibMediadora" class="form-control"/);
-  assert.doesNotMatch(edu, /datalistVoluntariasEdu/);
-  for (const id of ['aseAcciones', 'segAcciones']) {
-    assert.match(edu, new RegExp(`id="${id}"[^>]*multiple`), `${id} debe ser multiple`);
+  assert.match(edu, /import PickerField from/);
+  assert.match(edu, /selection-drawer\.css/);
+  for (const id of ['aseFacilitadora', 'segFacilitadora', 'bibMediadora']) {
+    const bloque = bloqueComponente(edu, id);
+    assert.ok(bloque, `falta ${id}`);
+    assert.doesNotMatch(bloque, /multiple/, `${id} debe ser simple`);
   }
+  for (const id of ['aseAcciones', 'segAcciones']) {
+    const bloque = bloqueComponente(edu, id);
+    assert.ok(bloque, `falta ${id}`);
+    assert.match(bloque, /multiple/, `${id} debe ser multiple`);
+  }
+  assert.doesNotMatch(edu, /datalistVoluntariasEdu/);
   assert.doesNotMatch(edu, /name="chkAccionEducativa"/);
   assert.doesNotMatch(edu, /name="chkAccionSeguimiento"/);
 
   const vista = leer('src/scripts/views/AccionesEducativasView.js');
+  assert.match(vista, /SelectionDrawer\.js/);
   assert.match(vista, /porId\('aseAcciones'\)\?\.selectedOptions/);
   assert.match(vista, /porId\('segAcciones'\)\?\.selectedOptions/);
   assert.match(vista, /poblarFacilitadores\('aseFacilitadora'/);
@@ -69,14 +92,31 @@ test('Educativo usa selectores para responsable y acciones', () => {
   assert.match(vista, /poblarFacilitadores\('bibMediadora'/);
 });
 
-test('Repostería elige la maestra del padrón', () => {
+test('el drawer conserva el guardado y actualiza el disparador', () => {
+  const js = leer('src/scripts/ui/SelectionDrawer.js');
+  assert.match(js, /\[data-picker-trigger\]/);
+  assert.match(js, /pdiPickerBuscar/);
+  assert.match(js, /pdiPickerLista/);
+  assert.match(js, /type="\$\{single \? 'radio' : 'checkbox'\}"/);
+  assert.match(js, /opcion\.selected = single/);
+  assert.match(js, /new Event\('change', \{ bubbles: true \}\)/);
+
+  const css = leer('src/styles/selection-drawer.css');
+  assert.match(css, /\.vol-picker-trigger \{[\s\S]{0,400}font-size: 13px/);
+  assert.match(css, /\.selector-item\.is-selected/);
+  assert.match(css, /#pdiSelectionDrawer \.modal-box/);
+});
+
+test('Repostería elige la maestra del padrón desde el drawer', () => {
   const salud = leer('src/pages/salud.astro');
-  assert.match(salud, /id="repMaestra" class="form-control"/);
-  assert.doesNotMatch(salud, /datalistMaestrasRep/);
+  const bloque = bloqueComponente(salud, 'repMaestra');
+  assert.ok(bloque);
+  assert.match(bloque, /searchPlaceholder/);
 
   const vista = leer('src/scripts/views/TalleresReposteriaView.js');
   assert.match(vista, /porId\('repMaestra'\)/);
   assert.match(vista, /selectMaestras\.innerHTML/);
+  assert.match(vista, /SelectionDrawer\?\.refresh/);
 });
 
 test('los pickers del drawer de Voluntariados siguen el tamaño del select', () => {

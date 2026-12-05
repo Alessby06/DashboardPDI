@@ -3,8 +3,10 @@ import AppLayout from '../layouts/AppLayout.astro';
 import FilterPanel from '../components/FilterPanel.astro';
 import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
+import PickerField from '../components/PickerField.astro';
 import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
 import '../styles/views-educativo.css';
+import '../styles/selection-drawer.css';
 import '../styles/views-export-icon.css';
 import Icon from '../components/Icon.astro';
 
@@ -393,22 +395,34 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                 </div>
 
-                <div class="form-group educativo-form-group">
-                  <label for="aseFacilitadora" class="form-label">Responsable / Voluntaria Asignada</label>
-                  <select id="aseFacilitadora" class="form-control" data-placeholder="Selecciona responsable..."></select>
-                </div>
+                <PickerField
+                  id="aseFacilitadora"
+                  clase="educativo-form-group"
+                  label="Responsable / Voluntaria Asignada"
+                  placeholder="Selecciona responsable..."
+                  title="Responsable / Voluntaria asignada"
+                  subtitle="Elige a la persona del sistema que acompañó la acción."
+                  searchPlaceholder="Buscar por nombre..."
+                />
 
-                <div class="form-group educativo-form-group">
-                  <label for="aseAcciones" class="form-label">Acciones Desarrolladas <span class="req">*</span></label>
-                  <select id="aseAcciones" class="form-control" multiple data-placeholder="Selecciona acciones...">
-                    <option value="Sesiones de consejería educativa">Sesiones de consejería educativa</option>
-                    <option value="Sesiones de Promoción de Derechos en las infancias">Sesiones de Promoción de Derechos en infancias</option>
-                    <option value="Biblioteca Comunitaria">Biblioteca Comunitaria</option>
-                    <option value="Mediación lectora - Cuenta Cuentos">Mediación lectora - Cuenta Cuentos</option>
-                    <option value="Acciones ecológicas">Acciones ecológicas (bio-talleres / huertos)</option>
-                    <option value="Visitas guiadas extracurriculares">Visitas guiadas extracurriculares</option>
-                  </select>
-                </div>
+                <PickerField
+                  id="aseAcciones"
+                  clase="educativo-form-group"
+                  label="Acciones Desarrolladas"
+                  placeholder="Selecciona acciones..."
+                  title="Acciones desarrolladas"
+                  subtitle="Marca una o varias acciones de la jornada."
+                  searchPlaceholder="Buscar acción..."
+                  multiple
+                  required
+                >
+                  <option value="Sesiones de consejería educativa">Sesiones de consejería educativa</option>
+                  <option value="Sesiones de Promoción de Derechos en las infancias">Sesiones de Promoción de Derechos en infancias</option>
+                  <option value="Biblioteca Comunitaria">Biblioteca Comunitaria</option>
+                  <option value="Mediación lectora - Cuenta Cuentos">Mediación lectora - Cuenta Cuentos</option>
+                  <option value="Acciones ecológicas">Acciones ecológicas (bio-talleres / huertos)</option>
+                  <option value="Visitas guiadas extracurriculares">Visitas guiadas extracurriculares</option>
+                </PickerField>
 
                 <div class="form-row form-row-4 educativo-form-row">
                   <div class="form-group">
@@ -631,21 +645,32 @@ const OPCIONES_ORDEN_CASITAS = [
                       <option value="Carabayllo">Carabayllo</option>
                     </select>
                   </div>
-                  <div class="form-group">
-                    <label for="segFacilitadora" class="form-label">Facilitadora / Profesional</label>
-                    <select id="segFacilitadora" class="form-control" data-placeholder="Selecciona facilitadora..."></select>
-                  </div>
+                  <PickerField
+                    id="segFacilitadora"
+                    label="Facilitadora / Profesional"
+                    placeholder="Selecciona facilitadora..."
+                    title="Facilitadora / Profesional"
+                    subtitle="Elige a la persona que realizó el seguimiento."
+                    searchPlaceholder="Buscar por nombre..."
+                  />
                 </div>
 
-                <div class="form-group educativo-form-group">
-                  <label for="segAcciones" class="form-label">Acciones Realizadas con el Menor / Familia <span class="req">*</span></label>
-                  <select id="segAcciones" class="form-control" multiple data-placeholder="Selecciona acciones...">
-                    <option value="Aplicación de ficha socio-económica">Aplicación de ficha socio-económica</option>
-                    <option value="Visita Domiciliaria">Visita Domiciliaria</option>
-                    <option value="Orientación educativa/social">Orientación educativa / social familiar</option>
-                    <option value="Derivación ASP">Derivación a Área Social Pastoral (ASP)</option>
-                  </select>
-                </div>
+                <PickerField
+                  id="segAcciones"
+                  clase="educativo-form-group"
+                  label="Acciones Realizadas con el Menor / Familia"
+                  placeholder="Selecciona acciones..."
+                  title="Acciones realizadas"
+                  subtitle="Marca una o varias acciones del seguimiento."
+                  searchPlaceholder="Buscar acción..."
+                  multiple
+                  required
+                >
+                  <option value="Aplicación de ficha socio-económica">Aplicación de ficha socio-económica</option>
+                  <option value="Visita Domiciliaria">Visita Domiciliaria</option>
+                  <option value="Orientación educativa/social">Orientación educativa / social familiar</option>
+                  <option value="Derivación ASP">Derivación a Área Social Pastoral (ASP)</option>
+                </PickerField>
 
                 <div class="form-group educativo-form-group">
                   <label for="segNotas" class="form-label">Notas Pedagógicas y Conclusiones del Caso</label>
@@ -741,10 +766,14 @@ const OPCIONES_ORDEN_CASITAS = [
                     ))}
                   </select>
                 </div>
-                <div class="form-group">
-                  <label for="bibMediadora" class="form-label">Mediadora / Promotora</label>
-                  <select id="bibMediadora" class="form-control" data-placeholder="Selecciona mediadora..."></select>
-                </div>
+                <PickerField
+                  id="bibMediadora"
+                  label="Mediadora / Promotora"
+                  placeholder="Selecciona mediadora..."
+                  title="Mediadora / Promotora"
+                  subtitle="Elige a la persona que guió la sesión de biblioteca."
+                  searchPlaceholder="Buscar por nombre..."
+                />
               </div>
 
               <div class="form-group">

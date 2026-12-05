@@ -16,6 +16,7 @@ import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { Responsive } from '../utils/Responsive.js';
 import { distritoDeSede } from '../core/catalogos.js';
+import '../ui/SelectionDrawer.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -340,6 +341,7 @@ export const AccionesEducativasView = {
       select.innerHTML = `<option value="">Selecciona...</option>`
         + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
       select.value = elegido;
+      window.PDI?.SelectionDrawer?.refresh?.(select);
     } catch (err) {
       console.warn('[AccionesEducativasView] Error al poblar facilitadores:', err);
     }

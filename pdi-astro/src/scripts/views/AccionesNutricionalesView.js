@@ -12,6 +12,7 @@ import { TalleresReposteriaView } from './TalleresReposteriaView.js';
 import { EncuentrosJacView } from './EncuentrosJacView.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
+import '../ui/SelectionDrawer.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
@@ -95,6 +96,7 @@ export const AccionesNutricionalesView = {
     select.innerHTML = `<option value="">Selecciona...</option>`
       + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
     select.value = elegido;
+    window.PDI?.SelectionDrawer?.refresh?.(select);
   },
 
   /** Sube lo viejo de localStorage y refresca la copia de la nube. */
@@ -344,6 +346,7 @@ export const AccionesNutricionalesView = {
     [...select.options].forEach((opcion) => {
       opcion.selected = marcados.has(opcion.value);
     });
+    window.PDI?.SelectionDrawer?.refresh?.(select);
     this._actualizarConteoAsistentes();
   },
 

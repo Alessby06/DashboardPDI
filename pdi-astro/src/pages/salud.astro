@@ -3,10 +3,12 @@ import AppLayout from "../layouts/AppLayout.astro";
 import FilterPanel from '../components/FilterPanel.astro';
 import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
+import PickerField from '../components/PickerField.astro';
 import EncuentrosJacPanel from '../components/EncuentrosJacPanel.astro';
 import { SEDES_OPERATIVAS } from "../data/opcionesBeneficiario.js";
 import '../styles/views-social.css';
 import "../styles/views-salud.css";
+import '../styles/selection-drawer.css';
 import '../styles/views-export-icon.css';
 import Icon from '../components/Icon.astro';
 
@@ -334,10 +336,14 @@ const OPCIONES_ORDEN_SALUD = [
                 <option value="Lonchera Infantil">Lonchera Infantil</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="monRepFacilitadora" class="form-label">Facilitador(a) Asignado</label>
-              <select id="monRepFacilitadora" class="form-control" data-placeholder="Selecciona facilitador..."></select>
-            </div>
+            <PickerField
+              id="monRepFacilitadora"
+              label="Facilitador(a) Asignado"
+              placeholder="Selecciona facilitador..."
+              title="Facilitador(a) asignado"
+              subtitle="Elige a la persona del sistema que supervisa el reparto."
+              searchPlaceholder="Buscar por nombre..."
+            />
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
@@ -458,28 +464,35 @@ const OPCIONES_ORDEN_SALUD = [
           </div>
 
           <div class="form-row form-row-2" style="margin-top: 10px;">
-            <div class="form-group">
-              <label for="capVolAsistentes" class="form-label">Asistentes (Voluntarias) <span class="req">*</span></label>
-              <select id="capVolAsistentes" class="form-control" multiple data-placeholder="Selecciona asistentes..."></select>
-              <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
-                Marca a las voluntarias que asistieron. La cantidad de participantes se calcula sola.
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="capVolTematicas" class="form-label">Temáticas Abordadas <span class="req">*</span></label>
-              <select id="capVolTematicas" class="form-control" multiple data-placeholder="Selecciona temáticas...">
-                <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
-                <option value="Malnutrición">Malnutrición infantil</option>
-                <option value="Anemia en la 1ra infancia">Anemia en la 1ra infancia</option>
-                <option value="Anemia en la 2da infancia">Anemia en la 2da infancia</option>
-                <option value="Grupo de Alimentos">Grupos de Alimentos</option>
-                <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
-                <option value="Bienestar emocional y habitos saludables">Bienestar emocional y hábitos saludables</option>
-              </select>
-              <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
-                Marca una o varias temáticas abordadas en la jornada.
-              </div>
-            </div>
+            <PickerField
+              id="capVolAsistentes"
+              label="Asistentes (Voluntarias)"
+              placeholder="Selecciona asistentes..."
+              title="Asistentes"
+              subtitle="Marca a las voluntarias que asistieron."
+              searchPlaceholder="Buscar por nombre o código..."
+              multiple
+              required
+              hint="La cantidad de participantes se calcula sola."
+            />
+            <PickerField
+              id="capVolTematicas"
+              label="Temáticas Abordadas"
+              placeholder="Selecciona temáticas..."
+              title="Temáticas abordadas"
+              subtitle="Marca una o varias temáticas de la jornada."
+              searchPlaceholder="Buscar temática..."
+              multiple
+              required
+            >
+              <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
+              <option value="Malnutrición">Malnutrición infantil</option>
+              <option value="Anemia en la 1ra infancia">Anemia en la 1ra infancia</option>
+              <option value="Anemia en la 2da infancia">Anemia en la 2da infancia</option>
+              <option value="Grupo de Alimentos">Grupos de Alimentos</option>
+              <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
+              <option value="Bienestar emocional y habitos saludables">Bienestar emocional y hábitos saludables</option>
+            </PickerField>
           </div>
 
           <div class="form-row form-row-3" style="margin-top: 14px;">
@@ -492,14 +505,19 @@ const OPCIONES_ORDEN_SALUD = [
               <label for="capVolCanastas" class="form-label"># Canastas Alimentarias Donadas</label>
               <input type="number" id="capVolCanastas" class="form-control" min="0" value="0" />
             </div>
-            <div class="form-group">
-              <label for="capVolLugaresParticipantes" class="form-label">Lugares / Sedes Participantes</label>
-              <select id="capVolLugaresParticipantes" class="form-control" multiple data-placeholder="Selecciona sedes...">
-                {OPCIONES_SEDE.map((s) => (
-                  <option value={s.valor}>{s.etiqueta}</option>
-                ))}
-              </select>
-            </div>
+            <PickerField
+              id="capVolLugaresParticipantes"
+              label="Lugares / Sedes Participantes"
+              placeholder="Selecciona sedes..."
+              title="Lugares que participaron"
+              subtitle="Marca las sedes además de la principal."
+              searchPlaceholder="Buscar sede o distrito..."
+              multiple
+            >
+              {OPCIONES_SEDE.map((s) => (
+                <option value={s.valor}>{s.etiqueta}</option>
+              ))}
+            </PickerField>
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
@@ -603,24 +621,31 @@ const OPCIONES_ORDEN_SALUD = [
                 <option value="Lonchera Infantil">Lonchera Infantil</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="sesFamFacilitadora" class="form-label">Facilitador(a) / Ponente</label>
-              <select id="sesFamFacilitadora" class="form-control" data-placeholder="Selecciona facilitador..."></select>
-            </div>
+            <PickerField
+              id="sesFamFacilitadora"
+              label="Facilitador(a) / Ponente"
+              placeholder="Selecciona facilitador..."
+              title="Facilitador(a) / Ponente"
+              subtitle="Elige a la persona que facilitó la sesión."
+              searchPlaceholder="Buscar por nombre..."
+            />
           </div>
 
-          <div class="form-group" style="margin-top: 10px;">
-            <label for="sesFamTematicas" class="form-label">Temáticas Abordadas con las Familias <span class="req">*</span></label>
-            <select id="sesFamTematicas" class="form-control" multiple data-placeholder="Selecciona temáticas...">
-              <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
-              <option value="Malnutrición">Malnutrición</option>
-              <option value="Prevención de anemia infantil">Prevención de anemia infantil</option>
-              <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
-            </select>
-            <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
-              Marca una o varias temáticas abordadas con las familias.
-            </div>
-          </div>
+          <PickerField
+            id="sesFamTematicas"
+            label="Temáticas Abordadas con las Familias"
+            placeholder="Selecciona temáticas..."
+            title="Temáticas abordadas"
+            subtitle="Marca una o varias temáticas de la sesión."
+            searchPlaceholder="Buscar temática..."
+            multiple
+            required
+          >
+            <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
+            <option value="Malnutrición">Malnutrición</option>
+            <option value="Prevención de anemia infantil">Prevención de anemia infantil</option>
+            <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
+          </PickerField>
 
           <div class="form-row form-row-3" style="margin-top: 14px;">
             <div class="form-group">
@@ -747,14 +772,19 @@ const OPCIONES_ORDEN_SALUD = [
                 <option value="Anemia Grave">Anemia Grave (< 7.0 g/dL)</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="camSalIntervenciones" class="form-label">Intervenciones Inmediatas</label>
-              <select id="camSalIntervenciones" class="form-control" multiple data-placeholder="Selecciona intervenciones...">
-                <option value="Canasta Alimentaria">Canasta Alimentaria</option>
-                <option value="Orientación">Orientación Nutricional</option>
-                <option value="Derivación ASP">Derivación a ASP</option>
-              </select>
-            </div>
+            <PickerField
+              id="camSalIntervenciones"
+              label="Intervenciones Inmediatas"
+              placeholder="Selecciona intervenciones..."
+              title="Intervenciones inmediatas"
+              subtitle="Marca las acciones realizadas en la campaña."
+              searchPlaceholder="Buscar intervención..."
+              multiple
+            >
+              <option value="Canasta Alimentaria">Canasta Alimentaria</option>
+              <option value="Orientación">Orientación Nutricional</option>
+              <option value="Derivación ASP">Derivación a ASP</option>
+            </PickerField>
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
@@ -900,10 +930,14 @@ const OPCIONES_ORDEN_SALUD = [
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="repMaestra" class="form-label">Maestra Repostera / Responsable</label>
-          <select id="repMaestra" class="form-control" data-placeholder="Selecciona maestra repostera..."></select>
-        </div>
+        <PickerField
+          id="repMaestra"
+          label="Maestra Repostera / Responsable"
+          placeholder="Selecciona maestra repostera..."
+          title="Maestra repostera"
+          subtitle="Elige a la responsable del taller del padrón."
+          searchPlaceholder="Buscar por nombre..."
+        />
 
         <div class="form-group">
           <label for="repObservaciones" class="form-label">Insumos y Observaciones</label>
