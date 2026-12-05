@@ -40,28 +40,25 @@ function usuarioActivo() {
 export const AccionesNutricionalesView = {
   _tabActiva: 'individual',
   _subseccionActiva: 'monitoreo',
+  _raizEnlazada: null,
 
   init() {
-    this.enlazarPestanasPrincipales();
-    this.enlazarSubsecciones();
-    this.enlazarFormularioMonitoreo();
-    this.enlazarFormularioCapacitacion();
-    this.poblarAsistentesCapacitacion();
-    this.enlazarFormularioSesionFamilias();
-    this.enlazarFormularioCampanaSalud();
-    this.actualizarSelectorUsuarios();
-    this.renderTodasLasTablas();
-    // Comprobar parámetro en URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const subview = urlParams.get('subview') || urlParams.get('tab');
-    if (subview === 'colectiva' || subview === 'campanas' || subview === 'capacitaciones') {
-      this.cambiarPestanaPrincipal('colectiva');
-      if (subview === 'campanas') this.cambiarSubseccion('campanas');
-      if (subview === 'capacitaciones') this.cambiarSubseccion('capacitaciones');
-    } else if (subview === 'reposteria') {
-      this.cambiarPestanaPrincipal('reposteria');
-    } else if (subview === 'jac') {
-      this.cambiarPestanaPrincipal('jac');
+    // El DOM se reemplaza al navegar con ClientRouter. El marcador es la raíz
+    // de la página, no un booleano del módulo: al volver a /salud hay que
+    // enlazar los botones nuevos, pero en un refresco de datos no.
+    const raiz = document.getElementById('view-salud');
+    if (raiz && this._raizEnlazada !== raiz) {
+      this._raizEnlazada = raiz;
+      this.enlazarPestanasPrincipales();
+      this.enlazarSubsecciones();
+      this.enlazarFormularioMonitoreo();
+      this.enlazarFormularioCapacitacion();
+      this.enlazarFormularioSesionFamilias();
+      this.enlazarFormularioCampanaSalud();
+      this._aplicarVistaDesdeUrl();
+      // Una sola sincronización por entrada: los refrescos de datos ya
+      // redibujan con lo que hay y no deben repetir la descarga.
+      void this.sincronizar();
     }
 
     // Mientras la nube responde se muestra lo que haya; al hidratar o migrar
@@ -75,7 +72,25 @@ export const AccionesNutricionalesView = {
         this.renderTodasLasTablas();
       });
     }
-    void this.sincronizar();
+
+    this.poblarAsistentesCapacitacion();
+    this.actualizarSelectorUsuarios();
+    this.renderTodasLasTablas();
+  },
+
+  /** Aplica la pestaña y subsección que pide la URL al entrar a la página. */
+  _aplicarVistaDesdeUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const subview = urlParams.get('subview') || urlParams.get('tab');
+    if (subview === 'colectiva' || subview === 'campanas' || subview === 'capacitaciones') {
+      this.cambiarPestanaPrincipal('colectiva');
+      if (subview === 'campanas') this.cambiarSubseccion('campanas');
+      if (subview === 'capacitaciones') this.cambiarSubseccion('capacitaciones');
+    } else if (subview === 'reposteria') {
+      this.cambiarPestanaPrincipal('reposteria');
+    } else if (subview === 'jac') {
+      this.cambiarPestanaPrincipal('jac');
+    }
   },
 
   /** Personas del sistema para los campos de facilitación; conserva el valor. */

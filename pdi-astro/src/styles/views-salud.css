@@ -328,13 +328,17 @@
 
 #cardSaludEvaluaciones .data-table thead th { white-space: normal; }
 
-#cardSaludEvaluaciones .data-table thead th:nth-child(1) { width: 20%; text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(2) { width: 7%;  text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(3) { width: 13%; text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(4) { width: 13%; text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(5) { width: 14%; text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(6) { width: 18%; text-align: left; }
-#cardSaludEvaluaciones .data-table thead th:nth-child(7) { width: 15%; text-align: center; }
+/* Usuario toma el ancho restante: bajo el avatar viven el nombre y la línea
+   «código • DNI», que necesita ~176 px. Con el 20 % anterior el DNI se cortaba
+   a 1440 y 1280. Acciones queda en 132 px (tres botones de 30 + huecos +
+   padding) y las demás se reparten el resto. */
+#cardSaludEvaluaciones .data-table thead th:nth-child(1) { text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(2) { width: 7%;   text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(3) { width: 12%;  text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(4) { width: 12%;  text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(5) { width: 12%;  text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(6) { width: 16%;  text-align: left; }
+#cardSaludEvaluaciones .data-table thead th:nth-child(7) { width: 132px; text-align: center; }
 
 #cardSaludEvaluaciones .data-table tbody tr.padron-tr {
   transition: background-color var(--dur-fast) var(--ease-smooth);

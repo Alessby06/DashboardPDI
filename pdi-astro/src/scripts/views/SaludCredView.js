@@ -253,6 +253,18 @@ export const SaludCredView = {
     });
   },
 
+  /**
+   * La capa de datos confirmó la primera hidratación. Hasta entonces, una
+   * lista vacía no significa "no hay evaluaciones": significa "todavía no
+   * llegaron". Si la capa no está disponible (p. ej. una vista aislada), no
+   * se bloquea el estado vacío.
+   */
+  _datosConfirmados() {
+    const db = window.PDI?.DB;
+    if (!db || typeof db.estadoActual !== "function") return true;
+    return db.estadoActual() === "ok";
+  },
+
   renderTable(beneficiarios) {
     this._enlazarExpedienteDrawer();
     this._leerFiltrosDeURL();
@@ -651,7 +663,39 @@ export const SaludCredView = {
 
     const flip = tbody && !enMovil ? prepararFilas(tbody) : null;
 
+    if (tbody) tbody.removeAttribute("aria-busy");
+    if (mobileContainer) mobileContainer.removeAttribute("aria-busy");
+
     if (beneficiarios.length === 0) {
+      // Sin copia local, el primer montaje ocurre antes de que la nube
+      // responda. Mostrar el vacío ahí hacía creer que no había registros.
+      const esperandoDatos = !this._datosConfirmados()
+        && !(window.PDI?.BeneficiarioModel?.getAll?.() || []).length;
+
+      if (esperandoDatos) {
+        const cargandoHtml = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 13px;">
+              Cargando evaluaciones CRED…
+            </td>
+          </tr>
+        `;
+        if (tbody && !enMovil) {
+          tbody.setAttribute("aria-busy", "true");
+          tbody.innerHTML = cargandoHtml;
+        }
+        if (mobileContainer && enMovil) {
+          pintarTarjetas(mobileContainer, `
+            <div style="text-align: center; padding: 36px 16px; background: var(--surface-1); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-top: 8px; color: var(--text-muted); font-size: 12.5px;">
+              Cargando evaluaciones CRED…
+            </div>
+          `);
+          mobileContainer.setAttribute("aria-busy", "true");
+        }
+        animarFilas(tbody, flip);
+        return;
+      }
+
       const emptyHtml = `
         <tr>
           <td colspan="7" style="text-align: center; padding: 36px 16px;">
