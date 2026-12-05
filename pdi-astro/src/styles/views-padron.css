@@ -762,13 +762,17 @@
 /* Anchos para las 7 columnas actuales. Las seis de datos suman 86 % y Acciones
    se queda con 132 px fijos: tres botones de 30 px más sus huecos y el padding
    de la celda miden 130 px, así que un porcentaje la dejaba recortada cuando la
-   ventana bajaba de 1600 px. */
-#tablaBeneficiarios thead th:nth-child(1) { width: 21%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(2) { width: 14%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(3) { width: 16%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(4) { width: 10%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(5) { width: 16%; text-align: left; }
-#tablaBeneficiarios thead th:nth-child(6) { width: 9%;  text-align: left; }
+   ventana bajaba de 1600 px.
+   Usuario pesa más porque bajo el avatar conviven el nombre y la línea
+   «código • DNI», que necesita ~185 px o el DNI se corta. Las demás columnas se
+   reparten para que Sede, Estrategias, Apoderado, Estado y Acciones no queden
+   con huecos desproporcionados. */
+#tablaBeneficiarios thead th:nth-child(1) { width: 27.5%; text-align: left; }
+#tablaBeneficiarios thead th:nth-child(2) { width: 12%;   text-align: left; }
+#tablaBeneficiarios thead th:nth-child(3) { width: 13%;   text-align: left; }
+#tablaBeneficiarios thead th:nth-child(4) { width: 9%;    text-align: left; }
+#tablaBeneficiarios thead th:nth-child(5) { width: 14%;   text-align: left; }
+#tablaBeneficiarios thead th:nth-child(6) { width: 10.5%; text-align: left; }
 #tablaBeneficiarios thead th:nth-child(7) { width: 132px; text-align: center; }
 
 #tablaBeneficiarios tbody td:last-child {

@@ -33,4 +33,9 @@ test('la columna Acciones reserva ancho para los tres botones', () => {
   assert.match(padronCss, /#tablaBeneficiarios thead th:nth-child\(7\)\s*\{\s*width:\s*132px/);
   assert.match(padronCss, /#tablaBeneficiarios\s*\{[^}]*min-width:\s*940px/s);
   assert.match(volCss, /#cardVoluntariosPadron \.data-table thead th:nth-child\(7\),\s*#cardVoluntariosPadron \.data-table tbody td:nth-child\(7\)\s*\{\s*width:\s*132px/s);
+
+  // La identidad necesita ~185 px para «código • DNI»: con menos, el DNI se
+  // cortaba en la primera columna.
+  assert.match(padronCss, /#tablaBeneficiarios thead th:nth-child\(1\)\s*\{\s*width:\s*27\.5%/);
+  assert.match(volCss, /#cardVoluntariosPadron \.data-table tbody td:nth-child\(1\)\s*\{\s*width:\s*27\.5%/);
 });

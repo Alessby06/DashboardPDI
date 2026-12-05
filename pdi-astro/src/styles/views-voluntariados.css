@@ -597,24 +597,26 @@
    servicio compactos y una columna de acciones que no roba ancho. */
 /* Las seis columnas de datos suman 86 % y Acciones se queda con 132 px fijos:
    tres botones de 30 px, sus huecos y el padding de la celda miden 130 px. Con
-   el 10 % anterior el tercer botón se recortaba al bajar de 1600 px. */
+   el 10 % anterior el tercer botón se recortaba al bajar de 1600 px.
+   Voluntario pesa más porque bajo el avatar conviven el nombre y la línea
+   «código • DNI», que necesita ~190 px o el DNI se corta. */
 #cardVoluntariosPadron .data-table thead th:nth-child(1),
-#cardVoluntariosPadron .data-table tbody td:nth-child(1) { width: 23%; min-width: 205px; text-align: left; padding-left: 14px; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(1) { width: 27.5%; min-width: 205px; text-align: left; padding-left: 14px; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(2),
-#cardVoluntariosPadron .data-table tbody td:nth-child(2) { width: 13%; min-width: 130px; text-align: left; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(2) { width: 12%; min-width: 130px; text-align: left; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(3),
-#cardVoluntariosPadron .data-table tbody td:nth-child(3) { width: 16%; min-width: 165px; text-align: left; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(3) { width: 13%; min-width: 165px; text-align: left; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(4),
-#cardVoluntariosPadron .data-table tbody td:nth-child(4) { width: 11%; min-width: 105px; text-align: left; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(4) { width: 10.5%; min-width: 105px; text-align: left; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(5),
-#cardVoluntariosPadron .data-table tbody td:nth-child(5) { width: 12%; min-width: 110px; text-align: left; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(5) { width: 13%; min-width: 110px; text-align: left; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(6),
-#cardVoluntariosPadron .data-table tbody td:nth-child(6) { width: 11%; min-width: 85px;  text-align: left; }
+#cardVoluntariosPadron .data-table tbody td:nth-child(6) { width: 10%; min-width: 85px;  text-align: left; }
 
 #cardVoluntariosPadron .data-table thead th:nth-child(7),
 #cardVoluntariosPadron .data-table tbody td:nth-child(7) { width: 132px; min-width: 132px; text-align: center; }
@@ -623,6 +625,25 @@
   padding: 11px 14px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
+  /* Con un recuento de dos cifras el chip de capacitaciones puede exceder su
+     columna: recorta dentro de la celda en vez de pintar encima de Estado. */
+  overflow: hidden;
+}
+
+#cardVoluntariosPadron .data-table .padron-metric-item {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#cardVoluntariosPadron .data-table .padron-metric-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cardVoluntariosPadron .data-table .padron-metric-item svg {
+  flex: 0 0 auto;
 }
 
 /* Una fila con canastas ocupaba dos líneas y otra solo una: el ritmo saltaba.
