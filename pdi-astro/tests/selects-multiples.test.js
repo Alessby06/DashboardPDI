@@ -136,8 +136,35 @@ test('BTF y JAC comparten el disparador del drawer', () => {
   assert.match(bloque, /background: var\(--surface-2\)/);
 });
 
-test('los pickers del drawer de Voluntariados siguen el tamaño del select', () => {
-  const css = leer('src/styles/views-voluntariados.css');
-  const bloque = css.slice(css.indexOf('.vol-picker-trigger {'));
+test('los pickers del drawer siguen el tamaño del select', () => {
+  const vol = leer('src/styles/views-voluntariados.css');
+  const bloque = vol.slice(vol.indexOf('.vol-picker-trigger {'));
   assert.match(bloque.slice(0, 400), /font-size: 13px/);
+
+  const nuevo = leer('src/styles/selection-drawer.css');
+  const bloqueNuevo = nuevo.slice(nuevo.indexOf('.vol-picker-trigger {'));
+  assert.match(bloqueNuevo.slice(0, 400), /font-size: 13px/);
+  assert.match(bloqueNuevo.slice(0, 400), /min-height: 40px/);
+});
+
+test('solo la opción seleccionada se ilumina', () => {
+  const js = leer('src/scripts/ui/SelectionDrawer.js');
+  // Al cambiar un radio, el navegador apaga el anterior: hay que apagar su fila.
+  assert.match(js, /refs\.lista\.querySelectorAll\('\.selector-item'\)\.forEach/);
+  assert.match(js, /classList\.toggle\('is-selected', Boolean\(radio\?\.checked\)\)/);
+
+  for (const ruta of [
+    'src/styles/selection-drawer.css',
+    'src/styles/views-voluntariados.css',
+    'src/styles/views-social.css',
+  ]) {
+    const css = leer(ruta);
+    const inicio = css.indexOf('.selector-item {');
+    const bloque = css.slice(inicio, css.indexOf('}', inicio) + 1);
+    assert.match(bloque, /border: 1px solid transparent/, `${ruta}: borde base`);
+    assert.match(bloque, /background: transparent/, `${ruta}: fondo base`);
+    const seleccion = css.slice(css.indexOf('.selector-item.is-selected {'));
+    assert.match(seleccion.slice(0, 200), /border-color: var\(--interactive\)/, `${ruta}: borde seleccionado`);
+    assert.match(seleccion.slice(0, 200), /background: var\(--surface-2\)/, `${ruta}: fondo seleccionado`);
+  }
 });

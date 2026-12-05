@@ -211,12 +211,19 @@ export const initSelectionDrawer = () => {
       const valor = input.dataset.pickerValue || '';
       if (single) {
         valorUnico = valor;
+        // El navegador desmarca el radio anterior: hay que apagar también su
+        // fila. Antes solo se encendía la nueva y se acumulaban los brillos.
+        refs.lista.querySelectorAll('.selector-item').forEach((item) => {
+          const radio = item.querySelector('input[data-picker-value]');
+          item.classList.toggle('is-selected', Boolean(radio?.checked));
+        });
       } else if (input.checked) {
         seleccion.add(valor);
+        input.closest('.selector-item')?.classList.add('is-selected');
       } else {
         seleccion.delete(valor);
+        input.closest('.selector-item')?.classList.remove('is-selected');
       }
-      input.closest('.selector-item')?.classList.toggle('is-selected', input.checked);
       contar();
       return;
     }

@@ -47,8 +47,10 @@ export const AccionesNutricionalesView = {
     // de la página, no un booleano del módulo: al volver a /salud hay que
     // enlazar los botones nuevos, pero en un refresco de datos no.
     const raiz = document.getElementById('view-salud');
-    if (raiz && this._raizEnlazada !== raiz) {
+    const entradaNueva = Boolean(raiz && this._raizEnlazada !== raiz);
+    if (entradaNueva) {
       this._raizEnlazada = raiz;
+      this._colectivaSincronizada = false;
       this.enlazarPestanasPrincipales();
       this.enlazarSubsecciones();
       this.enlazarFormularioMonitoreo();
@@ -56,9 +58,6 @@ export const AccionesNutricionalesView = {
       this.enlazarFormularioSesionFamilias();
       this.enlazarFormularioCampanaSalud();
       this._aplicarVistaDesdeUrl();
-      // Una sola sincronización por entrada: los refrescos de datos ya
-      // redibujan con lo que hay y no deben repetir la descarga.
-      void this.sincronizar();
     }
 
     // Mientras la nube responde se muestra lo que haya; al hidratar o migrar
@@ -66,16 +65,36 @@ export const AccionesNutricionalesView = {
     if (!this._escuchaDatos) {
       this._escuchaDatos = true;
       document.addEventListener('pdi:datos-actualizados', () => {
-        this.poblarAsistentesCapacitacion();
-        this.poblarFacilitadores('monRepFacilitadora');
-        this.poblarFacilitadores('sesFamFacilitadora');
-        this.renderTodasLasTablas();
+        if (this._tabActiva === 'colectiva') this._refrescarColectiva();
       });
     }
 
+    // En una entrada nueva, la pestaña por defecto (Individual) no necesita
+    // nada de esta vista. En un refresco de datos, solo se repinta la pestaña
+    // visible: las demás se montan al abrirlas.
+    if (!entradaNueva && this._tabActiva === 'colectiva') {
+      this._refrescarColectiva();
+    }
+  },
+
+  /**
+   * Pinta solo la Ficha A6 (Colectiva): sus tablas y los selectores de sus
+   * formularios. Se llama al abrir la pestaña o cuando llegan datos con ella
+   * visible; nunca en el arranque de la pestaña Individual.
+   */
+  _refrescarColectiva() {
     this.poblarAsistentesCapacitacion();
     this.actualizarSelectorUsuarios();
+    this.poblarFacilitadores('monRepFacilitadora');
+    this.poblarFacilitadores('sesFamFacilitadora');
     this.renderTodasLasTablas();
+  },
+
+  /** La descarga de acciones y sesiones se hace la primera vez que se abre. */
+  _sincronizarColectiva() {
+    if (this._colectivaSincronizada) return;
+    this._colectivaSincronizada = true;
+    void this.sincronizar();
   },
 
   /** Aplica la pestaña y subsección que pide la URL al entrar a la página. */
@@ -90,6 +109,10 @@ export const AccionesNutricionalesView = {
       this.cambiarPestanaPrincipal('reposteria');
     } else if (subview === 'jac') {
       this.cambiarPestanaPrincipal('jac');
+    } else {
+      // Entrada limpia (o regreso por SPA): la vista vuelve a Individual y el
+      // estado del módulo no puede quedar apuntando a la pestaña anterior.
+      this.cambiarPestanaPrincipal('individual');
     }
   },
 
@@ -248,10 +271,11 @@ export const AccionesNutricionalesView = {
     } catch (e) {}
 
     if (tab === 'colectiva') {
-      this.renderTodasLasTablas();
+      this._sincronizarColectiva();
+      this._refrescarColectiva();
     } else if (tab === 'reposteria') {
-      TalleresReposteriaView.poblarDatalists();
-      TalleresReposteriaView.render();
+      // init enlaza el formulario una sola vez y pinta con los datos actuales.
+      TalleresReposteriaView.init();
     } else if (tab === 'jac') {
       void EncuentrosJacView.init();
     }

@@ -13,16 +13,18 @@ test('Acciones Nutricionales enlaza una sola vez por documento', () => {
   // navegación SPA hay que enlazar los botones nuevos.
   assert.match(vista, /_raizEnlazada: null/);
   assert.match(vista, /const raiz = document\.getElementById\('view-salud'\)/);
-  assert.match(vista, /if \(raiz && this\._raizEnlazada !== raiz\)/);
+  assert.match(vista, /const entradaNueva = Boolean\(raiz && this\._raizEnlazada !== raiz\)/);
   assert.match(vista, /this\._aplicarVistaDesdeUrl\(\)/);
-  assert.match(vista, /void this\.sincronizar\(\)/);
 
-  // La sincronización va dentro del guard: un refresco de datos no vuelve a
-  // descargar acciones ni sesiones.
-  const bloque = vista.slice(vista.indexOf('if (raiz && this._raizEnlazada !== raiz)'), vista.indexOf('// Mientras la nube responde'));
+  // La sincronización se hace una vez y solo al abrir Colectiva; un refresco
+  // de datos no vuelve a descargar acciones ni sesiones.
+  assert.match(vista, /_colectivaSincronizada = false/);
+  assert.match(vista, /_sincronizarColectiva\(\)/);
+  assert.equal((vista.match(/void this\.sincronizar\(\)/g) || []).length, 1);
+
+  const bloque = vista.slice(vista.indexOf('if (entradaNueva)'), vista.indexOf('// Mientras la nube responde'));
   assert.match(bloque, /this\.enlazarPestanasPrincipales\(\)/);
   assert.match(bloque, /this\.enlazarSubsecciones\(\)/);
-  assert.match(bloque, /void this\.sincronizar\(\)/);
 
   // Los formularios ya se protegían con dataset.bound.
   assert.match(vista, /form\.dataset\.bound === 'true'/);

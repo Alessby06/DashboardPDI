@@ -34,10 +34,12 @@ function enlazar() {
   if (enlazado) return;
   enlazado = true;
 
+  // Las pestañas ocultas se montan al abrirlas. Si Repostería está visible
+  // cuando llegan datos, se refresca; si no, su init se encarga al abrirla.
   document.addEventListener("pdi:datos-actualizados", () => {
-    AccionesNutricionalesView.actualizarSelectorUsuarios();
-    TalleresReposteriaView.poblarDatalists();
-    TalleresReposteriaView.render();
+    if (document.getElementById("tabBtnSaludReposteria")?.getAttribute("aria-selected") === "true") {
+      TalleresReposteriaView.init();
+    }
   });
 }
 
@@ -45,7 +47,9 @@ function enlazar() {
 function montar() {
   SaludCredView.renderTable(BeneficiarioModel.getAll());
   AccionesNutricionalesView.init();
-  TalleresReposteriaView.init();
+  if (document.getElementById("tabBtnSaludReposteria")?.getAttribute("aria-selected") === "true") {
+    TalleresReposteriaView.init();
+  }
 }
 
 async function iniciar() {
