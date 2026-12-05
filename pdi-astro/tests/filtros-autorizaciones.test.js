@@ -96,3 +96,23 @@ test('el panel de filtros sigue el estilo global', () => {
   assert.match(panel, /background: var\(--surface-1\)/);
   assert.doesNotMatch(panel, /--bg-surface/);
 });
+
+test('el panel de filtros se despliega y se pliega', () => {
+  const vista = leer('scripts/views/SocialKanbanView.js');
+  const css = leer('styles/views-social.css');
+  const popover = css.slice(css.indexOf('.auth-filter-dropdown .auth-filter-popover'));
+  // La entrada usa @starting-style y display discreto, como el panel global.
+  assert.match(popover, /@starting-style/);
+  assert.match(popover, /display var\(--dur-fast\) allow-discrete/);
+  assert.match(popover, /display var\(--dur-norm\) allow-discrete/);
+  // El cierre espera al pliegue antes de poner hidden.
+  assert.match(vista, /hideTimer = window\.setTimeout/);
+  assert.match(vista, /menu\.hidden = true/);
+});
+
+test('la bandeja no duplica consultas antes de tener casos', () => {
+  const vista = leer('scripts/views/SocialKanbanView.js');
+  assert.match(vista, /_mostrarCargandoAutorizaciones/);
+  assert.match(vista, /!this\._casosCargados && !\(model\.getAll\?\.\(\) \|\| \[\]\)\.length/);
+  assert.match(vista, /Promise\.allSettled\(\[\s*fetchEvaluacionesPendientes\(\),\s*fetchEvaluacionesResueltas\(50\),/);
+});

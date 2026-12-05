@@ -2152,19 +2152,20 @@ export const SocialKanbanView = {
     const solicitudes = model.getTodasLasSolicitudes?.() || [];
     const filas = solicitudes.map((s) => this._authFilaSolicitud(s));
 
-    let evaluacionesPendientes = [];
-    try {
-      evaluacionesPendientes = await fetchEvaluacionesPendientes();
-    } catch {
-      evaluacionesPendientes = [];
-    }
-
+    // Las dos consultas no dependen entre sí: en paralelo cuestan una ida y
+    // vuelta en vez de dos.
+    const [pendientesRes, resueltasRes] = await Promise.allSettled([
+      fetchEvaluacionesPendientes(),
+      fetchEvaluacionesResueltas(50),
+    ]);
+    const evaluacionesPendientes = pendientesRes.status === 'fulfilled'
+      ? (pendientesRes.value || [])
+      : [];
     let evaluacionesResueltas = [];
-    try {
-      evaluacionesResueltas = await fetchEvaluacionesResueltas(50);
-    } catch (err) {
-      console.warn('[PDI] No se pudieron cargar las evaluaciones resueltas:', err?.message || err);
-      evaluacionesResueltas = [];
+    if (resueltasRes.status === 'fulfilled') {
+      evaluacionesResueltas = resueltasRes.value || [];
+    } else {
+      console.warn('[PDI] No se pudieron cargar las evaluaciones resueltas:', resueltasRes.reason?.message || resueltasRes.reason);
     }
 
     return {
@@ -2609,12 +2610,15 @@ export const SocialKanbanView = {
   },
 
   _bindAuthBandeja(root) {
+    let hideTimer = 0;
     const togglePopover = (abrir) => {
       const btn = document.getElementById('btnAuthFiltros');
       const menu = document.getElementById('menuAuthFiltros');
       if (!btn || !menu) return;
-      const estado = typeof abrir === 'boolean' ? abrir : menu.hidden;
+      const abierto = !menu.hidden && menu.classList.contains('is-open');
+      const estado = typeof abrir === 'boolean' ? abrir : !abierto;
       if (estado) {
+        clearTimeout(hideTimer);
         document.getElementById('dropdownAuthSort')?.classList.remove('open');
         document.getElementById('btnAuthSort')?.setAttribute('aria-expanded', 'false');
         document.getElementById('authFilterDropdown')?.classList.add('open');
@@ -2624,7 +2628,12 @@ export const SocialKanbanView = {
       } else {
         document.getElementById('authFilterDropdown')?.classList.remove('open');
         menu.classList.remove('is-open');
-        menu.hidden = true;
+        // Se oculta al terminar el pliegue: si `hidden` entra de golpe, la
+        // transición de salida no llega a verse.
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => {
+          if (!menu.classList.contains('is-open')) menu.hidden = true;
+        }, 170);
         btn.setAttribute('aria-expanded', 'false');
       }
     };
@@ -2975,6 +2984,14 @@ export const SocialKanbanView = {
     void this.actualizarBadgeAutorizaciones();
   },
 
+  /** Placeholder honesto mientras la capa de datos entrega los casos. */
+  _mostrarCargandoAutorizaciones() {
+    const root = document.getElementById('authBandeja');
+    if (root && !root.querySelector('.auth-queue, .auth-empty, .auth-toolbar-wrap')) {
+      root.innerHTML = '<p class="auth-loading">Cargando autorizaciones…</p>';
+    }
+  },
+
   /**
    * Renderiza la bandeja de autorizaciones: tabla, filtros y aprobación masiva.
    */
@@ -2988,14 +3005,23 @@ export const SocialKanbanView = {
       return;
     }
 
+    // En la carga inicial montar() se ejecuta antes de que la nube entregue
+    // los casos; sin datos, este render solo duplicaba las consultas de
+    // evaluaciones. cargarCasosCompletos() vuelve a llamarlo con datos.
+    const model = window.PDI?.CasoSocialModel || CasoSocialModel;
+    if (!this._casosCargados && !(model.getAll?.() || []).length) {
+      this._mostrarCargandoAutorizaciones();
+      return;
+    }
+
     this._authFiltros = this._authFiltros || { ...FILTROS_AUTORIZACIONES };
     this._authVista = this._authVista || 'pendientes';
     this._authSeleccion = this._authSeleccion || new Set();
 
     const token = (this._authToken || 0) + 1;
     this._authToken = token;
-    if (!root.querySelector('.auth-queue, .auth-empty')) {
-      root.innerHTML = '<p class="auth-loading">Cargando autorizaciones…</p>';
+    if (!root.querySelector('.auth-queue, .auth-empty, .auth-toolbar-wrap')) {
+      this._mostrarCargandoAutorizaciones();
     }
 
     const { pendientes, resueltas } = await this._cargarAutorizaciones();
