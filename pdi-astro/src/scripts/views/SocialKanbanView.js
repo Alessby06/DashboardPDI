@@ -54,6 +54,24 @@ const FILTROS_SOCIAL = {
   etapa:    { valor: "pendiente", valores: ["pendiente", "evaluacion", "canalizado", "cerrado"] },
 };
 
+// Mis solicitudes no tiene evaluaciones ni antigüedad pendiente: sus facetas
+// son las que existen en el historial de transiciones enviadas.
+const FILTROS_MIS_SOLICITUDES = Object.freeze({
+  q: '',
+  tipo: 'all',
+  sede: 'all',
+  urgencia: 'all',
+  orden: 'reciente',
+});
+
+const TIPOS_MIS_SOLICITUDES = [
+  { v: 'all', l: 'Todos' },
+  { v: 'inicio', l: 'Inicio de evaluación' },
+  { v: 'canalizacion', l: 'Canalización' },
+  { v: 'cierre', l: 'Cierre' },
+  { v: 'retroceso', l: 'Retroceso' },
+];
+
 export const ETAPA_NOMBRES_OFICIALES = {
   pendiente: "Pendientes",
   evaluacion: "En Evaluación Social",
@@ -3215,6 +3233,104 @@ export const SocialKanbanView = {
   },
 
 
+  _misFiltrosActivosCount() {
+    const f = this._misFiltros || FILTROS_MIS_SOLICITUDES;
+    let n = 0;
+    if (String(f.q || "").trim()) n++;
+    if (f.tipo !== "all") n++;
+    if (f.sede !== "all") n++;
+    if (f.urgencia !== "all") n++;
+    return n;
+  },
+
+  _misFilasVisibles() {
+    const filas = this._misFilas || [];
+    const porEstado = this._misTab === "todas"
+      ? filas
+      : filas.filter((f) => f.estado === this._misTab);
+    return filtrarAutorizaciones(porEstado, this._misFiltros, { resueltas: true });
+  },
+
+  _renderMisChips() {
+    const f = this._misFiltros || FILTROS_MIS_SOLICITUDES;
+    const count = this._misFiltrosActivosCount();
+
+    const badge = document.getElementById("misActiveFiltersCount");
+    const btn = document.getElementById("btnMisFiltros");
+    if (badge) {
+      badge.textContent = String(count);
+      badge.style.display = count > 0 ? "inline-flex" : "none";
+    }
+    if (btn) btn.classList.toggle("has-filters", count > 0);
+
+    const bar = document.getElementById("misActiveChipsBar");
+    const list = document.getElementById("misActiveChipsList");
+    if (!bar || !list) return;
+
+    const chips = [];
+    if (String(f.q || "").trim()) chips.push({ k: "q", l: `Búsqueda: "${f.q.trim()}"` });
+    if (f.tipo !== "all") {
+      const lbl = TIPOS_MIS_SOLICITUDES.find((t) => t.v === f.tipo)?.l || f.tipo;
+      chips.push({ k: "tipo", l: `Tipo: ${lbl}` });
+    }
+    if (f.sede !== "all") chips.push({ k: "sede", l: `Sede: ${f.sede}` });
+    if (f.urgencia !== "all") chips.push({ k: "urgencia", l: `Urgencia: ${f.urgencia}` });
+
+    bar.classList.toggle("is-visible", chips.length > 0);
+    list.innerHTML = chips.map((c) => `
+      <span class="active-filter-chip">
+        <span>${escapar(c.l)}</span>
+        <button type="button" class="chip-remove" data-mis-clear-chip="${escapar(c.k)}" aria-label="Quitar ${escapar(c.l)}">×</button>
+      </span>
+    `).join("");
+  },
+
+  _renderMisBody() {
+    const body = document.getElementById("misBody");
+    if (!body) return;
+
+    const f = this._misFiltros || FILTROS_MIS_SOLICITUDES;
+    const filas = this._misFilas || [];
+    const visibles = this._misFilasVisibles();
+    const hayFiltros = Boolean(
+      String(f.q || "").trim()
+      || f.tipo !== "all"
+      || f.sede !== "all"
+      || f.urgencia !== "all",
+    );
+    this._renderMisChips();
+
+    if (!visibles.length) {
+      const vacio = !filas.length
+        ? "Todavía no enviaste solicitudes"
+        : hayFiltros
+          ? "Sin coincidencias"
+          : "No hay solicitudes en este estado";
+      body.innerHTML = `<div class="auth-empty">
+        ${iconHtml("archivo.documento", { size: 26 })}
+        <strong>${vacio}</strong>
+        <p>${!filas.length
+          ? "Cuando envíes una solicitud de fase, aparecerá aquí con su estado y la resolución de Coordinación."
+          : hayFiltros
+            ? "Prueba con otro texto, cambia de pestaña o limpia los filtros."
+            : "Cambia de pestaña para ver las solicitudes en otro estado."}</p>
+      </div>`;
+      return;
+    }
+
+    body.innerHTML = `<div class="auth-queue">
+      <div class="auth-queue-head">
+        <span class="auth-queue-count">${visibles.length} ${visibles.length === 1 ? "solicitud" : "solicitudes"}${hayFiltros ? " con estos filtros" : ""}</span>
+      </div>
+      <div class="auth-queue-list">
+        ${visibles.map((fila) => this._authQueueCardHtml(fila, {
+          resuelta: fila.estado !== "pendiente",
+          modo: "seguimiento",
+        })).join("")}
+      </div>
+    </div>`;
+  },
+
   /**
    * Renderiza la subvista completa del Historial y Estado de Solicitudes (visible exclusivamente para rol social).
    */
@@ -3245,25 +3361,17 @@ export const SocialKanbanView = {
     const solicitudes = solicitudesDeCuenta(todas, cuentaId);
 
     const filas = solicitudes.map((s) => this._authFilaSolicitud(s));
+    this._misFilas = filas;
+    this._misTab = this._misTab || "todas";
+    this._misFiltros = this._misFiltros || { ...FILTROS_MIS_SOLICITUDES };
+    const f = this._misFiltros;
+
     const cuenta = {
       todas: filas.length,
-      pendiente: filas.filter((f) => f.estado === "pendiente").length,
-      aprobada: filas.filter((f) => f.estado === "aprobada").length,
-      rechazada: filas.filter((f) => f.estado === "rechazada").length,
+      pendiente: filas.filter((fila) => fila.estado === "pendiente").length,
+      aprobada: filas.filter((fila) => fila.estado === "aprobada").length,
+      rechazada: filas.filter((fila) => fila.estado === "rechazada").length,
     };
-
-    this._misTab = this._misTab || "todas";
-    this._misQuery = this._misQuery || "";
-
-    const q = String(this._misQuery || "").trim().toLowerCase();
-    let visibles = filas.filter((f) => this._misTab === "todas" || f.estado === this._misTab);
-    if (q) {
-      visibles = visibles.filter((f) => (
-        [f.usuario, f.codigo, f.sede, f.motivo, f.comentario]
-          .filter(Boolean).join(" ").toLowerCase().includes(q)
-      ));
-    }
-    visibles.sort((a, b) => String(b.fechaOrden || "").localeCompare(String(a.fechaOrden || "")));
 
     const tabs = [
       ["todas", "Todas"],
@@ -3271,8 +3379,22 @@ export const SocialKanbanView = {
       ["aprobada", "Aprobadas"],
       ["rechazada", "Rechazadas"],
     ];
+    const sedes = sedesAutorizaciones(filas);
+    const opciones = (lista, valor) => lista.map((o) => {
+      const v = typeof o === "string" ? o : o.v;
+      const l = typeof o === "string" ? o : o.l;
+      return `<option value="${escapar(v)}"${String(valor) === String(v) ? " selected" : ""}>${escapar(l)}</option>`;
+    }).join("");
+    const ordenOpciones = [
+      { v: "reciente", l: "Más recientes" },
+      { v: "antiguo", l: "Más antiguas" },
+      { v: "urgencia", l: "Urgencia (Alta primero)" },
+      { v: "nombre", l: "Nombre (A-Z)" },
+    ];
+    const ordenActual = ordenOpciones.find((o) => o.v === f.orden) || ordenOpciones[0];
+    const countFiltros = this._misFiltrosActivosCount();
 
-    const toolbar = `<div class="auth-toolbar-wrap">
+    container.innerHTML = `<div class="auth-toolbar-wrap">
       <div class="auth-segment" role="tablist" aria-label="Estado de mis solicitudes">
         ${tabs.map(([v, l]) => `<button type="button" class="auth-seg-btn${this._misTab === v ? " active" : ""}" data-mis-tab="${v}" role="tab" aria-selected="${this._misTab === v}">${l} <span>${cuenta[v]}</span></button>`).join("")}
       </div>
@@ -3281,50 +3403,184 @@ export const SocialKanbanView = {
           <div class="audit-search-wrap">
             ${iconHtml("accion.buscar", { size: 15, className: "audit-search-icon" })}
             <input type="search" class="audit-search-input" id="misBuscar"
-              placeholder="Buscar caso, código o motivo..."
-              value="${escapar(this._misQuery)}" autocomplete="off" aria-label="Buscar en mis solicitudes">
+              placeholder="Buscar caso, código, sede o motivo..."
+              value="${escapar(f.q)}" autocomplete="off" aria-label="Buscar en mis solicitudes">
+          </div>
+
+          <div class="padron-sort-wrap table-sort-wrap">
+            <div class="custom-dropdown padron-sort-dropdown" id="dropdownMisSort">
+              <button type="button" class="btn-action padron-sort-btn" id="btnMisSort"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="menuMisSort">
+                <span class="padron-sort-prefix">Ordenar:</span>
+                <span class="padron-sort-value" id="MisSortValue">${escapar(ordenActual.l)}</span>
+                ${iconHtml("nav.desplegar", { size: 12, className: "filter-caret" })}
+              </button>
+              <div class="custom-dropdown-menu padron-sort-menu" id="menuMisSort" role="listbox" aria-labelledby="btnMisSort">
+                ${ordenOpciones.map((o) => `<button type="button" role="option" data-sort-value="${escapar(o.v)}" aria-selected="${f.orden === o.v ? "true" : "false"}">${escapar(o.l)}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="auth-filter-dropdown" id="misFilterDropdown">
+            <button type="button" class="btn-action audit-filter-btn${countFiltros ? " has-filters" : ""}" id="btnMisFiltros"
+              aria-haspopup="true" aria-expanded="false" aria-controls="menuMisFiltros">
+              ${iconHtml("accion.filtrar", { size: 15 })}
+              <span>Filtros</span>
+              <span class="filter-badge-count" id="misActiveFiltersCount" ${countFiltros ? "" : 'style="display:none;"'}>${countFiltros}</span>
+              ${iconHtml("nav.desplegar", { size: 13 })}
+            </button>
+            <div class="auth-filter-popover" id="menuMisFiltros" hidden>
+              <div class="audit-filters-header">
+                <div class="audit-filters-header-title">
+                  ${iconHtml("accion.filtrar", { size: 14 })}
+                  <span>Filtros de Mis solicitudes</span>
+                </div>
+                <div class="audit-filters-header-actions">
+                  <button type="button" class="btn-text-subtle" id="btnMisResetFiltros">Restablecer</button>
+                </div>
+              </div>
+              <div class="auth-filter-grid">
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Tipo</span>
+                  <select id="misTipo" class="form-control">${opciones(TIPOS_MIS_SOLICITUDES, f.tipo)}</select>
+                </label>
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Sede</span>
+                  <select id="misSede" class="form-control">${opciones([{ v: "all", l: "Todas las sedes" }, ...sedes.map((s) => ({ v: s, l: s }))], f.sede)}</select>
+                </label>
+                <label class="audit-filter-field">
+                  <span class="audit-field-label">Urgencia</span>
+                  <select id="misUrgencia" class="form-control">${opciones([{ v: "all", l: "Todas" }, { v: "Alta", l: "Alta" }, { v: "Media", l: "Media" }, { v: "Baja", l: "Baja" }], f.urgencia)}</select>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
+
+        <div class="padron-active-chips-bar" id="misActiveChipsBar">
+          <span class="padron-active-chips-label">Filtros aplicados:</span>
+          <div id="misActiveChipsList" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;"></div>
+          <button type="button" class="btn-text-subtle" id="btnMisLimpiarChips" style="font-size:11.5px; cursor:pointer;">Limpiar filtros</button>
+        </div>
       </div>
-    </div>`;
+    </div>
+    <div id="misBody"></div>`;
 
-    let cuerpo = "";
-    if (!visibles.length) {
-      cuerpo = `<div class="auth-empty">
-        ${iconHtml("archivo.documento", { size: 26 })}
-        <strong>${filas.length ? "Sin coincidencias" : "Todavía no enviaste solicitudes"}</strong>
-        <p>${filas.length
-          ? "Prueba con otro texto o cambia de pestaña."
-          : "Cuando envíes una solicitud de fase, aparecerá aquí con su estado y la resolución de Coordinación."}</p>
-      </div>`;
-    } else {
-      cuerpo = `<div class="auth-queue">
-        <div class="auth-queue-head">
-          <span class="auth-queue-count">${visibles.length} ${visibles.length === 1 ? "solicitud" : "solicitudes"}${q ? " con este filtro" : ""}</span>
-        </div>
-        <div class="auth-queue-list">
-          ${visibles.map((f) => this._authQueueCardHtml(f, {
-            resuelta: f.estado !== "pendiente",
-            modo: "seguimiento",
-          })).join("")}
-        </div>
-      </div>`;
-    }
-
-    container.innerHTML = `${toolbar}${cuerpo}`;
     this._bindMisSolicitudes(container);
+    this._renderMisBody();
   },
 
   _bindMisSolicitudes(container) {
+    let hideTimer = 0;
+    const togglePopover = (abrir) => {
+      const btn = document.getElementById("btnMisFiltros");
+      const menu = document.getElementById("menuMisFiltros");
+      if (!btn || !menu) return;
+      const abierto = !menu.hidden && menu.classList.contains("is-open");
+      const estado = typeof abrir === "boolean" ? abrir : !abierto;
+      if (estado) {
+        clearTimeout(hideTimer);
+        document.getElementById("dropdownMisSort")?.classList.remove("open");
+        document.getElementById("btnMisSort")?.setAttribute("aria-expanded", "false");
+        document.getElementById("misFilterDropdown")?.classList.add("open");
+        menu.hidden = false;
+        menu.classList.add("is-open");
+        btn.setAttribute("aria-expanded", "true");
+      } else {
+        document.getElementById("misFilterDropdown")?.classList.remove("open");
+        menu.classList.remove("is-open");
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => {
+          if (!menu.classList.contains("is-open")) menu.hidden = true;
+        }, 170);
+        btn.setAttribute("aria-expanded", "false");
+      }
+    };
+
+    const resetFiltros = () => {
+      this._misFiltros = { ...FILTROS_MIS_SOLICITUDES };
+      for (const [id, clave] of [
+        ["misBuscar", "q"],
+        ["misTipo", "tipo"],
+        ["misSede", "sede"],
+        ["misUrgencia", "urgencia"],
+      ]) {
+        const el = document.getElementById(id);
+        if (el) el.value = this._misFiltros[clave];
+      }
+      this._misSortMenu?.sync(this._misFiltros.orden);
+      this._renderMisBody();
+    };
+
+    // El menú de orden se reengancha cuando el render reemplaza su DOM.
+    this._misSortMenu = initSortMenu({
+      id: "MisSort",
+      onSelect: (valor) => {
+        this._misFiltros.orden = valor;
+        this._misSortMenu?.sync(valor);
+        this._renderMisBody();
+      },
+    }) || this._misSortMenu;
+    this._misSortMenu?.sync(this._misFiltros.orden);
+
     if (container.dataset.misBound !== "1") {
       container.dataset.misBound = "1";
+
+      document.addEventListener("click", (e) => {
+        const wrap = document.getElementById("misFilterDropdown");
+        const menu = document.getElementById("menuMisFiltros");
+        if (wrap && menu && !menu.hidden && !wrap.contains(e.target)) {
+          togglePopover(false);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const menu = document.getElementById("menuMisFiltros");
+        if (menu && !menu.hidden) {
+          togglePopover(false);
+          document.getElementById("btnMisFiltros")?.focus();
+        }
+      });
 
       container.addEventListener("click", (e) => {
         const tab = e.target.closest("[data-mis-tab]");
         if (tab) {
           this._misTab = tab.dataset.misTab;
           this._solicitudExpandidaKey = null;
-          this.renderVistaMisSolicitudes();
+          container.querySelectorAll("[data-mis-tab]").forEach((btn) => {
+            const activo = btn.dataset.misTab === this._misTab;
+            btn.classList.toggle("active", activo);
+            btn.setAttribute("aria-selected", String(activo));
+          });
+          this._renderMisBody();
+          return;
+        }
+
+        if (e.target.closest("#btnMisSort")) {
+          togglePopover(false);
+          return;
+        }
+
+        if (e.target.closest("#btnMisFiltros")) {
+          togglePopover();
+          return;
+        }
+
+        if (e.target.closest("#btnMisResetFiltros") || e.target.closest("#btnMisLimpiarChips")) {
+          resetFiltros();
+          togglePopover(false);
+          return;
+        }
+
+        const chipClear = e.target.closest("[data-mis-clear-chip]");
+        if (chipClear) {
+          const clave = chipClear.dataset.misClearChip;
+          this._misFiltros[clave] = FILTROS_MIS_SOLICITUDES[clave];
+          const mapId = { q: "misBuscar", tipo: "misTipo", sede: "misSede", urgencia: "misUrgencia" };
+          const el = document.getElementById(mapId[clave]);
+          if (el) el.value = this._misFiltros[clave];
+          this._renderMisBody();
           return;
         }
 
@@ -3332,7 +3588,7 @@ export const SocialKanbanView = {
         if (toggle) {
           const key = toggle.dataset.authToggle;
           this._solicitudExpandidaKey = this._solicitudExpandidaKey === key ? null : key;
-          this.renderVistaMisSolicitudes();
+          this._renderMisBody();
           return;
         }
 
@@ -3342,13 +3598,16 @@ export const SocialKanbanView = {
 
       container.addEventListener("input", (e) => {
         if (e.target.id !== "misBuscar") return;
-        this._misQuery = e.target.value;
-        this.renderVistaMisSolicitudes();
-        const next = document.getElementById("misBuscar");
-        if (next) {
-          next.focus();
-          next.setSelectionRange(next.value.length, next.value.length);
-        }
+        this._misFiltros.q = e.target.value;
+        this._renderMisBody();
+      });
+
+      container.addEventListener("change", (e) => {
+        const map = { misTipo: "tipo", misSede: "sede", misUrgencia: "urgencia" };
+        const clave = map[e.target.id];
+        if (!clave) return;
+        this._misFiltros[clave] = e.target.value;
+        this._renderMisBody();
       });
     }
   }
