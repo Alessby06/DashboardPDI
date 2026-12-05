@@ -119,6 +119,23 @@ test('Repostería elige la maestra del padrón desde el drawer', () => {
   assert.match(vista, /SelectionDrawer\?\.refresh/);
 });
 
+test('BTF y JAC comparten el disparador del drawer', () => {
+  const btf = leer('src/components/TalleresBtfPanel.astro');
+  const jac = leer('src/components/EncuentrosJacPanel.astro');
+  assert.match(btf, /class="campo-selector"/);
+  assert.match(jac, /class="campo-selector"/);
+  assert.match(jac, /id="btnElegirIglesiaJac"/);
+  assert.match(btf, /id="listaPickerBtf"/);
+  assert.match(jac, /id="listaPickerJac"/);
+
+  const css = leer('src/styles/views-social.css');
+  const bloque = css.slice(css.indexOf('.campo-selector {'), css.indexOf('}', css.indexOf('.campo-selector {')) + 1);
+  assert.match(bloque, /min-height: 40px/);
+  assert.match(bloque, /font-size: 13px/);
+  assert.match(bloque, /border-radius: var\(--radius-md\)/);
+  assert.match(bloque, /background: var\(--surface-2\)/);
+});
+
 test('los pickers del drawer de Voluntariados siguen el tamaño del select', () => {
   const css = leer('src/styles/views-voluntariados.css');
   const bloque = css.slice(css.indexOf('.vol-picker-trigger {'));
