@@ -62,6 +62,12 @@
     box-shadow var(--dur-fast) var(--ease-out);
 }
 
+/* Los formularios usan .form-control (14 px); el disparador del select se lee
+   a 13 px, como el resto de los campos compactos del sistema. */
+.pdi-select-trigger.form-control {
+  font-size: 13px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .pdi-select-trigger:hover:not(:disabled) {
     border-color: var(--border-bright, var(--text-dim));
@@ -169,6 +175,42 @@
   background: var(--brand-soft);
   color: var(--text-brand);
   font-weight: 600;
+}
+
+/* Multi-selección: la casilla es el estado, no solo el color. */
+.pdi-select-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 8px;
+  flex: 0 0 15px;
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: transparent;
+  font-size: 10px;
+  line-height: 1;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.pdi-select-option[aria-selected="true"] .pdi-select-check {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}
+
+.pdi-select-option[aria-selected="true"] .pdi-select-check::after {
+  content: "✓";
+}
+
+.pdi-select-option-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pdi-select-option:focus-visible {

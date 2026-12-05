@@ -86,7 +86,12 @@ export const AccionesEducativasView = {
     // llega la hidratación o termina la migración, se vuelve a pintar.
     if (!this._escuchaDatos) {
       this._escuchaDatos = true;
-      document.addEventListener('pdi:datos-actualizados', () => this.renderTablas());
+      document.addEventListener('pdi:datos-actualizados', () => {
+        this.poblarFacilitadores('aseFacilitadora');
+        this.poblarFacilitadores('segFacilitadora');
+        this.poblarDatalistVoluntarias();
+        this.renderTablas();
+      });
     }
     void this.sincronizar();
   },
@@ -318,7 +323,6 @@ export const AccionesEducativasView = {
       const opciones = [];
       const nombresVistos = new Set();
 
-      // Voluntarias de Biblioteca y Casita
       voluntarias.forEach(v => {
         if (v.estado === 'Activo') {
           const nombreCompleto = `${v.nombres || ''} ${v.apellidos || ''}`.trim();
@@ -331,7 +335,6 @@ export const AccionesEducativasView = {
         }
       });
 
-      // Facilitadoras PDI
       colaboradores.forEach(c => {
         if (c.categoria === 'pdi' && c.estado === 'Activo') {
           const nombreCompleto = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
@@ -350,20 +353,49 @@ export const AccionesEducativasView = {
     }
   },
 
+  poblarFacilitadores(id, actual = '') {
+    const select = porId(id);
+    if (!select) return;
+    try {
+      const elegido = String(select.value || actual || usuarioActivo().nombre).trim();
+      const nombres = new Set([elegido, usuarioActivo().nombre]);
+      const voluntarias = typeof VoluntarioModel?.getAll === 'function' ? VoluntarioModel.getAll() : [];
+      const colaboradores = typeof ColaboradorModel?.getAll === 'function' ? ColaboradorModel.getAll() : [];
+
+      voluntarias.forEach((v) => {
+        if (v.estado !== 'Activo') return;
+        const nombre = `${v.nombres || ''} ${v.apellidos || ''}`.trim();
+        if (nombre) nombres.add(nombre);
+      });
+      colaboradores.forEach((c) => {
+        if (c.categoria !== 'pdi' || c.estado !== 'Activo') return;
+        const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+        if (nombre) nombres.add(nombre);
+      });
+
+      const lista = [...nombres]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+      select.innerHTML = `<option value="">Selecciona...</option>`
+        + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
+      select.value = elegido;
+    } catch (err) {
+      console.warn('[AccionesEducativasView] Error al poblar facilitadores:', err);
+    }
+  },
+
   // --- FORMULARIO ACCIONES COLECTIVAS (HOJA 3) ---
   enlazarFormularioAcciones() {
     const form = porId('formAccionSocioeducativa');
     if (!form || form.dataset.bound === 'true') return;
     form.dataset.bound = 'true';
 
-    this.poblarDatalistVoluntarias();
-
     // Precargar fecha y facilitadora
     const inputFecha = porId('aseFecha');
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
     const inputFac = porId('aseFacilitadora');
-    if (inputFac && !inputFac.value) inputFac.value = usuarioActivo().nombre;
+    this.poblarFacilitadores('aseFacilitadora', inputFac?.value || usuarioActivo().nombre);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -374,10 +406,9 @@ export const AccionesEducativasView = {
       }
 
       // Checkboxes de acciones
-      const acciones = [];
-      document.querySelectorAll('input[name="chkAccionEducativa"]:checked').forEach(chk => {
-        acciones.push(chk.value);
-      });
+      const acciones = [...(porId('aseAcciones')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.value);
 
       if (!acciones.length) {
         ToastView.show('Selecciona al menos una acción', 'Debes marcar al menos una actividad formativa o comunitaria', 'warning');
@@ -501,6 +532,8 @@ export const AccionesEducativasView = {
 
     // Llenar selector de usuarios
     this.actualizarSelectorUsuarios();
+    const inputFac = porId('segFacilitadora');
+    this.poblarFacilitadores('segFacilitadora', inputFac?.value || usuarioActivo().nombre);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -514,10 +547,9 @@ export const AccionesEducativasView = {
       const optSelected = selectUser.options[selectUser.selectedIndex];
       const benefNombre = optSelected ? optSelected.text : 'Usuario';
 
-      const acciones = [];
-      document.querySelectorAll('input[name="chkAccionSeguimiento"]:checked').forEach(chk => {
-        acciones.push(chk.value);
-      });
+      const acciones = [...(porId('segAcciones')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.value);
 
       if (!acciones.length) {
         ToastView.show('Selecciona al menos una acción', 'Marca al menos una acción realizada', 'warning');

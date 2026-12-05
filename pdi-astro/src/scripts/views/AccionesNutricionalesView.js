@@ -50,7 +50,6 @@ export const AccionesNutricionalesView = {
     this.enlazarFormularioCampanaSalud();
     this.actualizarSelectorUsuarios();
     this.renderTodasLasTablas();
-
     // Comprobar parámetro en URL
     const urlParams = new URLSearchParams(window.location.search);
     const subview = urlParams.get('subview') || urlParams.get('tab');
@@ -70,10 +69,32 @@ export const AccionesNutricionalesView = {
       this._escuchaDatos = true;
       document.addEventListener('pdi:datos-actualizados', () => {
         this.poblarAsistentesCapacitacion();
+        this.poblarFacilitadores('monRepFacilitadora');
+        this.poblarFacilitadores('sesFamFacilitadora');
         this.renderTodasLasTablas();
       });
     }
     void this.sincronizar();
+  },
+
+  /** Personas del sistema para los campos de facilitación; conserva el valor. */
+  poblarFacilitadores(id, actual = '') {
+    const select = porId(id);
+    if (!select) return;
+    const elegido = String(select.value || actual || usuarioActivo().nombre).trim();
+    const nombres = new Set([elegido, usuarioActivo().nombre]);
+    VoluntarioModel.getAll()
+      .filter((v) => v.estado !== 'Inactivo')
+      .forEach((v) => {
+        const nombre = `${v.nombres} ${v.apellidos}`.trim();
+        if (nombre) nombres.add(nombre);
+      });
+    const lista = [...nombres]
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    select.innerHTML = `<option value="">Selecciona...</option>`
+      + lista.map((nombre) => `<option value="${escapar(nombre)}">${escapar(nombre)}</option>`).join('');
+    select.value = elegido;
   },
 
   /** Sube lo viejo de localStorage y refresca la copia de la nube. */
@@ -251,7 +272,7 @@ export const AccionesNutricionalesView = {
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
     const inputFac = porId('monRepFacilitadora');
-    if (inputFac && !inputFac.value) inputFac.value = usuarioActivo().nombre;
+    this.poblarFacilitadores('monRepFacilitadora', inputFac?.value || usuarioActivo().nombre);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -310,24 +331,27 @@ export const AccionesNutricionalesView = {
 
   // --- 2. CAPACITACIONES A VOLUNTARIAS (HOJA 2) ---
   poblarAsistentesCapacitacion() {
-    const cont = porId('capVolAsistentes');
-    if (!cont) return;
-    const marcados = new Set([...cont.querySelectorAll('input:checked')].map((i) => i.value));
+    const select = porId('capVolAsistentes');
+    if (!select) return;
+    const marcados = new Set([...select.selectedOptions].map((opcion) => opcion.value));
     const activos = VoluntarioModel.getAll().filter((v) => v.estado !== 'Inactivo');
-    cont.innerHTML = activos.length
+    select.innerHTML = activos.length
       ? activos.map((v) => {
           const nombre = `${v.nombres} ${v.apellidos}`.trim();
-          return `<label class="educativo-check-card">
-            <input type="checkbox" name="chkCapAsistente" value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" ${marcados.has(v._qid) ? 'checked' : ''} />
-            <span>${escapar(nombre)}</span>
-          </label>`;
+          return `<option value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}">${escapar(nombre)}${v.codigo ? ` · ${escapar(v.codigo)}` : ''}</option>`;
         }).join('')
-      : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;
+      : `<option value="" disabled>No hay voluntarias activas en el padrón.</option>`;
+    [...select.options].forEach((opcion) => {
+      opcion.selected = marcados.has(opcion.value);
+    });
     this._actualizarConteoAsistentes();
   },
 
   _actualizarConteoAsistentes() {
-    const total = document.querySelectorAll('input[name="chkCapAsistente"]:checked').length;
+    const select = porId('capVolAsistentes');
+    const total = select
+      ? [...select.selectedOptions].filter((opcion) => opcion.value).length
+      : 0;
     const input = porId('capVolParticipantes');
     if (input) input.value = String(total);
   },
@@ -338,7 +362,7 @@ export const AccionesNutricionalesView = {
     form.dataset.bound = 'true';
 
     form.addEventListener('change', (e) => {
-      if (e.target.matches('input[name="chkCapAsistente"]')) this._actualizarConteoAsistentes();
+      if (e.target.id === 'capVolAsistentes') this._actualizarConteoAsistentes();
     });
 
     const inputFecha = porId('capVolFecha');
@@ -361,18 +385,18 @@ export const AccionesNutricionalesView = {
         return;
       }
 
-      const tematicas = [];
-      document.querySelectorAll('input[name="chkCapTematica"]:checked').forEach(chk => {
-        tematicas.push(chk.value);
-      });
+      const tematicas = [...(porId('capVolTematicas')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.value);
 
       if (!tematicas.length) {
         ToastView.show('Selecciona temáticas', 'Debes marcar al menos un tema abordado en la capacitación', 'warning');
         return;
       }
 
-      const asistentes = [...document.querySelectorAll('input[name="chkCapAsistente"]:checked')]
-        .map((input) => ({ id: input.value, codigo: input.dataset.codigo || '' }));
+      const asistentes = [...(porId('capVolAsistentes')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => ({ id: opcion.value, codigo: opcion.dataset.codigo || '' }));
       if (!asistentes.length) {
         ToastView.show('Selecciona asistentes', 'Marca al menos una voluntaria que haya asistido.', 'warning');
         return;
@@ -382,7 +406,10 @@ export const AccionesNutricionalesView = {
       const distrito = porId('capVolDistrito')?.value || 'Comas';
       const participantes = parseInt(porId('capVolParticipantes')?.value || '0', 10);
       const canastas = parseInt(porId('capVolCanastas')?.value || '0', 10);
-      const lugares = porId('capVolLugaresParticipantes')?.value || sede;
+      const lugares = [...(porId('capVolLugaresParticipantes')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.textContent.trim())
+        .join(', ') || sede;
       const obs = porId('capVolObservaciones')?.value || '';
 
       if (this._guardando) return;
@@ -426,7 +453,7 @@ export const AccionesNutricionalesView = {
     if (inputFecha && !inputFecha.value) inputFecha.value = hoyISO();
 
     const inputFac = porId('sesFamFacilitadora');
-    if (inputFac && !inputFac.value) inputFac.value = usuarioActivo().nombre;
+    this.poblarFacilitadores('sesFamFacilitadora', inputFac?.value || usuarioActivo().nombre);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -436,10 +463,9 @@ export const AccionesNutricionalesView = {
         return;
       }
 
-      const tematicas = [];
-      document.querySelectorAll('input[name="chkSesTematica"]:checked').forEach(chk => {
-        tematicas.push(chk.value);
-      });
+      const tematicas = [...(porId('sesFamTematicas')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.value);
 
       if (!tematicas.length) {
         ToastView.show('Selecciona temáticas', 'Marca al menos una temática abordada con las familias', 'warning');
@@ -510,10 +536,9 @@ export const AccionesNutricionalesView = {
       const opt = selectUser.options[selectUser.selectedIndex];
       const benefNombre = opt ? opt.text : 'Usuario';
 
-      const intervenciones = [];
-      document.querySelectorAll('input[name="chkCamIntervencion"]:checked').forEach(chk => {
-        intervenciones.push(chk.value);
-      });
+      const intervenciones = [...(porId('camSalIntervenciones')?.selectedOptions || [])]
+        .filter((opcion) => opcion.value)
+        .map((opcion) => opcion.value);
 
       const fecha = porId('camSalFecha')?.value || hoyISO();
       const sede = porId('camSalSede')?.value || 'Central';

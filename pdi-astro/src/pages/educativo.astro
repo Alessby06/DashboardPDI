@@ -395,38 +395,19 @@ const OPCIONES_ORDEN_CASITAS = [
 
                 <div class="form-group educativo-form-group">
                   <label for="aseFacilitadora" class="form-label">Responsable / Voluntaria Asignada</label>
-                  <input type="text" id="aseFacilitadora" class="form-control" list="datalistVoluntariasEdu" placeholder="Buscar voluntaria asignada o facilitadora territorial..." autocomplete="off" />
-                  <datalist id="datalistVoluntariasEdu"></datalist>
+                  <select id="aseFacilitadora" class="form-control" data-placeholder="Selecciona responsable..."></select>
                 </div>
 
                 <div class="form-group educativo-form-group">
-                  <label class="form-label">Acciones Desarrolladas (Marcación múltiple) <span class="req">*</span></label>
-                  <div class="educativo-checkbox-grid">
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Sesiones de consejería educativa" />
-                      <span>Sesiones de consejería educativa</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Sesiones de Promoción de Derechos en las infancias" />
-                      <span>Sesiones de Promoción de Derechos en infancias</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Biblioteca Comunitaria" />
-                      <span>Biblioteca Comunitaria</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Mediación lectora - Cuenta Cuentos" />
-                      <span>Mediación lectora - Cuenta Cuentos</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Acciones ecológicas" />
-                      <span>Acciones ecológicas (bio-talleres / huertos)</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionEducativa" value="Visitas guiadas extracurriculares" />
-                      <span>Visitas guiadas extracurriculares</span>
-                    </label>
-                  </div>
+                  <label for="aseAcciones" class="form-label">Acciones Desarrolladas <span class="req">*</span></label>
+                  <select id="aseAcciones" class="form-control" multiple data-placeholder="Selecciona acciones...">
+                    <option value="Sesiones de consejería educativa">Sesiones de consejería educativa</option>
+                    <option value="Sesiones de Promoción de Derechos en las infancias">Sesiones de Promoción de Derechos en infancias</option>
+                    <option value="Biblioteca Comunitaria">Biblioteca Comunitaria</option>
+                    <option value="Mediación lectora - Cuenta Cuentos">Mediación lectora - Cuenta Cuentos</option>
+                    <option value="Acciones ecológicas">Acciones ecológicas (bio-talleres / huertos)</option>
+                    <option value="Visitas guiadas extracurriculares">Visitas guiadas extracurriculares</option>
+                  </select>
                 </div>
 
                 <div class="form-row form-row-4 educativo-form-row">
@@ -652,30 +633,18 @@ const OPCIONES_ORDEN_CASITAS = [
                   </div>
                   <div class="form-group">
                     <label for="segFacilitadora" class="form-label">Facilitadora / Profesional</label>
-                    <input type="text" id="segFacilitadora" class="form-control" placeholder="Nombre" />
+                    <select id="segFacilitadora" class="form-control" data-placeholder="Selecciona facilitadora..."></select>
                   </div>
                 </div>
 
                 <div class="form-group educativo-form-group">
-                  <label class="form-label">Acciones Realizadas con el Menor / Familia (Marcación múltiple) <span class="req">*</span></label>
-                  <div class="educativo-checkbox-grid">
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionSeguimiento" value="Aplicación de ficha socio-económica" />
-                      <span>Aplicación de ficha socio-económica</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionSeguimiento" value="Visita Domiciliaria" />
-                      <span>Visita Domiciliaria</span>
-                    </label>
-                    <label class="educativo-check-card">
-                      <input type="checkbox" name="chkAccionSeguimiento" value="Orientación educativa/social" />
-                      <span>Orientación educativa / social familiar</span>
-                    </label>
-                    <label class="educativo-check-card alert-card">
-                      <input type="checkbox" name="chkAccionSeguimiento" value="Derivación ASP" />
-                      <span>Derivación a Área Social Pastoral (ASP)</span>
-                    </label>
-                  </div>
+                  <label for="segAcciones" class="form-label">Acciones Realizadas con el Menor / Familia <span class="req">*</span></label>
+                  <select id="segAcciones" class="form-control" multiple data-placeholder="Selecciona acciones...">
+                    <option value="Aplicación de ficha socio-económica">Aplicación de ficha socio-económica</option>
+                    <option value="Visita Domiciliaria">Visita Domiciliaria</option>
+                    <option value="Orientación educativa/social">Orientación educativa / social familiar</option>
+                    <option value="Derivación ASP">Derivación a Área Social Pastoral (ASP)</option>
+                  </select>
                 </div>
 
                 <div class="form-group educativo-form-group">
@@ -775,6 +744,7 @@ const OPCIONES_ORDEN_CASITAS = [
                 <div class="form-group">
                   <label for="bibMediadora" class="form-label">Mediadora / Promotora</label>
                   <input type="text" id="bibMediadora" class="form-control" list="datalistVoluntariasEdu" placeholder="Buscar mediadora o voluntaria..." autocomplete="off" />
+                  <datalist id="datalistVoluntariasEdu"></datalist>
                 </div>
               </div>
 

@@ -336,7 +336,7 @@ const OPCIONES_ORDEN_SALUD = [
             </div>
             <div class="form-group">
               <label for="monRepFacilitadora" class="form-label">Facilitador(a) Asignado</label>
-              <input type="text" id="monRepFacilitadora" class="form-control" placeholder="Nombre del facilitador(a)" />
+              <select id="monRepFacilitadora" class="form-control" data-placeholder="Selecciona facilitador..."></select>
             </div>
           </div>
 
@@ -457,45 +457,28 @@ const OPCIONES_ORDEN_SALUD = [
             </div>
           </div>
 
-          <div class="form-group" style="margin-top: 10px;">
-            <label class="form-label">Asistentes (Voluntarias) <span class="req">*</span></label>
-            <div class="educativo-checkbox-grid" id="capVolAsistentes"></div>
-            <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
-              Marca a las voluntarias que asistieron. La cantidad de participantes se calcula sola.
+          <div class="form-row form-row-2" style="margin-top: 10px;">
+            <div class="form-group">
+              <label for="capVolAsistentes" class="form-label">Asistentes (Voluntarias) <span class="req">*</span></label>
+              <select id="capVolAsistentes" class="form-control" multiple data-placeholder="Selecciona asistentes..."></select>
+              <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
+                Marca a las voluntarias que asistieron. La cantidad de participantes se calcula sola.
+              </div>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-top: 10px;">
-            <label class="form-label">Temáticas Abordadas (Marcación múltiple) <span class="req">*</span></label>
-            <div class="educativo-checkbox-grid">
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Higiene y manipulación de alimentos" />
-                <span>Higiene y manipulación de alimentos</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Malnutrición" />
-                <span>Malnutrición infantil</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Anemia en la 1ra infancia" />
-                <span>Anemia en la 1ra infancia</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Anemia en la 2da infancia" />
-                <span>Anemia en la 2da infancia</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Grupo de Alimentos" />
-                <span>Grupos de Alimentos</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Platos y refrigerios saludable" />
-                <span>Platos y refrigerios saludables</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkCapTematica" value="Bienestar emocional y habitos saludables" />
-                <span>Bienestar emocional y hábitos saludables</span>
-              </label>
+            <div class="form-group">
+              <label for="capVolTematicas" class="form-label">Temáticas Abordadas <span class="req">*</span></label>
+              <select id="capVolTematicas" class="form-control" multiple data-placeholder="Selecciona temáticas...">
+                <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
+                <option value="Malnutrición">Malnutrición infantil</option>
+                <option value="Anemia en la 1ra infancia">Anemia en la 1ra infancia</option>
+                <option value="Anemia en la 2da infancia">Anemia en la 2da infancia</option>
+                <option value="Grupo de Alimentos">Grupos de Alimentos</option>
+                <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
+                <option value="Bienestar emocional y habitos saludables">Bienestar emocional y hábitos saludables</option>
+              </select>
+              <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
+                Marca una o varias temáticas abordadas en la jornada.
+              </div>
             </div>
           </div>
 
@@ -511,7 +494,11 @@ const OPCIONES_ORDEN_SALUD = [
             </div>
             <div class="form-group">
               <label for="capVolLugaresParticipantes" class="form-label">Lugares / Sedes Participantes</label>
-              <input type="text" id="capVolLugaresParticipantes" class="form-control" placeholder="Ej. Año Nuevo, San Pedro" />
+              <select id="capVolLugaresParticipantes" class="form-control" multiple data-placeholder="Selecciona sedes...">
+                {OPCIONES_SEDE.map((s) => (
+                  <option value={s.valor}>{s.etiqueta}</option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -618,29 +605,20 @@ const OPCIONES_ORDEN_SALUD = [
             </div>
             <div class="form-group">
               <label for="sesFamFacilitadora" class="form-label">Facilitador(a) / Ponente</label>
-              <input type="text" id="sesFamFacilitadora" class="form-control" placeholder="Nombre" />
+              <select id="sesFamFacilitadora" class="form-control" data-placeholder="Selecciona facilitador..."></select>
             </div>
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
-            <label class="form-label">Temática Abordada con las Familias <span class="req">*</span></label>
-            <div class="educativo-checkbox-grid">
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkSesTematica" value="Higiene y manipulación de alimentos" />
-                <span>Higiene y manipulación de alimentos</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkSesTematica" value="Malnutrición" />
-                <span>Malnutrición</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkSesTematica" value="Prevención de anemia infantil" />
-                <span>Prevención de anemia infantil</span>
-              </label>
-              <label class="educativo-check-card">
-                <input type="checkbox" name="chkSesTematica" value="Platos y refrigerios saludable" />
-                <span>Platos y refrigerios saludables</span>
-              </label>
+            <label for="sesFamTematicas" class="form-label">Temáticas Abordadas con las Familias <span class="req">*</span></label>
+            <select id="sesFamTematicas" class="form-control" multiple data-placeholder="Selecciona temáticas...">
+              <option value="Higiene y manipulación de alimentos">Higiene y manipulación de alimentos</option>
+              <option value="Malnutrición">Malnutrición</option>
+              <option value="Prevención de anemia infantil">Prevención de anemia infantil</option>
+              <option value="Platos y refrigerios saludable">Platos y refrigerios saludables</option>
+            </select>
+            <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 6px;">
+              Marca una o varias temáticas abordadas con las familias.
             </div>
           </div>
 
@@ -770,21 +748,12 @@ const OPCIONES_ORDEN_SALUD = [
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Intervenciones Inmediatas (Marcación múltiple)</label>
-              <div class="educativo-checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));">
-                <label class="educativo-check-card">
-                  <input type="checkbox" name="chkCamIntervencion" value="Canasta Alimentaria" />
-                  <span>Canasta Alimentaria</span>
-                </label>
-                <label class="educativo-check-card">
-                  <input type="checkbox" name="chkCamIntervencion" value="Orientación" />
-                  <span>Orientación Nutricional</span>
-                </label>
-                <label class="educativo-check-card alert-card">
-                  <input type="checkbox" name="chkCamIntervencion" value="Derivación ASP" />
-                  <span>Derivación a ASP</span>
-                </label>
-              </div>
+              <label for="camSalIntervenciones" class="form-label">Intervenciones Inmediatas</label>
+              <select id="camSalIntervenciones" class="form-control" multiple data-placeholder="Selecciona intervenciones...">
+                <option value="Canasta Alimentaria">Canasta Alimentaria</option>
+                <option value="Orientación">Orientación Nutricional</option>
+                <option value="Derivación ASP">Derivación a ASP</option>
+              </select>
             </div>
           </div>
 

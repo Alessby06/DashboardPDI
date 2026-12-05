@@ -18,13 +18,20 @@ const CLASE_ABIERTO = 'is-open';
 
 const esMejorable = (select) => {
   if (!(select instanceof HTMLSelectElement)) return false;
-  if (select.multiple) return false;
+  // Los <select multiple> se convierten en el mismo disparador con casillas:
+  // un solo lenguaje para elegir uno o varios valores.
   if (select.size && select.size > 1) return false;
   if (select.dataset.pdiSelect === 'native') return false;
   return !select.hasAttribute(MARCA);
 };
 
 const etiquetaVisible = (select) => {
+  if (select.multiple) {
+    const elegidas = [...select.selectedOptions].filter((opcion) => opcion.value !== '');
+    if (!elegidas.length) return select.dataset.placeholder || '';
+    if (elegidas.length === 1) return elegidas[0].textContent.trim();
+    return `${elegidas.length} seleccionadas`;
+  }
   const opcion = select.selectedOptions && select.selectedOptions[0];
   return opcion && opcion.textContent.trim() ? opcion.textContent.trim() : '';
 };
@@ -107,9 +114,21 @@ const construirMenu = (select, menu) => {
     item.className = 'pdi-select-option';
     item.dataset.indice = String(indice);
     item.setAttribute('role', 'option');
-    item.textContent = opcion.textContent.trim();
+    if (select.multiple) {
+      const marca = document.createElement('span');
+      marca.className = 'pdi-select-check';
+      marca.setAttribute('aria-hidden', 'true');
+      const texto = document.createElement('span');
+      texto.className = 'pdi-select-option-text';
+      texto.textContent = opcion.textContent.trim();
+      item.append(marca, texto);
+    } else {
+      item.textContent = opcion.textContent.trim();
+    }
     item.disabled = opcion.disabled;
-    item.setAttribute('aria-selected', indice === select.selectedIndex ? 'true' : 'false');
+    item.setAttribute('aria-selected', select.multiple
+      ? (opcion.selected ? 'true' : 'false')
+      : (indice === select.selectedIndex ? 'true' : 'false'));
     item.addEventListener('click', () => elegir(select, indice));
     contenedor.append(item);
   });
@@ -135,7 +154,9 @@ const sincronizar = (select) => {
       const opcion = select.options[indice];
       if (!opcion) return;
       item.disabled = opcion.disabled;
-      item.setAttribute('aria-selected', indice === select.selectedIndex ? 'true' : 'false');
+      item.setAttribute('aria-selected', select.multiple
+        ? (opcion.selected ? 'true' : 'false')
+        : (indice === select.selectedIndex ? 'true' : 'false'));
     });
   }
 };
@@ -247,12 +268,26 @@ const abrir = (select) => {
 
   const activa = menu.querySelector('[aria-selected="true"]:not(:disabled)')
     || menu.querySelector('.pdi-select-option:not(:disabled)');
-  activa?.focus();
+  if (activa) {
+    // El menú puede abrirse hacia arriba: enfocar sin desplazar evita que la
+    // primera opción quede cortada por el borde superior.
+    try { activa.focus({ preventScroll: true }); }
+    catch { activa.focus(); }
+  }
 };
 
 const elegir = (select, indice) => {
   const opcion = select.options[indice];
   if (!opcion || opcion.disabled) return;
+  if (select.multiple) {
+    opcion.selected = !opcion.selected;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    sincronizar(select);
+    // Elegir varios no cierra el menú: se marca uno y se sigue con el otro.
+    const wrap = select.closest(`.${CLASE_WRAP}`);
+    wrap?.querySelector(`.pdi-select-option[data-indice="${indice}"]`)?.focus();
+    return;
+  }
   select.selectedIndex = indice;
   select.dispatchEvent(new Event('change', { bubbles: true }));
   sincronizar(select);
@@ -358,6 +393,7 @@ const mejorar = (select) => {
   // ritmo y la segunda ya no. La lista se desplaza de forma nativa.
   menu.setAttribute('data-scroll-native', '');
   menu.setAttribute('role', 'listbox');
+  if (select.multiple) menu.setAttribute('aria-multiselectable', 'true');
   menu.setAttribute('aria-labelledby', trigger.id);
   trigger.setAttribute('aria-controls', menu.id);
 
