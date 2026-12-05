@@ -247,8 +247,10 @@ test('las personas autorizadas y sus fotos se persisten', () => {
   const db = leer('scripts/core/db.js');
   const api = readFileSync(new URL('../../api/expediente.mjs', RAIZ), 'utf8');
   const migracion = readFileSync(new URL('../scripts/migracion-retiro-autorizados.surql', RAIZ), 'utf8');
+  assert.match(db, /function normalizarRetiros/);
   assert.match(db, /autorizado_salida/);
   assert.match(db, /foto_url: \$personaRetiro\.foto_url \?\? NONE/);
+  assert.match(db, /IF array::len\(\$retiros\) > 0/);
   assert.match(api, /autorizado_salida/);
   assert.match(migracion, /foto_url ON autorizado_salida/);
 });

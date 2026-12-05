@@ -2527,6 +2527,22 @@ async function tipoAtencionGuardable(valor) {
   return valor || 'Atención fija';
 }
 
+/** Normaliza el padrón de retiro para las tablas autorizacion/autorizado. */
+function normalizarRetiros(lista) {
+  return (Array.isArray(lista) ? lista : [])
+    .filter((p) => p && String(p.nombre || p.acreditado || '').trim())
+    .slice(0, 3)
+    .map((p, i) => ({
+      nombre: String(p.nombre || p.acreditado || '').trim(),
+      dni: String(p.dni || 'Por validar').trim(),
+      parentesco: String(p.parentesco || 'Otro').trim(),
+      telefono: String(p.telefono || '-').trim(),
+      direccion: String(p.direccion || '').trim(),
+      orden: i + 1,
+      foto_url: p.fotoUrl || null,
+    }));
+}
+
 export async function crearBeneficiario(m, actor = null) {
   const documento = (m.dni || '').trim();
   if (documento) {
@@ -2654,6 +2670,7 @@ export async function crearBeneficiario(m, actor = null) {
     // 2) Transacción: usuario + inscripción + vínculo + consentimiento + aporte.
     const pct = pctDesdeExoneracion(m.exoneracionAporte);
     const hb = m.hb != null && m.hb !== '' && !isNaN(Number(m.hb)) ? Number(m.hb) : null;
+    const retiros = normalizarRetiros(m.retiroPadron);
 
     const res = await ejecutar(`
       LET $sede = type::record('sede', $sid);
@@ -2714,6 +2731,23 @@ export async function crearBeneficiario(m, actor = null) {
         monto_simbolico: 0f,
         fecha_pago: NONE
       };
+      IF array::len($retiros) > 0 {
+        LET $autRetiro = array::first((CREATE autorizacion_salida CONTENT {
+          inscripcion_id: $ins, solo: false
+        } RETURN VALUE id));
+        FOR $personaRetiro IN $retiros {
+          CREATE autorizado_salida CONTENT {
+            autorizacion_id: $autRetiro,
+            nombre_completo: $personaRetiro.nombre,
+            dni: $personaRetiro.dni,
+            parentesco: $personaRetiro.parentesco,
+            telefono: $personaRetiro.telefono,
+            direccion: $personaRetiro.direccion,
+            orden: $personaRetiro.orden,
+            foto_url: $personaRetiro.foto_url ?? NONE
+          };
+        };
+      };
       IF string::len($hbStr) > 0 {
         CREATE tamizaje_hemoglobina CONTENT {
           ${F_USUARIO}: $usuario, sede_id: $sede,
@@ -2735,6 +2769,7 @@ export async function crearBeneficiario(m, actor = null) {
       cFlujo: m.consentimientos?.flujoTransfronterizo ?? true,
       mes: new Date().getMonth() + 1,
       pct,
+      retiros,
       res: resultadoDesdeAnemia(m.anemia),
       hbStr: hb != null ? String(hb) : '',
       ...camposActor(actor),
@@ -3065,18 +3100,7 @@ export async function actualizarBeneficiario(b) {
 
     // Personas autorizadas para el retiro: se reemplazan en bloque para que
     // el orden y las fotos queden iguales a lo que muestra el expediente.
-    const retiros = (Array.isArray(b.retiroPadron) ? b.retiroPadron : [])
-      .filter((p) => p && String(p.nombre || '').trim())
-      .slice(0, 3)
-      .map((p, i) => ({
-        nombre: String(p.nombre || '').trim(),
-        dni: String(p.dni || 'Por validar').trim(),
-        parentesco: String(p.parentesco || 'Otro').trim(),
-        telefono: String(p.telefono || '-').trim(),
-        direccion: String(p.direccion || '').trim(),
-        orden: i + 1,
-        foto_url: p.fotoUrl || null,
-      }));
+    const retiros = normalizarRetiros(b.retiroPadron);
 
     // Todo lo demás en UNA sola ida y vuelta: persona + vínculo + inscripción.
     await ejecutar(`
