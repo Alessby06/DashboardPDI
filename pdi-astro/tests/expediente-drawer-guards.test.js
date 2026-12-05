@@ -233,6 +233,16 @@ test('el padrón de retiro edita fotos y admite dos personas', () => {
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
 
+test('el cambio de sección no conserva la foto de la sección anterior', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  const css = leer('styles/views-expediente.css');
+  const expedienteCss = leer('styles/expediente.css');
+  assert.doesNotMatch(vista, /startViewTransition/);
+  assert.match(vista, /requestAnimationFrame\(reiniciarDesplazamiento\)/);
+  assert.match(css, /html\[data-seccion-dir\] \.expediente-content-area \.modal-tab-pane\.active/);
+  assert.match(expedienteCss, /overflow-anchor: none/);
+});
+
 test('cancelar edición pide confirmación con el modal del sistema', () => {
   const vista = leer('scripts/views/ExpedienteView.js');
   assert.doesNotMatch(vista, /confirmarEnToast/);

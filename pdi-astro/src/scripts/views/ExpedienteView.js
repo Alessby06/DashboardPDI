@@ -118,14 +118,10 @@ function portadaInfantil(b) {
  */
 function getAdultAvatarSvg() {
   return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
-          <rect width="100" height="100" fill="#e8efe9"/>
-          <circle cx="50" cy="38" r="19" fill="#d9a07c"/>
-          <path d="M31 39c0-12 8-20 19-20s19 8 19 20c-3-5-7-8-11-9-4 2-10 3-16 2-4 1-7 4-11 7z" fill="#3b2f2a"/>
-          <circle cx="43" cy="39" r="2" fill="#2f2a26"/>
-          <circle cx="57" cy="39" r="2" fill="#2f2a26"/>
-          <path d="M44 47c2 3 10 3 12 0" stroke="#9a5b45" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M22 100c0-22 12-31 28-31s28 9 28 31z" fill="#5f8a8b"/>
-          <path d="M42 69c3 4 13 4 16 0" fill="#ffffff" opacity=".85"/>
+          <rect width="100" height="100" fill="#e9efe9"/>
+          <circle cx="50" cy="37" r="17" fill="#c9a27e"/>
+          <path d="M24 100c0-21 11-33 26-33s26 12 26 33z" fill="#5f8a8b"/>
+          <path d="M40 67c4 4 16 4 20 0" fill="#ffffff" opacity=".9"/>
         </svg>`;
 }
 
@@ -228,9 +224,6 @@ export const ExpedienteView = {
     if (!botones.length) return;
     const paneles = Array.from(raiz.querySelectorAll(".modal-tab-pane"));
     let indiceVisible = -1;
-    // Turno de la transicion en curso: si dos cambios se solapan, solo el
-    // ultimo retira la clase que silencia la transicion del <main>.
-    let turnoSeccion = 0;
 
     // En escritorio desplaza el panel; en movil, la pagina entera. Lenis puede
     // llevar cualquiera de los dos, asi que se le pide a el cuando existe.
@@ -326,29 +319,10 @@ export const ExpedienteView = {
         boton.focus({ preventScroll: true });
         boton.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
-      const aplicar = () => pintar(boton);
-      if (typeof document.startViewTransition === "function"
-        && document.visibilityState === "visible") {
-        const html = document.documentElement;
-        const turno = ++turnoSeccion;
-        // El <main> lleva su propia transicion de ruta (pdi-main-section) y
-        // volveria a mover el lienzo entero a la vez que el panel. Aqui se
-        // retira un momento: el unico movimiento es el de la seccion.
-        html.classList.add("pdi-cambiando-seccion");
-        const soltar = () => {
-          if (turno === turnoSeccion) html.classList.remove("pdi-cambiando-seccion");
-        };
-        try {
-          const vt = document.startViewTransition(aplicar);
-          if (vt?.finished) vt.finished.then(soltar, soltar);
-          else soltar();
-        } catch (e) {
-          soltar();
-          aplicar();
-        }
-      } else {
-        aplicar();
-      }
+      // La sección anterior se oculta y la nueva entra con una animación
+      // corta. No se usa View Transition aquí: la foto del panel anterior
+      // conservaba su scroll y se veía el final de la sección encima del pie.
+      pintar(boton);
       if (url) escribirUrl(boton);
     };
 
@@ -384,6 +358,9 @@ export const ExpedienteView = {
       || botones[0];
     this._seccionActiva = slugDe(inicial) || "identidad";
     pintar(inicial);
+    // La carga inicial puede recibir una restauración de scroll después del
+    // primer pintado; se corrige en el siguiente frame.
+    requestAnimationFrame(reiniciarDesplazamiento);
   },
 
   /**

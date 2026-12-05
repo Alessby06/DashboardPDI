@@ -53,6 +53,9 @@
      min-height: 0;
      overflow-y: auto;
      overscroll-behavior: auto;
+     /* Al cambiar de sección el navegador no debe anclar el scroll del
+        contenido anterior; el reset lo hace la vista. */
+     overflow-anchor: none;
    }
 
    #view-expediente .expediente-sidebar {
