@@ -3633,11 +3633,13 @@ body.pdi-derivacion-open {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  width: min(460px, 92vw);
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
+  width: min(540px, 92vw);
+  padding: 14px;
+  border-radius: 14px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface, #fff);
+  /* Misma superficie del panel global de filtros. El blanco fijo dejaba el
+     panel claro en modo oscuro. */
+  background: var(--surface-1);
   box-shadow: var(--shadow-overlay);
   z-index: 1200;
   display: block;
@@ -3648,6 +3650,32 @@ body.pdi-derivacion-open {
   transform-origin: top right;
   transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
     transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.auth-filter-popover .audit-filters-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 10px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.auth-filter-popover .audit-filters-header-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.auth-filter-popover .auth-filter-grid {
+  gap: 12px 16px;
+}
+
+/* Misma altura que los campos del panel global de filtros. */
+.auth-filter-popover .form-control {
+  height: 36px;
 }
 
 .auth-filter-dropdown .auth-filter-popover.is-open {

@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   filtrarAutorizaciones,
   sedesAutorizaciones,
   tipoTransicion,
 } from '../src/scripts/utils/filtrosAutorizaciones.js';
+
+const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8');
 
 const FILAS = [
   { key: '1', tipo: 'inicio', usuario: 'Ana Pérez', codigo: 'A-01', sede: 'Año Nuevo', urgencia: 'Alta', solicitante: 'Ruth', dias: 9, fechaOrden: '2026-11-20' },
@@ -79,4 +82,17 @@ test('ordena por antigüedad, urgencia y nombre', () => {
 
 test('las sedes salen sin repetir y ordenadas', () => {
   assert.deepEqual(sedesAutorizaciones(FILAS), ['Año Nuevo', 'Comas', 'San Pedro']);
+});
+
+test('el panel de filtros sigue el estilo global', () => {
+  const vista = leer('scripts/views/SocialKanbanView.js');
+  const css = leer('styles/views-social.css');
+  // La grilla propia evita depender de una clase global que solo existía aquí.
+  assert.match(vista, /auth-filter-grid/);
+  assert.doesNotMatch(vista, /class="audit-filter-grid"/);
+  const panel = css.slice(css.indexOf('.auth-filter-dropdown .auth-filter-popover'));
+  assert.match(panel, /width: min\(540px, 92vw\)/);
+  // La superficie del tema, no un blanco fijo que rompía el modo oscuro.
+  assert.match(panel, /background: var\(--surface-1\)/);
+  assert.doesNotMatch(panel, /--bg-surface/);
 });

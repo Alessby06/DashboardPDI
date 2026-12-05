@@ -2563,7 +2563,7 @@ export const SocialKanbanView = {
                   <button type="button" class="btn-text-subtle" id="btnAuthResetFiltros">Restablecer</button>
                 </div>
               </div>
-              <div class="audit-filter-grid">
+              <div class="auth-filter-grid">
                 <label class="audit-filter-field">
                   <span class="audit-field-label">Tipo</span>
                   <select id="authTipo" class="form-control">${opciones(TIPOS_AUTORIZACION, f.tipo)}</select>
