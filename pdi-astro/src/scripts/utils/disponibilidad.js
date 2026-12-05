@@ -8,6 +8,13 @@
 
 export const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
+/** Slots de media hora para los selectores de horario. */
+export const HORAS = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2);
+  const m = i % 2 ? "30" : "00";
+  return `${String(h).padStart(2, "0")}:${m}`;
+});
+
 const DIAS_NORM = DIAS.map(normalizar);
 const RANGO_DIAS = /(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\s*(?:a|al|-|–)\s*(lunes|martes|miercoles|jueves|viernes|sabado|domingo)/;
 const RANGO_HORAS = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|al|a)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/;

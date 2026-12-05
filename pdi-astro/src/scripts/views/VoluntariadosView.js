@@ -865,20 +865,25 @@ export const VoluntariadosView = {
   _pintarDisponibilidad(texto) {
     const rango = parseDisponibilidad(texto);
     this._disponibilidadLegacy = rango ? "" : String(texto || "").trim();
-    const set = (id, valor) => {
+    const setSelect = (id, valor) => {
       const el = document.getElementById(id);
-      if (el) el.value = valor;
+      if (!el) return;
+      const v = valor == null ? "" : String(valor);
+      if (v && ![...el.options].some((opcion) => opcion.value === v)) {
+        el.add(new Option(v, v));
+      }
+      el.value = v;
     };
     if (rango) {
-      set("volDispDiaInicio", String(rango.diaInicio));
-      set("volDispDiaFin", String(rango.diaFin));
-      set("volDispHoraInicio", rango.horaInicio);
-      set("volDispHoraFin", rango.horaFin);
+      setSelect("volDispDiaInicio", rango.diaInicio);
+      setSelect("volDispDiaFin", rango.diaFin);
+      setSelect("volDispHoraInicio", rango.horaInicio);
+      setSelect("volDispHoraFin", rango.horaFin);
     } else {
-      set("volDispDiaInicio", "");
-      set("volDispDiaFin", "");
-      set("volDispHoraInicio", "");
-      set("volDispHoraFin", "");
+      setSelect("volDispDiaInicio", "");
+      setSelect("volDispDiaFin", "");
+      setSelect("volDispHoraInicio", "");
+      setSelect("volDispHoraFin", "");
     }
     this._actualizarDisponibilidad();
   },

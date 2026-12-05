@@ -15,7 +15,7 @@ import {
   gradosDeNivel,
 } from '../data/opcionesBeneficiario.js';
 import { SEDES_POR_DISTRITO } from '../scripts/core/catalogos.js';
-import { DIAS } from '../scripts/utils/disponibilidad.js';
+import { DIAS, HORAS } from '../scripts/utils/disponibilidad.js';
 import EstrategiaMultiSelect from './EstrategiaMultiSelect.astro';
 import Icon from './Icon.astro';
 import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
@@ -1622,9 +1622,15 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
                     <div class="vol-disp-field">
                       <span class="vol-disp-caption">Horario</span>
                       <div class="vol-disp-range">
-                        <input type="time" id="volDispHoraInicio" class="form-control" step="1800" aria-label="Hora de inicio">
+                        <select id="volDispHoraInicio" class="form-control" aria-label="Hora de inicio">
+                          <option value="">Inicio</option>
+                          {HORAS.map((hora) => <option value={hora}>{hora}</option>)}
+                        </select>
                         <span class="vol-disp-sep" aria-hidden="true">a</span>
-                        <input type="time" id="volDispHoraFin" class="form-control" step="1800" aria-label="Hora de fin">
+                        <select id="volDispHoraFin" class="form-control" aria-label="Hora de fin">
+                          <option value="">Fin</option>
+                          {HORAS.map((hora) => <option value={hora}>{hora}</option>)}
+                        </select>
                       </div>
                     </div>
                   </div>

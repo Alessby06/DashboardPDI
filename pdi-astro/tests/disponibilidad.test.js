@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   DIAS,
+  HORAS,
   formatearDisponibilidad,
   parseDisponibilidad,
   rangoDisponibilidadValido,
@@ -60,11 +61,16 @@ test('rangoDisponibilidadValido exige días ordenados y hora final posterior', (
   assert.equal(rangoDisponibilidadValido({ diaInicio: 0, diaFin: 4, horaInicio: '12:00', horaFin: '08:00' }), false);
   assert.equal(rangoDisponibilidadValido({ diaInicio: 0, diaFin: 4, horaInicio: '08:00', horaFin: '08:00' }), false);
   assert.equal(DIAS.length, 7);
+  assert.equal(HORAS.length, 48);
+  assert.equal(HORAS[0], '00:00');
+  assert.equal(HORAS[14], '07:00');
+  assert.equal(HORAS[21], '10:30');
 });
 
 test('la ficha de lectura no ofrece registrar capacitación', () => {
   const modales = leer('src/components/GlobalModals.astro');
   assert.doesNotMatch(modales, /btnFichaVolRegistrarCap/);
+  assert.doesNotMatch(modales, /<input type="time" id="volDispHora/);
   for (const id of [
     'volDispDiaInicio', 'volDispDiaFin', 'volDispHoraInicio', 'volDispHoraFin', 'volInputDisponibilidad',
   ]) {
