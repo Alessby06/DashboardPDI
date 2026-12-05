@@ -12,6 +12,9 @@ import { iconHtml } from '../../data/iconos.js';
 import { avatarHtml } from "../utils/Avatar.js";
 import { claseLineaServicio, nombreServicioVisible, MODALIDADES, SEGUROS } from "../../data/opcionesBeneficiario.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
+import { AuditModel } from "../models/AuditModel.js";
+import { ToastView } from "./ToastView.js";
+import { confirmar } from "../ui/confirmacion.js";
 import { fetchExpediente } from "../core/db.js";
 import { guardarCacheSesion, leerCacheSesion, TTL } from "../core/snapshot.js";
 import {
@@ -68,6 +71,7 @@ export const BeneficiariosView = {
   _filterEdadExacta: null, // number 0-18 o null
   _filterEdadRango: { min: 0, max: 18 },
   _vista: "activos", // "activos" | "archivo"
+  _eliminando: false,
   _filterSexo: "all",   // "all" | "M" | "F"
   _filterModalidad: "all",
   _filterSeguro: "all",
@@ -1542,6 +1546,10 @@ export const BeneficiariosView = {
                 <a href="${this._urlExpediente(b)}&editar=1" class="row-action" title="Editar expediente" aria-label="Editar expediente">
                   ${iconHtml("accion.editar", { size: 15 })}
                 </a>
+                ${this._vista !== "archivo" ? `
+                  <button type="button" class="row-action row-action--danger" ${attrsDe(`window.eliminarBeneficiario ? window.eliminarBeneficiario(${escaparEnManejador(b.id)}) : null`)} title="Dar de baja del padrón" aria-label="Dar de baja del padrón">
+                    ${iconHtml("accion.eliminar", { size: 15 })}
+                  </button>` : ""}
               </div>
             </td>
           </tr>
@@ -1696,6 +1704,42 @@ export const BeneficiariosView = {
     return true;
   },
 
+  async eliminarBeneficiario(id) {
+    if (this._eliminando) return;
+    const b = BeneficiarioModel.getById(id);
+    if (!b) return;
+
+    this._eliminando = true;
+    try {
+      const aceptar = await confirmar({
+        titulo: 'Dar de baja usuario',
+        mensaje: `¿Estás seguro de dar de baja la ficha de ${b.nombres} ${b.apellidos}? El registro pasa al archivo y deja de aparecer en el padrón.`,
+        confirmar: 'Dar de baja',
+        cancelar: 'Cancelar',
+        peligro: true,
+      });
+      if (!aceptar) return;
+
+      const ok = await BeneficiarioModel.delete(b.id);
+      // Si la nube falla, la ficha sigue visible; no se anuncia una baja falsa.
+      if (!ok) return;
+
+      ToastView.show('Usuario dado de baja', `Se dio de baja el registro de ${b.codigo}.`, 'info');
+      if (AuditModel && typeof AuditModel.log === 'function') {
+        AuditModel.log(
+          'Sistema', 'Coordinación', 'Baja de Usuario', b.codigo,
+          `Baja del padrón de ${b.nombres} ${b.apellidos}`,
+          null, null, [b.sede, b.distrito].filter(Boolean).join(' · '),
+        );
+      }
+      // El padrón no tiene render(): la lista se recalcula desde el modelo y
+      // se repinta sin perder filtros, orden ni página.
+      this.refrescarDesdeExpediente();
+    } finally {
+      this._eliminando = false;
+    }
+  },
+
   toggleCard(id) {
     const clave = String(id);
     const card = document.getElementById(`mobile-card-${id}`);
@@ -1725,6 +1769,7 @@ if (typeof window !== "undefined") {
   window.selectPadronModalidad = (modalidad) => BeneficiariosView.selectModalidad(modalidad);
   window.selectPadronSeguro = (seguro) => BeneficiariosView.selectSeguro(seguro);
   window.sortPadron = (valor) => BeneficiariosView.sortPadron(valor);
+  window.eliminarBeneficiario = (id) => BeneficiariosView.eliminarBeneficiario(id);
 
   window.addEventListener("resize", () => {
     BeneficiariosView._syncPageSizeSelectUI();

@@ -1252,6 +1252,12 @@
       color: var(--text-main);
     }
   }
+
+  @media (hover: hover) and (pointer: fine) {
+    .row-action--danger:hover {
+      color: var(--text-danger);
+    }
+  }
 }
 
 /* ===========================================================================

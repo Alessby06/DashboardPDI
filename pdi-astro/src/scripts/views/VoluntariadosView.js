@@ -20,6 +20,7 @@ import { SedeModel } from '../models/SedeModel.js';
 import { contarOpciones } from "../utils/FacetCounts.js";
 import { CsvExporter } from '../utils/CsvExporter.js';
 import { initSortMenu } from "../ui/SortMenu.js";
+import { confirmar } from "../ui/confirmacion.js";
 import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
 import {
@@ -77,6 +78,7 @@ export const VoluntariadosView = {
   _sortDir: "asc",
   _guardando: false,
   _guardandoSesion: false,
+  _eliminando: false,
   _sesionVoluntarioId: null,
   _sesionDisparador: null,
   _sesionPickerLugares: null,
@@ -677,6 +679,9 @@ export const VoluntariadosView = {
                 </button>
                 <button type="button" class="row-action row-action--edit" ${attrsDe(`window.openEditVoluntario ? window.openEditVoluntario(${escaparEnManejador(v.id)}) : null`)} title="Editar voluntario" aria-label="Editar voluntario">
                   ${iconHtml("accion.editar", { size: 15 })}
+                </button>
+                <button type="button" class="row-action row-action--danger" ${attrsDe(`window.eliminarVoluntario ? window.eliminarVoluntario(${escaparEnManejador(v.id)}) : null`)} title="Dar de baja del padrón" aria-label="Dar de baja del padrón">
+                  ${iconHtml("accion.eliminar", { size: 15 })}
                 </button>
               </div>
             </td>
@@ -2198,6 +2203,41 @@ export const VoluntariadosView = {
     }
   },
 
+  async eliminarVoluntario(id) {
+    if (this._eliminando) return;
+    const vol = VoluntarioModel.getById(id);
+    if (!vol) return;
+
+    this._eliminando = true;
+    try {
+      const aceptar = await confirmar({
+        titulo: 'Dar de baja voluntaria',
+        mensaje: `¿Estás seguro de dar de baja la ficha de ${vol.nombres} ${vol.apellidos}? Dejará de aparecer en el padrón de voluntariados.`,
+        confirmar: 'Dar de baja',
+        cancelar: 'Cancelar',
+        peligro: true,
+      });
+      if (!aceptar) return;
+
+      const ok = await VoluntarioModel.delete(id);
+      // La nube manda: si la baja falla, la fila sigue en el padrón.
+      if (!ok) return;
+
+      ToastView.show('Voluntaria dada de baja', `Se dio de baja el registro de ${vol.codigo}.`, 'info');
+      if (AuditModel && typeof AuditModel.log === 'function') {
+        AuditModel.log(
+          'Sistema', 'Coordinación', 'Baja de Voluntario', vol.codigo,
+          `Baja del padrón de ${vol.nombres} ${vol.apellidos}`,
+          null, null, [vol.sedeAsignada, vol.distrito].filter(Boolean).join(' · '),
+        );
+      }
+      this._lastRenderSerial = null;
+      this.render();
+    } finally {
+      this._eliminando = false;
+    }
+  },
+
   // Exportar Padrón en CSV
   exportCSV() {
     const list = (this._filteredList && this._filteredList.length > 0) ? this._filteredList : VoluntarioModel.getAll();
@@ -2462,6 +2502,7 @@ if (typeof window !== "undefined") {
   window.openInscripcionVoluntario = () => VoluntariadosView.openModalInscripcion();
   window.openEditVoluntario = (id) => VoluntariadosView.openModalInscripcion(id);
   window.openFichaVoluntario = (id) => VoluntariadosView.openModalFicha(id);
+  window.eliminarVoluntario = (id) => VoluntariadosView.eliminarVoluntario(id);
   window.saveInscripcionVoluntario = (e) => VoluntariadosView.saveInscripcion(e);
   window.removeVoluntarioChip = (k, v) => VoluntariadosView.removeFilter(k, v);
   window.resetVoluntariosFilters = () => VoluntariadosView.resetFilters();
