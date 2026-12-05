@@ -49,3 +49,12 @@ test('filtrar no reconstruye la barra ni pierde el foco', () => {
   assert.match(vista, /container\.querySelectorAll\("\[data-mis-tab\]"\)/);
   assert.doesNotMatch(vista, /data-mis-tab[\s\S]{0,400}this\.renderVistaMisSolicitudes\(\)/);
 });
+
+test('la píldora de estados se desliza en móvil', () => {
+  const css = leer('src/styles/views-social.css');
+  const inicio = css.indexOf('#viewSocialMisSolicitudes .auth-segment');
+  const bloque = css.slice(inicio, css.indexOf('}', inicio) + 1);
+  assert.match(bloque, /flex-wrap: nowrap/);
+  assert.match(bloque, /justify-content: flex-start/);
+  assert.match(bloque, /overflow-x: auto/);
+});

@@ -3059,6 +3059,27 @@ body.pdi-derivacion-open {
   align-self: flex-start;
 }
 
+/* Cuatro estados no caben en una píldora de 390 px: en vez de partirla en dos
+   filas, se desliza en una sola, como un segmentado nativo. */
+@media (max-width: 640px) {
+  #viewSocialMisSolicitudes .auth-segment {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #viewSocialMisSolicitudes .auth-segment::-webkit-scrollbar {
+    display: none;
+  }
+
+  #viewSocialMisSolicitudes .auth-seg-btn {
+    flex: 0 0 auto;
+  }
+}
+
 .auth-seg-btn {
   display: inline-flex;
   align-items: center;
