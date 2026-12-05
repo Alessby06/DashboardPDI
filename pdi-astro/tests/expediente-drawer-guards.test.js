@@ -233,6 +233,24 @@ test('el padrón de retiro edita fotos y admite dos personas', () => {
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
 
+test('cancelar edición pide confirmación con el modal del sistema', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  assert.doesNotMatch(vista, /confirmarEnToast/);
+  assert.match(vista, /async toggleEdit\(\)/);
+  assert.match(vista, /const descartar = await confirmar/);
+});
+
+test('la foto de retiro es circular y sus acciones aparecen al tocarla', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  const css = leer('styles/views-expediente.css');
+  assert.match(vista, /function getAdultAvatarSvg\(\)/);
+  assert.doesNotMatch(vista, /isFemale/);
+  assert.match(vista, /retiro-photo-actions/);
+  assert.match(vista, /classList\.add\("is-open"\)/);
+  assert.match(css, /retiro-photo-actions\.is-open/);
+  assert.match(css, /retiro-person-photo[\s\S]{0,240}border-radius: 50%/);
+});
+
 test('la fachada solo se gestiona en edición y su menú se anima', () => {
   const vista = leer('scripts/views/ExpedienteView.js');
   const css = leer('styles/views-comun.css');

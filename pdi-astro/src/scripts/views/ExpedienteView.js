@@ -28,7 +28,6 @@ import { AuditModel } from "../models/AuditModel.js";
 import { ToastView } from "./ToastView.js";
 import { comprimirImagen } from "../utils/ImagenHelper.js";
 import { confirmar } from "../ui/confirmacion.js";
-import { confirmarEnToast } from "../ui/toastConfirmacion.js";
 import { crear as crearFiltros } from "../utils/Filters.js";
 import { edadDesdeFecha, estadoActual, fetchExpediente, actorLocal, puedeVerExpediente, resumenBajaUsuario, registrarOrientacion, registrarCanasta, registrarEntregaMaterial, anularRegistro } from "../core/db.js";
 import { guardarCacheSesion, leerCacheSesionDetalle, borrarCacheSesion } from "../core/snapshot.js";
@@ -113,42 +112,20 @@ function portadaInfantil(b) {
   return `<div class="portada-iniciales ${claseServicio(b)}" aria-hidden="true">${escapar(inicialesDe(b))}</div>`;
 }
 
-function getAdultAvatarSvg(parentesco) {
-  const isFemale = /madre|mama|mamá|tia|tía|abuela|hermana/i.test(parentesco || "");
-  const bgColor = isFemale ? "#241829" : "#131b2e";
-  const accent = isFemale ? "#f472b6" : "#38bdf8";
-  const skin = isFemale ? "#e8ab80" : "#d99b6e";
-  const hair = "#1e1b18";
-
-  if (!isFemale) {
-    return `<svg viewBox="0 0 100 100" width="100%" height="100%">
-          <rect width="100" height="100" rx="8" fill="${bgColor}"/>
-          <circle cx="50" cy="42" r="21" fill="${skin}"/>
-          <path d="M30 38 C30 24, 40 18, 50 18 C60 18, 70 24, 70 38 C64 33, 56 32, 50 32 C44 32, 36 33, 30 38 Z" fill="${hair}"/>
-          <path d="M40 37 L46 37" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-          <path d="M54 37 L60 37" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="43" cy="42" r="2.5" fill="#1e293b"/>
-          <circle cx="57" cy="42" r="2.5" fill="#1e293b"/>
-          <path d="M44 51 Q50 56 56 51" stroke="#92400e" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M44 62 L56 62 L58 72 L42 72 Z" fill="${skin}"/>
-          <path d="M22 100 C22 76, 36 70, 50 70 C64 70, 78 76, 78 100 Z" fill="${accent}"/>
-          <polygon points="50,70 44,82 56,82" fill="#ffffff" opacity="0.9"/>
-        </svg>`;
-  }
-  return `<svg viewBox="0 0 100 100" width="100%" height="100%">
-          <rect width="100" height="100" rx="8" fill="${bgColor}"/>
-          <circle cx="50" cy="42" r="21" fill="${skin}"/>
-          <path d="M28 42 C26 22, 38 16, 50 16 C62 16, 74 22, 72 42 C72 58, 68 64, 66 68 C64 56, 64 40, 64 32 C54 34, 46 34, 36 32 C36 40, 36 56, 34 68 C32 64, 28 58, 28 42 Z" fill="${hair}"/>
-          <circle cx="28" cy="48" r="2" fill="#fbbf24"/>
-          <circle cx="72" cy="48" r="2" fill="#fbbf24"/>
-          <path d="M40 37 Q43 35 46 37" stroke="#1e293b" stroke-width="1.8" fill="none"/>
-          <path d="M54 37 Q57 35 60 37" stroke="#1e293b" stroke-width="1.8" fill="none"/>
-          <circle cx="43" cy="42" r="2.5" fill="#1e293b"/>
-          <circle cx="57" cy="42" r="2.5" fill="#1e293b"/>
-          <path d="M44 52 Q50 57 56 52" stroke="#b91c1c" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M44 62 L56 62 L58 72 L42 72 Z" fill="${skin}"/>
-          <path d="M20 100 C20 76, 35 70, 50 70 C65 70, 80 76, 80 100 Z" fill="${accent}"/>
-          <path d="M42 70 Q50 80 58 70" fill="#ffffff" opacity="0.9"/>
+/**
+ * Avatar neutro para cualquier persona autorizada. No distingue sexo ni
+ * parentesco: un solo retrato genérico, cálido y legible en el expediente.
+ */
+function getAdultAvatarSvg() {
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+          <rect width="100" height="100" fill="#e8efe9"/>
+          <circle cx="50" cy="38" r="19" fill="#d9a07c"/>
+          <path d="M31 39c0-12 8-20 19-20s19 8 19 20c-3-5-7-8-11-9-4 2-10 3-16 2-4 1-7 4-11 7z" fill="#3b2f2a"/>
+          <circle cx="43" cy="39" r="2" fill="#2f2a26"/>
+          <circle cx="57" cy="39" r="2" fill="#2f2a26"/>
+          <path d="M44 47c2 3 10 3 12 0" stroke="#9a5b45" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M22 100c0-22 12-31 28-31s28 9 28 31z" fill="#5f8a8b"/>
+          <path d="M42 69c3 4 13 4 16 0" fill="#ffffff" opacity=".85"/>
         </svg>`;
 }
 
@@ -199,6 +176,7 @@ export const ExpedienteView = {
   _focoRegistro: null,
   _escapeRegistroBound: false,
   _anularDelegateBound: false,
+  _retiroAccionesFueraBound: false,
 
   _obtenerFiltros() {
     if (!this._filtros) this._filtros = crearFiltros(FILTROS_EXPEDIENTE);
@@ -1905,8 +1883,8 @@ export const ExpedienteView = {
         <div class="retiro-person-card retiro-person-card--editing" data-retiro-card="${idx}">
           <div class="retiro-person-photo-col">
             <div class="retiro-person-photo" data-retiro-foto="${idx}" role="button" tabindex="0"
-              title="${p.fotoUrl ? "Ver foto" : "Sin foto"}">
-              ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
+              title="Opciones de foto">
+              ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg()}
             </div>
             <div class="retiro-photo-actions" role="group" aria-label="Opciones de foto de la persona autorizada">
               <button type="button" class="retiro-photo-action" data-retiro-accion="ver" data-retiro-idx="${idx}"
@@ -1961,7 +1939,7 @@ export const ExpedienteView = {
         <div class="retiro-person-photo" data-retiro-foto="${idx}"
           role="${p.fotoUrl ? "button" : "img"}" tabindex="${p.fotoUrl ? "0" : "-1"}"
           title="${p.fotoUrl ? "Ver foto" : "Sin foto"}">
-          ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
+          ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg()}
         </div>
         <strong class="retiro-person-name">${escapar(p.nombre || (idx === 0 ? b.apoderado : "") || "")}</strong>
         <span class="retiro-person-dni">DNI ${escapar(p.dni)}</span>
@@ -1985,6 +1963,7 @@ export const ExpedienteView = {
       const accion = evento.target.closest("[data-retiro-accion]");
       if (accion) {
         evento.preventDefault();
+        accion.closest(".retiro-photo-actions")?.classList.remove("is-open");
         const idx = Number(accion.dataset.retiroIdx);
         const tipo = accion.dataset.retiroAccion;
         this._sincronizarRetiroDom(b);
@@ -2002,7 +1981,16 @@ export const ExpedienteView = {
         return;
       }
       const foto = evento.target.closest("[data-retiro-foto]");
-      if (foto) abrir(Number(foto.dataset.retiroFoto));
+      if (!foto) return;
+      if (this.isEditing) {
+        const acciones = foto.parentElement.querySelector(".retiro-photo-actions");
+        if (!acciones) return;
+        const abrirAcciones = !acciones.classList.contains("is-open");
+        document.querySelectorAll(".retiro-photo-actions.is-open").forEach((a) => a.classList.remove("is-open"));
+        if (abrirAcciones) acciones.classList.add("is-open");
+        return;
+      }
+      abrir(Number(foto.dataset.retiroFoto));
     };
 
     cont.onkeydown = (evento) => {
@@ -2010,8 +1998,16 @@ export const ExpedienteView = {
       const foto = evento.target.closest("[data-retiro-foto]");
       if (!foto) return;
       evento.preventDefault();
-      abrir(Number(foto.dataset.retiroFoto));
+      foto.click();
     };
+
+    if (!this._retiroAccionesFueraBound) {
+      this._retiroAccionesFueraBound = true;
+      document.addEventListener("click", (evento) => {
+        if (evento.target.closest(".retiro-person-photo-col")) return;
+        document.querySelectorAll(".retiro-photo-actions.is-open").forEach((a) => a.classList.remove("is-open"));
+      });
+    }
 
     cont.querySelectorAll("[data-retiro-foto-input]").forEach((input) => {
       input.onchange = async () => {
@@ -2478,7 +2474,7 @@ export const ExpedienteView = {
     this.renderProgramasInscritos(this._editServicios, true);
   },
 
-  toggleEdit() {
+  async toggleEdit() {
     if (!this._id) return;
     if (this._guardandoExpediente) return;
     // Un inactivo se consulta y se reactiva, no se edita: sus datos ya no
@@ -2498,14 +2494,16 @@ export const ExpedienteView = {
     // formulario: solo se pregunta cuando de verdad hay algo que perder.
     if (this.isEditing) {
       if (this._hayCambiosSinGuardar()) {
-        confirmarEnToast({
+        const descartar = await confirmar({
           titulo: "¿Descartar cambios?",
           mensaje: "Los cambios sin guardar se perderán.",
-          textoConfirmar: "Descartar cambios",
-          textoCancelar: "Seguir editando",
+          confirmar: "Descartar cambios",
+          cancelar: "Seguir editando",
           peligro: true,
-          onConfirm: () => this._descartarEdicion(),
+          origen: document.getElementById("btnToggleEditExp"),
         });
+        if (!descartar) return;
+        this._descartarEdicion();
         return;
       }
       this._descartarEdicion();

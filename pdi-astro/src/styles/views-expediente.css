@@ -670,13 +670,17 @@
       width: 48px;
       height: 48px;
       min-width: 48px;
-      border-radius: var(--radius-sm);
+      border-radius: 50%;
       border: 1px solid var(--border-subtle);
       overflow: hidden;
       background: var(--surface-2);
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .retiro-person-card--editing .retiro-person-photo {
+      cursor: pointer;
     }
 
     .retiro-person-name {
@@ -729,10 +733,10 @@
     }
 
     .retiro-person-photo-col {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
       min-width: 0;
     }
 
@@ -740,31 +744,55 @@
       width: 80px;
       height: 80px;
       min-width: 80px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
+      border-radius: 50%;
     }
 
+    /* La barra de foto aparece al tocar el retrato, no ocupa espacio fijo. */
     .retiro-photo-actions {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      z-index: 3;
       display: flex;
-      gap: 4px;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(27, 25, 21, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, 4px) scale(0.96);
+      transform-origin: bottom center;
+      transition: opacity 120ms var(--ease-out), transform 140ms var(--ease-out), visibility 0s linear 140ms;
+    }
+
+    .retiro-photo-actions.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
+      transition: opacity 120ms var(--ease-out), transform 140ms var(--ease-out), visibility 0s;
     }
 
     .retiro-photo-action {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       display: grid;
       place-items: center;
       padding: 0;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text-muted);
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #ffffff;
       cursor: pointer;
       transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out), color 120ms var(--ease-out);
     }
 
     .retiro-photo-action:active {
-      transform: scale(0.94);
+      transform: scale(0.9);
     }
 
     .retiro-photo-action:focus-visible {
@@ -773,18 +801,23 @@
     }
 
     .retiro-photo-action:disabled {
-      opacity: 0.38;
+      opacity: 0.35;
       cursor: not-allowed;
     }
 
     .retiro-photo-action--danger:not(:disabled) {
-      color: var(--text-danger);
+      color: #fecaca;
     }
 
     @media (hover: hover) and (pointer: fine) {
       .retiro-photo-action:not(:disabled):hover {
-        background: var(--surface-2);
-        color: var(--text-main);
+        background: rgba(255, 255, 255, 0.16);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .retiro-photo-actions {
+        transition: none;
       }
     }
 
