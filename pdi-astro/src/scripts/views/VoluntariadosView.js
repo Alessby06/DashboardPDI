@@ -79,6 +79,10 @@ export const VoluntariadosView = {
   _guardandoSesion: false,
   _sesionVoluntarioId: null,
   _sesionDisparador: null,
+  _sesionPickerLugares: null,
+  _sesionPickerAsistentes: null,
+  _sesionPickerFacilitador: "",
+  _sesionEstadoListo: null,
   _sesionesFiltros: { q: "", sede: "all", orden: "reciente" },
   _vistaVoluntarios: "voluntarios",
   _disponibilidadLegacy: "",
@@ -283,33 +287,11 @@ export const VoluntariadosView = {
     if (btnNuevaSesion) btnNuevaSesion.onclick = () => this.openModalSesionA6();
     const btnExportarSesiones = document.getElementById("btnExportSesionesCSV");
     if (btnExportarSesiones) btnExportarSesiones.onclick = () => this.exportarSesionesCSV();
-    const btnCerrarSesion = document.getElementById("btnCerrarSesionA6");
-    if (btnCerrarSesion) btnCerrarSesion.onclick = () => this.closeModalSesionA6();
-
-    const btnCancelarSesion = document.getElementById("btnCancelarSesionA6");
-    if (btnCancelarSesion) btnCancelarSesion.onclick = () => this.closeModalSesionA6();
 
     const btnCerrarDetalle = document.getElementById("btnCerrarDetalleSesion");
     if (btnCerrarDetalle) btnCerrarDetalle.onclick = () => this.closeDetalleSesion();
     const btnCerrarDetalleFoot = document.getElementById("btnCerrarDetalleSesionFoot");
     if (btnCerrarDetalleFoot) btnCerrarDetalleFoot.onclick = () => this.closeDetalleSesion();
-
-    const formSesion = document.getElementById("formSesionA6");
-    if (formSesion) formSesion.addEventListener("submit", (e) => this.saveSesionA6(e));
-
-    const selectSede = document.getElementById("sesionSede");
-    if (selectSede) selectSede.addEventListener("change", () => this._sesionSedeChange());
-
-    const temas = document.getElementById("sesionTematica");
-    if (temas) temas.addEventListener("change", (e) => {
-      if (e.target?.matches?.("input[type=checkbox]")) this._sesionTematicaChange();
-    });
-
-    const asistentes = document.getElementById("sesionAsistentes");
-    if (asistentes) asistentes.addEventListener("change", () => this._actualizarConteoParticipantes());
-
-    const selectFac = document.getElementById("sesionFacilitador");
-    if (selectFac) selectFac.addEventListener("change", () => this._sesionFacilitadorChange());
 
     // La tabla y las tarjetas móviles se redibujan, así que el detalle va por
     // delegación: un solo listener aunque cambien las filas.
@@ -1597,6 +1579,7 @@ export const VoluntariadosView = {
     const adultos = document.getElementById("sesionAdultos");
     if (!adultos) return;
     adultos.value = document.querySelectorAll("#sesionAsistentes input[type=checkbox]:checked").length;
+    this._refrescarEstadoSesion();
   },
 
   _sesionFacilitadorChange() {
@@ -1608,6 +1591,13 @@ export const VoluntariadosView = {
     if (otro) {
       otro.required = esOtro;
       if (!esOtro) otro.value = "";
+    }
+    const resumen = document.getElementById("sesionFacilitadorResumen");
+    if (resumen) {
+      const nombre = select?.selectedOptions?.[0]?.dataset?.nombre || "";
+      resumen.textContent = esOtro
+        ? (String(otro?.value || "").trim() || "Otra persona")
+        : (nombre || "Sin facilitador");
     }
   },
 
@@ -1688,6 +1678,7 @@ export const VoluntariadosView = {
     const modal = document.getElementById("modalSesionA6");
     if (!modal) return;
 
+    this._bindControlesSesionModal();
     this._sesionVoluntarioId = voluntarioId;
     this._sesionDisparador = document.activeElement;
 
@@ -1740,21 +1731,17 @@ export const VoluntariadosView = {
     }
     this._sesionFacilitadorChange();
 
-    const contenedor = document.getElementById("sesionAsistentes");
-    if (contenedor) {
-      const activos = VoluntarioModel.getAll().filter((v) => v.estado !== "Inactivo");
-      contenedor.innerHTML = activos.length
-        ? activos.map((v) => {
-            const nombre = `${v.nombres} ${v.apellidos}`.trim();
-            const marcado = vol && v.codigo === vol.codigo ? "checked" : "";
-            return `<label class="sesion-check-card">
-              <input type="checkbox" value="${escapar(v._qid)}" data-codigo="${escapar(v.codigo)}" ${marcado}>
-              <span>${escapar(nombre)}<span class="sesion-check-meta">${escapar(v.codigo)}</span></span>
-            </label>`;
-          }).join("")
-        : `<span class="read-text">No hay voluntarias activas en el padrón.</span>`;
-    }
+    this._sesionPickerFacilitador = "";
+    this._sesionPickerAsistentes = new Set();
+    if (vol?._qid) this._sesionPickerAsistentes.add(String(vol._qid));
+    this._renderAsistentesOcultos();
+    this._actualizarResumenAsistentes();
     this._actualizarConteoParticipantes();
+
+    this._sesionPickerLugares = new Set();
+    const lugaresInput = document.getElementById("sesionLugares");
+    if (lugaresInput) lugaresInput.value = "";
+    this._actualizarResumenLugares();
 
     const subtitulo = document.getElementById("sesionA6Subtitulo");
     if (subtitulo) {
@@ -1769,6 +1756,7 @@ export const VoluntariadosView = {
     modal.removeAttribute("inert");
     modal.removeAttribute("aria-hidden");
     modal.classList.add("open");
+    this._refrescarEstadoSesion();
 
     requestAnimationFrame(() => {
       document.getElementById("sesionFecha")?.focus({ preventScroll: true });
@@ -1778,6 +1766,7 @@ export const VoluntariadosView = {
   closeModalSesionA6() {
     const modal = document.getElementById("modalSesionA6");
     if (!modal) return;
+    ["lugares", "facilitador", "asistentes"].forEach((tipo) => this._cerrarPickerSesion(tipo, false));
     modal.classList.remove("open");
     modal.setAttribute("inert", "");
     modal.setAttribute("aria-hidden", "true");
@@ -1787,6 +1776,327 @@ export const VoluntariadosView = {
     this._sesionVoluntarioId = null;
     if (disparador?.isConnected && typeof disparador.focus === "function") {
       disparador.focus({ preventScroll: true });
+    }
+  },
+
+  _pickerModal(tipo) {
+    const ids = {
+      lugares: "drawerPickerLugaresSesion",
+      facilitador: "drawerPickerFacilitadorSesion",
+      asistentes: "drawerPickerAsistentesSesion",
+    };
+    return document.getElementById(ids[tipo] || "");
+  },
+
+  _pickerTrigger(tipo) {
+    const ids = {
+      lugares: "btnElegirLugaresSesion",
+      facilitador: "btnElegirFacilitadorSesion",
+      asistentes: "btnElegirAsistentesSesion",
+    };
+    return document.getElementById(ids[tipo] || "");
+  },
+
+  _bindControlesSesionModal() {
+    const setClick = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.onclick = fn;
+    };
+    setClick("btnCerrarSesionA6", () => this.closeModalSesionA6());
+    setClick("btnCancelarSesionA6", () => this.closeModalSesionA6());
+
+    const form = document.getElementById("formSesionA6");
+    if (form) {
+      form.onsubmit = (e) => this.saveSesionA6(e);
+      form.oninput = () => this._refrescarEstadoSesion();
+      form.onchange = () => this._refrescarEstadoSesion();
+    }
+
+    const sede = document.getElementById("sesionSede");
+    if (sede) sede.onchange = () => {
+      this._sesionSedeChange();
+      this._refrescarEstadoSesion();
+    };
+
+    const temas = document.getElementById("sesionTematica");
+    if (temas) temas.onchange = (e) => {
+      if (e.target?.matches?.("input[type=checkbox]")) {
+        this._sesionTematicaChange();
+        this._refrescarEstadoSesion(true);
+      }
+    };
+
+    const facilitador = document.getElementById("sesionFacilitador");
+    if (facilitador) facilitador.onchange = () => {
+      this._sesionFacilitadorChange();
+      this._refrescarEstadoSesion();
+    };
+    const facilitadorOtro = document.getElementById("sesionFacilitadorOtro");
+    if (facilitadorOtro) facilitadorOtro.oninput = () => {
+      this._sesionFacilitadorChange();
+      this._refrescarEstadoSesion();
+    };
+    const tematicaOtra = document.getElementById("sesionTematicaOtra");
+    if (tematicaOtra) tematicaOtra.oninput = () => this._refrescarEstadoSesion();
+
+    setClick("btnElegirLugaresSesion", () => this._abrirPickerSesion("lugares"));
+    setClick("btnElegirFacilitadorSesion", () => this._abrirPickerSesion("facilitador"));
+    setClick("btnElegirAsistentesSesion", () => this._abrirPickerSesion("asistentes"));
+
+    const pickerIds = {
+      lugares: ["Lugares"],
+      facilitador: ["Facilitador"],
+      asistentes: ["Asistentes"],
+    };
+    for (const [tipo, [sufijo]] of Object.entries(pickerIds)) {
+      setClick(`btnCerrarPicker${sufijo}Sesion`, () => this._cerrarPickerSesion(tipo));
+      setClick(`btnPicker${sufijo}SesionCancelar`, () => this._cerrarPickerSesion(tipo));
+      setClick(`btnPicker${sufijo}SesionAplicar`, () => this._aplicarPickerSesion(tipo));
+      setClick(`btnPicker${sufijo}SesionLimpiar`, () => this._limpiarPickerSesion(tipo));
+      const buscar = document.getElementById(`buscarPicker${sufijo}Sesion`);
+      if (buscar) buscar.oninput = (e) => this._renderPickerSesion(tipo, e.target.value);
+      const lista = document.getElementById(`listaPicker${sufijo}Sesion`);
+      if (lista) lista.onchange = (e) => this._togglePickerSesion(tipo, e.target);
+      const modal = this._pickerModal(tipo);
+      if (modal) modal.onclick = (e) => {
+        if (e.target === modal) this._cerrarPickerSesion(tipo);
+      };
+    }
+  },
+
+  _abrirPickerSesion(tipo) {
+    const modal = this._pickerModal(tipo);
+    if (!modal) return;
+    if (tipo === "lugares") {
+      this._sesionPickerLugares = new Set(normalizarLugares(document.getElementById("sesionLugares")?.value));
+    } else if (tipo === "asistentes") {
+      this._sesionPickerAsistentes = new Set(
+        [...document.querySelectorAll("#sesionAsistentes input[type=checkbox]:checked")].map((input) => String(input.value)),
+      );
+    } else {
+      this._sesionPickerFacilitador = document.getElementById("sesionFacilitador")?.value || "";
+    }
+    const buscar = document.getElementById(`buscarPicker${tipo === "lugares" ? "Lugares" : tipo === "facilitador" ? "Facilitador" : "Asistentes"}Sesion`);
+    if (buscar) buscar.value = "";
+    this._renderPickerSesion(tipo, "");
+    modal.removeAttribute("inert");
+    modal.setAttribute("aria-hidden", "false");
+    modal.classList.add("open");
+    requestAnimationFrame(() => buscar?.focus({ preventScroll: true }));
+  },
+
+  _cerrarPickerSesion(tipo, enfocar = true) {
+    const modal = this._pickerModal(tipo);
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("inert", "");
+    modal.setAttribute("aria-hidden", "true");
+    if (enfocar) {
+      requestAnimationFrame(() => this._pickerTrigger(tipo)?.focus({ preventScroll: true }));
+    }
+  },
+
+  _normalizarPicker(valor) {
+    return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  },
+
+  _opcionesPicker(tipo) {
+    if (tipo === "lugares") {
+      return Object.entries(SEDES_POR_DISTRITO).flatMap(([distrito, lista]) =>
+        lista.map((nombre) => ({ value: nombre, titulo: nombre, meta: distrito })),
+      );
+    }
+    if (tipo === "asistentes") {
+      return VoluntarioModel.getAll()
+        .filter((v) => v.estado !== "Inactivo")
+        .map((v) => ({
+          value: String(v._qid),
+          titulo: `${v.nombres} ${v.apellidos}`.trim(),
+          meta: v.codigo || "",
+        }));
+    }
+    const select = document.getElementById("sesionFacilitador");
+    const opciones = [{ value: "", titulo: "Sin facilitador", meta: "La sesión no tiene una persona asignada" }];
+    for (const opcion of select?.options || []) {
+      if (!opcion.value || opcion.value === "__otro__") continue;
+      opciones.push({
+        value: opcion.value,
+        titulo: opcion.dataset.nombre || opcion.textContent.trim(),
+        meta: opcion.dataset.codigo || "",
+      });
+    }
+    opciones.push({ value: "__otro__", titulo: "Otra persona", meta: "Escribe el nombre en la ficha" });
+    return opciones;
+  },
+
+  _renderPickerSesion(tipo, texto = "") {
+    const sufijo = tipo === "lugares" ? "Lugares" : tipo === "facilitador" ? "Facilitador" : "Asistentes";
+    const lista = document.getElementById(`listaPicker${sufijo}Sesion`);
+    const vacio = document.getElementById(`vacioPicker${sufijo}Sesion`);
+    if (!lista) return;
+
+    const q = this._normalizarPicker(texto);
+    const opciones = this._opcionesPicker(tipo).filter((opcion) => !q
+      || this._normalizarPicker(`${opcion.titulo} ${opcion.meta}`).includes(q));
+
+    const seleccion = tipo === "lugares"
+      ? this._sesionPickerLugares
+      : tipo === "asistentes"
+        ? this._sesionPickerAsistentes
+        : null;
+    const valorUnico = tipo === "facilitador" ? this._sesionPickerFacilitador : "";
+
+    lista.innerHTML = opciones.map((opcion) => {
+      const activo = seleccion ? seleccion.has(opcion.value) : valorUnico === opcion.value;
+      return `<label class="selector-item${activo ? " is-selected" : ""}">
+        <input type="${tipo === "facilitador" ? "radio" : "checkbox"}"
+          ${tipo === "facilitador" ? 'name="facilitadorSesionPick"' : ""}
+          data-picker-value="${escapar(opcion.value)}" ${activo ? "checked" : ""}>
+        <span class="selector-item-main">
+          <strong>${escapar(opcion.titulo)}</strong>
+          <span>${escapar(opcion.meta)}</span>
+        </span>
+      </label>`;
+    }).join("");
+    if (vacio) vacio.hidden = opciones.length > 0;
+    this._actualizarConteoPicker(tipo);
+  },
+
+  _togglePickerSesion(tipo, input) {
+    if (!input?.matches?.("input[data-picker-value]")) return;
+    const valor = input.dataset.pickerValue || "";
+    if (tipo === "facilitador") {
+      this._sesionPickerFacilitador = valor;
+      document.querySelectorAll('#listaPickerFacilitadorSesion .selector-item').forEach((item) => {
+        item.classList.toggle("is-selected", item.querySelector("input")?.dataset.pickerValue === valor);
+      });
+    } else {
+      const set = tipo === "lugares" ? this._sesionPickerLugares : this._sesionPickerAsistentes;
+      if (input.checked) set.add(valor);
+      else set.delete(valor);
+      input.closest(".selector-item")?.classList.toggle("is-selected", input.checked);
+    }
+    this._actualizarConteoPicker(tipo);
+  },
+
+  _actualizarConteoPicker(tipo) {
+    const sufijo = tipo === "lugares" ? "Lugares" : tipo === "facilitador" ? "Facilitador" : "Asistentes";
+    const conteo = document.getElementById(`conteoPicker${sufijo}Sesion`);
+    const limpiar = document.getElementById(`btnPicker${sufijo}SesionLimpiar`);
+    if (tipo === "facilitador") {
+      const opcion = this._opcionesPicker("facilitador").find((o) => o.value === this._sesionPickerFacilitador);
+      if (conteo) conteo.textContent = opcion && opcion.value ? opcion.titulo : "Sin facilitador";
+      if (limpiar) limpiar.hidden = !this._sesionPickerFacilitador;
+      return;
+    }
+    const n = (tipo === "lugares" ? this._sesionPickerLugares : this._sesionPickerAsistentes)?.size || 0;
+    if (conteo) {
+      const etiqueta = tipo === "lugares"
+        ? (n === 1 ? "lugar" : "lugares")
+        : (n === 1 ? "asistente" : "asistentes");
+      conteo.textContent = n ? `${n} ${etiqueta}` : tipo === "lugares" ? "Sin lugares" : "Sin asistentes";
+    }
+    if (limpiar) limpiar.hidden = n === 0;
+  },
+
+  _limpiarPickerSesion(tipo) {
+    if (tipo === "facilitador") this._sesionPickerFacilitador = "";
+    else if (tipo === "lugares") this._sesionPickerLugares = new Set();
+    else this._sesionPickerAsistentes = new Set();
+    const buscar = document.getElementById(`buscarPicker${tipo === "lugares" ? "Lugares" : tipo === "facilitador" ? "Facilitador" : "Asistentes"}Sesion`);
+    this._renderPickerSesion(tipo, buscar?.value || "");
+  },
+
+  _aplicarPickerSesion(tipo) {
+    if (tipo === "facilitador") {
+      const select = document.getElementById("sesionFacilitador");
+      if (select) select.value = this._sesionPickerFacilitador;
+      this._sesionFacilitadorChange();
+      this._cerrarPickerSesion(tipo);
+      this._refrescarEstadoSesion();
+      return;
+    }
+    if (tipo === "asistentes") {
+      this._renderAsistentesOcultos();
+      this._actualizarResumenAsistentes();
+      this._actualizarConteoParticipantes();
+      this._refrescarEstadoSesion();
+    } else {
+      const input = document.getElementById("sesionLugares");
+      if (input) input.value = [...this._sesionPickerLugares].join(", ");
+      this._actualizarResumenLugares();
+    }
+    this._cerrarPickerSesion(tipo);
+  },
+
+  _renderAsistentesOcultos() {
+    const contenedor = document.getElementById("sesionAsistentes");
+    if (!contenedor) return;
+    const porId = new Map(VoluntarioModel.getAll().map((v) => [String(v._qid), v]));
+    contenedor.innerHTML = [...(this._sesionPickerAsistentes || [])].map((qid) => {
+      const vol = porId.get(String(qid));
+      return `<input type="checkbox" value="${escapar(qid)}" data-codigo="${escapar(vol?.codigo || "")}" checked>`;
+    }).join("");
+  },
+
+  _actualizarResumenAsistentes() {
+    const resumen = document.getElementById("sesionAsistentesResumen");
+    if (!resumen) return;
+    const n = this._sesionPickerAsistentes?.size || 0;
+    resumen.textContent = n ? `${n} asistente${n === 1 ? "" : "s"}` : "Sin asistentes";
+  },
+
+  _actualizarResumenLugares() {
+    const resumen = document.getElementById("sesionLugaresResumen");
+    if (!resumen) return;
+    const n = this._sesionPickerLugares?.size || 0;
+    resumen.textContent = n ? `${n} lugar${n === 1 ? "" : "es"} adicional${n === 1 ? "" : "es"}` : "Sin lugares adicionales";
+  },
+
+  _faltantesSesion() {
+    const fecha = document.getElementById("sesionFecha")?.value || "";
+    const sede = document.getElementById("sesionSede")?.value || "";
+    const marcadas = [...document.querySelectorAll('#sesionTematica input[name="chkSesionTematica"]:checked')];
+    const otra = marcadas.some((input) => input.value === "__otra__");
+    const otraTexto = String(document.getElementById("sesionTematicaOtra")?.value || "").trim();
+    const tematicasOk = marcadas.some((input) => input.value !== "__otra__") || (otra && otraTexto);
+    const asistentes = document.querySelectorAll("#sesionAsistentes input[type=checkbox]:checked").length;
+    const faltantes = [];
+    if (!fecha) faltantes.push("fecha");
+    if (!sede) faltantes.push("sede");
+    if (!tematicasOk) faltantes.push("temáticas");
+    if (!asistentes) faltantes.push("asistentes");
+    return faltantes;
+  },
+
+  _refrescarEstadoSesion(anunciar = false) {
+    const faltantes = this._faltantesSesion();
+    const listo = faltantes.length === 0;
+    const boton = document.getElementById("btnGuardarSesionA6");
+    if (boton) boton.disabled = !listo || this._guardandoSesion;
+
+    const cuenta = document.getElementById("sesionEstadoCuenta");
+    const texto = document.getElementById("sesionEstadoTexto");
+    const pill = document.querySelector("#sesionEstadoDatos .ficha-estado-pill");
+    if (cuenta) {
+      cuenta.hidden = listo;
+      cuenta.textContent = listo ? "" : String(faltantes.length);
+    }
+    if (texto) {
+      texto.textContent = listo
+        ? "Sesión lista para guardar"
+        : faltantes.length > 3 ? "Campos obligatorios pendientes" : `Faltan: ${faltantes.join(", ")}`;
+    }
+    if (pill) pill.classList.toggle("is-ready", listo);
+
+    if (anunciar && this._sesionEstadoListo !== listo) {
+      const anuncio = document.getElementById("sesionEstadoAnuncio");
+      if (anuncio) {
+        anuncio.textContent = listo
+          ? "Sesión lista para guardar"
+          : `Faltan ${faltantes.length} datos: ${faltantes.join(", ")}`;
+      }
+      this._sesionEstadoListo = listo;
     }
   },
 
@@ -1884,7 +2194,7 @@ export const VoluntariadosView = {
       this.render();
     } finally {
       this._guardandoSesion = false;
-      if (btnGuardar) btnGuardar.disabled = false;
+      this._refrescarEstadoSesion();
     }
   },
 

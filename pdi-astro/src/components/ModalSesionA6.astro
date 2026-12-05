@@ -51,10 +51,15 @@ import Icon from './Icon.astro';
             </div>
 
             <div class="vol-form-span">
-              <label for="sesionLugares" class="vol-form-label">Lugares que participaron</label>
-              <input type="text" id="sesionLugares" class="form-control"
-                placeholder="Año Nuevo, El Progreso">
-              <span class="vol-form-hint">Opcional. Separa los lugares con comas.</span>
+              <label class="vol-form-label">Lugares que participaron</label>
+              <div class="vol-picker-field">
+                <button type="button" class="vol-picker-trigger" id="btnElegirLugaresSesion">
+                  <span id="sesionLugaresResumen">Sin lugares adicionales</span>
+                  <span class="vol-picker-caret" aria-hidden="true"><Icon name="nav.desplegar" size={12} /></span>
+                </button>
+                <input type="hidden" id="sesionLugares">
+              </div>
+              <span class="vol-form-hint">Además de la sede principal. Marca las sedes que participaron.</span>
             </div>
           </div>
         </section>
@@ -83,8 +88,14 @@ import Icon from './Icon.astro';
           </h4>
           <div class="vol-form-grid-2">
             <div>
-              <label for="sesionFacilitador" class="vol-form-label">Facilitador(a)</label>
-              <select id="sesionFacilitador" class="form-control"></select>
+              <label class="vol-form-label">Facilitador(a)</label>
+              <div class="vol-picker-field">
+                <button type="button" class="vol-picker-trigger" id="btnElegirFacilitadorSesion">
+                  <span id="sesionFacilitadorResumen">Sin facilitador</span>
+                  <span class="vol-picker-caret" aria-hidden="true"><Icon name="nav.desplegar" size={12} /></span>
+                </button>
+                <select id="sesionFacilitador" data-pdi-select="native" hidden></select>
+              </div>
             </div>
             <div id="sesionFacilitadorOtroWrap" hidden>
               <label for="sesionFacilitadorOtro" class="vol-form-label">Nombre del facilitador</label>
@@ -105,7 +116,7 @@ import Icon from './Icon.astro';
             <div>
               <label for="sesionCanastas" class="vol-form-label">Canastas donadas</label>
               <input type="number" id="sesionCanastas" class="form-control" min="0" value="0" inputmode="numeric">
-              <span class="vol-form-hint">Donación de la sesión. No es un estímulo por voluntaria.</span>
+              <span class="vol-form-hint">Donación de la sesión.</span>
             </div>
           </div>
         </section>
@@ -117,7 +128,13 @@ import Icon from './Icon.astro';
           <div class="vol-form-grid-2">
             <div class="vol-form-span">
               <label class="vol-form-label">Asistentes (voluntarias) *</label>
-              <div id="sesionAsistentes" class="sesion-asistentes-grid"></div>
+              <div class="vol-picker-field">
+                <button type="button" class="vol-picker-trigger" id="btnElegirAsistentesSesion">
+                  <span id="sesionAsistentesResumen">Sin asistentes</span>
+                  <span class="vol-picker-caret" aria-hidden="true"><Icon name="nav.desplegar" size={12} /></span>
+                </button>
+                <div id="sesionAsistentes" hidden></div>
+              </div>
               <span class="vol-form-hint">Marca a las voluntarias que asistieron.</span>
             </div>
           </div>
@@ -137,15 +154,110 @@ import Icon from './Icon.astro';
         </section>
       </div>
 
-      <div class="modal-footer vol-modal-footer">
-        <button type="button" class="btn-action btn-secondary" id="btnCancelarSesionA6">
-          Cancelar
-        </button>
-        <button type="submit" class="btn-action primary" id="btnGuardarSesionA6">
-          <Icon name="accion.confirmar" size={15} />
-          <span>Guardar sesión</span>
-        </button>
+      <div class="modal-footer vol-modal-footer sesion-footer">
+        <span class="ficha-estado sesion-estado" id="sesionEstadoDatos">
+          <span class="ficha-estado-pill">
+            <span class="ficha-estado-dot"></span>
+            <span class="ficha-estado-count" id="sesionEstadoCuenta" hidden></span>
+            <span class="ficha-estado-text" id="sesionEstadoTexto">Faltan datos</span>
+          </span>
+        </span>
+        <span class="pdi-sr-only" id="sesionEstadoAnuncio" role="status" aria-live="polite"></span>
+        <div class="sesion-footer-actions">
+          <button type="button" class="btn-action btn-secondary" id="btnCancelarSesionA6">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-action primary" id="btnGuardarSesionA6"
+            aria-describedby="sesionEstadoDatos" disabled>
+            <Icon name="accion.confirmar" size={15} />
+            <span>Guardar sesión</span>
+          </button>
+        </div>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- ==========================================
+     PICKER: LUGARES QUE PARTICIPARON
+     ========================================== -->
+<div class="modal-backdrop drawer" id="drawerPickerLugaresSesion" inert aria-hidden="true">
+  <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+    <div class="modal-header">
+      <div>
+        <h3 class="vol-drawer-title">Lugares que participaron</h3>
+        <p class="vol-drawer-sub">Marca las sedes además de la principal.</p>
+      </div>
+      <button type="button" class="btn-close-modal" id="btnCerrarPickerLugaresSesion" aria-label="Cerrar selección de lugares">
+        <Icon name="accion.cerrar" size={18} />
+      </button>
+    </div>
+    <div class="modal-body selector-body">
+      <input type="search" id="buscarPickerLugaresSesion" class="form-control" placeholder="Buscar sede o distrito..." autocomplete="off" aria-label="Buscar lugar">
+      <div class="selector-lista" id="listaPickerLugaresSesion" role="group" aria-label="Lugares disponibles"></div>
+      <p class="selector-vacio" id="vacioPickerLugaresSesion" hidden>Sin coincidencias.</p>
+    </div>
+    <div class="modal-footer selector-footer">
+      <span class="selector-conteo" id="conteoPickerLugaresSesion" aria-live="polite">Sin lugares</span>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerLugaresSesionLimpiar" hidden>Limpiar</button>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerLugaresSesionCancelar">Cancelar</button>
+      <button type="button" class="btn-action primary" id="btnPickerLugaresSesionAplicar">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================
+     PICKER: FACILITADOR
+     ========================================== -->
+<div class="modal-backdrop drawer" id="drawerPickerFacilitadorSesion" inert aria-hidden="true">
+  <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+    <div class="modal-header">
+      <div>
+        <h3 class="vol-drawer-title">Facilitador(a)</h3>
+        <p class="vol-drawer-sub">Elige una persona para la sesión.</p>
+      </div>
+      <button type="button" class="btn-close-modal" id="btnCerrarPickerFacilitadorSesion" aria-label="Cerrar selección de facilitador">
+        <Icon name="accion.cerrar" size={18} />
+      </button>
+    </div>
+    <div class="modal-body selector-body">
+      <input type="search" id="buscarPickerFacilitadorSesion" class="form-control" placeholder="Buscar por nombre o código..." autocomplete="off" aria-label="Buscar facilitador">
+      <div class="selector-lista" id="listaPickerFacilitadorSesion" role="group" aria-label="Facilitadores disponibles"></div>
+      <p class="selector-vacio" id="vacioPickerFacilitadorSesion" hidden>Sin coincidencias.</p>
+    </div>
+    <div class="modal-footer selector-footer">
+      <span class="selector-conteo" id="conteoPickerFacilitadorSesion" aria-live="polite">Sin facilitador</span>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerFacilitadorSesionLimpiar" hidden>Limpiar</button>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerFacilitadorSesionCancelar">Cancelar</button>
+      <button type="button" class="btn-action primary" id="btnPickerFacilitadorSesionAplicar">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================
+     PICKER: ASISTENTES
+     ========================================== -->
+<div class="modal-backdrop drawer" id="drawerPickerAsistentesSesion" inert aria-hidden="true">
+  <div class="modal-box drawer-box drawer-narrow" tabindex="-1">
+    <div class="modal-header">
+      <div>
+        <h3 class="vol-drawer-title">Asistentes</h3>
+        <p class="vol-drawer-sub">Marca a las voluntarias que asistieron.</p>
+      </div>
+      <button type="button" class="btn-close-modal" id="btnCerrarPickerAsistentesSesion" aria-label="Cerrar selección de asistentes">
+        <Icon name="accion.cerrar" size={18} />
+      </button>
+    </div>
+    <div class="modal-body selector-body">
+      <input type="search" id="buscarPickerAsistentesSesion" class="form-control" placeholder="Buscar por nombre o código..." autocomplete="off" aria-label="Buscar asistente">
+      <div class="selector-lista" id="listaPickerAsistentesSesion" role="group" aria-label="Voluntarias disponibles"></div>
+      <p class="selector-vacio" id="vacioPickerAsistentesSesion" hidden>Sin coincidencias.</p>
+    </div>
+    <div class="modal-footer selector-footer">
+      <span class="selector-conteo" id="conteoPickerAsistentesSesion" aria-live="polite">Sin asistentes</span>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerAsistentesSesionLimpiar" hidden>Limpiar</button>
+      <button type="button" class="btn-action btn-secondary" id="btnPickerAsistentesSesionCancelar">Cancelar</button>
+      <button type="button" class="btn-action primary" id="btnPickerAsistentesSesionAplicar">Listo</button>
+    </div>
   </div>
 </div>
