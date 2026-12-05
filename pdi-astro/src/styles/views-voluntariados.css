@@ -2630,7 +2630,7 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
 #drawerPickerFacilitadorSesion .modal-box,
 #drawerPickerAsistentesSesion .modal-box {
   height: auto;
-  max-height: 88dvh;
+  max-height: calc(100dvh - 8px);
 }
 
 #drawerPickerLugaresSesion .selector-body,
@@ -2646,6 +2646,14 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
+}
+
+@media (max-width: 768px) {
+  #drawerPickerLugaresSesion .modal-box,
+  #drawerPickerFacilitadorSesion .modal-box,
+  #drawerPickerAsistentesSesion .modal-box {
+    max-height: 92dvh;
+  }
 }
 
 .sesion-footer {
