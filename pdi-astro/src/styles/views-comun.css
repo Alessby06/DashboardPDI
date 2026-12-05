@@ -148,6 +148,7 @@
     .modal-backdrop.drawer {
       align-items: stretch;
       justify-content: flex-end;
+      overflow: hidden;
       /* El velo completo vive ya en el estado base: así, al cerrar, el
          degradado no desaparece de golpe mientras el color se desvanece. */
       background-color: var(--sheet-veil-margen);
