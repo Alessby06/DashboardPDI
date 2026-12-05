@@ -619,8 +619,7 @@
 #cardVoluntariosPadron .data-table thead th:nth-child(6),
 #cardVoluntariosPadron .data-table tbody td:nth-child(6) { width: 10%; min-width: 85px;  text-align: center; }
 
-#cardVoluntariosPadron .data-table thead th:nth-child(7),
-#cardVoluntariosPadron .data-table tbody td:nth-child(7) { width: 132px; min-width: 132px; text-align: center; }
+/* La columna Acciones (132 px) la define .data-table--acciones en views-comun. */
 
 #cardVoluntariosPadron .data-table tbody td {
   padding: 11px 14px;

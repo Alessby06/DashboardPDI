@@ -1460,11 +1460,8 @@
     text-align: center;
   }
 
-  /* Ancho cómodo para el par ojo + lápiz */
-  #cardSaludEvaluaciones .data-table th:last-child,
-  #cardSaludEvaluaciones .data-table td:last-child {
-    width: 118px;
-  }
+  /* El ancho de la última columna de CRED lo fija .data-table--acciones:
+     ahora son tres botones, no el par ojo + lápiz. */
 }
 
 /* ===========================================================================

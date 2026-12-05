@@ -50,6 +50,9 @@ test('la tabla CRED reserva ancho para el DNI y las acciones', () => {
   // Identidad automática: se queda con el sobrante.
   assert.match(css, /#cardSaludEvaluaciones \.data-table thead th:nth-child\(1\) \{ text-align: left; \}/);
   // Tres botones de 30 px + dos huecos de 6 + padding de 14: 130 px.
-  assert.match(css, /#cardSaludEvaluaciones \.data-table thead th:nth-child\(7\) \{ width: 132px; text-align: center; \}/);
+  // El ancho vive en el contrato compartido .data-table--acciones.
+  const comun = leer('src/styles/views-comun.css');
+  assert.match(comun, /\.data-table\.data-table--acciones td:last-child \{[\s\S]*?width: 132px;/);
+  assert.match(leer('src/pages/salud.astro'), /data-table--acciones/);
   assert.doesNotMatch(css, /#cardSaludEvaluaciones \.data-table thead th:nth-child\(1\) \{ width:/);
 });

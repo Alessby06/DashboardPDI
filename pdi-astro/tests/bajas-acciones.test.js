@@ -30,9 +30,11 @@ test('la columna Acciones reserva ancho para los tres botones', () => {
 
   // Tres botones de 30 px, dos huecos de 6 y el padding de la celda: 130 px.
   // Con un 9 % / 10 % el tercero se recortaba por debajo de 1600 px.
-  assert.match(padronCss, /#tablaBeneficiarios thead th:nth-child\(7\)\s*\{\s*width:\s*132px/);
+  const comun = leer('src/styles/views-comun.css');
+  assert.match(comun, /\.data-table\.data-table--acciones td:last-child \{[\s\S]*?width: 132px;/);
+  assert.match(leer('src/pages/padron.astro'), /<table class="data-table data-table--acciones"/);
+  assert.match(leer('src/pages/voluntariados.astro'), /data-table--acciones/);
   assert.match(padronCss, /#tablaBeneficiarios\s*\{[^}]*min-width:\s*940px/s);
-  assert.match(volCss, /#cardVoluntariosPadron \.data-table thead th:nth-child\(7\),\s*#cardVoluntariosPadron \.data-table tbody td:nth-child\(7\)\s*\{\s*width:\s*132px/s);
 
   // La identidad necesita ~185 px para «código • DNI»: con menos, el DNI se
   // cortaba en la primera columna.

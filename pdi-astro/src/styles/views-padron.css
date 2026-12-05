@@ -772,7 +772,7 @@
 #tablaBeneficiarios thead th:nth-child(4) { width: 9%;    text-align: left; }
 #tablaBeneficiarios thead th:nth-child(5) { width: 14%;   text-align: left; }
 #tablaBeneficiarios thead th:nth-child(6) { width: 10%;   text-align: center; }
-#tablaBeneficiarios thead th:nth-child(7) { width: 132px; text-align: center; }
+/* La columna Acciones (132 px) la define .data-table--acciones en views-comun. */
 
 #tablaBeneficiarios tbody td:nth-child(6) { text-align: center; }
 
