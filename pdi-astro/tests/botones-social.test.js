@@ -27,3 +27,14 @@ test('iniciar y registrar evaluación no comparten icono', () => {
   assert.match(vista, /accion\.abrir", \{ size: 15 \}\)[\s\S]{0,80}Iniciar evaluación/);
   assert.doesNotMatch(vista, /Registrar evaluación", icon: "accion\.editar"/);
 });
+
+test('Mis solicitudes comparte la estructura de Autorizaciones', () => {
+  const social = leer('src/pages/social.astro');
+  const bloque = social.slice(social.indexOf('id="viewSocialMisSolicitudes"'));
+  assert.match(bloque, /social-subview-card auth-card/);
+  assert.match(bloque, /social-subview-header auth-head/);
+
+  const css = leer('src/styles/views-social.css');
+  assert.match(css, /#viewSocialAutorizaciones \.auth-card[\s\S]{0,120}#viewSocialMisSolicitudes \.auth-card/);
+  assert.match(css, /#viewSocialAutorizaciones \.auth-head[\s\S]{0,120}#viewSocialMisSolicitudes \.auth-head/);
+});

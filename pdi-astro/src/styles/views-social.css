@@ -3505,14 +3505,19 @@ body.pdi-derivacion-open {
 }
 
 /* --- Variante 3: Columnas por Tipo + Toolbar unificada (hermana de social.astro) --- */
-#viewSocialAutorizaciones .auth-card {
+/* Autorizaciones y Mis solicitudes comparten la misma estructura: la
+   subvista no lleva tarjeta propia; la cabecera va sobre el fondo y los
+   controles y la lista usan las mismas piezas. */
+#viewSocialAutorizaciones .auth-card,
+#viewSocialMisSolicitudes .auth-card {
   background: transparent;
   border: 0;
   box-shadow: none;
   padding: 0;
 }
 
-#viewSocialAutorizaciones .auth-head {
+#viewSocialAutorizaciones .auth-head,
+#viewSocialMisSolicitudes .auth-head {
   padding-bottom: 12px;
   margin-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
@@ -3676,6 +3681,12 @@ body.pdi-derivacion-open {
 /* Misma altura que los campos del panel global de filtros. */
 .auth-filter-popover .form-control {
   height: 36px;
+}
+
+/* El valor heredaba los 14 px del control; los paneles de otras secciones
+   leen el disparador a 13 px. */
+.auth-filter-popover .pdi-select-value {
+  font-size: 13px;
 }
 
 .auth-filter-dropdown .auth-filter-popover.is-open {
