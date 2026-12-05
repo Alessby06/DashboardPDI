@@ -1977,10 +1977,15 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   max-width: 400px;
 }
 
-.vol-disp-range .form-control,
+.vol-disp-range > .form-control,
 .vol-disp-range .pdi-select {
   flex: 1 1 0;
   width: auto;
+  min-width: 0;
+}
+
+.vol-disp-range .pdi-select-trigger {
+  width: 100%;
   min-width: 0;
 }
 
