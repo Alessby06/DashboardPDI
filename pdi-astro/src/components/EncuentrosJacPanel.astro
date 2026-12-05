@@ -5,7 +5,7 @@ import { SEDES_OPERATIVAS } from '../data/opcionesBeneficiario.js';
 const { active = false } = Astro.props;
 ---
 
-<div class={`social-subview-panel${active ? ' active' : ''}`} id="viewSocialJac">
+<div class={`social-subview-panel${active ? ' active' : ''}`} id="viewSocialJac" role="tabpanel" aria-labelledby="tabBtnSaludJac">
             <div class="social-subview-card">
               <div class="social-subview-header">
                 <div class="social-subview-title-group">
@@ -171,13 +171,13 @@ const { active = false } = Astro.props;
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th style="width: 10%;">Fecha</th>
-                      <th style="width: 15%;">Sede & Distrito</th>
-                      <th style="width: 27%;">Modalidad JAC</th>
-                      <th style="width: 17%;">Iglesia / Pastor Aliado</th>
-                      <th style="width: 12%; text-align: center;">Asistentes NNA</th>
-                      <th style="width: 12%;">Facilitadora</th>
-                      <th style="width: 7%; text-align: center;">Acciones</th>
+                      <th scope="col" style="width: 10%;">Fecha</th>
+                      <th scope="col" style="width: 15%;">Sede & Distrito</th>
+                      <th scope="col" style="width: 27%;">Modalidad JAC</th>
+                      <th scope="col" style="width: 17%;">Iglesia / Pastor Aliado</th>
+                      <th scope="col" style="width: 12%; text-align: center;">Asistentes NNA</th>
+                      <th scope="col" style="width: 12%;">Facilitadora</th>
+                      <th scope="col" style="width: 7%; text-align: center;">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyEncuentrosJac"></tbody>
@@ -203,13 +203,13 @@ const { active = false } = Astro.props;
                     </div>
                     <div id="listaBeneficiariosJac" class="btf-asistencia-lista" role="group" aria-label="NNA del padrón"></div>
                     <div class="btf-asistencia-invitado btf-asistencia-invitado--4">
-                      <input type="text" id="invitadoNombreJac" class="form-control" placeholder="Invitado no registrado" maxlength="80" />
+                      <input type="text" id="invitadoNombreJac" class="form-control" aria-label="Nombre del invitado" placeholder="Invitado no registrado" maxlength="80" />
                       <select id="invitadoTipoJac" class="form-control" aria-label="Tipo de invitado">
                         <option value="nino">Niño/a (3–12)</option>
                         <option value="preadolescente">Preadolescente (13+)</option>
                         <option value="lider">Líder / maestro</option>
                       </select>
-                      <input type="number" id="invitadoEdadJac" class="form-control" min="0" max="99" placeholder="Edad" />
+                      <input type="number" id="invitadoEdadJac" class="form-control" aria-label="Edad del invitado" min="0" max="99" placeholder="Edad" />
                       <button type="button" class="btn-action secondary" id="btnAgregarInvitadoJac">Agregar</button>
                     </div>
                     <div id="invitadosJac" class="btf-invitados" aria-live="polite"></div>
@@ -302,11 +302,11 @@ const { active = false } = Astro.props;
                       <table class="data-table" style="min-width: 560px;">
                         <thead>
                           <tr>
-                            <th>Fecha</th>
-                            <th>Sede</th>
-                            <th>Encuentro</th>
-                            <th style="text-align: center;">NNA</th>
-                            <th style="text-align: center;">Únicos</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Sede</th>
+                            <th scope="col">Encuentro</th>
+                            <th scope="col" style="text-align: center;">NNA</th>
+                            <th scope="col" style="text-align: center;">Únicos</th>
                           </tr>
                         </thead>
                         <tbody id="tablaReporteJac"></tbody>

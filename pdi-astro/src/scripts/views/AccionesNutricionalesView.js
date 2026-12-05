@@ -152,6 +152,30 @@ export const AccionesNutricionalesView = {
       btnJac.addEventListener('click', () => this.cambiarPestanaPrincipal('jac'));
     }
 
+    // WAI-ARIA tabs: solo la pestaña activa está en el orden de tabulación y
+    // las flechas mueven el foco (con activación automática). Home/End van a
+    // los extremos. El listener vive en el tablist y se enlaza una sola vez
+    // por documento junto con el resto de `init`.
+    const tablist = document.querySelector('.salud-view-tabs[role="tablist"]');
+    if (tablist) {
+      tablist.addEventListener('keydown', (evento) => {
+        const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+        const actual = tabs.indexOf(document.activeElement);
+        if (actual === -1) return;
+
+        let destino = null;
+        if (evento.key === 'ArrowRight') destino = (actual + 1) % tabs.length;
+        else if (evento.key === 'ArrowLeft') destino = (actual - 1 + tabs.length) % tabs.length;
+        else if (evento.key === 'Home') destino = 0;
+        else if (evento.key === 'End') destino = tabs.length - 1;
+        if (destino === null) return;
+
+        evento.preventDefault();
+        tabs[destino].focus();
+        tabs[destino].click();
+      });
+    }
+
     const btnExportMon = porId('btnExportMonitoreoRepartoCSV');
     if (btnExportMon) {
       btnExportMon.addEventListener('click', () => this.exportarMonitoreoCSV());
@@ -187,18 +211,22 @@ export const AccionesNutricionalesView = {
     if (btnInd) {
       btnInd.classList.toggle('active', tab === 'individual');
       btnInd.setAttribute('aria-selected', tab === 'individual' ? 'true' : 'false');
+      btnInd.tabIndex = tab === 'individual' ? 0 : -1;
     }
     if (btnCol) {
       btnCol.classList.toggle('active', tab === 'colectiva');
       btnCol.setAttribute('aria-selected', tab === 'colectiva' ? 'true' : 'false');
+      btnCol.tabIndex = tab === 'colectiva' ? 0 : -1;
     }
     if (btnRep) {
       btnRep.classList.toggle('active', tab === 'reposteria');
       btnRep.setAttribute('aria-selected', tab === 'reposteria' ? 'true' : 'false');
+      btnRep.tabIndex = tab === 'reposteria' ? 0 : -1;
     }
     if (btnJac) {
       btnJac.classList.toggle('active', tab === 'jac');
       btnJac.setAttribute('aria-selected', tab === 'jac' ? 'true' : 'false');
+      btnJac.tabIndex = tab === 'jac' ? 0 : -1;
     }
 
     if (viewInd) viewInd.style.display = tab === 'individual' ? '' : 'none';

@@ -54,26 +54,26 @@ const OPCIONES_ORDEN_SALUD = [
 
     <!-- Barra de Pestañas de Desayuno Infantil -->
     <div class="social-view-tabs salud-view-tabs" role="tablist" aria-label="Secciones de Desayuno Infantil">
-      <button type="button" class="social-tab-btn salud-tab-btn active" id="tabBtnSaludIndividual" data-tab="individual" role="tab" aria-selected="true" aria-controls="viewSaludIndividual">
+      <button type="button" class="social-tab-btn salud-tab-btn active" id="tabBtnSaludIndividual" data-tab="individual" role="tab" aria-selected="true" aria-controls="viewSaludIndividual" tabindex="0">
         <Icon name="modulo.salud" size={16} />
         <span>Control Antropométrico & Tamizajes CRED</span>
       </button>
-      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludColectiva" data-tab="colectiva" role="tab" aria-selected="false" aria-controls="viewSaludColectiva">
+      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludColectiva" data-tab="colectiva" role="tab" aria-selected="false" aria-controls="viewSaludColectiva" tabindex="-1">
         <Icon name="archivo.lista" size={16} />
         <span>Sesiones, Monitoreo & Campañas</span>
       </button>
-      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludReposteria" data-tab="reposteria" role="tab" aria-selected="false" aria-controls="viewSaludReposteria">
+      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludReposteria" data-tab="reposteria" role="tab" aria-selected="false" aria-controls="viewSaludReposteria" tabindex="-1">
         <Icon name="nav.alimentario" size={16} />
         <span>Talleres de Repostería</span>
       </button>
-      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludJac" data-tab="jac" role="tab" aria-selected="false" aria-controls="viewSocialJac">
+      <button type="button" class="social-tab-btn salud-tab-btn" id="tabBtnSaludJac" data-tab="jac" role="tab" aria-selected="false" aria-controls="viewSocialJac" tabindex="-1">
         <Icon name="modulo.social" size={16} />
         <span>Encuentros JAC</span>
       </button>
     </div>
 
     <!-- SUBVISTA 1: Evaluaciones CRED Individuales -->
-    <div class="salud-subview-panel active" id="viewSaludIndividual">
+    <div class="salud-subview-panel active" id="viewSaludIndividual" role="tabpanel" aria-labelledby="tabBtnSaludIndividual">
       <!-- Tabla y Evaluaciones CRED en Tarjeta Unificada (Estandarizada con padron.astro) -->
     <div class="card" id="cardSaludEvaluaciones" style="margin-top: 18px;">
       <div class="card-header">
@@ -89,6 +89,7 @@ const OPCIONES_ORDEN_SALUD = [
             type="text"
             class="audit-search-input"
             id="inputSaludSearch"
+            aria-label="Buscar usuario por nombre, código, DNI, apoderado o sede"
             placeholder="Buscar usuario por nombre, código, DNI, apoderado o sede..."
             data-pdi-on="input" data-pdi-h="h133"
           />
@@ -205,13 +206,13 @@ const OPCIONES_ORDEN_SALUD = [
         <table class="data-table">
           <thead>
             <tr>
-              <th>Usuario</th>
-              <th>Edad</th>
-              <th>Peso / Talla</th>
-              <th>Hemoglobina</th>
-              <th>Tamizajes</th>
-              <th>Suplementación</th>
-              <th>Acciones</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Edad</th>
+              <th scope="col">Peso / Talla</th>
+              <th scope="col">Hemoglobina</th>
+              <th scope="col">Tamizajes</th>
+              <th scope="col">Suplementación</th>
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody id="tbodySaludCred">
@@ -237,6 +238,7 @@ const OPCIONES_ORDEN_SALUD = [
             style="display:flex; align-items:center; gap:6px;">
             <span style="font-size:12px; color:var(--text-dim);">Mostrar:</span>
             <select class="audit-density-select padron-density-select" id="selectSaludPageSize"
+              aria-label="Evaluaciones por página"
               data-pdi-on="change" data-pdi-h="h140">
               <option value="10">10 por página</option>
               <option value="20" selected>20 por página</option>
@@ -264,7 +266,7 @@ const OPCIONES_ORDEN_SALUD = [
   </div>
 
   <!-- SUBVISTA 2: Sesiones, Monitoreo & Campañas (Ficha A6) -->
-  <div class="salud-subview-panel" id="viewSaludColectiva" style="display: none;">
+  <div class="salud-subview-panel" id="viewSaludColectiva" role="tabpanel" aria-labelledby="tabBtnSaludColectiva" style="display: none;">
     <!-- Sub-selector de instrumentos de la Ficha A6 -->
     <div class="educativo-subtabs-bar salud-subtabs-bar">
       <button type="button" class="educativo-subtab-btn active" id="btnSubSaludMonitoreo">
@@ -412,11 +414,11 @@ const OPCIONES_ORDEN_SALUD = [
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 12%;">Fecha</th>
-                <th style="width: 18%;">Sede & Distrito</th>
-                <th style="width: 38%;">Hallazgos e Incidentes</th>
-                <th style="width: 14%; text-align: center;">Familias Orientadas</th>
-                <th style="width: 18%;">Facilitador(a)</th>
+                <th scope="col" style="width: 12%;">Fecha</th>
+                <th scope="col" style="width: 18%;">Sede & Distrito</th>
+                <th scope="col" style="width: 38%;">Hallazgos e Incidentes</th>
+                <th scope="col" style="width: 14%; text-align: center;">Familias Orientadas</th>
+                <th scope="col" style="width: 18%;">Facilitador(a)</th>
               </tr>
             </thead>
             <tbody id="tbodyMonitoreoReparto">
@@ -554,12 +556,12 @@ const OPCIONES_ORDEN_SALUD = [
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 12%;">Fecha</th>
-                <th style="width: 18%;">Sede & Distrito</th>
-                <th style="width: 38%;">Temáticas Abordadas</th>
-                <th style="width: 12%; text-align: center;">Participantes</th>
-                <th style="width: 10%; text-align: center;">Canastas</th>
-                <th style="width: 10%;">Registrado</th>
+                <th scope="col" style="width: 12%;">Fecha</th>
+                <th scope="col" style="width: 18%;">Sede & Distrito</th>
+                <th scope="col" style="width: 38%;">Temáticas Abordadas</th>
+                <th scope="col" style="width: 12%; text-align: center;">Participantes</th>
+                <th scope="col" style="width: 10%; text-align: center;">Canastas</th>
+                <th scope="col" style="width: 10%;">Registrado</th>
               </tr>
             </thead>
             <tbody id="tbodyCapacitacionesVoluntarias">
@@ -696,13 +698,13 @@ const OPCIONES_ORDEN_SALUD = [
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 12%;">Fecha</th>
-                <th style="width: 18%;">Sede & Distrito</th>
-                <th style="width: 32%;">Temáticas Abordadas</th>
-                <th style="width: 10%; text-align: center;">Adultos</th>
-                <th style="width: 10%; text-align: center;">Niños/as</th>
-                <th style="width: 8%; text-align: center;">Canastas</th>
-                <th style="width: 10%;">Facilitador(a)</th>
+                <th scope="col" style="width: 12%;">Fecha</th>
+                <th scope="col" style="width: 18%;">Sede & Distrito</th>
+                <th scope="col" style="width: 32%;">Temáticas Abordadas</th>
+                <th scope="col" style="width: 10%; text-align: center;">Adultos</th>
+                <th scope="col" style="width: 10%; text-align: center;">Niños/as</th>
+                <th scope="col" style="width: 8%; text-align: center;">Canastas</th>
+                <th scope="col" style="width: 10%;">Facilitador(a)</th>
               </tr>
             </thead>
             <tbody id="tbodySesionesFamilias">
@@ -821,12 +823,12 @@ const OPCIONES_ORDEN_SALUD = [
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 12%;">Fecha</th>
-                <th style="width: 20%;">Usuario / Menor</th>
-                <th style="width: 20%;">Sede & Centro de Salud</th>
-                <th style="width: 16%;">Resultado Hb</th>
-                <th style="width: 20%;">Intervenciones</th>
-                <th style="width: 12%;">Registrado</th>
+                <th scope="col" style="width: 12%;">Fecha</th>
+                <th scope="col" style="width: 20%;">Usuario / Menor</th>
+                <th scope="col" style="width: 20%;">Sede & Centro de Salud</th>
+                <th scope="col" style="width: 16%;">Resultado Hb</th>
+                <th scope="col" style="width: 20%;">Intervenciones</th>
+                <th scope="col" style="width: 12%;">Registrado</th>
               </tr>
             </thead>
             <tbody id="tbodyCampanasSaludCred">
@@ -839,7 +841,7 @@ const OPCIONES_ORDEN_SALUD = [
   </div>
 
   <!-- SUBVISTA 3: Talleres Productivos de Repostería -->
-  <div class="salud-subview-panel" id="viewSaludReposteria" style="display: none;">
+  <div class="salud-subview-panel" id="viewSaludReposteria" role="tabpanel" aria-labelledby="tabBtnSaludReposteria" style="display: none;">
     <section class="card rep-panel" id="panelTalleresReposteria" aria-labelledby="repPanelTitle" style="margin-top: 18px;">
       <div class="rep-panel-header">
         <div>
@@ -956,12 +958,12 @@ const OPCIONES_ORDEN_SALUD = [
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width: 11%;">Fecha</th>
-              <th style="width: 15%;">Sede & Distrito</th>
-              <th style="width: 31%;">Línea Productiva y Destino</th>
-              <th style="width: 19%;">Comité / Local</th>
-              <th style="width: 12%; text-align: center;">Producción</th>
-              <th style="width: 12%;">Maestra</th>
+              <th scope="col" style="width: 11%;">Fecha</th>
+              <th scope="col" style="width: 15%;">Sede & Distrito</th>
+              <th scope="col" style="width: 31%;">Línea Productiva y Destino</th>
+              <th scope="col" style="width: 19%;">Comité / Local</th>
+              <th scope="col" style="width: 12%; text-align: center;">Producción</th>
+              <th scope="col" style="width: 12%;">Maestra</th>
             </tr>
           </thead>
           <tbody id="tbodyTalleresReposteria"></tbody>
