@@ -15,6 +15,7 @@
     "astro": "astro",
     "test": "node --test \"tests/**/*.test.js\"",
     "test:e2e": "playwright test",
+    "test:layout": "playwright test --config=playwright.layout.config.js",
     "db:audit": "node scripts/auditar-integridad.mjs",
     "db:export": "node scripts/exportar-base.mjs",
     "db:manifest": "node scripts/construir-manifiesto.mjs",

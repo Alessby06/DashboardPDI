@@ -1260,6 +1260,19 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   CONTRATO: TABLAS CON TRES ACCIONES DE FILA (ojo + lápiz + papelera)
+   Tres botones de 30 px, dos huecos de 6 y el padding de la celda suman 130.
+   La columna se fija en 132 para que el tercero no se recorte; las páginas que
+   usan este patrón solo declaran el resto de columnas.
+   ------------------------------------------------------------------------- */
+.data-table.data-table--acciones th:last-child,
+.data-table.data-table--acciones td:last-child {
+  width: 132px;
+  min-width: 132px;
+  text-align: center;
+}
+
 /* ===========================================================================
    BOTÓN ICONO DE EXPORTACIÓN ESTANDARIZADO (.btn-action-icon.btn-audit-export-icon)
    =========================================================================== */

@@ -1,0 +1,206 @@
+import { test, expect } from '@playwright/test';
+
+const CUENTA = {
+  ok: true,
+  cuenta: { id: 'layout', usuario: 'admin', nombre: 'Layout', rol: 'admin', sedes: [] },
+  exp: Date.now() + 3600000,
+  solicitudesPendientes: 0,
+};
+
+const BENEFICIARIO = {
+  id: 1,
+  codigo: '0010-IS2026',
+  nombres: 'Lucas Alejandro',
+  apellidos: 'Torres Vilchez',
+  dni: '88564378',
+  estado: 'Activo',
+  sede: 'Los Bendecidos',
+  distrito: 'Carabayllo',
+  modalidad: 'Comunitaria',
+  edad: '4 años',
+  celular: '947889900',
+  apoderado: 'Sonia Vilchez Romero',
+  estrategias: ['Desayuno Infantil', 'Casita del Saber'],
+  servicios: ['Desayuno Infantil'],
+  peso: 15.2,
+  talla: 98,
+  hb: 11.4,
+  anemia: 'Normal',
+  tamizajes: [{ fecha: '2026-11-18' }],
+};
+
+const VOLUNTARIO = {
+  id: 1,
+  _qid: 'voluntario:1',
+  codigo: 'VOL-2026-001',
+  nombres: 'María José',
+  apellidos: 'Gutiérrez Vega',
+  dni: '87654321',
+  estado: 'Activo',
+  sedeAsignada: 'Año Nuevo',
+  distrito: 'Comas',
+  servicio: 'Desayuno Infantil',
+  rol: 'Voluntaria de Apoyo',
+  estrategia: 'Atención Fija',
+  edad: 28,
+  celular: '987654321',
+};
+
+async function preparar(page, ruta) {
+  await page.addInitScript(() => {
+    const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    set('pdi_sesion_activa', '1');
+    set('pdi_active_role', 'admin');
+    set('pdi_usuario_nombre', 'Layout');
+    set('pdi_usuario_login', 'layout');
+    set('pdi_session_exp', String(Date.now() + 3600000));
+    set('pdi_usuario_sedes', '[]');
+    window.PDI = window.PDI || {};
+    window.PDI.__pdiSnapshotListo = true;
+  });
+
+  await page.route('**/api/cuenta/sesion', (r) => r.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(CUENTA),
+  }));
+  await page.route('**/api/pdi', (r) => r.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: '{}',
+  }));
+
+  const errores = [];
+  page.on('pageerror', (e) => errores.push(String(e)));
+
+  await page.goto(ruta);
+  await page.waitForFunction(
+    () => document.getElementById('pdiViewShell')?.classList.contains('is-ready'),
+    null,
+    { timeout: 20_000 },
+  );
+  return errores;
+}
+
+async function sembrarSalud(page) {
+  await page.waitForFunction(() => typeof window.PDI?.refrescarVistaActual === 'function');
+  await page.evaluate((fila) => {
+    window.PDI.BeneficiarioModel.aplicarDatos([fila]);
+    window.PDI.refrescarVistaActual();
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
+  }, BENEFICIARIO);
+  await page.waitForSelector('#tbodySaludCred tr[data-id]');
+}
+
+async function sembrarPadron(page) {
+  await page.waitForFunction(() => typeof window.PDI?.BeneficiariosView?.applyFilters === 'function');
+  await page.evaluate((fila) => {
+    window.PDI.BeneficiarioModel.aplicarDatos([fila]);
+    window.PDI.BeneficiariosView.applyFilters(true, false);
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
+  }, BENEFICIARIO);
+  await page.waitForSelector('#tbodyBeneficiarios tr[data-id]');
+}
+
+async function sembrarVoluntariados(page) {
+  await page.waitForFunction(() => typeof window.PDI?.VoluntariadosView?.render === 'function');
+  await page.evaluate((fila) => {
+    window.PDI.VoluntarioModel.aplicarDatos([fila]);
+    window.PDI.VoluntariadosView.render();
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
+  }, VOLUNTARIO);
+  await page.waitForSelector('#tbodyVoluntarios tr[data-id]');
+}
+
+async function medidas(page) {
+  return page.evaluate(() => {
+    const tabla = document.querySelector('table.data-table--acciones');
+    const fila = tabla?.querySelector('tbody tr[data-id]');
+    const th = tabla?.querySelector('thead th:last-child');
+    const td = fila?.lastElementChild;
+    const meta = fila?.querySelector('.padron-user-meta');
+    const acciones = fila ? [...fila.querySelectorAll('.row-action')] : [];
+    const derecha = tabla ? tabla.getBoundingClientRect().right : 0;
+    return {
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      tabla: Boolean(tabla),
+      th: th ? Math.round(th.getBoundingClientRect().width) : null,
+      td: td ? Math.round(td.getBoundingClientRect().width) : null,
+      botones: acciones.length,
+      botonesDentro: acciones.every((b) => b.getBoundingClientRect().right <= derecha + 1),
+      dniCompleto: meta ? meta.scrollWidth <= meta.clientWidth + 1 : null,
+    };
+  });
+}
+
+function comprobarTabla(m) {
+  expect(m.tabla, 'tabla de acciones').toBe(true);
+  expect(m.overflowX, 'scroll horizontal').toBe(false);
+  expect(m.th, 'cabecera de Acciones').toBeGreaterThanOrEqual(130);
+  expect(m.td, 'celda de Acciones').toBeGreaterThanOrEqual(130);
+  expect(m.botones, 'tres acciones por fila').toBe(3);
+  expect(m.botonesDentro, 'botones dentro de la tabla').toBe(true);
+  expect(m.dniCompleto, 'DNI completo').toBe(true);
+}
+
+for (const ancho of [1440, 1280]) {
+  test.describe(`tablas con acciones a ${ancho}px`, () => {
+    test.use({ viewport: { width: ancho, height: 900 } });
+
+    test('Padrón reserva Acciones y no corta el DNI', async ({ page }) => {
+      const errores = await preparar(page, '/padron');
+      await sembrarPadron(page);
+      comprobarTabla(await medidas(page));
+      expect(errores).toEqual([]);
+    });
+
+    test('Voluntariados reserva Acciones y no corta el DNI', async ({ page }) => {
+      const errores = await preparar(page, '/voluntariados');
+      await sembrarVoluntariados(page);
+      comprobarTabla(await medidas(page));
+      expect(errores).toEqual([]);
+    });
+
+    test('CRED reserva Acciones y no corta el DNI', async ({ page }) => {
+      const errores = await preparar(page, '/salud');
+      await sembrarSalud(page);
+      comprobarTabla(await medidas(page));
+      expect(errores).toEqual([]);
+    });
+  });
+}
+
+test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => {
+  const errores = await preparar(page, '/salud');
+  await sembrarSalud(page);
+
+  const a11y = await page.evaluate(() => {
+    const ths = [...document.querySelectorAll('#view-salud th')];
+    const campos = [...document.querySelectorAll('#view-salud input:not([type="hidden"]), #view-salud select, #view-salud textarea')]
+      .filter((el) => !el.hidden && el.offsetParent !== null);
+    const sinNombre = campos.filter((el) => {
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;
+      if (el.labels && el.labels.length) return false;
+      return !el.closest('label');
+    });
+    return {
+      tabs: document.querySelectorAll('[role="tab"]').length,
+      panels: document.querySelectorAll('[role="tabpanel"]').length,
+      ths: ths.length,
+      scope: ths.filter((t) => t.getAttribute('scope') === 'col').length,
+      sinNombre: sinNombre.length,
+    };
+  });
+
+  expect(a11y.tabs).toBe(4);
+  expect(a11y.panels).toBe(4);
+  expect(a11y.scope).toBe(a11y.ths);
+  expect(a11y.sinNombre).toBe(0);
+
+  await page.focus('#tabBtnSaludIndividual');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#tabBtnSaludColectiva')).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => document.getElementById('tabBtnSaludColectiva')?.tabIndex)).toBe(0);
+  expect(await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].filter((t) => t.tabIndex === 0).length)).toBe(1);
+  expect(errores).toEqual([]);
+});
