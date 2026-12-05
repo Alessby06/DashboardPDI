@@ -2653,6 +2653,11 @@ Oscuro (ya cumplía 5.77–8.28): #2dd4bf 9.88 · #fcd34d 12.76 · #7dd3fc 11.03
   margin-left: auto;
 }
 
+.sesion-footer-actions .btn-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @media (max-width: 640px) {
   .sesion-footer {
     align-items: flex-start;
