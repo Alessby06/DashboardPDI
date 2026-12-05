@@ -2504,6 +2504,17 @@ html.pdi-cambiando-tema::view-transition-new(root) {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transform-origin: bottom right;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.croquis-fachada-menu.is-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .croquis-fachada-menu[hidden] {
@@ -2524,6 +2535,18 @@ html.pdi-cambiando-tema::view-transition-new(root) {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+
+.croquis-fachada-menu-item:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .croquis-fachada-menu,
+  .croquis-fachada-menu-item {
+    transition: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -1892,34 +1892,58 @@ export const ExpedienteView = {
     // ninguna persona autorizada deja un hueco en el control de retiro seguro.
     const lista = (b.retiroPadron && b.retiroPadron.length > 0)
       ? b.retiroPadron
-      : [{ nombre: b.apoderado || "No registrado", dni: b.apoderadoDni || "", parentesco: b.parentesco || "No registrado", telefono: b.telefono || "" }];
+      : [{ nombre: b.apoderado || "No registrado", dni: b.apoderadoDni || "", parentesco: b.parentesco || "No registrado", telefono: b.telefono || "", fotoUrl: "" }];
+    if (this.isEditing && (!Array.isArray(b.retiroPadron) || b.retiroPadron.length === 0)) {
+      b.retiroPadron = lista;
+    }
+    contenedor.classList.toggle("retiro-padron-grid--editing", this.isEditing);
+    const addBtn = document.getElementById("btnAgregarRetiro");
+    if (addBtn) addBtn.style.display = this.isEditing && lista.length < 2 ? "inline-flex" : "none";
 
     if (this.isEditing) {
       contenedor.innerHTML = lista.map((p, idx) => `
         <div class="retiro-person-card retiro-person-card--editing" data-retiro-card="${idx}">
-          <div class="retiro-person-photo">
-            ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
+          <div class="retiro-person-photo-col">
+            <div class="retiro-person-photo" data-retiro-foto="${idx}" role="button" tabindex="0"
+              title="${p.fotoUrl ? "Ver foto" : "Sin foto"}">
+              ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
+            </div>
+            <div class="retiro-photo-actions" role="group" aria-label="Opciones de foto de la persona autorizada">
+              <button type="button" class="retiro-photo-action" data-retiro-accion="ver" data-retiro-idx="${idx}"
+                aria-label="Ver foto" title="Ver foto" ${p.fotoUrl ? "" : "disabled"}>
+                ${iconHtml("accion.ver", { size: 14 })}
+              </button>
+              <button type="button" class="retiro-photo-action" data-retiro-accion="cambiar" data-retiro-idx="${idx}"
+                aria-label="Cambiar foto" title="Cambiar foto">
+                ${iconHtml("accion.foto", { size: 14 })}
+              </button>
+              <button type="button" class="retiro-photo-action retiro-photo-action--danger" data-retiro-accion="eliminar" data-retiro-idx="${idx}"
+                aria-label="Eliminar foto" title="Eliminar foto" ${p.fotoUrl ? "" : "disabled"}>
+                ${iconHtml("accion.eliminar", { size: 14 })}
+              </button>
+            </div>
+            <input type="file" accept="image/*" hidden data-retiro-foto-input="${idx}">
           </div>
           <div class="retiro-person-fields">
             <div class="form-group retiro-person-field retiro-person-field--ancho">
-              <label>Nombres y Apellidos</label>
-              <input type="text" class="form-control" data-retiro-campo="nombre" data-tipo="nombre" maxlength="80"
+              <label for="retiroNombre${idx}">Nombres y Apellidos</label>
+              <input type="text" class="form-control" id="retiroNombre${idx}" data-retiro-campo="nombre" data-tipo="nombre" maxlength="80"
                 value="${escapar(p.nombre || (idx === 0 ? b.apoderado : "") || "")}">
             </div>
             <div class="form-group retiro-person-field">
-              <label>DNI (8 dígitos)</label>
-              <input type="text" class="form-control" data-retiro-campo="dni" data-tipo="dni" maxlength="8" inputmode="numeric"
-                value="${escapar(String(p.dni || "").replace(/\D/g, "").slice(0, 8))}">
+              <label for="retiroDni${idx}">DNI</label>
+              <input type="text" class="form-control" id="retiroDni${idx}" data-retiro-campo="dni" data-tipo="dni" maxlength="8" inputmode="numeric"
+                placeholder="8 dígitos" value="${escapar(String(p.dni || "").replace(/\D/g, "").slice(0, 8))}">
             </div>
             <div class="form-group retiro-person-field">
-              <label>Parentesco</label>
-              <select class="form-control" data-retiro-campo="parentesco">
+              <label for="retiroParentesco${idx}">Parentesco</label>
+              <select class="form-control" id="retiroParentesco${idx}" data-retiro-campo="parentesco">
                 ${opcionesParentescoHtml(p.parentesco)}
               </select>
             </div>
             <div class="form-group retiro-person-field">
-              <label>Teléfono</label>
-              <input type="text" class="form-control" data-retiro-campo="telefono" data-tipo="telefono" maxlength="9" inputmode="numeric"
+              <label for="retiroTelefono${idx}">Teléfono</label>
+              <input type="text" class="form-control" id="retiroTelefono${idx}" data-retiro-campo="telefono" data-tipo="telefono" maxlength="9" inputmode="numeric"
                 value="${escapar(String(p.telefono || "").replace(/\D/g, "").slice(0, 9))}">
             </div>
           </div>
@@ -1928,12 +1952,15 @@ export const ExpedienteView = {
       // Los campos de retiro se dibujan ahora: hay que volver a conectarlos
       // para que el filtro de tipo entre en ellos.
       window.PDI?.TiposCampo?.iniciarTiposCampo?.();
+      this._enlazarFotosRetiro(b);
       return;
     }
 
     contenedor.innerHTML = lista.map((p, idx) => `
       <div class="retiro-person-card">
-        <div class="retiro-person-photo">
+        <div class="retiro-person-photo" data-retiro-foto="${idx}"
+          role="${p.fotoUrl ? "button" : "img"}" tabindex="${p.fotoUrl ? "0" : "-1"}"
+          title="${p.fotoUrl ? "Ver foto" : "Sin foto"}">
           ${p.fotoUrl ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">` : getAdultAvatarSvg(p.parentesco)}
         </div>
         <strong class="retiro-person-name">${escapar(p.nombre || (idx === 0 ? b.apoderado : "") || "")}</strong>
@@ -1942,6 +1969,111 @@ export const ExpedienteView = {
         <span class="retiro-person-phone">${iconHtml("comunicacion.llamar", { size: 12 })}Tel: ${escapar(p.telefono || "-")}</span>
       </div>
     `).join("");
+    this._enlazarFotosRetiro(b);
+  },
+
+  _enlazarFotosRetiro(b) {
+    const cont = document.getElementById("expRetiroPadronContainer");
+    if (!cont) return;
+
+    const abrir = (idx) => {
+      const p = b.retiroPadron?.[idx];
+      if (p?.fotoUrl) this._abrirLightbox(p.fotoUrl, `Foto de ${p.nombre || "persona autorizada"}`);
+    };
+
+    cont.onclick = (evento) => {
+      const accion = evento.target.closest("[data-retiro-accion]");
+      if (accion) {
+        evento.preventDefault();
+        const idx = Number(accion.dataset.retiroIdx);
+        const tipo = accion.dataset.retiroAccion;
+        this._sincronizarRetiroDom(b);
+        const p = b.retiroPadron?.[idx];
+        if (!p) return;
+        if (tipo === "ver") return abrir(idx);
+        if (tipo === "cambiar") {
+          cont.querySelector(`[data-retiro-foto-input="${idx}"]`)?.click();
+          return;
+        }
+        if (tipo === "eliminar" && p.fotoUrl) {
+          p.fotoUrl = "";
+          this._actualizarFotoRetiroDom(b, idx);
+        }
+        return;
+      }
+      const foto = evento.target.closest("[data-retiro-foto]");
+      if (foto) abrir(Number(foto.dataset.retiroFoto));
+    };
+
+    cont.onkeydown = (evento) => {
+      if (evento.key !== "Enter" && evento.key !== " ") return;
+      const foto = evento.target.closest("[data-retiro-foto]");
+      if (!foto) return;
+      evento.preventDefault();
+      abrir(Number(foto.dataset.retiroFoto));
+    };
+
+    cont.querySelectorAll("[data-retiro-foto-input]").forEach((input) => {
+      input.onchange = async () => {
+        const idx = Number(input.dataset.retiroFotoInput);
+        this._sincronizarRetiroDom(b);
+        const p = b.retiroPadron?.[idx];
+        const archivo = input.files?.[0];
+        if (!p || !archivo) return;
+        try {
+          p.fotoUrl = await comprimirImagen(archivo, "retiro");
+          this._actualizarFotoRetiroDom(b, idx);
+        } catch (err) {
+          ToastView.show("Imagen no válida", err?.message || "No se pudo procesar la imagen.", "error");
+        } finally {
+          input.value = "";
+        }
+      };
+    });
+
+    const addBtn = document.getElementById("btnAgregarRetiro");
+    if (addBtn) addBtn.onclick = () => this._agregarRetiro(b);
+  },
+
+  /** Vuelca lo escrito en las tarjetas antes de añadir o quitar una persona. */
+  _sincronizarRetiroDom(b) {
+    const cont = document.getElementById("expRetiroPadronContainer");
+    if (!cont) return;
+    const tarjetas = Array.from(cont.querySelectorAll("[data-retiro-card]"));
+    b.retiroPadron = tarjetas.map((tarjeta, idx) => ({
+      nombre: tarjeta.querySelector('[data-retiro-campo="nombre"]')?.value.trim() || "",
+      dni: tarjeta.querySelector('[data-retiro-campo="dni"]')?.value.trim() || "",
+      parentesco: tarjeta.querySelector('[data-retiro-campo="parentesco"]')?.value || "",
+      telefono: tarjeta.querySelector('[data-retiro-campo="telefono"]')?.value.trim() || "",
+      fotoUrl: b.retiroPadron?.[idx]?.fotoUrl || "",
+    }));
+  },
+
+  _agregarRetiro(b) {
+    if (!this.isEditing) return;
+    this._sincronizarRetiroDom(b);
+    if (!Array.isArray(b.retiroPadron)) b.retiroPadron = [];
+    if (b.retiroPadron.length >= 2) return;
+    b.retiroPadron.push({ nombre: "", dni: "", parentesco: "Madre", telefono: "", fotoUrl: "" });
+    this._pintarRetiro(b);
+    const tarjetas = document.querySelectorAll("#expRetiroPadronContainer [data-retiro-card]");
+    tarjetas[tarjetas.length - 1]?.querySelector('[data-retiro-campo="nombre"]')?.focus();
+  },
+
+  _actualizarFotoRetiroDom(b, idx) {
+    const cont = document.getElementById("expRetiroPadronContainer");
+    const p = b.retiroPadron?.[idx];
+    if (!cont || !p) return;
+    const foto = cont.querySelector(`[data-retiro-foto="${idx}"]`);
+    if (foto) {
+      foto.innerHTML = p.fotoUrl
+        ? `<img src="${escapar(p.fotoUrl)}" alt="${escapar(p.nombre)}">`
+        : getAdultAvatarSvg(p.parentesco);
+    }
+    const ver = cont.querySelector(`[data-retiro-accion="ver"][data-retiro-idx="${idx}"]`);
+    const eliminar = cont.querySelector(`[data-retiro-accion="eliminar"][data-retiro-idx="${idx}"]`);
+    if (ver) ver.disabled = !p.fotoUrl;
+    if (eliminar) eliminar.disabled = !p.fotoUrl;
   },
 
   _pintarConsentimiento(b) {
@@ -2093,6 +2225,8 @@ export const ExpedienteView = {
   _pintarCroquisYFachada(b) {
     const consulta = encodeURIComponent(`${b.direccion || ""}, ${b.distrito || "Comas"}, Lima, Peru`);
     const hayCoordenadas = b.coordenadas && b.coordenadas.lat && b.coordenadas.lng;
+    // La fachada solo se gestiona en edición; en lectura, como mucho, se amplía.
+    const puedeGestionar = this.isEditing;
 
     const iframe = document.getElementById("expGoogleMapIframe");
     const mapaUrl = hayCoordenadas
@@ -2139,7 +2273,7 @@ export const ExpedienteView = {
           <div class="croquis-fachada-placeholder">
             ${iconHtml("nav.inicio", { size: 24 })}
             <span>Sin foto de fachada</span>
-            <span style="font-size: 10.5px; color: var(--text-dim);">Clic para agregar</span>
+            ${puedeGestionar ? '<span style="font-size: 10.5px; color: var(--text-dim);">Clic para agregar</span>' : ""}
           </div>`;
       }
     };
@@ -2147,22 +2281,50 @@ export const ExpedienteView = {
     const vista = document.getElementById("expFachadaPreview");
     const menu = document.getElementById("expFachadaMenu");
     const input = document.getElementById("expFotoFachadaInput");
+    if (menu) {
+      menu.classList.remove("is-open");
+      menu.hidden = true;
+    }
     renderizarFachada(b.fotoFachada);
 
+    let menuTimer = null;
+    const abrirMenuFachada = () => {
+      if (!menu) return;
+      clearTimeout(menuTimer);
+      menu.hidden = false;
+      requestAnimationFrame(() => menu.classList.add("is-open"));
+    };
     const cerrarMenuFachada = () => {
-      if (menu) menu.hidden = true;
+      if (!menu) return;
+      menu.classList.remove("is-open");
+      menuTimer = window.setTimeout(() => {
+        if (!menu.classList.contains("is-open")) menu.hidden = true;
+      }, 160);
+    };
+    const alternarMenuFachada = () => {
+      if (!menu) return;
+      if (menu.hidden || !menu.classList.contains("is-open")) abrirMenuFachada();
+      else cerrarMenuFachada();
     };
 
     if (vista) {
       vista.onclick = (e) => {
         e.stopPropagation();
         const actual = BeneficiarioModel.getById(this._id) || b;
+        if (!puedeGestionar) {
+          if (actual.fotoFachada) {
+            this._abrirLightbox(actual.fotoFachada, `Fachada de vivienda de ${actual.nombres} ${actual.apellidos}`);
+          }
+          return;
+        }
         if (!menu) return;
         const btnVer = menu.querySelector('[data-fachada-accion="ver"]');
+        const btnCambiar = menu.querySelector('[data-fachada-accion="cambiar"]');
         const btnEliminar = menu.querySelector('[data-fachada-accion="eliminar"]');
         if (btnVer) btnVer.hidden = !actual.fotoFachada;
+        if (btnCambiar) btnCambiar.hidden = false;
         if (btnEliminar) btnEliminar.hidden = !actual.fotoFachada;
-        menu.hidden = !menu.hidden;
+        alternarMenuFachada();
       };
 
       // La fachada es un div con role="button": Enter y Space deben abrir el
@@ -2182,6 +2344,7 @@ export const ExpedienteView = {
         e.stopPropagation();
         const accion = btn.dataset.fachadaAccion;
         cerrarMenuFachada();
+        if (!puedeGestionar) return;
         const actual = BeneficiarioModel.getById(this._id) || b;
 
         if (accion === "ver" && actual.fotoFachada) {
@@ -2214,7 +2377,7 @@ export const ExpedienteView = {
     if (input) {
       input.onchange = async (e) => {
         const archivo = e.target.files && e.target.files[0];
-        if (!archivo) return;
+        if (!archivo || !this.isEditing) return;
         const actual = BeneficiarioModel.getById(this._id) || b;
         const anterior = actual.fotoFachada;
         try {
@@ -2368,6 +2531,7 @@ export const ExpedienteView = {
     // editables mientras dura la edicion.
     if (b) {
       this._pintarRetiro(b);
+      this._pintarCroquisYFachada(b);
       this._sincronizarMenuFotoDrawer(b);
     }
 

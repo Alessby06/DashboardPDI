@@ -649,6 +649,23 @@
       border-bottom: 0;
     }
 
+    /* En edición, una o dos personas autorizadas se reparten el ancho. */
+    .retiro-padron-grid--editing {
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .retiro-add-row {
+      margin-top: 12px;
+    }
+
+    body:not(.pdi-editando) .retiro-add-row {
+      display: none;
+    }
+
     .retiro-person-photo {
       width: 48px;
       height: 48px;
@@ -700,19 +717,95 @@
        ocupan el ancho completo de la hoja, no la medida de una fila. */
     .retiro-person-card--editing {
       display: grid;
-      grid-template-columns: 48px minmax(0, 1fr);
+      grid-template-columns: 80px minmax(0, 1fr);
       align-items: start;
       gap: 16px;
-      margin: 12px 0;
+      margin: 0;
       padding: 16px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-subtle);
+      background: var(--surface-1);
+      border: 1px solid var(--border-medium);
       border-radius: var(--radius-md);
+      min-width: 0;
+    }
+
+    .retiro-person-photo-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .retiro-person-card--editing .retiro-person-photo {
+      width: 80px;
+      height: 80px;
+      min-width: 80px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .retiro-photo-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .retiro-photo-action {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: transform 120ms var(--ease-out), background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+    }
+
+    .retiro-photo-action:active {
+      transform: scale(0.94);
+    }
+
+    .retiro-photo-action:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .retiro-photo-action:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .retiro-photo-action--danger:not(:disabled) {
+      color: var(--text-danger);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .retiro-photo-action:not(:disabled):hover {
+        background: var(--surface-2);
+        color: var(--text-main);
+      }
+    }
+
+    /* Los campos editables se separan del fondo crema de la tarjeta. */
+    body.pdi-editando #view-expediente .retiro-person-card--editing .form-control:not([readonly]):not(:disabled) {
+      background: #fff;
+      border-color: var(--border-medium);
+    }
+
+    [data-theme="dark"] body.pdi-editando #view-expediente .retiro-person-card--editing .form-control:not([readonly]):not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--border-medium);
+    }
+
+    [data-theme="dark"] .retiro-photo-action {
+      background: var(--surface-2);
     }
 
     .retiro-person-fields {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -720,7 +813,8 @@
       margin: 0;
     }
 
-    .retiro-person-fields .retiro-person-field--ancho {
+    .retiro-person-fields .retiro-person-field--ancho,
+    .retiro-person-fields .retiro-person-field:last-child {
       grid-column: 1 / -1;
     }
 
@@ -775,6 +869,16 @@
       .retiro-person-card--editing {
         grid-template-columns: 1fr;
         gap: 12px;
+      }
+
+      .retiro-person-card--editing .retiro-person-photo {
+        width: 72px;
+        height: 72px;
+        min-width: 72px;
+      }
+
+      .retiro-padron-grid--editing {
+        grid-template-columns: 1fr;
       }
     }
 

@@ -48,6 +48,10 @@ const CAMPOS_EXPEDIENTE = `
    FROM entrega_material
    WHERE inscripcion_id.${F_USUARIO} = $parent.id
    ORDER BY fecha DESC, creado_el DESC) AS entregas_material,
+  (SELECT nombre_completo AS nombre, dni, parentesco, telefono, direccion, orden, foto_url
+   FROM autorizado_salida
+   WHERE autorizacion_id.inscripcion_id.${F_USUARIO} = $parent.id
+   ORDER BY orden) AS retiros,
   (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
    WHERE persona_id = $parent.id AND activo = true
    ORDER BY fecha_evaluacion DESC) AS evaluaciones,

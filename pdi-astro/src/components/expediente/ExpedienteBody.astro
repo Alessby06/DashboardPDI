@@ -470,7 +470,7 @@ const { modo = "pagina" } = Astro.props;
           </div>
           <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:12px;">
             <div class="form-group">
-              <label>Nombres y Apellidos:</label>
+              <label for="expApoderadoNombre">Nombres y Apellidos:</label>
               <input type="text" class="form-control" id="expApoderadoNombre" data-tipo="nombre" readonly maxlength="80">
             </div>
             <div class="form-group">
@@ -492,7 +492,7 @@ const { modo = "pagina" } = Astro.props;
               </select>
             </div>
             <div class="form-group">
-              <label>DNI del Apoderado:</label>
+              <label for="expApoderadoDni">DNI del Apoderado:</label>
               <input type="text" class="form-control" id="expApoderadoDni" data-tipo="dni" readonly maxlength="8" inputmode="numeric">
             </div>
             <div class="form-group">
@@ -519,19 +519,19 @@ const { modo = "pagina" } = Astro.props;
           </div>
           <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:12px;">
             <div class="form-group">
-              <label>Nombres y Apellidos:</label>
+              <label for="expInscribeNombre">Nombres y Apellidos:</label>
               <input type="text" class="form-control" id="expInscribeNombre" readonly>
             </div>
             <div class="form-group">
-              <label>DNI / Documento:</label>
+              <label for="expInscribeDni">DNI / Documento:</label>
               <input type="text" class="form-control" id="expInscribeDni" readonly>
             </div>
             <div class="form-group">
-              <label>Parentesco / Relación con el Menor:</label>
+              <label for="expInscribeParentesco">Parentesco / Relación con el Menor:</label>
               <input type="text" class="form-control" id="expInscribeParentesco" readonly>
             </div>
             <div class="form-group">
-              <label>Teléfono de Contacto:</label>
+              <label for="expInscribeTelefono">Teléfono de Contacto:</label>
               <input type="text" class="form-control" id="expInscribeTelefono" readonly>
             </div>
           </div>
@@ -553,6 +553,12 @@ const { modo = "pagina" } = Astro.props;
 
           <div id="expRetiroPadronContainer" class="retiro-padron-grid">
             <!-- Tarjetas con foto de cada persona autorizada generadas dinámicamente -->
+          </div>
+          <div class="retiro-add-row">
+            <button type="button" class="btn-action btn-secondary" id="btnAgregarRetiro">
+              <Icon name="accion.agregar" size={15} />
+              <span>Agregar persona autorizada</span>
+            </button>
           </div>
         </div>
       </div>

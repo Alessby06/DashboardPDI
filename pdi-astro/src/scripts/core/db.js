@@ -586,12 +586,16 @@ const SQL_DATOS_EXPEDIENTE = `
      activo, anulado_por_nombre, anulado_el, motivo_anulacion
    FROM atencion_usuario
    WHERE inscripcion_id.${F_USUARIO} = $parent.id AND tipo = 'ORIENTACION'
-   ORDER BY fecha DESC) AS orientaciones,
+   ORDER BY fecha DESC, creado_el DESC) AS orientaciones,
   (SELECT id, inscripcion_id, fecha, tipo, detalle, entregado_por_nombre,
      activo, anulado_por_nombre, anulado_el, motivo_anulacion
    FROM entrega_material
    WHERE inscripcion_id.${F_USUARIO} = $parent.id
-   ORDER BY fecha DESC) AS entregas_material,
+   ORDER BY fecha DESC, creado_el DESC) AS entregas_material,
+  (SELECT nombre_completo AS nombre, dni, parentesco, telefono, direccion, orden, foto_url
+   FROM autorizado_salida
+   WHERE autorizacion_id.inscripcion_id.${F_USUARIO} = $parent.id
+   ORDER BY orden) AS retiros,
   (SELECT puntaje_total, estado, fecha_evaluacion FROM evaluacion_socioeconomica
    WHERE persona_id = $parent.id AND activo = true
    ORDER BY fecha_evaluacion DESC) AS evaluaciones,
@@ -1305,6 +1309,14 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
     const entregasMaterial = Array.isArray(m.entregas_material) ? m.entregas_material.filter(Boolean) : [];
     const ultimaOrientacion = orientaciones.find((fila) => fila.activo !== false) || null;
     const ultimaEntrega = entregasMaterial.find((fila) => fila.activo !== false) || null;
+    const retiros = Array.isArray(m.retiros) ? m.retiros.filter(Boolean).map((r) => ({
+      nombre: r.nombre || '',
+      dni: r.dni || '',
+      parentesco: r.parentesco || '',
+      telefono: r.telefono || '',
+      direccion: r.direccion || '',
+      fotoUrl: r.foto_url || '',
+    })) : [];
     const evaluacion = evaluacionAprobadaDe(m.evaluaciones);
     const puntajeEvaluacion = evaluacion?.puntaje_total;
 
@@ -1385,15 +1397,18 @@ function mapearBeneficiarios(personasRes, sedes, { permitirSinInscripcion = fals
         gestionDonaciones: m.consent.recaudacion_fondos === true,
         flujoTransfronterizo: m.consent.flujo_transfronterizo === true,
       } : null,
-      retiroAutorizado: apoderadoNom ? `${apoderadoNom}${parentescoApo ? ' (' + parentescoApo + ')' : ''}` : '',
-      retiroPadron: apoderadoNom ? [{
-        acreditado: apoderadoNom,
-        parentesco: parentescoApo,
-        dni: m.apo?.c_dni || '',
-        telefono: m.telefono || '',
-        autorizadoPor: 'Dirección PDI',
-        estado: 'Acreditado',
-      }] : [],
+      retiroAutorizado: (retiros[0]?.nombre || apoderadoNom)
+        ? `${retiros[0]?.nombre || apoderadoNom}${(retiros[0]?.parentesco || parentescoApo) ? ' (' + (retiros[0]?.parentesco || parentescoApo) + ')' : ''}`
+        : '',
+      retiroPadron: retiros.length
+        ? retiros
+        : (apoderadoNom ? [{
+          nombre: apoderadoNom,
+          parentesco: parentescoApo,
+          dni: m.apo?.c_dni || '',
+          telefono: m.telefono || '',
+          fotoUrl: '',
+        }] : []),
     };
   });
 }
@@ -3048,6 +3063,21 @@ export async function actualizarBeneficiario(b) {
       if (!colegioId) return false;
     }
 
+    // Personas autorizadas para el retiro: se reemplazan en bloque para que
+    // el orden y las fotos queden iguales a lo que muestra el expediente.
+    const retiros = (Array.isArray(b.retiroPadron) ? b.retiroPadron : [])
+      .filter((p) => p && String(p.nombre || '').trim())
+      .slice(0, 3)
+      .map((p, i) => ({
+        nombre: String(p.nombre || '').trim(),
+        dni: String(p.dni || 'Por validar').trim(),
+        parentesco: String(p.parentesco || 'Otro').trim(),
+        telefono: String(p.telefono || '-').trim(),
+        direccion: String(p.direccion || '').trim(),
+        orden: i + 1,
+        foto_url: p.fotoUrl || null,
+      }));
+
     // Todo lo demás en UNA sola ida y vuelta: persona + vínculo + inscripción.
     await ejecutar(`
       LET $usuario = type::record('persona', $pid);
@@ -3111,6 +3141,29 @@ export async function actualizarBeneficiario(b) {
             fecha_pago: NONE
           };
         };
+      };
+      // Personas autorizadas para el retiro. Se guardan en autorizado_salida
+      // colgando de una autorizacion_salida por inscripcion.
+      LET $insRetiro = (SELECT VALUE id FROM inscripcion WHERE ${F_USUARIO} = $usuario AND activo = true LIMIT 1)[0];
+      IF $insRetiro != NONE {
+        LET $autRetiro = (SELECT VALUE id FROM autorizacion_salida WHERE inscripcion_id = $insRetiro LIMIT 1)[0];
+        IF $autRetiro = NONE {
+          CREATE autorizacion_salida CONTENT { inscripcion_id: $insRetiro, solo: false };
+        };
+        LET $autRetiroId = (SELECT VALUE id FROM autorizacion_salida WHERE inscripcion_id = $insRetiro LIMIT 1)[0];
+        DELETE autorizado_salida WHERE autorizacion_id = $autRetiroId;
+        FOR $personaRetiro IN $retiros {
+          CREATE autorizado_salida CONTENT {
+            autorizacion_id: $autRetiroId,
+            nombre_completo: $personaRetiro.nombre,
+            dni: $personaRetiro.dni,
+            parentesco: $personaRetiro.parentesco,
+            telefono: $personaRetiro.telefono,
+            direccion: $personaRetiro.direccion,
+            orden: $personaRetiro.orden,
+            foto_url: $personaRetiro.foto_url ?? NONE
+          };
+        };
       };`, {
       pid, cuiId,
       ...camposActor(b._actor),
@@ -3146,6 +3199,7 @@ export async function actualizarBeneficiario(b) {
         ? b.estrategias
         : estrategiasDesdePrograma(programaDesdeServicios(b.servicios, b.estrategia)),
       estado: b.estado || 'Activo',
+      retiros,
     });
 
     // La alergia se guarda aparte, en su propia tabla. Si la vista no trae

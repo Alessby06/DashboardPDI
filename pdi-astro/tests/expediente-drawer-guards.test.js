@@ -219,6 +219,40 @@ test('el caso social escribe también el registro individual', () => {
   assert.match(vista, /registrarOrientacion\(/);
 });
 
+test('el padrón de retiro edita fotos y admite dos personas', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  const body = leer('components/expediente/ExpedienteBody.astro');
+  const css = leer('styles/views-expediente.css');
+  assert.match(body, /id="btnAgregarRetiro"/);
+  assert.match(vista, /data-retiro-accion="cambiar"/);
+  assert.match(vista, /data-retiro-accion="eliminar"/);
+  assert.match(vista, /_agregarRetiro/);
+  assert.match(vista, /_sincronizarRetiroDom/);
+  assert.match(css, /retiro-padron-grid--editing/);
+  assert.match(css, /retiro-person-card--editing \.form-control:not\(\[readonly\]\):not\(:disabled\)/);
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+test('la fachada solo se gestiona en edición y su menú se anima', () => {
+  const vista = leer('scripts/views/ExpedienteView.js');
+  const css = leer('styles/views-comun.css');
+  assert.match(vista, /const puedeGestionar = this\.isEditing/);
+  assert.match(vista, /this\._pintarCroquisYFachada\(b\)/);
+  assert.match(vista, /classList\.add\("is-open"\)/);
+  assert.match(css, /\.croquis-fachada-menu\.is-open/);
+  assert.match(css, /transition: opacity 140ms/);
+});
+
+test('las personas autorizadas y sus fotos se persisten', () => {
+  const db = leer('scripts/core/db.js');
+  const api = readFileSync(new URL('../../api/expediente.mjs', RAIZ), 'utf8');
+  const migracion = readFileSync(new URL('../scripts/migracion-retiro-autorizados.surql', RAIZ), 'utf8');
+  assert.match(db, /autorizado_salida/);
+  assert.match(db, /foto_url: \$personaRetiro\.foto_url \?\? NONE/);
+  assert.match(api, /autorizado_salida/);
+  assert.match(migracion, /foto_url ON autorizado_salida/);
+});
+
 test('el modo edición se abre con el método real en los dos caminos', () => {
   const vista = leer('scripts/views/ExpedienteView.js');
   assert.doesNotMatch(vista, /toggleEditMode/);
