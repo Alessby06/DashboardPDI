@@ -3783,15 +3783,35 @@ body.pdi-derivacion-open {
 }
 
 .auth-queue-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* La tarjeta expandida necesita el ancho completo para el formulario de
+   decisión; en la grilla se queda con su fila entera. */
+.auth-q-card.is-expanded {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1279px) {
+  .auth-queue-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .auth-queue-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .auth-q-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
   padding: 13px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
