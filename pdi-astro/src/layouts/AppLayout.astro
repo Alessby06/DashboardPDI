@@ -110,6 +110,21 @@ const impeccableLive =
 
   <script is:inline>
     (function () {
+      // Verificación de sesión adelantada: empieza mientras el navegador
+      // descarga y evalúa los módulos de la página. No aplica datos ni roles;
+      // solo deja la promesa para que consultarSesion la reutilice. La
+      // autorización sigue siendo la respuesta del servidor.
+      try {
+        window.__pdiSesionPrefetch = fetch("/api/cuenta/sesion", {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        });
+        // Si nadie la consume (una página que no arranca), no debe quedar un
+        // rechazo sin manejar; consultarSesion la vuelve a esperar igual.
+        window.__pdiSesionPrefetch.catch(function () {});
+      } catch (e) {}
+
       // El foco con ratón no dibuja anillo; el de teclado sí. Chromium marca
       // el foco de un input de texto como focus-visible también al hacer clic,
       // así que necesitamos saber qué dispositivo lo originó.

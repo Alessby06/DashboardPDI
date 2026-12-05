@@ -170,6 +170,20 @@ for (const ancho of [1440, 1280]) {
   });
 }
 
+test('la sesión se adelanta y se consume una sola vez', async ({ page }) => {
+  let sesiones = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/api/cuenta/sesion')) sesiones += 1;
+  });
+
+  const errores = await preparar(page, '/salud');
+  await page.waitForTimeout(300);
+
+  expect(sesiones, 'peticiones de sesión por carga').toBe(1);
+  expect(await page.evaluate(() => window.__pdiSesionPrefetch)).toBeNull();
+  expect(errores).toEqual([]);
+});
+
 test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => {
   const errores = await preparar(page, '/salud');
   await sembrarSalud(page);

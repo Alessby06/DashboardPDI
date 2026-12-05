@@ -208,11 +208,17 @@ let peticionEnCurso = null;
  */
 async function consultarSesion() {
   const marca = generacion;
-  const res = await fetch("/api/cuenta/sesion", {
-    credentials: "same-origin",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
+  // El <head> pudo adelantar la petición mientras se descargaban los módulos.
+  // Se consume una sola vez; si no existe, se pide aquí como siempre.
+  const prefetch = (typeof window !== "undefined" && window.__pdiSesionPrefetch) || null;
+  if (prefetch) window.__pdiSesionPrefetch = null;
+  const res = prefetch
+    ? await prefetch
+    : await fetch("/api/cuenta/sesion", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
 
   // 401 sí es "no hay sesión": se limpian las marcas. Un 5xx es un fallo del
   // servidor o de la base y NO debe cerrar la sesión del usuario.
