@@ -44,6 +44,21 @@
   font-size: 12.5px;
 }
 
+/* El select real queda oculto dentro del control propio: el ancho se aplica
+   al wrapper y al disparador, no al <select>. */
+.eval-case-picker .pdi-select {
+  width: 100%;
+  max-width: 340px;
+  min-width: 0;
+}
+
+.eval-case-picker .pdi-select-trigger {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  font-size: 12.5px;
+}
+
 /* Sin caso no se muestra el formulario vacío: primero se elige el caso. */
 #view-evaluacion[data-sin-evaluacion="true"] .eval-layout,
 #view-evaluacion[data-sin-evaluacion="true"] .eval-banner {
@@ -53,11 +68,18 @@
 @media (max-width: 640px) {
   .eval-case-picker {
     width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
   }
 
   .eval-case-picker select {
     min-width: 0;
     width: 100%;
+    max-width: none;
+  }
+
+  .eval-case-picker .pdi-select {
     max-width: none;
   }
 }
