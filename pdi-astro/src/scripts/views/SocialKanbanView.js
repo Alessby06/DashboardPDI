@@ -1058,9 +1058,21 @@ export const SocialKanbanView = {
       const rolActivo = localStorage.getItem("pdi_active_role") || "social";
       const puedeResolver = rolActivo === "coord" || rolActivo === "admin";
       if (tieneSolicitud) {
+        // Con una solicitud en curso el pie lo ocupa la decisión. La
+        // evaluación sigue siendo la evidencia para resolver una
+        // canalización, así que se ofrece aquí y no como botón fijo: en
+        // Pendiente no existe y en Canalizado/Cerrado ya no se puede abrir.
+        const accionEval = caso.etapa === "evaluacion" ? this._accionEvaluacion(caso) : null;
+        const botonEval = accionEval
+          ? `<button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
+              ${iconHtml(accionEval.icon, { size: 15 })}
+              <span>${escapar(accionEval.label)}</span>
+            </button>`
+          : "";
         if (puedeResolver) {
           dynamicBox.innerHTML = `
-            <button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirModalResolverSolicitud('${escaparEnManejador(claveCaso(caso))}')`)}>
+            ${botonEval}
+            <button type="button" class="btn btn--primary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirModalResolverSolicitud('${escaparEnManejador(claveCaso(caso))}')`)}>
               ${iconHtml("estado.ok", { size: 15 })}
               <span>Gestionar Autorización (Coordinación)</span>
             </button>
@@ -1069,6 +1081,7 @@ export const SocialKanbanView = {
           // La solicitud la resuelve Coordinación/Administración, no quien la
           // envía. Antes el rol social podía abrir el modal de aprobación.
           dynamicBox.innerHTML = `
+            ${botonEval}
             <span style="font-size:12px; color:var(--text-dim); text-align:right; line-height:1.35;">
               En revisión por Coordinación General
             </span>
