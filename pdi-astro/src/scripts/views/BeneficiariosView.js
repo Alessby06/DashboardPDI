@@ -1365,6 +1365,15 @@ export const BeneficiariosView = {
 
     const chips = [];
 
+    // La búsqueda también es un filtro aplicado: se puede quitar desde su
+    // chip y el texto del buscador se limpia con ella (removeFilter('search')).
+    const textoBusqueda = (document.getElementById("inputPadronSearch")?.value || "").trim();
+    if (textoBusqueda) {
+      chips.push({
+        id: "search",
+        label: `Búsqueda: "${textoBusqueda}"`,
+      });
+    }
 
     if (this._filterEstrategia.length > 0) {
       this._filterEstrategia.forEach(s => {

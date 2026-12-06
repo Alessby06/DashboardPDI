@@ -943,6 +943,76 @@
   display: block;
 }
 
+/* La x nativa de <input type="search"> no sigue el diseño y aparecía más
+   grande y sin píldora en Autorizaciones/Mis solicitudes. Se viste como el
+   botón propio de Padrón. */
+.audit-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8478' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .audit-search-input::-webkit-search-cancel-button:hover {
+    background-color: var(--surface-hover);
+  }
+}
+
+/* Los chips heredados de Autorizaciones/Mis solicitudes usaban clases sin
+   estilo. Se alinean con .padron-chip/.padron-chip-remove de Padrón. */
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 10px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+}
+
+.active-filter-chip .chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -2px -4px 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .active-filter-chip .chip-remove:hover {
+    background: var(--gt-red-bg);
+    color: var(--text-danger);
+  }
+}
+
+.active-filter-chip .chip-remove:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .audit-search-input:hover {
     border-color: var(--border-medium);

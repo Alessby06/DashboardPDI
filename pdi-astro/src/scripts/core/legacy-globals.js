@@ -47,6 +47,7 @@ import "../utils/FilterPanel.js";
 import { urlDe } from "../auth/RouteMap.js";
 import { Theme } from "./Theme.js";
 import { confirmarDescarga } from "../ui/descargaToast.js";
+import "../ui/filtrosBusqueda.js";
 
 /**
  * Refresca lo que haya que refrescar en la pagina actual.
