@@ -3998,7 +3998,9 @@ function mapearEvaluacion(e) {
 /** Evaluaciones de una persona (o todas si no se indica persona). */
 export async function fetchEvaluaciones(personaId = '') {
   const pid = personaId ? claveRegistro(personaId) : '';
-  const filtro = pid ? 'WHERE persona_id = type::record(\'persona\', $pid)' : '';
+  const filtro = pid
+    ? "WHERE persona_id = type::record('persona', $pid) AND activo = true"
+    : 'WHERE activo = true';
   const filas = comoLista(await ejecutar(
     `SELECT *, persona_id.nombres AS p_nom, persona_id.apellidos AS p_ape,
        persona_id.codigo AS p_cod
