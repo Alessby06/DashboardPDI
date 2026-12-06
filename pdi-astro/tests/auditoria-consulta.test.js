@@ -39,6 +39,13 @@ test('q corto no genera bÃºsqueda', () => {
   assert.equal(c.where, '');
 });
 
+test('la búsqueda usa el campo normalizado y el índice full-text', () => {
+  const c = construirConsultaBitacora(new URLSearchParams('q=Transici%C3%B3n'));
+  assert.match(c.where, /busqueda @@/);
+  assert.match(c.where, /transici/);
+  assert.doesNotMatch(c.where, /CONTAINS/);
+});
+
 test('las facets excluyen su propio filtro', () => {
   const sql = construirFacets(new URLSearchParams('severidad=sensible'));
   assert.equal(sql.length, 3);

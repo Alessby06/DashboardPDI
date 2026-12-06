@@ -125,6 +125,14 @@ test('el SQL no escribe IP y guarda la etiqueta humana', () => {
   assert.match(sql, /autor_usuario: "piero"/);
   assert.match(sql, /timestamp: time::now\(\)/);
   assert.match(sql, /diff: NONE/);
+  assert.match(sql, /busqueda: "alta de cuenta alta con rol admin/);
+});
+
+test('login y logout exitosos entran al catálogo', () => {
+  assert.equal(resolverEvento('cuenta.login').codigo, 'cuenta.login');
+  assert.equal(resolverEvento('Inicio de sesión').codigo, 'cuenta.login');
+  assert.equal(resolverEvento('cuenta.logout').codigo, 'cuenta.logout');
+  assert.equal(resolverEvento('Cierre de sesión').codigo, 'cuenta.logout');
 });
 
 test('la severidad histórica se normaliza a la escala de tres niveles', () => {

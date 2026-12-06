@@ -40,6 +40,8 @@ export const CATALOGO = {
   'cuenta.estado': { etiqueta: 'Activación o baja de cuenta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta reactivada', 'Cuenta desactivada', 'Cuentas reactivadas', 'Cuentas desactivadas'] },
   'cuenta.datos': { etiqueta: 'Datos de cuenta actualizados', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta: datos actualizados'] },
   'cuenta.clave': { etiqueta: 'Contraseña reiniciada', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Cuenta: contraseña reiniciada', 'Clave restablecida'] },
+  'cuenta.login': { etiqueta: 'Inicio de sesión', modulo: MODULO_CUENTAS, severidad: 'rutinario', alias: ['Inicio de sesión', 'Login'] },
+  'cuenta.logout': { etiqueta: 'Cierre de sesión', modulo: MODULO_CUENTAS, severidad: 'rutinario', alias: ['Cierre de sesión', 'Logout'] },
   'cuenta.recuperacion_resuelta': { etiqueta: 'Recuperación resuelta', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Solicitud de recuperación resuelta'] },
   'cuenta.recuperacion_descartada': { etiqueta: 'Recuperación descartada', modulo: MODULO_CUENTAS, severidad: 'relevante', alias: ['Solicitud de recuperación descartada'] },
   'perfil.edicion': { etiqueta: 'Perfil actualizado', modulo: MODULO_CUENTAS, severidad: 'rutinario', alias: ['Perfil actualizado'] },
@@ -204,12 +206,22 @@ export function sqlInsertarEvento(evento) {
   const detalle = String(evento.detalle || '').slice(0, 1000);
   const idEntidad = String(entidad.id || '').slice(0, 120);
   const etiquetaEntidad = String(entidad.etiqueta || idEntidad || 'Sistema').slice(0, 120);
+  const busqueda = [
+    String(evento.titulo || ''),
+    resumen,
+    etiquetaEntidad,
+    idEntidad,
+    String(autor.nombre || ''),
+    String(autor.usuario || ''),
+    detalle,
+  ].filter(Boolean).join(' ').toLowerCase();
 
   return `CREATE bitacora_auditoria CONTENT {
     evento_id: ${lit(evento.eventoId)},
     accion_codigo: ${lit(evento.accionCodigo)},
     titulo: ${lit(String(evento.titulo || '').slice(0, 200))},
     subtitulo: ${lit(resumen)},
+    busqueda: ${lit(busqueda)},
     modulo: ${lit(evento.modulo || 'General')},
     submodulo: ${lit(evento.submodulo)},
     severidad: ${lit(evento.severidad || 'sin_clasificar')},

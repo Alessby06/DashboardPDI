@@ -72,16 +72,9 @@ export function construirConsultaBitacora(params, { excluir = null } = {}) {
 
   const q = parametro(p, 'q');
   if (q.length >= 2) {
-    const valor = lit(q.toLowerCase());
-    condiciones.push(`(
-      (titulo != NONE AND string::lowercase(titulo) CONTAINS ${valor}) OR
-      (subtitulo != NONE AND string::lowercase(subtitulo) CONTAINS ${valor}) OR
-      (entidad_etiqueta != NONE AND string::lowercase(entidad_etiqueta) CONTAINS ${valor}) OR
-      (entidad_codigo != NONE AND string::lowercase(entidad_codigo) CONTAINS ${valor}) OR
-      (usuario_nombre != NONE AND string::lowercase(usuario_nombre) CONTAINS ${valor}) OR
-      (autor_usuario != NONE AND string::lowercase(autor_usuario) CONTAINS ${valor}) OR
-      (detalle != NONE AND string::lowercase(detalle) CONTAINS ${valor})
-    )`);
+    // `busqueda` concentra título, resumen, entidad, autor y detalle. El
+    // índice FULLTEXT evita el recorrido completo que hacía el CONTAINS.
+    condiciones.push(`busqueda @@ ${lit(q.toLowerCase())}`);
   }
 
   const pedido = Number(p.get('tam'));

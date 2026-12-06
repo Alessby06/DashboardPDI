@@ -166,11 +166,15 @@ function aplicarChromeComun() {
 }
 
 /** Servicios que solo pueden arrancar con la sesión confirmada. */
-function iniciarServiciosDeSesion(slug, cuenta) {
+function iniciarServiciosDeSesion(slug, cuenta, opciones = {}) {
   reintentarBitacorasPendientes().catch(() => {});
   prepararSelloAuditoria().catch(() => {});
-  iniciarCapaDatos();
-  precargarBitacora(slug);
+  // Auditoría no necesita hidratar padrón, salud ni casos: su vista consulta
+  // su propia API. El resto de páginas conserva el arranque completo.
+  if (opciones.datos !== false) {
+    iniciarCapaDatos();
+    precargarBitacora(slug);
+  }
   prepararPreSwap();
   window.PDI = window.PDI || {};
   window.PDI.sesionConfirmada = Promise.resolve(cuenta);
@@ -186,13 +190,15 @@ function mismasSedes(a, b) {
  * Camino rápido: snapshot local + prueba reciente. Devuelve `{ slug }` si ya
  * montó la página, o null si debe seguirse el arranque normal.
  */
-function arranqueOptimista() {
+function arranqueOptimista(opciones = {}) {
   if (location.pathname === "/login") return null;
   const prueba = leerPruebaSesion();
   if (!prueba) return null;
 
-  iniciarModelos();
-  if (!aplicarSnapshotInicial()) return null;
+  if (opciones.datos !== false) {
+    iniciarModelos();
+    if (!aplicarSnapshotInicial()) return null;
+  }
 
   PageGuard.guardarRol(prueba.rol);
   const slug = PageGuard.init();
@@ -200,9 +206,9 @@ function arranqueOptimista() {
 
   aplicarChromeComun();
   iniciarRevalidacion();
-  iniciarEstadoCarga();
+  if (opciones.datos !== false) iniciarEstadoCarga();
 
-  const promesa = confirmarSesionOptimista(prueba, slug);
+  const promesa = confirmarSesionOptimista(prueba, slug, opciones);
   window.PDI = window.PDI || {};
   window.PDI.sesionConfirmada = promesa;
   window.PDI.esperarSesion = () => promesa;
@@ -215,7 +221,7 @@ function arranqueOptimista() {
  * ya no vale, limpia y redirige; si el rol o las sedes cambiaron, recarga para
  * no enseñar filas fuera del alcance nuevo.
  */
-async function confirmarSesionOptimista(prueba, slug) {
+async function confirmarSesionOptimista(prueba, slug, opciones = {}) {
   let espera = 5000;
   let avisado = false;
 
@@ -247,7 +253,7 @@ async function confirmarSesionOptimista(prueba, slug) {
       PageGuard.guardarRol(cuenta.rol);
       RoleController.applyRolePermissions(cuenta.rol, null, false);
       terminarRevalidacion();
-      iniciarServiciosDeSesion(slug, cuenta);
+      iniciarServiciosDeSesion(slug, cuenta, opciones);
       return cuenta;
     } catch (err) {
       if (!avisado) {
@@ -264,8 +270,8 @@ async function confirmarSesionOptimista(prueba, slug) {
   }
 }
 
-export async function arrancarComun() {
-  const rapido = arranqueOptimista();
+export async function arrancarComun(opciones = {}) {
+  const rapido = arranqueOptimista(opciones);
   if (rapido) return rapido.slug;
 
   // 0. Sesión — la cookie HttpOnly la verifica el servidor. El rol que decide
@@ -297,19 +303,21 @@ export async function arrancarComun() {
   if (!slug) return null;
 
   // Modelos. AuditModel no tiene init(): su lista vive en la nube.
-  iniciarModelos();
+  if (opciones.datos !== false) {
+    iniciarModelos();
 
-  // Copia de la última hidratación en esta pestaña: permite retirar el
-  // esqueleto sin esperar a la nube. Si no hay copia válida, no hace nada.
-  aplicarSnapshotInicial();
+    // Copia de la última hidratación en esta pestaña: permite retirar el
+    // esqueleto sin esperar a la nube. Si no hay copia válida, no hace nada.
+    aplicarSnapshotInicial();
+  }
 
   aplicarChromeComun();
 
   // Encender la capa de datos (conexion, hidratacion, LIVE y reintentos).
   // No es await: el controlador de carga retira el esqueleto cuando la capa
   // avisa que la primera hidratacion termino.
-  iniciarEstadoCarga();
-  iniciarServiciosDeSesion(slug, cuenta);
+  if (opciones.datos !== false) iniciarEstadoCarga();
+  iniciarServiciosDeSesion(slug, cuenta, opciones);
 
   return slug;
 }

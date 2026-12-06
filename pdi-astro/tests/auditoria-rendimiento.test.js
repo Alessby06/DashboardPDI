@@ -23,13 +23,21 @@ test('la API no calcula recuentos que el cliente no pidiÃ³', () => {
   assert.match(api, /if \(listado\.incluirFacets\) \{/);
 });
 
-test('la vista reutiliza recuentos al paginar y ordenar', () => {
+test('la vista pinta la tabla antes que los recuentos', () => {
   const vista = leer('src/scripts/views/AuditView.js');
   assert.match(vista, /TTL_RECUENTOS/);
   assert.match(vista, /_claveFiltros\(\)/);
-  assert.match(vista, /facets: !facetsVigentes/);
-  assert.match(vista, /total: !totalVigente/);
+  assert.match(vista, /_cargarRecuentos\(clave\)/);
+  assert.match(vista, /facets: false,\s*total: false/);
+  assert.match(vista, /facets: true,\s*total: true/);
   assert.match(vista, /facets: false,\s*total: pagina === 1/);
+});
+
+test('auditoría no hidrata todos los modelos', () => {
+  assert.match(leer('src/scripts/pages/auditoria.js'), /arrancarComun\(\{ datos: false \}\)/);
+  const bootstrap = leer('src/scripts/core/Bootstrap.js');
+  assert.match(bootstrap, /opciones\.datos !== false/);
+  assert.match(bootstrap, /iniciarServiciosDeSesion\(slug, cuenta, opciones\)/);
 });
 
 test('fetchBitacora transporta los dos flags', () => {
@@ -41,9 +49,18 @@ test('fetchBitacora transporta los dos flags', () => {
 
 test('el script de Ã­ndices cubre severidad, mÃ³dulo y autor', () => {
   const script = leer('scripts/migrar-indices-auditoria.mjs');
-  for (const indice of ['idx_bitacora_marca', 'idx_bitacora_severidad', 'idx_bitacora_modulo', 'idx_bitacora_autor']) {
+  for (const indice of ['idx_bitacora_marca', 'idx_bitacora_severidad', 'idx_bitacora_modulo', 'idx_bitacora_autor', 'idx_bitacora_busqueda']) {
     assert.match(script, new RegExp(indice));
   }
   assert.match(script, /IF NOT EXISTS/);
+  assert.match(script, /FULLTEXT ANALYZER/);
+  assert.match(script, /DEFINE ANALYZER/);
+});
+
+test('login y logout exitosos dejan evento', () => {
+  const api = leer('../api/_cuentaBase.mjs');
+  assert.match(api, /codigo: 'cuenta\.login'/);
+  assert.match(api, /codigo: 'cuenta\.logout'/);
+  assert.match(api, /async function logout\(request, cfg\)/);
 });
 

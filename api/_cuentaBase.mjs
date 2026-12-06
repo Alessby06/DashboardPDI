@@ -902,6 +902,12 @@ async function login(request, cfg) {
 
   await registrarIntentoCuenta(cfg, cuenta, true);
   await registrarIntentoIp(cfg, ip, true);
+  await auditar(cfg.auditoria || cfg, {
+    autor: cuenta,
+    codigo: 'cuenta.login',
+    entidad: { tipo: 'cuenta', id: String(cuenta.id), etiqueta: cuenta.usuario },
+    resumen: 'Inicio de sesión correcto.',
+  });
   const sesion = datosSesion(cuenta);
   return json({
     ok: true,
@@ -1179,7 +1185,20 @@ async function totp(request, cfg) {
   return json({ ok: false, error: 'Acción no válida.' }, 400);
 }
 
-async function logout(request) {
+async function logout(request, cfg) {
+  try {
+    const actual = await sesionDe(request, cfg);
+    if (actual?.cuenta) {
+      await auditar(cfg.auditoria || cfg, {
+        autor: actual.cuenta,
+        codigo: 'cuenta.logout',
+        entidad: { tipo: 'cuenta', id: String(actual.cuenta.id), etiqueta: actual.cuenta.usuario },
+        resumen: 'Cierre de sesión correcto.',
+      });
+    }
+  } catch {
+    // Cerrar la sesión no puede fallar por no poder auditar el cierre.
+  }
   return json({ ok: true }, 200, [cookieBorrada()]);
 }
 
@@ -1287,6 +1306,15 @@ export async function drenarOutboxAuditoria(env = {}, { forzar = false } = {}) {
         })))
       : 'NONE';
     const cuando = Number(datos.iat) > 0 ? new Date(Number(datos.iat)).toISOString() : null;
+    const busqueda = [
+      base.etiqueta,
+      recortar(p.resumen || p.subtitulo || p.detail || '', 300),
+      etiquetaEntidad,
+      registro,
+      recortar(datos.nombre || '', 120),
+      recortar(datos.usuario || '', 64),
+      recortar(p.detalle || p.detail || p.resumen || '', 1000),
+    ].filter(Boolean).join(' ').toLowerCase();
 
     validas.push({
       id,
@@ -1295,6 +1323,7 @@ export async function drenarOutboxAuditoria(env = {}, { forzar = false } = {}) {
         accion_codigo: ${lit(base.codigo)},
         titulo: ${lit(base.etiqueta)},
         subtitulo: ${lit(recortar(p.resumen || p.subtitulo || p.detail || '', 300))},
+        busqueda: ${lit(busqueda)},
         modulo: ${lit(base.modulo)},
         submodulo: ${lit(recortar(p.submodulo || '', 80))},
         severidad: ${lit(severidad)},
@@ -2039,7 +2068,7 @@ export async function handleCuenta(request, env = {}) {
     }
     if (ruta === '/api/cuenta/logout') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Se espera POST.' }, 405);
-      return await logout(request);
+      return await logout(request, cfg);
     }
     if (ruta === '/api/cuenta/sesion') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Se espera GET.' }, 405);

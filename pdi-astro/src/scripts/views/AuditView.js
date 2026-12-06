@@ -123,6 +123,7 @@ export const AuditView = {
   _cargando: false,
   _enlazado: false,
   _abort: null,
+  _abortRecuentos: null,
   _temporizadorBusqueda: null,
   _temporizadorAutor: null,
   _sortMenu: null,
@@ -340,6 +341,8 @@ export const AuditView = {
 
   async recargar() {
     this._abort?.abort();
+    this._abortRecuentos?.abort();
+    this._abortRecuentos = null;
     const control = new AbortController();
     this._abort = control;
 
@@ -362,6 +365,8 @@ export const AuditView = {
       && Date.now() - this._totalAt < TTL_RECUENTOS;
 
     try {
+      // Primero el listado: una sola consulta. Los recuentos viajan después,
+      // en segundo plano, para que la tabla no espere por los KPIs.
       const respuesta = await fetchBitacora({
         q: this._estado.q,
         modulo: this._estado.modulo,
@@ -373,8 +378,8 @@ export const AuditView = {
         pagina: this._estado.pagina,
         tam: this._estado.tam,
         signal: control.signal,
-        facets: !facetsVigentes,
-        total: !totalVigente,
+        facets: false,
+        total: false,
       });
       if (control.signal.aborted) return;
 
@@ -402,16 +407,6 @@ export const AuditView = {
       }
 
       this._eventos = respuesta.logs;
-      if (respuesta.total != null) {
-        this._total = respuesta.total;
-        this._totalKey = clave;
-        this._totalAt = Date.now();
-      }
-      if (respuesta.facets) {
-        this._facets = respuesta.facets;
-        this._facetsKey = clave;
-        this._facetsAt = Date.now();
-      }
 
       // Un filtro pudo quedarse fuera de rango tras otra consulta.
       if (this._estado.pagina > 1 && !respuesta.logs.length) {
@@ -421,26 +416,15 @@ export const AuditView = {
         return;
       }
 
-      // La copia solo representa la primera página sin filtros y en el orden
-      // por defecto. Guardar una consulta filtrada convertiría la «última
-      // copia» en un subconjunto que la próxima visita pintaría como todo.
-      const sinFiltros = !this._estado.q && !this._estado.modulo && !this._estado.severidad
-        && !this._estado.autor && !this._estado.desde && !this._estado.hasta;
-      if (respuesta.logs.length && sinFiltros
-        && this._estado.pagina === 1 && this._estado.orden === 'reciente') {
-        guardarCache('bitacora', {
-          logs: respuesta.logs,
-          total: respuesta.total ?? this._total,
-          pagina: respuesta.pagina,
-          tam: respuesta.tam,
-          facets: respuesta.facets ?? this._facets,
-        }, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
-      }
       this._pintarKpis();
       this._pintarContadoresFaceta();
       this._renderAutores();
       this._pintarTabla();
       this._pintarPaginacion();
+
+      if (!facetsVigentes || !totalVigente) {
+        void this._cargarRecuentos(clave);
+      }
     } catch (error) {
       if (error?.name === 'AbortError') return;
       this._cargando = false;
@@ -454,6 +438,69 @@ export const AuditView = {
       if (this._abort === control) {
         document.getElementById('tbodyAuditLogs')?.removeAttribute('aria-busy');
       }
+    }
+  },
+
+  /**
+   * Los recuentos llegan después de la tabla. Se descartan si el usuario ya
+   * cambió de filtro mientras viajaban.
+   */
+  async _cargarRecuentos(clave) {
+    this._abortRecuentos?.abort();
+    const control = new AbortController();
+    this._abortRecuentos = control;
+    try {
+      const respuesta = await fetchBitacora({
+        q: this._estado.q,
+        modulo: this._estado.modulo,
+        severidad: this._estado.severidad,
+        autor: this._estado.autor,
+        desde: this._estado.desde,
+        hasta: this._estado.hasta,
+        orden: this._estado.orden,
+        pagina: 1,
+        tam: this._estado.tam,
+        signal: control.signal,
+        facets: true,
+        total: true,
+      });
+      if (control.signal.aborted || this._claveFiltros() !== clave) return;
+
+      if (respuesta.total != null) {
+        this._total = respuesta.total;
+        this._totalKey = clave;
+        this._totalAt = Date.now();
+      }
+      if (respuesta.facets) {
+        this._facets = respuesta.facets;
+        this._facetsKey = clave;
+        this._facetsAt = Date.now();
+      }
+
+      this._pintarKpis();
+      this._pintarContadoresFaceta();
+      this._renderAutores();
+      this._pintarPaginacion();
+
+      const sinFiltros = !this._estado.q && !this._estado.modulo && !this._estado.severidad
+        && !this._estado.autor && !this._estado.desde && !this._estado.hasta;
+      if (this._eventos.length && this._facets && sinFiltros
+        && this._estado.pagina === 1 && this._estado.orden === 'reciente') {
+        guardarCache('bitacora', {
+          logs: this._eventos,
+          total: this._total,
+          pagina: 1,
+          tam: this._estado.tam,
+          facets: this._facets,
+        }, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        // Los recuentos son secundarios: si fallan, la tabla y los valores
+        // anteriores siguen siendo válidos.
+      }
+    } finally {
+      if (this._abortRecuentos === control) this._abortRecuentos = null;
     }
   },
 

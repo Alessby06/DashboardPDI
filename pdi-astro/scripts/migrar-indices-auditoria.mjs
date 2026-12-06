@@ -36,6 +36,27 @@ const sqlDe = ({ nombre, campos }) => (
   `DEFINE INDEX IF NOT EXISTS ${nombre} ON bitacora_auditoria FIELDS ${campos};`
 );
 
+const BUSQUEDA = [
+  {
+    nombre: 'campo busqueda',
+    sql: `DEFINE FIELD IF NOT EXISTS busqueda ON bitacora_auditoria TYPE string DEFAULT '';`,
+  },
+  {
+    nombre: 'backfill de busqueda',
+    sql: `UPDATE bitacora_auditoria SET busqueda = string::lowercase(
+      string::concat(titulo, ' ', subtitulo, ' ', entidad_etiqueta, ' ', entidad_codigo, ' ', usuario_nombre, ' ', autor_usuario, ' ', detalle)
+    );`,
+  },
+  {
+    nombre: 'analizador ascii',
+    sql: `DEFINE ANALYZER IF NOT EXISTS bitacora_ascii TOKENIZERS class, blank FILTERS lowercase, ascii;`,
+  },
+  {
+    nombre: 'indice full-text',
+    sql: `DEFINE INDEX IF NOT EXISTS idx_bitacora_busqueda ON bitacora_auditoria FIELDS busqueda FULLTEXT ANALYZER bitacora_ascii BM25;`,
+  },
+];
+
 const aplicar = process.argv.includes('--apply');
 const env = leerEnv();
 // La bitácora vive en la base de cuentas, no en la base clínica. Es la misma
@@ -70,6 +91,15 @@ try {
   const antes = await db.query('INFO FOR TABLE bitacora_auditoria;');
   const indicesAntes = (Array.isArray(antes) ? antes[0] : antes)?.indexes || {};
   console.log('[indices] actuales:', Object.keys(indicesAntes).sort().join(', ') || '(ninguno)');
+
+  if (aplicar) {
+    for (const paso of BUSQUEDA) {
+      console.log(`[busqueda] aplicando: ${paso.nombre}`);
+      await db.query(paso.sql);
+    }
+  } else {
+    console.log('[busqueda] pasos: campo, backfill, analizador y índice full-text (usa --apply).');
+  }
 
   const faltantes = INDICES.filter((indice) => !indicesAntes[indice.nombre]);
   if (!faltantes.length) {

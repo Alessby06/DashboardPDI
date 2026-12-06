@@ -12,7 +12,7 @@ import { AuditView } from "../views/AuditView.js";
 import { AppController } from "../controllers/AppController.js";
 
 async function iniciar() {
-  if (!(await arrancarComun())) return;
+  if (!(await arrancarComun({ datos: false }))) return;
   await window.PDI?.esperarSesion?.();
   AuditView.montar();
   console.log("[PDI] Historial de Cambios lista.");
