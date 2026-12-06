@@ -907,6 +907,10 @@ export const SocialKanbanView = {
 
     setTxt("modalCasoUsuarioNombre", caso.usuario);
     setTxt("modalCasoCodigo", caso.codigo);
+    const codigoEl = document.getElementById("modalCasoCodigo");
+    if (codigoEl) {
+      codigoEl.setAttribute("aria-label", `Abrir expediente de ${caso.codigo || "este caso"}`);
+    }
     setTxt("modalCasoSede", caso.sede);
     const ambito = caso.ambito || caso.tipoProblematica || "Evaluación Social General";
     setTxt("modalCasoProblematica", ambito);

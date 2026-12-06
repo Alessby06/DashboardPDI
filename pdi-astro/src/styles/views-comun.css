@@ -469,6 +469,46 @@
       }
     }
 
+    /* El código de la cabecera abre el expediente: es el puente que antes
+       hacía el botón "Ver en Padrón", sin añadir otro botón al pie. */
+    .modal-caso-code-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      margin: -4px 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-family: var(--mono-font);
+      font-size: inherit;
+      font-weight: 700;
+      color: var(--text-brand);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 3px;
+      transition: text-decoration-color var(--dur-fast), color var(--dur-fast);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .modal-caso-code-link:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+
+    .modal-caso-code-link:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    @media (pointer: coarse) {
+      .modal-caso-code-link {
+        min-height: 44px;
+        margin: -14px 0;
+      }
+    }
+
     .modal-caso-footer {
       padding: 14px 20px !important;
       background: var(--surface-1) !important;

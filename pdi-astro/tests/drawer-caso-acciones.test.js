@@ -23,6 +23,27 @@ test('el pie del drawer no repite navegación ni módulos', () => {
   assert.match(pie, /accion\.imprimir/);
 });
 
+test('el código de la cabecera abre el expediente', () => {
+  const modales = leer('src/components/GlobalModals.astro');
+  const codigo = modales.slice(
+    modales.indexOf('id="modalCasoCodigo"') - 140,
+    modales.indexOf('id="modalCasoCodigo"') + 180,
+  );
+  assert.match(codigo, /<button/);
+  assert.match(codigo, /data-pdi-h="h027"/);
+  assert.match(codigo, /title="Abrir expediente"/);
+
+  const vista = leer('src/scripts/views/SocialKanbanView.js');
+  assert.match(vista, /Abrir expediente de \$\{caso\.codigo/);
+
+  const css = leer('src/styles/views-comun.css');
+  assert.match(css, /\.modal-caso-code-link \{/);
+  assert.match(css, /@media \(pointer: coarse\)[\s\S]{0,160}min-height: 44px/);
+
+  const handlers = leer('public/js/pdi-inline-handlers.js');
+  assert.match(handlers, /h027: function[\s\S]{0,100}openExpedienteFromModal/);
+});
+
 test('la evaluación aparece como acción contextual solo en Evaluación', () => {
   const vista = leer('src/scripts/views/SocialKanbanView.js');
   const inicio = vista.indexOf('if (tieneSolicitud) {');
