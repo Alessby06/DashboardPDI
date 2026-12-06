@@ -65,7 +65,7 @@ const VOLUNTARIO = {
   celular: '987654321',
 };
 
-async function preparar(page, ruta) {
+async function preparar(page, ruta, { esperarListo = true } = {}) {
   await page.addInitScript(() => {
     const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
     set('pdi_sesion_activa', '1');
@@ -105,11 +105,15 @@ async function preparar(page, ruta) {
   page.on('pageerror', (e) => errores.push(String(e)));
 
   await page.goto(ruta);
-  await page.waitForFunction(
-    () => document.getElementById('pdiViewShell')?.classList.contains('is-ready'),
-    null,
-    { timeout: 20_000 },
-  );
+  // Auditoría arranca con arrancarComun({ datos: false }): no enciende el
+  // esqueleto global, así que su test espera la tabla, no `is-ready`.
+  if (esperarListo) {
+    await page.waitForFunction(
+      () => document.getElementById('pdiViewShell')?.classList.contains('is-ready'),
+      null,
+      { timeout: 20_000 },
+    );
+  }
   return errores;
 }
 
@@ -285,7 +289,7 @@ for (const ancho of [1440, 1024]) {
     test.use({ viewport: { width: ancho, height: 900 } });
 
     test('no desborda la página y conserva identidad y detalle', async ({ page }) => {
-      const errores = await preparar(page, '/auditoria');
+      const errores = await preparar(page, '/auditoria', { esperarListo: false });
       await page.waitForSelector('#tbodyAuditLogs tr.audit-row');
       const m = await medidasAuditoria(page);
       expect(m.overflowX, 'scroll horizontal de página').toBe(false);
