@@ -51,7 +51,7 @@ export const CATALOGO = {
 
   'usuarios.inscripcion': { etiqueta: 'Inscripción de usuario', modulo: 'Padrón de Usuarios', severidad: 'rutinario', alias: ['Inscripción de Usuario'] },
   'usuarios.edicion': { etiqueta: 'Edición de expediente', modulo: 'Padrón de Usuarios', severidad: 'rutinario', alias: ['Edición de Expediente', 'Edicion de Expediente'] },
-  'usuarios.baja': { etiqueta: 'Desactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Desactivación de Usuario'] },
+  'usuarios.baja': { etiqueta: 'Desactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Desactivación de Usuario', 'Baja de Usuario'] },
   'usuarios.reactivacion': { etiqueta: 'Reactivación de usuario', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Reactivación de Usuario'] },
   'usuarios.foto_baja': { etiqueta: 'Eliminación de fotografía', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Eliminación de Fotografía', 'Eliminacion de Fotografia'] },
 
@@ -78,9 +78,35 @@ export const CATALOGO = {
   'social.informe_cierre': { etiqueta: 'Cierre de caso con informe', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Informe social y cierre'] },
   'social.derivacion': { etiqueta: 'Derivación creada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'sensible', alias: ['Derivación creada'] },
   'social.atencion': { etiqueta: 'Atención registrada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['Atención registrada'] },
+  'social.btf_sesion': { etiqueta: 'Sesión BTF registrada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['REGISTRAR_TALLER_BTF', 'Sesión BTF'] },
+  'social.btf_asistencia': { etiqueta: 'Asistencia BTF guardada', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'rutinario', alias: ['Asistencia BTF'] },
+
+  'educativo.accion_socioeducativa': { etiqueta: 'Acción socioeducativa registrada', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['REGISTRAR_ACCION_SOCIOEDUCATIVA'] },
+  'educativo.monitoreo_sede': { etiqueta: 'Monitoreo de sede', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['REGISTRAR_MONITOREO_SEDE'] },
+  'educativo.seguimiento': { etiqueta: 'Seguimiento de usuario', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['REGISTRAR_SEGUIMIENTO_USUARIO'] },
+  'educativo.asistencia_jornada': { etiqueta: 'Asistencia de jornada guardada', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['Asistencia de jornada', 'Jornada de asistencia'] },
+  'educativo.asistencia_individual': { etiqueta: 'Asistencia individual actualizada', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['Asistencia individual'] },
+  'educativo.jac_encuentro': { etiqueta: 'Encuentro JAC registrado', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['REGISTRAR_ENCUENTRO_JAC', 'Encuentro JAC'] },
+  'educativo.jac_asistencia': { etiqueta: 'Asistencia JAC guardada', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['Asistencia JAC'] },
+
+  'usuarios.exportacion': { etiqueta: 'Exportación de padrón', modulo: 'Padrón de Usuarios', severidad: 'relevante', alias: ['Exportación de padrón', 'Exportar padrón'] },
+  'salud.exportacion': { etiqueta: 'Exportación de salud', modulo: 'Servicio Alimentario y Nutricional', severidad: 'relevante', alias: ['Exportación de salud', 'Exportar salud'] },
+  'social.exportacion': { etiqueta: 'Exportación de casos sociales', modulo: 'Servicio Social Pastoral (ASP)', severidad: 'relevante', alias: ['Exportación de casos sociales'] },
+  'sedes.exportacion': { etiqueta: 'Exportación de sedes', modulo: 'Sedes e Iglesias Aliadas', severidad: 'rutinario', alias: ['Exportación de sedes'] },
+  'colaboradores.exportacion': { etiqueta: 'Exportación de colaboradores', modulo: 'Padrón de Colaboradores', severidad: 'relevante', alias: ['Exportación de colaboradores'] },
+  'voluntariado.exportacion': { etiqueta: 'Exportación de voluntarios', modulo: 'Padrón de Voluntarios', severidad: 'relevante', alias: ['Exportación de voluntarios'] },
+  'educativo.exportacion': { etiqueta: 'Exportación educativa', modulo: 'Servicio de Acompañamiento Educativo', severidad: 'rutinario', alias: ['Exportación educativa'] },
+  'auditoria.exportacion': { etiqueta: 'Exportación de bitácora', modulo: 'General', severidad: 'relevante', alias: ['Exportación de bitácora'] },
+  'sistema.exportacion': { etiqueta: 'Exportación de datos', modulo: 'General', severidad: 'relevante', alias: ['Exportación de datos', 'Exportar CSV'] },
 
   'salud.tamizaje': { etiqueta: 'Tamizaje CRED registrado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'sensible', alias: ['Tamizaje CRED Registrado'] },
   'salud.tamizaje_baja': { etiqueta: 'Tamizaje CRED desactivado', modulo: 'Servicio Alimentario y Nutricional', severidad: 'sensible', alias: ['Tamizaje CRED Desactivado'] },
+  'salud.capacitacion': { etiqueta: 'Capacitación a voluntarias', modulo: 'Servicio Alimentario y Nutricional', severidad: 'rutinario', alias: ['REGISTRAR_CAPACITACION_VOLUNTARIAS', 'Capacitación a voluntarias'] },
+  'salud.monitoreo': { etiqueta: 'Monitoreo de reparto e inocuidad', modulo: 'Servicio Alimentario y Nutricional', severidad: 'rutinario', alias: ['REGISTRAR_MONITOREO_REPARTO', 'Monitoreo registrado'] },
+  'salud.sesion_familias': { etiqueta: 'Sesión educativa a familias', modulo: 'Servicio Alimentario y Nutricional', severidad: 'rutinario', alias: ['REGISTRAR_SESION_FAMILIAS'] },
+  'salud.campana': { etiqueta: 'Atención en campaña CRED', modulo: 'Servicio Alimentario y Nutricional', severidad: 'sensible', alias: ['REGISTRAR_ATENCION_CAMPANA_CRED', 'Atención CRED en campaña'] },
+  'salud.reposteria': { etiqueta: 'Taller productivo de repostería', modulo: 'Servicio Alimentario y Nutricional', severidad: 'rutinario', alias: ['REGISTRAR_TALLER_REPOSTERIA'] },
+  'voluntariado.sesion': { etiqueta: 'Sesión de capacitación acreditada', modulo: 'Padrón de Voluntarios', severidad: 'rutinario', alias: ['Sesión de capacitación'] },
 
   'sistema.otro': { etiqueta: 'Evento del sistema', modulo: 'General', severidad: 'sin_clasificar', alias: [] },
 };
@@ -111,6 +137,15 @@ export function resolverEvento(codigo, opciones = {}) {
       severidad,
       conocido: true,
     };
+  }
+
+  // Un evento fuera del catálogo se conserva, pero deja rastro en los logs
+  // del servidor: así el próximo código nuevo no se descubre por la UI.
+  if (typeof console !== 'undefined') {
+    console.warn('[auditoria] evento sin catálogo', {
+      codigo: texto || '(vacío)',
+      modulo: moduloPedido || 'General',
+    });
   }
 
   return {

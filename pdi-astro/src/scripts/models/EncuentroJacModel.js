@@ -67,6 +67,20 @@ export const EncuentroJacModel = {
   async guardarAsistentes(encuentroId, lista) {
     const res = await guardarAsistenciaJac(encuentroId, lista);
     if (res.ok) {
+      const encuentro = this.getAll().find((e) => String(e._id) === String(encuentroId));
+      try {
+        void window.PDI?.AuditModel?.addLog?.({
+          action: 'educativo.jac_asistencia',
+          entity: encuentro?.codigo || encuentro?.titulo || encuentroId,
+          detail: `Asistencia JAC guardada: ${res.ninos || 0} niños, ${res.preadolescentes || 0} preadolescentes y ${res.lideres || 0} líderes.`,
+          modulo: 'Servicio de Acompañamiento Educativo',
+          severidad: 'rutinario',
+          entidad_tipo: 'encuentro',
+          entidad_etiqueta: encuentro?.titulo || encuentro?.codigo || 'Encuentro JAC',
+          sede: encuentro?.sede || null,
+        })?.catch?.(() => {});
+      } catch {}
+
       this._asistencias = null;
       this._cache = this.getAll().map((e) => (
         String(e._id) === String(encuentroId)

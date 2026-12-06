@@ -30,6 +30,9 @@ import { AuditoriaDrawer } from './AuditoriaDrawer.js';
 const ORDENES = ['reciente', 'antigua', 'autor', 'modulo', 'severidad'];
 const TAMANOS = [10, 20, 30, 40, 50];
 const PERIODOS = ['all', 'today', 'week', 'month', 'custom'];
+// Los recuentos no cambian al paginar ni al ordenar. Se reutilizan durante un
+// minuto; un cambio de filtro sí invalida la clave y los vuelve a pedir.
+const TTL_RECUENTOS = 60_000;
 
 // El contenedor móvil y la tabla se alternan por CSS. El callback se registra
 // una sola vez, aunque la vista se monte en cada navegación.
@@ -112,7 +115,11 @@ export const AuditView = {
   _estado: estadoInicial(),
   _eventos: [],
   _facets: {},
+  _facetsKey: '',
+  _facetsAt: 0,
   _total: 0,
+  _totalKey: '',
+  _totalAt: 0,
   _cargando: false,
   _enlazado: false,
   _abort: null,
@@ -128,6 +135,10 @@ export const AuditView = {
     this._eventos = [];
     this._total = 0;
     this._facets = {};
+    this._facetsKey = '';
+    this._facetsAt = 0;
+    this._totalKey = '';
+    this._totalAt = 0;
     // Astro reemplaza el DOM en cada navegación y este módulo sigue vivo:
     // los listeners deben engancharse a los elementos nuevos, no a los viejos.
     this._enlazado = false;
@@ -152,6 +163,10 @@ export const AuditView = {
       if (guardado.facets) {
         this._total = Number(guardado.total) || filas.length;
         this._facets = guardado.facets;
+        this._facetsKey = this._claveFiltros();
+        this._facetsAt = Date.now();
+        this._totalKey = this._facetsKey;
+        this._totalAt = Date.now();
         this._pintarKpis();
         this._pintarContadoresFaceta();
         this._renderAutores();
@@ -312,6 +327,17 @@ export const AuditView = {
 
   // --- Consulta -------------------------------------------------------------
 
+  _claveFiltros() {
+    return JSON.stringify({
+      q: this._estado.q,
+      modulo: this._estado.modulo,
+      severidad: this._estado.severidad,
+      autor: this._estado.autor,
+      desde: this._estado.desde,
+      hasta: this._estado.hasta,
+    });
+  },
+
   async recargar() {
     this._abort?.abort();
     const control = new AbortController();
@@ -327,6 +353,14 @@ export const AuditView = {
     this._pintarSeleccionPeriodo();
     this._renderAutores();
 
+    const clave = this._claveFiltros();
+    const facetsVigentes = Object.keys(this._facets || {}).length > 0
+      && this._facetsKey === clave
+      && Date.now() - this._facetsAt < TTL_RECUENTOS;
+    const totalVigente = Number.isFinite(this._total)
+      && this._totalKey === clave
+      && Date.now() - this._totalAt < TTL_RECUENTOS;
+
     try {
       const respuesta = await fetchBitacora({
         q: this._estado.q,
@@ -339,6 +373,8 @@ export const AuditView = {
         pagina: this._estado.pagina,
         tam: this._estado.tam,
         signal: control.signal,
+        facets: !facetsVigentes,
+        total: !totalVigente,
       });
       if (control.signal.aborted) return;
 
@@ -356,14 +392,26 @@ export const AuditView = {
           this._eventos = [];
           this._total = 0;
           this._facets = {};
+          this._facetsKey = '';
+          this._facetsAt = 0;
+          this._totalKey = '';
+          this._totalAt = 0;
           this._pintarAviso(mensaje);
         }
         return;
       }
 
       this._eventos = respuesta.logs;
-      this._total = respuesta.total;
-      this._facets = respuesta.facets || {};
+      if (respuesta.total != null) {
+        this._total = respuesta.total;
+        this._totalKey = clave;
+        this._totalAt = Date.now();
+      }
+      if (respuesta.facets) {
+        this._facets = respuesta.facets;
+        this._facetsKey = clave;
+        this._facetsAt = Date.now();
+      }
 
       // Un filtro pudo quedarse fuera de rango tras otra consulta.
       if (this._estado.pagina > 1 && !respuesta.logs.length) {
@@ -382,10 +430,10 @@ export const AuditView = {
         && this._estado.pagina === 1 && this._estado.orden === 'reciente') {
         guardarCache('bitacora', {
           logs: respuesta.logs,
-          total: respuesta.total,
+          total: respuesta.total ?? this._total,
           pagina: respuesta.pagina,
           tam: respuesta.tam,
-          facets: respuesta.facets,
+          facets: respuesta.facets ?? this._facets,
         }, { ttlMs: TTL.bitacora, maxBytes: 2_000_000 });
       }
       this._pintarKpis();
@@ -791,9 +839,11 @@ export const AuditView = {
         orden: this._estado.orden,
         pagina,
         tam: 50,
+        facets: false,
+        total: pagina === 1,
       });
       if (respuesta.error) break;
-      total = respuesta.total;
+      if (respuesta.total != null) total = respuesta.total;
       filas.push(...respuesta.logs);
       if (!respuesta.logs.length) break;
       pagina += 1;

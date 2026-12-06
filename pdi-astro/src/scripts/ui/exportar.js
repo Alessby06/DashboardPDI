@@ -17,6 +17,36 @@ function aviso(titulo, mensaje, tipo) {
   window.PDI?.ToastView?.show?.(titulo, mensaje, tipo);
 }
 
+/** Código de auditoría según la sección que se está exportando. */
+function codigoExportacion(titulo) {
+  const t = String(titulo || '').toLowerCase();
+  if (/auditor|bit[aá]cora/.test(t)) return 'auditoria.exportacion';
+  if (/padr[oó]n|usuarios/.test(t)) return 'usuarios.exportacion';
+  if (/salud|cred|hemoglobina|tamizaje/.test(t)) return 'salud.exportacion';
+  if (/social|derivaci|caso/.test(t)) return 'social.exportacion';
+  if (/sede|iglesia/.test(t)) return 'sedes.exportacion';
+  if (/colaborador/.test(t)) return 'colaboradores.exportacion';
+  if (/voluntari/.test(t)) return 'voluntariado.exportacion';
+  if (/educativ|casita|biblioteca/.test(t)) return 'educativo.exportacion';
+  return 'sistema.exportacion';
+}
+
+function registrarExportacion(config, archivo) {
+  const titulo = config?.titulo || 'Exportación CSV';
+  const total = Number(config?._total ?? (Array.isArray(config?.datos) ? config.datos.length : 0)) || 0;
+  try {
+    void window.PDI?.AuditModel?.addLog?.({
+      action: codigoExportacion(titulo),
+      entity: archivo || titulo,
+      detail: `Se exportó ${titulo}${total ? ` (${total} ${config.unidad || 'registros'})` : ''}.`,
+      modulo: config.modulo || 'General',
+      severidad: 'relevante',
+      entidad_tipo: 'exportacion',
+      entidad_etiqueta: titulo,
+    })?.catch?.(() => {});
+  } catch {}
+}
+
 function marcarOcupado(boton, ocupado) {
   if (!boton) return () => {};
   const etiqueta = boton.querySelector('span');
@@ -55,6 +85,7 @@ async function ejecutar(config) {
   const restaurar = marcarOcupado(boton, true);
   try {
     const archivo = await config.generar();
+    registrarExportacion(config, archivo);
     aviso(
       'Exportación lista',
       archivo ? `Se descargó ${archivo}.` : 'El archivo CSV se descargó.',
@@ -90,6 +121,7 @@ export const Exportar = {
       aviso('Sin datos para exportar', 'No hay registros en esta vista.', 'warning');
       return;
     }
+    config._total = total;
 
     const correr = () => void ejecutar(config);
     if (config.confirmar === false) {

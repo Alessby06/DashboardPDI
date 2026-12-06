@@ -2279,6 +2279,7 @@ export const LIMITE_BITACORA = 50;
 export async function fetchBitacora({
   q = '', modulo = '', severidad = '', autor = '', desde = '', hasta = '',
   orden = 'reciente', pagina = 1, tam = 25, signal = null,
+  facets = true, total = true,
 } = {}) {
   try {
     const params = new URLSearchParams();
@@ -2291,28 +2292,30 @@ export async function fetchBitacora({
     if (orden) params.set('orden', orden);
     if (pagina) params.set('pagina', String(pagina));
     if (tam) params.set('tam', String(tam));
+    if (!facets) params.set('facets', '0');
+    if (!total) params.set('total', '0');
 
     const res = await fetch(`/api/auditoria?${params.toString()}`, {
       credentials: 'same-origin',
       signal: signal || undefined,
     });
     if (!res.ok) {
-      return { logs: [], total: 0, pagina, tam, facets: {}, error: res.status === 403 ? 'permiso' : 'red' };
+      return { logs: [], total: null, pagina, tam, facets: null, error: res.status === 403 ? 'permiso' : 'red' };
     }
     const datos = await res.json().catch(() => ({}));
     const logs = mapearBitacora(Array.isArray(datos.logs) ? datos.logs : []);
-    const total = Number(datos.total);
+    const totalNum = datos.total == null ? null : Number(datos.total);
     return {
       logs,
-      total: Number.isFinite(total) ? total : logs.length,
+      total: Number.isFinite(totalNum) ? totalNum : null,
       pagina: Number(datos.pagina) || pagina,
       tam: Number(datos.tam) || tam,
-      facets: datos.facets && typeof datos.facets === 'object' ? datos.facets : {},
+      facets: datos.facets && typeof datos.facets === 'object' ? datos.facets : null,
     };
   } catch (error) {
     // Una petición cancelada no es un fallo: el llamador la descartó.
     if (error?.name === 'AbortError') throw error;
-    return { logs: [], total: 0, pagina, tam, facets: {}, error: 'red' };
+    return { logs: [], total: null, pagina, tam, facets: null, error: 'red' };
   }
 }
 
@@ -2421,6 +2424,24 @@ export async function guardarAsistenciaJornada({
       registradoPorNombre,
     });
     await ejecutar(ql, params);
+
+    // Una jornada entera es un solo evento: no se audita niño por niño, que
+    // llenaría la bitácora de ruido y volvería lenta la consulta.
+    const marcas = entradas.filter(([, cambio]) => cambio.estado).length;
+    // La bitácora no bloquea el guardado de la jornada: si el POST falla, la
+    // cola/outbox la reintenta y la operación ya quedó confirmada.
+    void auditarEvento(
+      'educativo.asistencia_jornada',
+      `${sede} · ${dia}`,
+      `Jornada de asistencia guardada en ${sede} para ${dia}: ${marcas} de ${entradas.length} usuarios marcados.`,
+      {
+        modulo: 'Servicio de Acompañamiento Educativo',
+        severidad: 'rutinario',
+        entidad_tipo: 'jornada',
+        entidad_etiqueta: `${sede} · ${dia}`,
+        sede,
+      },
+    );
 
     // 3. La línea base pasa a ser lo recién guardado.
     return {
@@ -3527,6 +3548,20 @@ async function auditarDerivacion(accion, entidad, detalle) {
   }
 }
 
+/** Un evento de auditoría con su módulo, severidad y entidad. */
+async function auditarEvento(action, entity, detail, opciones = {}) {
+  try {
+    await window.PDI?.AuditModel?.addLog?.({
+      action,
+      entity,
+      detail,
+      ...opciones,
+    });
+  } catch (err) {
+    console.warn('[PDI] No se pudo auditar el evento:', err?.message || err);
+  }
+}
+
 /** Construye la instantánea que se imprime en la ficha. */
 function snapshotFicha(beneficiario, ui, ambito, etiquetas) {
   return {
@@ -4570,6 +4605,21 @@ export async function registrarAsistencia(beneficiario, estadoClave, observacion
       },
     });
     await ejecutar(ql, params);
+    const etiqueta = `${beneficiario?.nombres || ''} ${beneficiario?.apellidos || ''}`.trim()
+      || beneficiario?.codigo
+      || 'Usuario';
+    void auditarEvento(
+      'educativo.asistencia_individual',
+      beneficiario?.codigo || etiqueta,
+      `Asistencia individual de ${etiqueta}: ${estado}${motivo ? ` (${motivo})` : ''}.`,
+      {
+        modulo: 'Servicio de Acompañamiento Educativo',
+        severidad: 'rutinario',
+        entidad_tipo: 'asistencia',
+        entidad_etiqueta: etiqueta,
+        sede: beneficiario?.sede || null,
+      },
+    );
     return true;
   } catch (err) {
     avisarFallo('Registro de asistencia', err);

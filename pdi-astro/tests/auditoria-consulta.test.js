@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { construirConsultaBitacora, construirFacets } from '../../api/_auditoriaConsulta.mjs';
+import { construirConsultaBitacora, construirConteo, construirFacets } from '../../api/_auditoriaConsulta.mjs';
 
 test('el orden desconocido cae al de por defecto', () => {
   const c = construirConsultaBitacora(new URLSearchParams('orden=timestamp;DROP TABLE cuenta'));
@@ -29,20 +29,36 @@ test('los filtros se combinan y las comillas no rompen el SQL', () => {
   assert.doesNotMatch(c.where, /OR 1=1 --/);
 });
 
-test('un módulo inventado no se interpola', () => {
+test('un mÃ³dulo inventado no se interpola', () => {
   const c = construirConsultaBitacora(new URLSearchParams('modulo=Cuentas%20y%20Acceso%22%20OR%201%3D1'));
   assert.doesNotMatch(c.where, /OR 1=1/);
 });
 
-test('q corto no genera búsqueda', () => {
+test('q corto no genera bÃºsqueda', () => {
   const c = construirConsultaBitacora(new URLSearchParams('q=a'));
   assert.equal(c.where, '');
 });
 
 test('las facets excluyen su propio filtro', () => {
   const sql = construirFacets(new URLSearchParams('severidad=sensible'));
-  assert.equal(sql.length, 4);
-  assert.match(sql[1], /GROUP BY severidad/);
-  assert.doesNotMatch(sql[1], /severidad = "sensible"/);
-  assert.match(sql[2], /severidad = "sensible"/);
+  assert.equal(sql.length, 3);
+  assert.match(sql[0], /GROUP BY severidad/);
+  assert.doesNotMatch(sql[0], /severidad = "sensible"/);
+  assert.match(sql[1], /severidad = "sensible"/);
 });
+
+test('el cliente puede pedir solo el listado al paginar', () => {
+  const c = construirConsultaBitacora(new URLSearchParams('facets=0&total=0'));
+  assert.equal(c.incluirFacets, false);
+  assert.equal(c.incluirTotal, false);
+  const completo = construirConsultaBitacora(new URLSearchParams(''));
+  assert.equal(completo.incluirFacets, true);
+  assert.equal(completo.incluirTotal, true);
+});
+
+test('el conteo total se consulta por separado', () => {
+  const sql = construirConteo(new URLSearchParams('modulo=Cuentas%20y%20Acceso'));
+  assert.match(sql, /SELECT count\(\) FROM bitacora_auditoria/);
+  assert.match(sql, /modulo = "Cuentas y Acceso"/);
+});
+

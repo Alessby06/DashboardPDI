@@ -1271,13 +1271,34 @@ export const ColaboradoresView = {
 
     try {
       if (isEdit) {
+        const previo = ColaboradorModel.getAll().find((c) => String(c.id) === String(idInput.value));
         const act = await ColaboradorModel.update(idInput.value, payload);
         // La nube rechazó la edición: la capa de datos ya avisó el motivo y
         // la ficha visible sigue intacta. No se cierra el drawer.
         if (!act) return;
         ToastView.show('Ficha Actualizada', `${act.apellidos}, ${act.nombres} ha sido actualizado con éxito.`, 'success');
-        if (AuditModel && typeof AuditModel.registrarAccion === 'function') {
-          AuditModel.registrarAccion('Edición Colaborador', `Modificó ficha de ${act.codigo} (${act.apellidos})`, act.codigo, [act.sedeInstitucion, act.distrito].filter(Boolean).join(' · '));
+        const campos = {
+          nombres: 'Nombres', apellidos: 'Apellidos', dni: 'DNI', telefono: 'Teléfono',
+          email: 'Correo', distrito: 'Distrito', sedeInstitucion: 'Sede / institución',
+          institucion: 'Institución', denominacion: 'Denominación', direccion: 'Dirección',
+          tipoColaborador: 'Tipo de colaborador', codigoModular: 'Código modular',
+          nivel: 'Nivel', turno: 'Turno', estrategias: 'Estrategias', estado: 'Estado',
+          observaciones: 'Observaciones',
+        };
+        const recortar = (obj) => Object.fromEntries(Object.keys(campos).map((k) => [k, obj?.[k]]));
+        const diff = previo && typeof AuditModel.calcularDiff === 'function'
+          ? AuditModel.calcularDiff(recortar(previo), recortar(act), campos)
+          : null;
+        if (AuditModel && typeof AuditModel.addLog === 'function') {
+          AuditModel.addLog({
+            action: 'colaboradores.edicion',
+            entity: act.codigo,
+            detail: `Actualizó la ficha de ${act.apellidos}, ${act.nombres}.`,
+            diff,
+            entidad_tipo: 'colaborador',
+            entidad_etiqueta: `${act.apellidos}, ${act.nombres}`,
+            sede: [act.sedeInstitucion, act.distrito].filter(Boolean).join(' · '),
+          });
         }
       } else {
         const creado = await ColaboradorModel.create(payload);

@@ -86,6 +86,20 @@ export const TallerBtfModel = {
   async guardarAsistentes(tallerId, lista) {
     const res = await guardarAsistenciaBtf(tallerId, lista);
     if (res.ok) {
+      const taller = this.getAll().find((t) => String(t._id) === String(tallerId));
+      try {
+        void window.PDI?.AuditModel?.addLog?.({
+          action: 'social.btf_asistencia',
+          entity: taller?.codigo || taller?.titulo || tallerId,
+          detail: `Asistencia BTF guardada: ${res.padres || 0} padres/cuidadores y ${res.familias || 0} familias PDI.`,
+          modulo: 'Servicio Social Pastoral (ASP)',
+          severidad: 'rutinario',
+          entidad_tipo: 'sesion',
+          entidad_etiqueta: taller?.titulo || taller?.codigo || 'Sesión BTF',
+          sede: taller?.sede || null,
+        })?.catch?.(() => {});
+      } catch {}
+
       this._asistencias = null;
       this._cache = this.getAll().map((t) => (
         String(t._id) === String(tallerId)

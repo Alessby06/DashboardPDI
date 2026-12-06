@@ -22,7 +22,7 @@ import crypto from 'node:crypto';
 import { crearLimite } from './_limite.mjs';
 import { lit, litLista } from './_sqlLit.mjs';
 import { resolverEvento, sqlInsertarEvento, normalizarSeveridadHistorica } from './_auditoriaEvento.mjs';
-import { construirConsultaBitacora, construirFacets } from './_auditoriaConsulta.mjs';
+import { construirConsultaBitacora, construirConteo, construirFacets } from './_auditoriaConsulta.mjs';
 
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 // La cookie se renueva con la actividad, pero ninguna sesión puede superar
@@ -1404,14 +1404,16 @@ export async function handleAuditoria(request, env = {}) {
     const esLectura = request.method === 'GET';
     const url = new URL(request.url);
     const listado = construirConsultaBitacora(url.searchParams);
-    const facetsSql = construirFacets(url.searchParams);
+    const consultas = [];
+    if (esLectura) {
+      consultas.push(`SELECT * FROM bitacora_auditoria ${listado.where} ${listado.order} LIMIT ${listado.limit} START ${listado.offset};`);
+      if (listado.incluirTotal) consultas.push(construirConteo(url.searchParams));
+      if (listado.incluirFacets) consultas.push(...construirFacets(url.searchParams));
+    }
 
     // La sesión y la bitácora viajan en el mismo viaje. Si la cuenta no tiene
     // permiso, las filas nunca salen del servidor.
-    const actual = await sesionDe(request, cfg, esLectura ? [
-      `SELECT * FROM bitacora_auditoria ${listado.where} ${listado.order} LIMIT ${listado.limit} START ${listado.offset};`,
-      ...facetsSql,
-    ] : null);
+    const actual = await sesionDe(request, cfg, esLectura ? consultas : null);
     if (!actual) return json({ ok: false, error: 'La sesión expiró.' }, 401);
 
     if (esLectura) {
@@ -1421,14 +1423,22 @@ export async function handleAuditoria(request, env = {}) {
       }
 
       const resultados = Array.isArray(actual.extra) ? actual.extra : [];
-      const [filas, conteo, severidades, modulos, autores] = resultados;
-      return json({
+      const filas = resultados[0];
+      let indice = 1;
+      const conteo = listado.incluirTotal ? resultados[indice++] : null;
+      const severidades = listado.incluirFacets ? resultados[indice++] : null;
+      const modulos = listado.incluirFacets ? resultados[indice++] : null;
+      const autores = listado.incluirFacets ? resultados[indice++] : null;
+
+      const respuesta = {
         ok: true,
         logs: Array.isArray(filas) ? filas : [],
-        total: Number(conteo?.[0]?.count || 0),
         pagina: listado.pagina,
         tam: listado.tam,
-        facets: {
+      };
+      if (listado.incluirTotal) respuesta.total = Number(conteo?.[0]?.count || 0);
+      if (listado.incluirFacets) {
+        respuesta.facets = {
           severidad: armarFaceta(severidades, 'severidad'),
           modulo: armarFaceta(modulos, 'modulo'),
           autor: (Array.isArray(autores) ? autores : []).map((fila) => ({
@@ -1436,8 +1446,9 @@ export async function handleAuditoria(request, env = {}) {
             usuario: String(fila?.autor_usuario || ''),
             total: Number(fila?.total || 0),
           })),
-        },
-      });
+        };
+      }
+      return json(respuesta);
     }
 
     if (request.method === 'POST') {

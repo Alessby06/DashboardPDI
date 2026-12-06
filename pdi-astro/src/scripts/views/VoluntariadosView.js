@@ -1088,6 +1088,8 @@ export const VoluntariadosView = {
     this._guardando = true;
     try {
       if (this._currentEditingId) {
+        const previo = VoluntarioModel.getAll()
+          .find((v) => String(v.id) === String(this._currentEditingId));
         const savedRecord = await VoluntarioModel.update(this._currentEditingId, payload);
         // Si la nube rechaza el cambio, la ficha sigue abierta para corregir.
         if (!savedRecord) {
@@ -1096,8 +1098,30 @@ export const VoluntariadosView = {
         }
         AnimationEngine.marcarCambio(savedRecord.id);
 
+        const campos = {
+          nombres: 'Nombres', apellidos: 'Apellidos', dni: 'DNI', celular: 'Celular',
+          fechaNacimiento: 'Fecha de nacimiento', domicilio: 'Domicilio', distrito: 'Distrito',
+          sedeAsignada: 'Sede asignada', servicio: 'Servicio', rol: 'Rol',
+          estrategia: 'Estrategia', tipoVoluntariado: 'Tipo de voluntariado', estado: 'Estado',
+          disponibilidad: 'Disponibilidad', observaciones: 'Observaciones',
+        };
+        const recortar = (obj) => Object.fromEntries(Object.keys(campos).map((k) => [k, obj?.[k]]));
+        const diff = previo && typeof AuditModel.calcularDiff === 'function'
+          ? AuditModel.calcularDiff(recortar(previo), recortar(savedRecord), campos)
+          : null;
+
         if (AuditModel && AuditModel.log) {
-          AuditModel.log("Sistema", "Coordinación", "Actualización de Voluntario", payload.dni, `Ficha de ${nombres} ${apellidos} editada`, null, null, [payload.sedeAsignada, payload.distrito].filter(Boolean).join(' · '));
+          AuditModel.log(
+            'Sistema', 'Coordinación', 'voluntariado.edicion', payload.dni,
+            `Actualizó la ficha de ${nombres} ${apellidos}.`,
+            diff, null, [payload.sedeAsignada, payload.distrito].filter(Boolean).join(' · '),
+            {
+              modulo: 'Padrón de Voluntarios',
+              severidad: 'rutinario',
+              entidad_tipo: 'voluntario',
+              entidad_etiqueta: `${nombres} ${apellidos}`,
+            },
+          );
         }
       } else {
         const savedRecord = await VoluntarioModel.create(payload);

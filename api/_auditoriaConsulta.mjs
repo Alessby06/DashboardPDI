@@ -99,18 +99,26 @@ export function construirConsultaBitacora(params, { excluir = null } = {}) {
     offset: (pagina - 1) * tam,
     pagina,
     tam,
+    // El cliente pide facets=0/total=0 cuando solo cambia de página o de
+    // orden: el listado es nuevo, pero los recuentos no.
+    incluirFacets: p.get('facets') !== '0',
+    incluirTotal: p.get('total') !== '0',
   };
 }
 
-/** Las cuatro consultas de recuento: total y una por faceta. */
-export function construirFacets(params) {
+/** El recuento total de la consulta. */
+export function construirConteo(params) {
   const total = construirConsultaBitacora(params);
+  return `SELECT count() FROM bitacora_auditoria ${total.where} GROUP ALL;`;
+}
+
+/** Las tres consultas de faceta: severidad, módulo y autores. */
+export function construirFacets(params) {
   const porSeveridad = construirConsultaBitacora(params, { excluir: 'severidad' });
   const porModulo = construirConsultaBitacora(params, { excluir: 'modulo' });
   const porAutor = construirConsultaBitacora(params, { excluir: 'autor' });
 
   return [
-    `SELECT count() FROM bitacora_auditoria ${total.where} GROUP ALL;`,
     `SELECT severidad, count() AS total FROM bitacora_auditoria ${porSeveridad.where} GROUP BY severidad;`,
     `SELECT modulo, count() AS total FROM bitacora_auditoria ${porModulo.where} GROUP BY modulo;`,
     `SELECT usuario_nombre, autor_usuario, count() AS total FROM bitacora_auditoria ${porAutor.where} GROUP BY usuario_nombre, autor_usuario ORDER BY total DESC LIMIT 50;`,

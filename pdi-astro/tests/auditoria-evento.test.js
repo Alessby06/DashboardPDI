@@ -34,6 +34,64 @@ test('el texto legacy de los llamadores existentes se traduce', () => {
   assert.equal(resolverEvento('Cuenta: contraseña reiniciada').codigo, 'cuenta.clave');
 });
 
+test('los eventos operativos de Salud y Voluntariados dejan de estar sin clasificar', () => {
+  const acciones = [
+    'REGISTRAR_CAPACITACION_VOLUNTARIAS',
+    'REGISTRAR_MONITOREO_REPARTO',
+    'REGISTRAR_SESION_FAMILIAS',
+    'REGISTRAR_ATENCION_CAMPANA_CRED',
+    'REGISTRAR_TALLER_REPOSTERIA',
+    'Sesión de capacitación',
+  ];
+  for (const accion of acciones) {
+    const r = resolverEvento(accion);
+    assert.equal(r.conocido, true, `${accion} sigue sin clasificar`);
+    assert.notEqual(r.severidad, 'sin_clasificar', `${accion} sigue sin severidad`);
+  }
+});
+
+test('los eventos educativos, BTF y JAC dejan de estar sin clasificar', () => {
+  const acciones = [
+    'REGISTRAR_ACCION_SOCIOEDUCATIVA',
+    'REGISTRAR_MONITOREO_SEDE',
+    'REGISTRAR_SEGUIMIENTO_USUARIO',
+    'REGISTRAR_TALLER_BTF',
+    'REGISTRAR_ENCUENTRO_JAC',
+  ];
+  for (const accion of acciones) {
+    const r = resolverEvento(accion);
+    assert.equal(r.conocido, true, `${accion} sigue sin clasificar`);
+    assert.notEqual(r.severidad, 'sin_clasificar', `${accion} sigue sin severidad`);
+  }
+
+  const btf = resolverEvento('REGISTRAR_TALLER_BTF');
+  assert.equal(btf.modulo, 'Servicio Social Pastoral (ASP)');
+  const educativa = resolverEvento('REGISTRAR_ACCION_SOCIOEDUCATIVA');
+  assert.equal(educativa.modulo, 'Servicio de Acompañamiento Educativo');
+});
+
+test('la baja de usuario legacy entra por el catálogo', () => {
+  const r = resolverEvento('Baja de Usuario');
+  assert.equal(r.codigo, 'usuarios.baja');
+  assert.equal(r.conocido, true);
+  assert.equal(r.severidad, 'relevante');
+});
+
+test('las exportaciones tienen su propio evento y módulo', () => {
+  const casos = [
+    ['Exportación de padrón', 'usuarios.exportacion', 'Padrón de Usuarios'],
+    ['Exportación de salud', 'salud.exportacion', 'Servicio Alimentario y Nutricional'],
+    ['Exportación de casos sociales', 'social.exportacion', 'Servicio Social Pastoral (ASP)'],
+    ['Exportación de bitácora', 'auditoria.exportacion', 'General'],
+  ];
+  for (const [texto, codigo, modulo] of casos) {
+    const r = resolverEvento(texto);
+    assert.equal(r.codigo, codigo, texto);
+    assert.equal(r.modulo, modulo, texto);
+    assert.equal(r.severidad, 'relevante', texto);
+  }
+});
+
 test('un diff sin cambios reales se descarta entero', () => {
   assert.equal(normalizarCambios([
     { campo: 'sedes', antes: '', despues: '' },
