@@ -38,3 +38,10 @@ test('el historial nombra cada versión en su botón Abrir', () => {
   const vista = leer('src/scripts/views/EvaluacionView.js');
   assert.match(vista, /aria-label="\$\{attr\(`Abrir la versión/);
 });
+
+test('guardar rechaza montos o cantidades negativas', () => {
+  const vista = leer('src/scripts/views/EvaluacionView.js');
+  assert.match(vista, /_validarNumeros\(\)/);
+  assert.match(vista, /numero < 0/);
+  assert.match(vista, /Montos y cantidades deben ser cero o mayores/);
+});

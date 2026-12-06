@@ -954,7 +954,7 @@ export const EvaluacionView = {
       setPath(this.datos, path, el.value);
     }
     if (path === 'vivienda.equipos') this._sugerirEquipamiento();
-    if (path.endsWith('.telefono')) {
+    if (path.endsWith('.telefono') || el.type === 'number') {
       el.classList.remove('is-invalid');
       el.removeAttribute('aria-invalid');
     }
@@ -1139,10 +1139,50 @@ export const EvaluacionView = {
     return false;
   },
 
+  /**
+   * Montos y cantidades no pueden ser negativos. Recorre las secciones fuera
+   * de pantalla para encontrar el primer campo inválido, abre su paso y lo
+   * marca igual que el teléfono.
+   */
+  _validarNumeros() {
+    const plantilla = document.createElement('div');
+    let invalido = null;
+    SECCIONES.some((seccion, indice) => {
+      plantilla.innerHTML = seccion.html(this.datos);
+      const campos = [...plantilla.querySelectorAll('input[type="number"][data-path]')];
+      const encontrado = campos.find((el) => {
+        const valor = getPath(this.datos, el.dataset.path);
+        if (valor === '' || valor == null) return false;
+        const numero = Number(valor);
+        return !Number.isFinite(numero) || numero < 0;
+      });
+      if (encontrado) {
+        invalido = { path: encontrado.dataset.path, paso: indice };
+        return true;
+      }
+      return false;
+    });
+    if (!invalido) return true;
+
+    this.paso = invalido.paso;
+    this.render();
+    const input = document.querySelector(`#evalStepBody [data-path="${CSS.escape(invalido.path)}"]`);
+    if (input) {
+      input.classList.add('is-invalid');
+      input.setAttribute('aria-invalid', 'true');
+      input.focus({ preventScroll: false });
+    }
+    this._feedback('Montos y cantidades deben ser cero o mayores.', 'error');
+    return false;
+  },
+
   async guardar() {
     if (!this.persona || this.soloLectura) return false;
 
     if (!this._validarTelefonos()) {
+      return false;
+    }
+    if (!this._validarNumeros()) {
       return false;
     }
 
