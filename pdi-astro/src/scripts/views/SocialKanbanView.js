@@ -600,18 +600,34 @@ export const SocialKanbanView = {
           </div>
         `;
       } else if (c.etapa === "canalizado") {
+        // El informe es la puerta del cierre: primero se redacta y después se
+        // habilita "Cerrar caso". El controlador ya rechaza el cierre sin
+        // informe; la tarjeta no debe ofrecer un botón que va a fallar.
+        const tieneInforme = Boolean(c.informeSocial);
+        const accionInforme = attrsDe(`event.stopPropagation(); window.PDI?.SocialKanbanView?.abrirInformeDeCaso('${escaparEnManejador(claveCaso(c))}')`);
+        const accionCerrar = tieneInforme
+          ? attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado'))`)
+          : 'disabled title="Primero redacta el informe de cierre"';
         actionsHtml = `
-          <div class="kanban-actions-row">
-            <button type="button" class="btn btn--secondary btn--sm flex-1" title="Regresar a En Evaluación"
-              ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion'))`)}>
-              ${iconHtml("accion.volver", { size: null })}
-              <span>Regresar</span>
+          <div class="kanban-actions-col">
+            <button type="button" class="btn ${tieneInforme ? "btn--secondary" : "btn--primary"} btn--sm btn--full"
+              ${accionInforme}>
+              ${iconHtml("archivo.documento", { size: 13 })}
+              <span>${tieneInforme ? "Ver informe de cierre" : "Redactar informe de cierre"}</span>
             </button>
-            <button type="button" class="btn btn--primary btn--sm flex-1"
-              ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'cerrado'))`)}>
-              ${iconHtml("accion.confirmar", { size: null })}
-              <span>Cerrar caso</span>
-            </button>
+            <div class="kanban-actions-row kanban-actions-row--plain">
+              <button type="button" class="btn btn--secondary btn--sm flex-1" title="Regresar a En Evaluación"
+                ${attrsDe(`event.stopPropagation(); window.PDI?.SocialController ? window.PDI.SocialController.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion') : (window.app?.socialController?.moverCaso('${escaparEnManejador(claveCaso(c))}', 'evaluacion'))`)}>
+                ${iconHtml("accion.volver", { size: null })}
+                <span>Regresar</span>
+              </button>
+              <button type="button" class="btn ${tieneInforme ? "btn--primary" : "btn--secondary"} btn--sm flex-1"
+                ${accionCerrar}>
+                ${iconHtml("accion.confirmar", { size: null })}
+                <span>Cerrar caso</span>
+              </button>
+            </div>
+            ${tieneInforme ? "" : '<p class="kanban-card-locked-hint">El cierre se habilita al guardar el informe.</p>'}
           </div>
         `;
       } else if (c.etapa === "cerrado") {
@@ -995,6 +1011,7 @@ export const SocialKanbanView = {
     // Dynamic actions in modal footer
     const dynamicBox = document.getElementById("modalCasoDynamicActions");
     const tieneSolicitud = !!(caso.solicitudCambio && caso.solicitudCambio.estado === "pendiente");
+    const tieneEvaluacion = Boolean(caso.evaluacion?.id || caso.evaluacion?.puntajeTotal != null);
 
     // Sección de Autorización de Coordinación en Detalle
     const secAut = document.getElementById("modalCasoSeccionAutorizacion");
@@ -1136,6 +1153,10 @@ export const SocialKanbanView = {
         `;
       } else if (caso.etapa === "canalizado") {
         dynamicBox.innerHTML = `
+          ${tieneEvaluacion ? `<button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
+            ${iconHtml("accion.ver", { size: 15 })}
+            <span>Ver evaluación</span>
+          </button>` : ""}
           <button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.moverCasoFromModal('evaluacion')`)}>
             ${iconHtml("accion.volver", { size: 15 })}
             <span>Regresar a Evaluación</span>
@@ -1147,6 +1168,10 @@ export const SocialKanbanView = {
         `;
       } else if (caso.etapa === "cerrado") {
         dynamicBox.innerHTML = `
+          ${tieneEvaluacion ? `<button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirEvaluacionDeCaso('${escaparEnManejador(claveCaso(caso))}')`)}>
+            ${iconHtml("accion.ver", { size: 15 })}
+            <span>Ver evaluación</span>
+          </button>` : ""}
           ${caso.informeSocial ? `<button type="button" class="btn btn--secondary" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>
             ${iconHtml("archivo.documento", { size: 15 })}
             <span>Ver informe de cierre</span>
@@ -1444,6 +1469,15 @@ export const SocialKanbanView = {
     this.abrirEvaluacionCaso();
   },
 
+  /** Abre el informe de cierre del caso indicado, sin depender del drawer. */
+  abrirInformeDeCaso(casoId) {
+    const caso = (CasoSocialModel.getAll?.() || [])
+      .find((c) => String(c._casoId) === String(casoId) || String(c.id) === String(casoId));
+    if (!caso) return;
+    this._activeCaso = caso;
+    return this.abrirInformeSocial();
+  },
+
   /** Solicita a Coordinación el inicio de la evaluación del caso. */
   solicitarEvaluacion(casoId) {
     window.PDI?.SocialController?.moverCaso?.(casoId, 'evaluacion');
@@ -1453,18 +1487,14 @@ export const SocialKanbanView = {
   abrirEvaluacionCaso() {
     if (!this._activeCaso) return;
     const caso = this._activeCaso;
-    if (caso.etapa === 'cerrado') {
+    // En Evaluación se abre para trabajar el instrumento. En Canalizado o
+    // Cerrado solo se permite consultar una evaluación ya aprobada; sin ella,
+    // no hay nada que mostrar y el aviso lo explica.
+    const tieneEvaluacion = Boolean(caso.evaluacion?.id || caso.evaluacion?.puntajeTotal != null);
+    if (caso.etapa !== 'evaluacion' && !tieneEvaluacion) {
       window.PDI?.ToastView?.show?.(
-        'Caso cerrado',
-        'Reabre el caso antes de crear una nueva evaluación.',
-        'warning',
-      );
-      return;
-    }
-    if (caso.etapa !== 'evaluacion') {
-      window.PDI?.ToastView?.show?.(
-        'Sin autorización',
-        'Solicita el inicio de la evaluación desde el tablero. Coordinación debe aprobarlo.',
+        'Sin evaluación',
+        'Este caso aún no tiene una evaluación socioeconómica aprobada.',
         'warning',
       );
       return;
