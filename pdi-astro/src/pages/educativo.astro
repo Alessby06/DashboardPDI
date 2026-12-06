@@ -617,12 +617,15 @@ const OPCIONES_ORDEN_CASITAS = [
 
               <form id="formSeguimientoIndividual" class="educativo-form-grid" novalidate>
                 <div class="form-row form-row-2">
-                  <div class="form-group">
-                    <label for="segBeneficiarioSelect" class="form-label">Usuario / Alumno de Casita del Saber <span class="req">*</span></label>
-                    <select id="segBeneficiarioSelect" class="form-control" required>
-                      <option value="">Cargando usuarios...</option>
-                    </select>
-                  </div>
+                  <PickerField
+                    id="segBeneficiarioSelect"
+                    label="Usuario / Alumno de Casita del Saber"
+                    placeholder="Selecciona un usuario..."
+                    title="Usuario / Alumno de Casita del Saber"
+                    subtitle="Elige a la persona del padrón que recibió el seguimiento."
+                    searchPlaceholder="Buscar por nombre, código o DNI..."
+                    required
+                  />
                   <div class="form-group">
                     <label for="segFecha" class="form-label">Fecha de Intervención <span class="req">*</span></label>
                     <input type="date" id="segFecha" class="form-control" required />

@@ -38,12 +38,12 @@ test('Salud usa el drawer único para sus selectores', () => {
   const salud = leer('src/pages/salud.astro');
   assert.match(salud, /import PickerField from/);
   assert.match(salud, /selection-drawer\.css/);
-  for (const id of ['capVolAsistentes', 'capVolTematicas', 'capVolLugaresParticipantes', 'sesFamTematicas', 'camSalIntervenciones']) {
+  for (const id of ['capVolAsistentes', 'capVolTematicas', 'capVolLugaresParticipantes', 'sesFamTematicas']) {
     const bloque = bloqueComponente(salud, id);
     assert.ok(bloque, `falta ${id}`);
     assert.match(bloque, /multiple/, `${id} debe ser multiple`);
   }
-  for (const id of ['monRepFacilitadora', 'sesFamFacilitadora', 'repMaestra']) {
+  for (const id of ['monRepFacilitadora', 'sesFamFacilitadora', 'repMaestra', 'camSalBeneficiarioSelect']) {
     const bloque = bloqueComponente(salud, id);
     assert.ok(bloque, `falta ${id}`);
     assert.doesNotMatch(bloque, /multiple/, `${id} debe ser simple`);
@@ -52,24 +52,26 @@ test('Salud usa el drawer único para sus selectores', () => {
   assert.doesNotMatch(salud, /name="chkCapAsistente"/);
   assert.doesNotMatch(salud, /name="chkCapTematica"/);
   assert.doesNotMatch(salud, /name="chkSesTematica"/);
-  assert.doesNotMatch(salud, /name="chkCamIntervencion"/);
+  assert.match(salud, /name="chkCamIntervencion"/);
   assert.doesNotMatch(salud, /datalistMaestrasRep/);
+  assert.doesNotMatch(salud, /datalistComitesRep/);
 
   const vista = leer('src/scripts/views/AccionesNutricionalesView.js');
   assert.match(vista, /SelectionDrawer\.js/);
   assert.match(vista, /porId\('capVolAsistentes'\)\?\.selectedOptions/);
   assert.match(vista, /porId\('capVolTematicas'\)\?\.selectedOptions/);
   assert.match(vista, /porId\('sesFamTematicas'\)\?\.selectedOptions/);
-  assert.match(vista, /porId\('camSalIntervenciones'\)\?\.selectedOptions/);
+  assert.match(vista, /input\[name="chkCamIntervencion"\]:checked/);
   assert.match(vista, /poblarFacilitadores\('monRepFacilitadora'/);
   assert.match(vista, /poblarFacilitadores\('sesFamFacilitadora'/);
+  assert.match(vista, /SelectionDrawer\?\.refresh\?\.\(select\)/);
 });
 
 test('Educativo usa el drawer único para personas y acciones', () => {
   const edu = leer('src/pages/educativo.astro');
   assert.match(edu, /import PickerField from/);
   assert.match(edu, /selection-drawer\.css/);
-  for (const id of ['aseFacilitadora', 'segFacilitadora', 'bibMediadora']) {
+  for (const id of ['aseFacilitadora', 'segFacilitadora', 'bibMediadora', 'segBeneficiarioSelect']) {
     const bloque = bloqueComponente(edu, id);
     assert.ok(bloque, `falta ${id}`);
     assert.doesNotMatch(bloque, /multiple/, `${id} debe ser simple`);
@@ -134,6 +136,26 @@ test('BTF y JAC comparten el disparador del drawer', () => {
   assert.match(bloque, /font-size: 13px/);
   assert.match(bloque, /border-radius: var\(--radius-md\)/);
   assert.match(bloque, /background: var\(--surface-2\)/);
+});
+
+test('los campos de entidades externas se escriben a mano', () => {
+  const salud = leer('src/pages/salud.astro');
+  const btf = leer('src/components/TalleresBtfPanel.astro');
+  assert.doesNotMatch(salud, /datalistComitesRep/);
+  assert.doesNotMatch(btf, /datalistAliadosBtf/);
+
+  const reposteria = leer('src/scripts/views/TalleresReposteriaView.js');
+  const btfVista = leer('src/scripts/views/TalleresBtfView.js');
+  assert.doesNotMatch(reposteria, /poblarAliados|datalistComitesRep/);
+  assert.doesNotMatch(btfVista, /poblarAliados|datalistAliadosBtf/);
+});
+
+test('las etiquetas span de formulario usan el tamaño de la mayoría', () => {
+  const css = leer('src/styles/components.css');
+  const bloque = css.slice(css.indexOf('.form-label {'), css.indexOf('}', css.indexOf('.form-label {')) + 1);
+  assert.match(bloque, /font-size: 12.5px/);
+  assert.match(bloque, /font-weight: 700/);
+  assert.match(bloque, /color: var\(--text-muted\)/);
 });
 
 test('los pickers del drawer siguen el tamaño del select', () => {

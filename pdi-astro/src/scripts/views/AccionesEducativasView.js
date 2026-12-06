@@ -589,6 +589,7 @@ export const AccionesEducativasView = {
       opt.textContent = `${b.apellidos}, ${b.nombres} (${b.codigo || b.dni || 'Sin código'}) - Sede: ${b.sede || 'Sin sede'}`;
       select.appendChild(opt);
     });
+    window.PDI?.SelectionDrawer?.refresh?.(select);
   },
 
   // --- RENDERIZADO DE TABLAS ---

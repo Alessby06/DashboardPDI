@@ -172,7 +172,6 @@ export const TalleresBtfView = {
         }
       });
     }
-    this.poblarAliados();
     this.poblarResponsables();
     this.poblarCiclos();
     this.poblarCasos();
@@ -723,28 +722,6 @@ export const TalleresBtfView = {
     this.renderPickerApoyos(porId('buscarPickerBtf')?.value || '');
   },
 
-  poblarAliados() {
-    const datalist = porId('datalistAliadosBtf');
-    if (!datalist) return;
-    const permitidas = this.sedesPermitidas();
-    const aliados = obtenerAliadosBtf()
-      .filter((a) => !permitidas || permitidas.has(String(a.sedeInstitucion || a.distrito || '')));
-    const vistos = new Set();
-    const opciones = [];
-
-    aliados.forEach(a => {
-      const nombre = `${a.nombres || ''} ${a.apellidos || ''}`.trim();
-      const sede = a.sedeInstitucion || a.distrito || '';
-      const etiqueta = sede ? `${sede} — ${nombre}` : nombre;
-      if (etiqueta && !vistos.has(etiqueta.toLowerCase())) {
-        vistos.add(etiqueta.toLowerCase());
-        opciones.push(`<option value="${escapar(etiqueta)}">${escapar(a.tipoColaborador || 'Aliado BTF')} · ${escapar(a.distrito || '')}</option>`);
-      }
-    });
-
-    datalist.innerHTML = opciones.join('');
-  },
-
   enlazarFormulario() {
     const form = porId('formTallerBtf');
     if (!form || form.dataset.bound === 'true') return;
@@ -835,7 +812,6 @@ export const TalleresBtfView = {
   },
 
   render() {
-    this.poblarAliados();
     const permitidas = this.sedesPermitidas();
     const lista = TallerBtfModel.getAll()
       .filter((t) => !permitidas || permitidas.has(String(t.sede || '')));

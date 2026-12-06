@@ -608,9 +608,10 @@ export const AccionesNutricionalesView = {
       const opt = selectUser.options[selectUser.selectedIndex];
       const benefNombre = opt ? opt.text : 'Usuario';
 
-      const intervenciones = [...(porId('camSalIntervenciones')?.selectedOptions || [])]
-        .filter((opcion) => opcion.value)
-        .map((opcion) => opcion.value);
+      const intervenciones = [];
+      document.querySelectorAll('input[name="chkCamIntervencion"]:checked').forEach((chk) => {
+        intervenciones.push(chk.value);
+      });
 
       const fecha = porId('camSalFecha')?.value || hoyISO();
       const sede = porId('camSalSede')?.value || 'Central';
@@ -685,6 +686,7 @@ export const AccionesNutricionalesView = {
       opt.textContent = `${b.apellidos}, ${b.nombres} (${b.codigo || b.dni || 'Sin código'}) - Sede: ${b.sede || 'Sin sede'}`;
       select.appendChild(opt);
     });
+    window.PDI?.SelectionDrawer?.refresh?.(select);
   },
 
   // --- RENDERIZADO DE TABLAS HISTÓRICAS ---

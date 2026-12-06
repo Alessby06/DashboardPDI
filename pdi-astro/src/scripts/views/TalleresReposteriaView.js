@@ -3,7 +3,6 @@
 // ===========================================================================
 import { TallerReposteriaModel } from '../models/TallerReposteriaModel.js';
 import { VoluntarioModel } from '../models/VoluntarioModel.js';
-import { ColaboradorModel } from '../models/ColaboradorModel.js';
 import { ToastView } from './ToastView.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
@@ -31,39 +30,11 @@ function usuarioActivo() {
 export const TalleresReposteriaView = {
   init() {
     this.enlazarFormulario();
-    this.poblarDatalists();
+    this.poblarMaestras();
     this.render();
   },
 
-  poblarDatalists() {
-    const dlComites = porId('datalistComitesRep');
-    if (dlComites) {
-      try {
-        const colabs = typeof ColaboradorModel?.getAll === 'function' ? ColaboradorModel.getAll() : [];
-        const vistos = new Set();
-        const opts = [];
-        colabs.forEach(c => {
-          if (c.estado && c.estado !== 'Activo') return;
-          const est = Array.isArray(c.estrategias) ? c.estrategias : [];
-          const tieneRep = est.some(e => {
-            const low = String(e || '').toLowerCase();
-            return low.includes('reposter') || low.includes('desayuno');
-          });
-          if (!tieneRep) return;
-          const nom = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
-          const sede = c.sedeInstitucion || c.distrito || '';
-          const val = sede ? `${sede} — ${nom}` : nom;
-          if (val && !vistos.has(val.toLowerCase())) {
-            vistos.add(val.toLowerCase());
-            opts.push(`<option value="${escapar(val)}">${escapar(c.tipoColaborador || 'Aliado')} · ${escapar(c.distrito || '')}</option>`);
-          }
-        });
-        dlComites.innerHTML = opts.join('');
-      } catch {
-        // Sin colaboradores cargados
-      }
-    }
-
+  poblarMaestras() {
     const selectMaestras = porId('repMaestra');
     if (selectMaestras) {
       try {
@@ -157,7 +128,7 @@ export const TalleresReposteriaView = {
   },
 
   render() {
-    this.poblarDatalists();
+    this.poblarMaestras();
     const lista = TallerReposteriaModel.getAll();
     const resumen = TallerReposteriaModel.resumenPorDistrito();
 
