@@ -13,28 +13,17 @@
   margin: 0 auto;
 }
 
-/* Selector de caso: la evaluación vive dentro del caso social, no suelta. */
-.eval-case-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-}
-
+/* Selector de caso integrado en el encabezado: la evaluación vive dentro del
+   caso social, no en una barra aparte. */
 .eval-case-picker {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .eval-case-picker label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -43,8 +32,8 @@
 }
 
 .eval-case-picker select {
-  min-width: min(360px, 60vw);
-  max-width: 520px;
+  min-width: 220px;
+  max-width: 340px;
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border-subtle);
@@ -55,12 +44,6 @@
   font-size: 12.5px;
 }
 
-.eval-case-status {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
 /* Sin caso no se muestra el formulario vacío: primero se elige el caso. */
 #view-evaluacion[data-sin-evaluacion="true"] .eval-layout,
 #view-evaluacion[data-sin-evaluacion="true"] .eval-banner {
@@ -68,15 +51,8 @@
 }
 
 @media (max-width: 640px) {
-  .eval-case-bar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .eval-case-picker {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 4px;
+    width: 100%;
   }
 
   .eval-case-picker select {
@@ -143,7 +119,8 @@
 .eval-head-tools {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px 14px;
   margin-top: 6px;
 }
 

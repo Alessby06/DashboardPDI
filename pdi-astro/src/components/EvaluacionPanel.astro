@@ -6,21 +6,18 @@ import Icon from './Icon.astro';
      caso ASP, no una sección de Expediente. -->
 <div class="social-subview-panel" id="viewSocialEvaluacion" aria-label="Evaluación socioeconómica">
   <div class="eval-shell">
-    <div class="eval-case-bar">
-      <div class="eval-case-picker">
-        <label for="evalCasoSelect">Caso social</label>
-        <select id="evalCasoSelect" aria-label="Caso social a evaluar"></select>
-      </div>
-      <p class="eval-case-status" id="evalCaseStatus" role="status">Cargando casos…</p>
-    </div>
-
     <div id="view-evaluacion" data-sin-evaluacion="true">
+      <p id="evalCaseStatus" class="pdi-sr-only" role="status">Cargando casos…</p>
       <header class="eval-head">
         <div class="eval-head-main">
           <span class="eval-eyebrow">Área Social Pastoral</span>
           <h1 id="evalUsuario">Evaluación socioeconómica</h1>
           <p id="evalMeta">Selecciona un caso social para comenzar.</p>
           <div class="eval-head-tools">
+            <div class="eval-case-picker eval-case-picker--inline">
+              <label for="evalCasoSelect">Caso</label>
+              <select id="evalCasoSelect" aria-label="Caso social a evaluar"></select>
+            </div>
             <button type="button" class="eval-back" id="evalVolver">← Volver al tablero</button>
             <button type="button" class="btn btn--ghost eval-print-btn" id="evalImprimir">Imprimir evaluación</button>
           </div>
