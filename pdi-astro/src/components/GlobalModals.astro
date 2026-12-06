@@ -1092,20 +1092,19 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
        MODAL: HISTORIAL DE TAMIZAJES DE HEMOGLOBINA (SALUD CRED)
        La vista las llena: SaludCredView.openHistorialTamizaje(id).
        ========================================== -->
-  <div class="modal-backdrop drawer" id="modalHistorialTamizaje" inert aria-hidden="true">
-    <div class="modal-box drawer-box drawer-read" style="display: flex; flex-direction: column; overflow: hidden;">
+  <div class="modal-backdrop drawer" id="modalHistorialTamizaje" role="dialog" aria-modal="true" aria-labelledby="histTamKicker histTamUsuarioNombre" aria-describedby="histTamMeta" inert aria-hidden="true">
+    <div class="modal-box drawer-box drawer-read" tabindex="-1" style="display: flex; flex-direction: column; overflow: hidden;">
       <div class="sheet-grab" aria-hidden="true"><span class="sheet-pill"></span></div>
       <div class="modal-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="hist-head">
           <div class="drawer-head-icon">
             <Icon name="estado.racha" size={20} />
           </div>
           <div>
-            <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main);"
-              id="histTamUsuarioNombre">Nombre del Usuario</h3>
-            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">
-              Código: <strong id="histTamUsuarioCodigo"
-                style="font-family: var(--mono-font); color: var(--text-brand);">PDI-2026-000</strong>
+            <p class="hist-kicker" id="histTamKicker">Historial de tamizajes</p>
+            <h2 class="hist-title" id="histTamUsuarioNombre">Nombre del Usuario</h2>
+            <p class="hist-meta" id="histTamMeta">
+              Código: <strong id="histTamUsuarioCodigo">PDI-2026-000</strong>
               &bull; Sede: <span id="histTamUsuarioSede">No disponible</span>
             </p>
           </div>
@@ -1117,85 +1116,81 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         </button>
       </div>
 
-      <div class="modal-body" style="padding: 12px 20px 18px; display: flex; flex-direction: column;">
-        <div
-          style="font-size: 11.5px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); letter-spacing: 0.5px; margin: 6px 0 8px;">
-          Dosajes de Hemoglobina (semáforo MINSA) &bull; la más reciente primero
-        </div>
-        <div id="histTamListado" style="display: flex; flex-direction: column;">
-          <!-- Inyectado por SaludCredView._renderTamizajes -->
+      <div class="modal-body hist-body">
+        <div class="hist-step hist-step--history" id="histTamHistorial">
+          <p class="hist-section" id="histTamSeccion">
+            Dosajes de hemoglobina &bull; el más reciente primero
+          </p>
+          <div id="histTamListado" class="hist-list" role="list" aria-label="Dosajes de hemoglobina">
+            <!-- Inyectado por SaludCredView._renderTamizajes -->
+          </div>
         </div>
 
-        <!-- Formulario: Registrar nueva prueba (append-only, Fase 2) -->
-        <div id="formNuevaPrueba" style="display: none; border-top: 1px solid var(--border-subtle); margin-top: 12px; padding-top: 14px; flex-direction: column; gap: 12px;">
-          <div style="font-size: 11.5px; text-transform: uppercase; font-weight: 700; color: var(--text-brand); letter-spacing: 0.5px;">
-            Registrar nuevo dosaje &bull; se anexa, no se edita nada previo
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group" style="margin: 0;">
+        <div id="formNuevaPrueba" class="hist-step hist-step--form">
+          <p class="hist-form-title">Nuevo dosaje</p>
+          <p class="hist-form-note">Se suma al historial; no modifica los dosajes anteriores.</p>
+          <div class="hist-form-grid">
+            <div class="form-group hist-field">
               <label for="nuevaPruebaFecha">Fecha del dosaje <span class="req">*</span></label>
-              <input type="date" class="form-control" id="nuevaPruebaFecha" />
-              <small class="form-help">No puede ser futura ni repetir un día ya registrado.</small>
+              <input type="date" class="form-control" id="nuevaPruebaFecha"
+                aria-required="true" aria-describedby="histFechaHelp" />
+              <small class="form-help" id="histFechaHelp">No puede ser futura ni repetir un día ya registrado.</small>
             </div>
-            <div class="form-group" style="margin: 0;">
+            <div class="form-group hist-field">
               <label for="nuevaPruebaHb">Hemoglobina (g/dL) <span class="req">*</span></label>
               <input type="number" step="0.1" min="3" max="20" inputmode="decimal" class="form-control" id="nuevaPruebaHb"
-                placeholder="Ej. 10.4"
+                placeholder="Ej. 10.4" aria-required="true" aria-describedby="histHbHelp"
                 data-pdi-on="input" data-pdi-h="h031" />
-              <small class="form-help">Valor válido: de 3.0 a 20.0 g/dL.</small>
+              <small class="form-help" id="histHbHelp">Valor válido: de 3.0 a 20.0 g/dL.</small>
             </div>
-            <div class="form-group" style="margin: 0;">
+            <div class="form-group hist-field">
               <label for="nuevaPruebaPeso">Peso (kg) &mdash; opcional</label>
               <input type="number" step="0.1" min="0.1" max="60" inputmode="decimal" class="form-control" id="nuevaPruebaPeso"
-                placeholder="Ej. 14.2" />
-              <small class="form-help">Opcional · valor válido de 0.1 a 60 kg.</small>
+                placeholder="Ej. 14.2" aria-describedby="histPesoHelp" />
+              <small class="form-help" id="histPesoHelp">Opcional · valor válido de 0.1 a 60 kg.</small>
             </div>
-            <div class="form-group" style="margin: 0;">
+            <div class="form-group hist-field">
               <label for="nuevaPruebaTalla">Talla (cm) &mdash; opcional</label>
               <input type="number" step="0.5" min="0.1" max="180" inputmode="decimal" class="form-control" id="nuevaPruebaTalla"
-                placeholder="Ej. 94.5" />
-              <small class="form-help">Opcional · valor válido de 0.1 a 180 cm.</small>
+                placeholder="Ej. 94.5" aria-describedby="histTallaHelp" />
+              <small class="form-help" id="histTallaHelp">Opcional · valor válido de 0.1 a 180 cm.</small>
             </div>
           </div>
-          <div style="background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px;">
-            <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-dim); margin-bottom: 4px;">
-              Diagnóstico MINSA en vivo:
-            </div>
-            <div id="nuevaPruebaPreviewDiagnostico" style="font-size: 14px; font-weight: 800; color: var(--text-muted);">No disponible</div>
-            <div id="nuevaPruebaPreviewAccion" style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">
-              Ingrese el valor de Hb para calcular la clasificación y la acción sugerida.
-            </div>
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn-action btn-secondary"
-              data-pdi-on="click" data-pdi-h="h032">Cancelar</button>
-            <button type="button" class="btn-action primary"
-              data-pdi-on="click" data-pdi-h="h033">
-              <Icon name="accion.agregar" size={15} />
-              Registrar dosaje
-            </button>
+          <div class="hist-preview" id="histTamPreview" role="status" aria-live="polite" aria-atomic="true">
+            <p class="hist-preview-label">Diagnóstico MINSA en vivo</p>
+            <p id="nuevaPruebaPreviewDiagnostico" class="hist-preview-diag">Completa la Hb para ver el diagnóstico.</p>
+            <p id="nuevaPruebaPreviewAccion" class="hist-preview-accion">
+              Ingresa el valor de hemoglobina para calcular la clasificación y la acción sugerida.
+            </p>
           </div>
         </div>
       </div>
 
-      <div class="modal-footer"
-        style="padding: 14px 20px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface-1);">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <button type="button" class="btn-action primary"
-            data-pdi-on="click" data-pdi-h="h034">
-            <Icon name="accion.agregar" size={15} />
-            Añadir prueba
-          </button>
+      <div class="modal-footer hist-footer">
+        <div class="hist-footer-step hist-footer-step--history">
           <button type="button" class="btn btn--secondary btn--sm export-btn"
             id="btnExportHistorialTamizaje" data-export="salud-historial"
             data-pdi-on="click" data-pdi-h="h035">
             <Icon name="accion.descargar" size={16} />
             <span>Exportar CSV</span>
           </button>
+          <button type="button" class="btn-action primary" id="btnHistNuevoDosaje"
+            data-pdi-on="click" data-pdi-h="h034">
+            <Icon name="accion.agregar" size={15} />
+            <span>Registrar dosaje</span>
+          </button>
         </div>
-        <button type="button" class="btn-action btn-secondary"
-          data-pdi-on="click" data-pdi-h="h030">Cerrar</button>
+        <div class="hist-footer-step hist-footer-step--form">
+          <button type="button" class="btn-action btn-secondary" id="btnHistVolverDosaje"
+            data-pdi-on="click" data-pdi-h="h032">Volver</button>
+          <button type="button" class="btn-action primary" id="btnHistGuardarDosaje"
+            data-pdi-on="click" data-pdi-h="h033">
+            <Icon name="accion.agregar" size={15} />
+            <span id="btnHistGuardarLabel">Guardar dosaje</span>
+          </button>
+        </div>
       </div>
+      <p id="histTamEstado" class="hist-sr-only" role="status" aria-live="polite"></p>
     </div>
   </div>
 

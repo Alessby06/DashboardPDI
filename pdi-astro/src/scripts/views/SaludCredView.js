@@ -48,6 +48,12 @@ export const SaludCredView = {
   _sortKey: "apellido",
   _sortDir: "asc",
 
+  _formularioIniciado: false,
+  _formKeydownListo: false,
+  _historialEscapeListo: false,
+  _fondoHistorial: null,
+  _historialNavListo: false,
+
   _filtros: null,
   _filtrosLeidos: false,
 
@@ -729,13 +735,13 @@ export const SaludCredView = {
       tbody.innerHTML = pageItems.map(b => {
         const tams = Array.isArray(b.tamizajes) ? b.tamizajes : [];
         const nTamizajes = tams.length;
-        const fechaUltima = tams[0]?.fecha ? new Date(tams[0].fecha) : null;
+        const fechaUltima = tams[0]?.fecha ? this._fechaDeRegistro(tams[0].fecha) : null;
         const ultimaTxt = fechaUltima && !isNaN(fechaUltima.getTime())
           ? fechaUltima.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
           : "Sin tamizaje";
         const anemiaTxt = b.anemia || "Sin tamizaje";
         const dotClase = b.anemia === "Normal" ? "dot-green"
-          : b.anemia === "Leve" ? "dot-yellow"
+          : b.anemia === "Leve" ? "dot-peach"
           : (b.anemia === "Moderada" || b.anemia === "Severa") ? "dot-red"
           : "dot-gray";
 
@@ -795,13 +801,13 @@ export const SaludCredView = {
       pintarTarjetas(mobileContainer, pageItems.map(b => {
         const tams = Array.isArray(b.tamizajes) ? b.tamizajes : [];
         const nTamizajes = tams.length;
-        const fechaUltima = tams[0]?.fecha ? new Date(tams[0].fecha) : null;
+        const fechaUltima = tams[0]?.fecha ? this._fechaDeRegistro(tams[0].fecha) : null;
         const ultimaTxt = fechaUltima && !isNaN(fechaUltima.getTime())
           ? fechaUltima.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
           : "Sin tamizaje";
         const anemiaTxt = b.anemia || "Sin tamizaje";
         const dotClase = b.anemia === "Normal" ? "dot-green"
-          : b.anemia === "Leve" ? "dot-yellow"
+          : b.anemia === "Leve" ? "dot-peach"
           : (b.anemia === "Moderada" || b.anemia === "Severa") ? "dot-red"
           : "dot-gray";
 
@@ -851,11 +857,11 @@ export const SaludCredView = {
                   <span class="datacard-value">${nTamizajes} prueba${nTamizajes === 1 ? "" : "s"} · ${ultimaTxt}</span>
                 </div>
                 <div class="datacard-actions-footer">
-                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center; margin-bottom:6px;" ${attrsDe(`event.stopPropagation(); window.registrarDosaje ? window.registrarDosaje(${escaparEnManejador(b.id)}) : null`)}>
+                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center; margin-bottom:6px;" title="Registrar dosaje" aria-label="Registrar un dosaje de hemoglobina" ${attrsDe(`event.stopPropagation(); window.registrarDosaje ? window.registrarDosaje(${escaparEnManejador(b.id)}) : null`)}>
                     ${iconHtml("accion.agregar", { size: 15, style: "margin-right:6px;" })}
                     Registrar dosaje
                   </button>
-                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center; margin-bottom:6px;" ${attrsDe(`event.stopPropagation(); window.openHistorialTamizaje ? window.openHistorialTamizaje(${escaparEnManejador(b.id)}) : window.openExpediente(${escaparEnManejador(b.id)})`)}>
+                  <button type="button" class="btn-action primary" style="width:100%; justify-content:center; margin-bottom:6px;" title="Historial de tamizajes de hemoglobina" aria-label="Ver historial de tamizajes de hemoglobina" ${attrsDe(`event.stopPropagation(); window.openHistorialTamizaje ? window.openHistorialTamizaje(${escaparEnManejador(b.id)}) : window.openExpediente(${escaparEnManejador(b.id)})`)}>
                     ${iconHtml("accion.ver", { size: 15, style: "margin-right:6px;" })}
                     Historial de Tamizajes (Hb)
                   </button>
@@ -931,12 +937,47 @@ export const SaludCredView = {
       || (window.PDI?.BeneficiarioModel?.getById ? window.PDI.BeneficiarioModel.getById(num) : null);
     if (!b) return;
 
-    // Se guarda el disparador para devolverle el foco al cerrar.
-    this._focoHistorial = document.activeElement;
+    // Se guarda el disparador para devolverle el foco al cerrar. Si el clic
+    // no dejó el foco en la fila, se busca la acción del usuario en la tabla
+    // o en la tarjeta móvil.
+    this._focoHistorial = this._disparadorHistorial(num);
 
-    // Cada apertura arranca con el formulario recogido y el usuario fijado.
+    // Si se navega con el drawer abierto, no dejar el fondo inerte en la
+    // página siguiente.
+    if (!this._historialNavListo) {
+      this._historialNavListo = true;
+      document.addEventListener("astro:after-swap", () => {
+        const abierto = document.getElementById("modalHistorialTamizaje");
+        if (abierto) {
+          abierto.classList.remove("open", "is-form-step");
+          abierto.setAttribute("inert", "");
+          abierto.setAttribute("aria-hidden", "true");
+        }
+        this._inertarFondoHistorial(false);
+      });
+    }
+
+    // Escape en el paso de alta vuelve al historial sin cerrar el drawer ni
+    // perder el borrador; en el historial, SheetController cierra la hoja.
+    if (!this._historialEscapeListo) {
+      this._historialEscapeListo = true;
+      document.addEventListener("keydown", (evento) => {
+        if (evento.key !== "Escape" || evento.defaultPrevented) return;
+        const modal = document.getElementById("modalHistorialTamizaje");
+        if (!modal?.classList.contains("open") || !modal.classList.contains("is-form-step")) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        evento.stopImmediatePropagation();
+        this._ocultarFormularioNuevaPrueba();
+        document.getElementById("btnHistNuevoDosaje")?.focus({ preventScroll: true });
+      }, true);
+    }
+
+    // Cada apertura arranca en el historial y con un formulario limpio.
     this._pruebaUsuarioId = num;
+    this._formularioIniciado = false;
     this._ocultarFormularioNuevaPrueba();
+    this._setPasoHistorial("historial");
 
     const setTxt = (elId, val) => {
       const el = document.getElementById(elId);
@@ -954,6 +995,50 @@ export const SaludCredView = {
     modal.removeAttribute("inert");
     modal.removeAttribute("aria-hidden");
     modal.classList.add("open");
+    this._inertarFondoHistorial(true);
+    requestAnimationFrame(() => {
+      const caja = modal.querySelector(".modal-box");
+      if (caja) caja.focus({ preventScroll: true });
+    });
+  },
+
+  _disparadorHistorial(num) {
+    const activo = document.activeElement;
+    if (activo?.closest?.("tr[data-id], .mobile-card-item[data-id]")) return activo;
+    const fila = document.querySelector(`#tbodySaludCred tr[data-id="${num}"]`);
+    const tarjeta = document.getElementById(`mobile-salud-${num}`);
+    return fila?.querySelector('button[title="Historial de tamizajes de hemoglobina"]')
+      || tarjeta?.querySelector('button[title="Historial de tamizajes de hemoglobina"]')
+      || fila?.querySelector('button[title="Registrar dosaje"]')
+      || tarjeta?.querySelector('button[title="Registrar dosaje"]')
+      || activo;
+  },
+
+  /** Mantiene el foco y el lector dentro del drawer mientras está abierto. */
+  _inertarFondoHistorial(activo) {
+    const fondo = [
+      document.getElementById("mainContent"),
+      document.querySelector(".sidebar"),
+      document.querySelector(".topbar"),
+    ].filter(Boolean);
+    if (activo) {
+      this._fondoHistorial = fondo;
+      fondo.forEach((el) => el.setAttribute("inert", ""));
+      return;
+    }
+    (this._fondoHistorial || []).forEach((el) => {
+      if (el.isConnected) el.removeAttribute("inert");
+    });
+    this._fondoHistorial = null;
+  },
+
+  _setPasoHistorial(paso) {
+    const modal = document.getElementById("modalHistorialTamizaje");
+    if (!modal) return;
+    const esFormulario = paso === "formulario";
+    modal.classList.toggle("is-form-step", esFormulario);
+    const kicker = document.getElementById("histTamKicker");
+    if (kicker) kicker.textContent = esFormulario ? "Registrar dosaje" : "Historial de tamizajes";
   },
 
   /**
@@ -1062,6 +1147,28 @@ export const SaludCredView = {
     return qs ? `/expediente?${qs}` : "/expediente";
   },
 
+  /**
+   * Interpreta una fecha date-only (YYYY-MM-DD) como fecha local. `new Date`
+   * la lee como UTC y en Perú (UTC−5) el día se mostraba uno antes.
+   */
+  _fechaDeRegistro(fecha) {
+    if (!fecha) return null;
+    const texto = String(fecha).slice(0, 10);
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto);
+    if (partes) return new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]));
+    const d = new Date(fecha);
+    return isNaN(d.getTime()) ? null : d;
+  },
+
+  _fechaISOlocal(fecha) {
+    const d = this._fechaDeRegistro(fecha);
+    if (!d) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dia = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dia}`;
+  },
+
   /** Formatea peso y talla evitando concatenar "No disponible" con unidades. */
   _formatearAntropometria(peso, talla, vacio = "Sin registro") {
     if (peso == null && talla == null) return vacio;
@@ -1123,7 +1230,7 @@ export const SaludCredView = {
 
     const puntosSvg = puntos.map((t, i) => {
       const calc = AnemiaCalculator.calculate(vals[i]);
-      const fecha = t.fecha ? new Date(t.fecha) : null;
+      const fecha = this._fechaDeRegistro(t.fecha);
       const fechaTxt = fecha && !isNaN(fecha.getTime())
         ? fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "short" })
         : "sin fecha";
@@ -1167,54 +1274,61 @@ export const SaludCredView = {
 
     if (registros.length === 0) {
       return `
-        <div style="text-align:center; padding:30px 16px; color:var(--text-muted); font-size:12.5px;">
+        <div class="hist-empty">
           Sin tamizajes de hemoglobina registrados para este usuario.
         </div>`;
     }
 
     return this._sparklineHb(registros) + registros.map((t, idx) => {
       const calc = AnemiaCalculator.calculate(t.hb);
-      const fecha = t.fecha ? new Date(t.fecha) : null;
+      const fecha = this._fechaDeRegistro(t.fecha);
       const fechaTxt = fecha && !isNaN(fecha.getTime())
         ? fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
         : "Fecha no registrada";
-      const ptTxt = this._formatearAntropometria(t.peso, t.talla, "No registrados en la prueba");
-      const borde = idx < registros.length - 1 ? " border-bottom:1px solid var(--border-subtle);" : "";
+      const ptTxt = this._formatearAntropometria(t.peso, t.talla);
+      const color = calc.clase === "Leve" ? "var(--gt-orange)" : calc.color;
 
       return `
-        <div style="display:flex; align-items:flex-start; gap:12px; padding:12px 4px;${borde}">
-          <div style="width:10px; height:10px; border-radius:50%; margin-top:5px; flex-shrink:0; background:${calc.color};"></div>
-          <div style="flex:1; min-width:0;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="font-size:12.5px; font-weight:700; color:var(--text-main); font-family:var(--mono-font);">${escapar(t.hb)} g/dL</span>
-              <span class="status-word">${escapar(calc.label)}</span>
+        <div class="hist-row" role="listitem">
+          <span class="hist-row-dot" aria-hidden="true" style="background:${color};"></span>
+          <div class="hist-row-main">
+            <div class="hist-row-top">
+              <span class="hist-row-hb">${escapar(t.hb)} <span class="hist-row-unit">g/dL</span></span>
+              <span class="hist-row-state">${escapar(calc.label)}</span>
               ${idx === 0 ? `<span class="chip chip--blue">Última prueba</span>` : ""}
             </div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${escapar(fechaTxt)}</div>
-            <div style="font-size:11.5px; color:var(--text-dim); margin-top:3px;">
-              <span style="font-weight:600; color:var(--text-dim);">Acción sugerida:</span> ${escapar(calc.accion)}
+            <div class="hist-row-meta">${escapar(fechaTxt)}</div>
+            <div class="hist-row-action">
+              <strong>Acción sugerida:</strong> ${escapar(calc.accion)}
             </div>
             ${t._tamizajeId ? `
-              <div style="margin-top:6px;">
-                <button type="button"
-                  ${attrsDe(`window.abrirMotivoDesactivar ? window.abrirMotivoDesactivar(${idx}) : null`)}
-                  style="background:none; border:none; padding:0; color:var(--text-danger); font-size:11px; cursor:pointer; text-decoration:underline dotted;">
-                  Desactivar esta prueba
-                </button>
-              </div>
-              <div id="tamDesact_${idx}" style="display:none; margin-top:8px; gap:8px; flex-wrap:wrap; align-items:center; background:var(--surface-2); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:10px 12px;">
-                <input id="tamDesactMotivo_${idx}" type="text" class="form-control" maxlength="140"
-                  style="flex:1 1 180px; min-width:150px; margin:0; font-size:12px;"
+              <div id="tamDesact_${idx}" class="hist-desact" style="display:none;">
+                <p class="hist-desact-aviso">
+                  Vas a desactivar la prueba del <strong>${escapar(fechaTxt)}</strong> (${escapar(t.hb)} g/dL).
+                  No se borra: deja de contar en el historial y queda auditada.
+                </p>
+                <input id="tamDesactMotivo_${idx}" type="text" class="form-control hist-desact-input" maxlength="140"
                   placeholder="Motivo (obligatorio), p. ej. captura errónea"
-                  onkeydown="if (event.key === 'Enter' &amp;&amp; window.confirmarDesactivarPrueba) window.confirmarDesactivarPrueba(${idx});" />
-                <button type="button" class="btn-action primary" style="font-size:11.5px;"
-                  ${attrsDe(`window.confirmarDesactivarPrueba ? window.confirmarDesactivarPrueba(${idx}) : null`)}>Confirmar</button>
-                <button type="button" class="btn-action btn-secondary" style="font-size:11.5px;"
-                  ${attrsDe(`window.ocultarMotivoDesactivar ? window.ocultarMotivoDesactivar(${idx}) : null`)}>Cancelar</button>
+                  data-pdi-on="keydown"
+                  ${attrsDe(`window.PDI?.SaludCredView?.teclaDesactivar ? window.PDI.SaludCredView.teclaDesactivar(event, ${idx}) : null`)} />
+                <div class="hist-desact-actions">
+                  <button type="button" class="btn-action btn-secondary"
+                    ${attrsDe(`window.ocultarMotivoDesactivar ? window.ocultarMotivoDesactivar(${idx}) : null`)}>Cancelar</button>
+                  <button type="button" class="btn-action primary"
+                    ${attrsDe(`window.confirmarDesactivarPrueba ? window.confirmarDesactivarPrueba(${idx}) : null`)}>Confirmar</button>
+                </div>
               </div>` : ""}
           </div>
-          <div style="flex-shrink:0; text-align:right; font-size:11.5px; color:var(--text-muted); font-family:var(--mono-font); line-height:1.5;">
+          <div class="hist-row-side">
+            <span class="hist-row-side-label">Peso / talla</span>
             <div>${ptTxt}</div>
+            ${t._tamizajeId ? `
+              <button type="button" class="hist-row-danger"
+                ${attrsDe(`window.abrirMotivoDesactivar ? window.abrirMotivoDesactivar(${idx}) : null`)}
+                title="Desactivar la prueba del ${escapar(fechaTxt)} (${escapar(t.hb)} g/dL)"
+                aria-label="Desactivar la prueba del ${escapar(fechaTxt)} (${escapar(t.hb)} g/dL)">
+                ${iconHtml("accion.eliminar", { size: 16 })}
+              </button>` : ""}
           </div>
         </div>
       `;
@@ -1225,12 +1339,15 @@ export const SaludCredView = {
     const modal = document.getElementById("modalHistorialTamizaje");
     if (!modal) return;
     this._ocultarFormularioNuevaPrueba();
+    // El fondo recupera su estado antes de devolver el foco: si #mainContent
+    // sigue inerte, el disparador no puede recibirlo.
+    this._inertarFondoHistorial(false);
     // El foco sale antes de inert/aria-hidden: así Chrome no bloquea el
     // elemento enfocado ni deja el aviso de accesibilidad en consola.
     this._sacarFocoDelModal(modal, this._focoHistorial);
     this._pruebaUsuarioId = null;
     this._focoHistorial = null;
-    modal.classList.remove("open");
+    modal.classList.remove("open", "is-form-step");
     modal.setAttribute("inert", "");
     modal.setAttribute("aria-hidden", "true");
   },
@@ -1241,29 +1358,54 @@ export const SaludCredView = {
   /** Despliega el formulario de nueva prueba del usuario del modal abierto. */
   mostrarFormularioNuevaPrueba() {
     if (!this._pruebaUsuarioId) return;
+    const modal = document.getElementById("modalHistorialTamizaje");
     const form = document.getElementById("formNuevaPrueba");
-    if (!form) return;
-    form.style.display = "flex";
+    if (!modal || !form) return;
 
-    const fechaInput = document.getElementById("nuevaPruebaFecha");
-    if (fechaInput) {
-      const hoy = new Date();
-      const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
-      fechaInput.max = hoyStr;
-      fechaInput.value = hoyStr;
+    if (!this._formKeydownListo) {
+      this._formKeydownListo = true;
+      form.addEventListener("keydown", (evento) => {
+        if (evento.key !== "Enter" || evento.isComposing) return;
+        const etiqueta = evento.target?.tagName;
+        if (etiqueta === "BUTTON" || etiqueta === "TEXTAREA") return;
+        evento.preventDefault();
+        void this.guardarNuevaPrueba();
+      });
     }
-    ["nuevaPruebaHb", "nuevaPruebaPeso", "nuevaPruebaTalla"].forEach(idEl => {
-      const campo = document.getElementById(idEl);
-      if (campo) campo.value = "";
+
+    // Solo la primera entrada limpia el formulario. Volver y regresar debe
+    // conservar el borrador: nunca se borra lo que la facilitadora escribió.
+    if (!this._formularioIniciado) {
+      const fechaInput = document.getElementById("nuevaPruebaFecha");
+      if (fechaInput) {
+        const hoy = new Date();
+        const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+        fechaInput.max = hoyStr;
+        fechaInput.value = hoyStr;
+      }
+      ["nuevaPruebaHb", "nuevaPruebaPeso", "nuevaPruebaTalla"].forEach(idEl => {
+        const campo = document.getElementById(idEl);
+        if (campo) campo.value = "";
+      });
+      this._formularioIniciado = true;
+      this._actualizarPreviewNuevaPrueba();
+    }
+
+    form.style.display = "flex";
+    this._setPasoHistorial("formulario");
+    const body = modal.querySelector(".modal-body");
+    if (body) body.scrollTop = 0;
+    requestAnimationFrame(() => {
+      const campo = document.getElementById("nuevaPruebaFecha");
+      if (campo) campo.focus({ preventScroll: true });
     });
-    this._actualizarPreviewNuevaPrueba();
-    form.scrollIntoView({ behavior: "smooth", block: "nearest" });
   },
 
   /** Recoge el formulario sin perder el listado ni el usuario activo. */
   _ocultarFormularioNuevaPrueba() {
     const form = document.getElementById("formNuevaPrueba");
     if (form) form.style.display = "none";
+    this._setPasoHistorial("historial");
   },
 
   /** Semáforo MINSA en vivo mientras se digita el valor de Hb. */
@@ -1275,10 +1417,10 @@ export const SaludCredView = {
 
     const calc = AnemiaCalculator.calculate(campo.value);
     const vacio = String(campo.value).trim() === "";
-    diagEl.textContent = vacio ? "No disponible" : calc.label;
+    diagEl.textContent = vacio ? "Completa la Hb para ver el diagnóstico." : calc.label;
     diagEl.style.color = vacio ? "var(--text-muted)" : calc.color;
     accionEl.textContent = vacio
-      ? "Ingrese el valor de Hb para calcular la clasificación y la acción sugerida."
+      ? "Ingresa el valor de hemoglobina para calcular la clasificación y la acción sugerida."
       : `Acción: ${calc.accion}`;
   },
 
@@ -1336,11 +1478,52 @@ export const SaludCredView = {
       talla: tallaRaw !== "" ? tallaVal : null,
     };
 
-    // Optimista: el modelo ya insertó la fila en memoria; la nube confirma
-    // después. El toast de éxito espera esa confirmación para no contradecir
-    // al toast de error si la escritura falla.
     const modelo = window.PDI?.BeneficiarioModel;
-    const pendiente = modelo?.registrarTamizaje ? modelo.registrarTamizaje(b.id, prueba) : null;
+    const botonGuardar = document.getElementById("btnHistGuardarDosaje");
+    const botonLabel = document.getElementById("btnHistGuardarLabel");
+    const estadoVivo = document.getElementById("histTamEstado");
+    const form = document.getElementById("formNuevaPrueba");
+
+    const setGuardando = (activo) => {
+      if (botonGuardar) {
+        botonGuardar.disabled = activo;
+        botonGuardar.setAttribute("aria-busy", activo ? "true" : "false");
+      }
+      if (botonLabel) botonLabel.textContent = activo ? "Guardando…" : "Guardar dosaje";
+      if (form) {
+        form.setAttribute("aria-busy", activo ? "true" : "false");
+        form.querySelectorAll("input").forEach((campo) => { campo.disabled = activo; });
+      }
+      if (estadoVivo) estadoVivo.textContent = activo ? "Guardando dosaje…" : "";
+    };
+
+    // El formulario no se cierra hasta que la nube confirma. Si falla, los
+    // valores siguen ahí y la facilitadora puede reintentar sin volver a medir.
+    setGuardando(true);
+    let filaGuardada = null;
+    try {
+      filaGuardada = modelo?.registrarTamizaje ? await modelo.registrarTamizaje(b.id, prueba) : null;
+    } catch (error) {
+      filaGuardada = null;
+    }
+    setGuardando(false);
+
+    if (!filaGuardada) {
+      // El modelo ya revirtió el cambio optimista; no se toca la lista.
+      if (estadoVivo) {
+        estadoVivo.textContent = "No se pudo guardar el dosaje. Revisa la conexión y vuelve a intentar.";
+      }
+      ToastView.show(
+        "No se pudo guardar el dosaje",
+        "Revisa la conexión y vuelve a intentar. Los datos siguen en el formulario.",
+        "danger",
+      );
+      const campoHb = document.getElementById("nuevaPruebaHb");
+      if (campoHb) campoHb.focus({ preventScroll: true });
+      return;
+    }
+
+    this._formularioIniciado = false;
     this._ocultarFormularioNuevaPrueba();
     this.applyFilters(); // la fila del padron pasa al nuevo valor vigente
 
@@ -1350,16 +1533,12 @@ export const SaludCredView = {
     };
     pintarLista();
 
-    const filaGuardada = pendiente ? await pendiente : null;
-    if (!filaGuardada) {
-      // La nube rechazó el dosaje: el modelo deshizo el cambio optimista.
-      this.applyFilters();
-      pintarLista();
-      return;
-    }
-    // La fila ya trae el id canonico del CREATE: repintar habilita el enlace
-    // "Desactivar esta prueba" sin cerrar y reabrir el historial.
-    pintarLista();
+    if (estadoVivo) estadoVivo.textContent = `Dosaje guardado: ${prueba.hb} g/dL, ${calc.label}.`;
+    ToastView.show(
+      "Dosaje guardado",
+      `${prueba.hb} g/dL · ${calc.label}`,
+      "success",
+    );
 
     // Bitácora: los filtros de auditoria ya reconocen la accion "Tamizaje".
     const rol = localStorage.getItem("pdi_active_role") || "facilitadora";
@@ -1415,6 +1594,12 @@ export const SaludCredView = {
    * es el registro inalterable), la fila sale del historial (optimista) y la
    * nube la marca activo = false. Solo procede si la fila trae id canónico.
    */
+  /** Enter confirma; el resto de teclas no hace nada. Se enlaza sin inline handler. */
+  teclaDesactivar(evento, idx) {
+    if (!evento || evento.key !== 'Enter') return;
+    void this.confirmarDesactivarPrueba(idx);
+  },
+
   async confirmarDesactivarPrueba(idx) {
     const b = this._allBeneficiarios.find(x => x.id === this._pruebaUsuarioId)
       || (window.PDI?.BeneficiarioModel?.getById ? window.PDI.BeneficiarioModel.getById(this._pruebaUsuarioId) : null);
@@ -1429,7 +1614,7 @@ export const SaludCredView = {
       return;
     }
 
-    const fecha = fila.fecha ? new Date(fila.fecha) : null;
+    const fecha = this._fechaDeRegistro(fila.fecha);
     const fechaTxt = fecha && !isNaN(fecha.getTime())
       ? fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "long", year: "numeric" })
       : "fecha no registrada";
@@ -1452,6 +1637,11 @@ export const SaludCredView = {
       // La nube rechazó el cambio: el modelo restauró la fila y sus valores.
       this.applyFilters();
       pintarLista();
+      ToastView.show(
+        "No se pudo desactivar la prueba",
+        "Revisa la conexión y vuelve a intentar. La prueba sigue en el historial.",
+        "danger",
+      );
       return;
     }
 
@@ -1498,7 +1688,7 @@ export const SaludCredView = {
     if (!b) return;
     const regs = Array.isArray(b.tamizajes) && b.tamizajes.length
       ? b.tamizajes
-      : (b.hb != null ? [{ fecha: "", hb: b.hb, hbAjustada: null, peso: b.peso, talla: b.talla }] : []);
+      : (b.hb != null ? [{ fecha: "", hb: b.hb, peso: b.peso, talla: b.talla }] : []);
     if (regs.length === 0) {
       (window.PDI?.ToastView || ToastView).show(
         "Sin datos para exportar", "Este usuario no tiene pruebas activas.", "warning");
@@ -1506,20 +1696,19 @@ export const SaludCredView = {
     }
 
     const encabezados = [
-      "Fecha", "Hemoglobina (g/dL)", "Hb ajustada (g/dL)", "Peso (kg)", "Talla (cm)",
+      "Fecha", "Hemoglobina (g/dL)", "Peso (kg)", "Talla (cm)",
       "Diagnóstico MINSA", "Acción sugerida",
     ];
     const filas = regs.map(t => {
       const calc = AnemiaCalculator.calculate(t.hb);
-      const fecha = t.fecha ? new Date(t.fecha) : null;
       return [
-        fecha && !isNaN(fecha.getTime()) ? fecha.toISOString().slice(0, 10) : "",
-        t.hb ?? "", t.hbAjustada ?? "", t.peso ?? "", t.talla ?? "",
+        this._fechaISOlocal(t.fecha),
+        t.hb ?? "", t.peso ?? "", t.talla ?? "",
         calc.label, calc.accion,
       ];
     });
 
-    const archivo = `tamizajes_${String(b.codigo || "usuario").replace(/[^\w-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`;
+    const archivo = `tamizajes_${String(b.codigo || "usuario").replace(/[^\w-]+/g, "_")}_${this._fechaISOlocal(new Date())}.csv`;
     const generar = () => CsvExporter.descargar(archivo, encabezados, filas);
 
     const exportador = window.PDI?.Exportar;

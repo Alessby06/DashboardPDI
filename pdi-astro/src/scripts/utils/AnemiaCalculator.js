@@ -47,8 +47,8 @@ export const AnemiaCalculator = {
         label: "Anemia Leve",
         clase: "Leve",
         accion: "Suplementación con Gotas de Hierro + Taller Nutricional",
-        color: "var(--gt-yellow)",
-        markClass: "status-mark--warn"
+        color: "var(--gt-orange)",
+        markClass: "status-mark--severe"
       };
     } else if (val < 11.5) {
       return {
