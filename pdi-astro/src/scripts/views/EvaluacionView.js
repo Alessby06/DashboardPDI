@@ -282,7 +282,7 @@ const SECCIONES = [
       const bloque = (clave, titulo) => {
         const p = d.padres?.[clave] || {};
         return `<div class="eval-section-block">
-          <h4>${titulo}</h4>
+          <h3>${titulo}</h3>
           <div class="eval-grid">
             ${campo('Nombres', `padres.${clave}.nombres`, p.nombres)}
             ${campo('Apellidos', `padres.${clave}.apellidos`, p.apellidos)}
@@ -302,7 +302,7 @@ const SECCIONES = [
       };
       const cab = d.cabecera || {};
       const cabecera = `<div class="eval-section-block">
-        <h4>Datos del levantamiento</h4>
+        <h3>Datos del levantamiento</h3>
         <div class="eval-grid">
           ${campo('Proyecto', 'cabecera.proyecto', cab.proyecto)}
           ${campo('Fecha', 'cabecera.fecha', cab.fecha, { type: 'date' })}
@@ -340,7 +340,7 @@ const SECCIONES = [
           </div>
         </div>`).join('');
       return `<div class="eval-section-block">
-        <h4>Miembros del hogar</h4>
+        <h3>Miembros del hogar</h3>
         <p class="eval-empty">Incluye al usuario solo si comparte la olla; no repitas a la madre ni al padre.</p>
         ${bloques || '<p class="eval-empty">Aún no agregaste miembros.</p>'}
         <button type="button" class="eval-add" data-action="add-miembro"${lista.length >= 5 ? ' disabled' : ''}>+ Agregar miembro</button>
@@ -377,7 +377,7 @@ const SECCIONES = [
         </div>`;
       };
       return `<div class="eval-section-block">
-        <h4>Ingresos líquidos</h4>
+        <h3>Ingresos líquidos</h3>
         <div class="eval-grid">
           ${ingreso('padre', 'Padre')}
           ${ingreso('madre', 'Madre')}
@@ -388,7 +388,7 @@ const SECCIONES = [
         </div>
       </div>
       <div class="eval-section-block">
-        <h4>Egresos del hogar</h4>
+        <h3>Egresos del hogar</h3>
         <div class="eval-egresos">
           <div class="eval-egreso eval-egreso-head">
             <span>Egreso</span><span>Monto (S/)</span><span>Frecuencia</span>
@@ -417,7 +417,7 @@ const SECCIONES = [
     html(d) {
       const v = d.vivienda || {};
       return `<div class="eval-section-block">
-        <h4>Características de la vivienda</h4>
+        <h3>Características de la vivienda</h3>
         <div class="eval-grid">
           ${select('Tipo', 'vivienda.tipo', v.tipo, [
             { v: 'independiente', l: 'Independiente (casa, departamento)' },
@@ -509,14 +509,14 @@ const SECCIONES = [
           </div>
         </div>`).join('');
       return `<div class="eval-section-block">
-        <h4>Salud del hogar</h4>
+        <h3>Salud del hogar</h3>
         ${check('Hay miembros con enfermedad crónica o discapacidad', 'salud.enfermedadCronica', s.enfermedadCronica)}
         ${check('Confirmo que no hay enfermedades crónicas ni discapacidad en el hogar', 'salud.sinAntecedentes', s.sinAntecedentes)}
         ${bloques || '<p class="eval-empty">Sin miembros registrados.</p>'}
         <button type="button" class="eval-add" data-action="add-salud"${miembros.length >= 3 ? ' disabled' : ''}>+ Agregar miembro</button>
       </div>
       <div class="eval-section-block">
-        <h4>Ayudas que recibe</h4>
+        <h3>Ayudas que recibe</h3>
         ${checkGroup('salud.ayudas', s.ayudas, AYUDAS)}
       </div>`;
     },
@@ -528,19 +528,19 @@ const SECCIONES = [
     html(d) {
       const o = d.observaciones || {};
       return `<div class="eval-section-block">
-        <h4>Tipo de familia</h4>
+        <h3>Tipo de familia</h3>
         ${select('Tipo de familia', 'observaciones.tipoFamilia', o.tipoFamilia, TIPO_FAMILIA)}
       </div>
       <div class="eval-section-block">
-        <h4>Riesgos de la familia</h4>
+        <h3>Riesgos de la familia</h3>
         ${checkGroup('observaciones.riesgos', o.riesgos, RIESGOS)}
       </div>
       <div class="eval-section-block">
-        <h4>Problemática familiar</h4>
+        <h3>Problemática familiar</h3>
         ${checkGroup('observaciones.problematicaFamiliar', o.problematicaFamiliar, PROBLEMAS_FAMILIARES)}
       </div>
       <div class="eval-section-block">
-        <h4>Problemática educativa</h4>
+        <h3>Problemática educativa</h3>
         ${checkGroup('observaciones.problematicaEducativa', o.problematicaEducativa, PROBLEMAS_EDUCATIVOS)}
       </div>
       <div class="eval-section-block">
@@ -555,7 +555,7 @@ const SECCIONES = [
     html(d) {
       const o = d.observaciones || {};
       return `<div class="eval-section-block">
-        <h4>Identificación con el proyecto educativo</h4>
+        <h3>Identificación con el proyecto educativo</h3>
         <p class="eval-empty">Valoración del evaluador según la rúbrica: bueno 100, más que regular 75, regular 50, más o menos 25, deficiente 0.</p>
         ${select('Nivel de identificación', 'observaciones.identificacion', o.identificacion, IDENTIFICACION)}
       </div>
@@ -892,7 +892,7 @@ export const EvaluacionView = {
       const completa = Boolean(estados[s.id]);
       const opcional = s.id === 'cierre';
       return `<button type="button" class="eval-step${i === this.paso ? ' is-active' : ''}${completa ? ' is-done' : ''}" data-step="${i}"
-        aria-label="${attr(s.titulo)}: ${completa ? 'completa' : opcional ? 'opcional' : 'pendiente'}"
+        aria-label="${i + 1}. ${attr(s.titulo)}: ${completa ? 'completa' : opcional ? 'opcional' : 'pendiente'}"
         aria-current="${i === this.paso ? 'step' : 'false'}">
         <span class="eval-step-num" aria-hidden="true">${i + 1}</span>
         <span>${escapar(s.titulo)}</span>
@@ -981,22 +981,20 @@ export const EvaluacionView = {
       valor.title = sinDatos && r.faltan?.length ? `Falta: ${r.faltan.join(', ')}` : '';
     }
     if (clase) {
-      clase.textContent = !hayEvaluacion
-        ? 'Sin evaluar'
-        : sinDatos
-          ? 'Borrador incompleto'
-          : r.clasificacion;
+      clase.textContent = sinDatos
+        ? (hayEvaluacion ? 'Borrador incompleto' : 'Sin evaluar')
+        : r.clasificacion;
     }
     if (nota) {
-      nota.textContent = !hayEvaluacion
-        ? 'Completa las secciones y guarda el borrador para calcular el puntaje.'
-        : sinDatos
-          ? (r.faltan?.length
-              ? `Faltan: ${r.faltan.join(', ')}.`
-              : 'Completa las secciones para calcular el puntaje.')
-          : '';
+      nota.textContent = sinDatos
+        ? (r.faltan?.length
+            ? `Faltan: ${r.faltan.join(', ')}.`
+            : 'Completa las secciones para calcular el puntaje.')
+        : (!hayEvaluacion
+            ? 'Listo para guardar: aún no hay una versión guardada.'
+            : '');
     }
-    if (exo) exo.textContent = sinDatos || !hayEvaluacion ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
+    if (exo) exo.textContent = sinDatos ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
     const contenedor = document.getElementById('evalDimensions');
     if (contenedor) {
       contenedor.innerHTML = r.dimensiones.map(d => `
