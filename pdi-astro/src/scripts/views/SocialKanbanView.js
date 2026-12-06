@@ -3019,7 +3019,10 @@ export const SocialKanbanView = {
 
     const rol = localStorage.getItem('pdi_active_role') || 'coord';
     if (rol !== 'coord' && rol !== 'admin') {
-      this.switchSocialTab('kanban', true);
+      // Refrescar una subvista no debe navegar. Este render se llama también
+      // al enviar o resolver una solicitud para mantener la bandeja al día;
+      // cambiar de pestaña aquí hacía que la página pareciera recargarse y
+      // sacaba a la trabajadora social de "Mis solicitudes".
       return;
     }
 
@@ -3340,7 +3343,9 @@ export const SocialKanbanView = {
 
     const rol = localStorage.getItem("pdi_active_role") || "coord";
     if (rol !== "social") {
-      this.switchSocialTab("kanban", true);
+      // Igual que en Autorizaciones: este render es un refresco, no una
+      // navegación. Antes forzaba un cambio de pestaña con View Transition,
+      // que al enviar una solicitud se veía como una recarga de la página.
       return;
     }
 
