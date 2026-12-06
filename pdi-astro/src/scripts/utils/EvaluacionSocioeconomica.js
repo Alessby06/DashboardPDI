@@ -374,7 +374,13 @@ function calcularDimensiones(datos = {}) {
       puntajeEnfermedad(m.tipo, esPadreOMadre(m.parentesco)));
     enfermedad = puntajes.length ? Math.max(...puntajes) : 60;
   }
-  const apoyo = (salud.ayudas || []).length ? 0 : 100;
+  const apoyo = (salud.enfermedadCronica === true
+    || salud.sinAntecedentes === true
+    || (salud.miembros || []).length
+    || (salud.ayudas || []).length)
+    && !(salud.ayudas || []).length
+    ? 100
+    : 0;
   const identificacion = puntajeIdentificacion(datos?.observaciones?.identificacion);
 
   return {
@@ -410,15 +416,11 @@ function textoCargado(valor) {
 }
 
 /**
- * Mínimo acordado para enviar una evaluación: pasos 1 a 6 (padres,
- * composición, economía, vivienda, salud y observaciones). El paso 7 (cierre)
- * sigue siendo opcional. Devuelve las secciones que faltan para que la vista
- * pueda decir exactamente qué completar.
+ * Estado de cada sección según los datos cargados. `cierre` es opcional y
+ * solo se marca si hay algo escrito.
  */
-export function evaluarCompletitud(datos = {}) {
+export function estadoSecciones(datos = {}) {
   const d = datos || {};
-  const faltan = [];
-
   const padres = d.padres || {};
   const algunPadre = ['madre', 'padre'].some((clave) => {
     const p = padres[clave] || {};
@@ -428,34 +430,55 @@ export function evaluarCompletitud(datos = {}) {
       && textoCargado(p.instruccion)
       && textoCargado(p.ocupacion);
   });
-  if (!algunPadre) faltan.push('Padres');
-
   const composicion = (Array.isArray(d.composicion) ? d.composicion : [])
     .some((m) => textoCargado(m?.nombres) && textoCargado(m?.parentesco));
-  if (!composicion) faltan.push('Composición familiar');
 
   const economia = d.economia || {};
   const monto = (valor) => (valor && typeof valor === 'object' ? valor.monto : valor);
   const hayIngreso = Object.values(economia.ingresos || {}).some((i) => textoCargado(monto(i)));
   const hayEgreso = Object.values(economia.egresos || {}).some((e) => textoCargado(monto(e)));
   const dependientes = Number(economia.dependientes) >= 1;
-  if (!hayIngreso || !hayEgreso || !dependientes) faltan.push('Situación económica');
 
   const v = d.vivienda || {};
   const vivienda = ['tipo', 'tenencia', 'piso', 'pared', 'techo', 'agua', 'desague']
     .every((clave) => textoCargado(v[clave]))
     && Number(v.personas) > 0
     && Number(v.ambientes) > 0;
-  if (!vivienda) faltan.push('Vivienda');
 
   const salud = d.salud || {};
   const saludOk = salud.sinAntecedentes === true
     || (Array.isArray(salud.miembros) && salud.miembros.length > 0);
-  if (!saludOk) faltan.push('Salud');
 
   const observaciones = d.observaciones || {};
-  if (!textoCargado(observaciones.tipoFamilia)) faltan.push('Observaciones');
 
+  return {
+    padres: algunPadre,
+    composicion,
+    economia: hayIngreso && hayEgreso && dependientes,
+    vivienda,
+    salud: saludOk,
+    observaciones: textoCargado(observaciones.tipoFamilia),
+    cierre: textoCargado(observaciones.identificacion) || textoCargado(d.otros),
+  };
+}
+
+/**
+ * Mínimo acordado para enviar una evaluación: pasos 1 a 6 (padres,
+ * composición, economía, vivienda, salud y observaciones). El paso 7 (cierre)
+ * sigue siendo opcional. Devuelve las secciones que faltan para que la vista
+ * pueda decir exactamente qué completar.
+ */
+export function evaluarCompletitud(datos = {}) {
+  const estados = estadoSecciones(datos);
+  const etiquetas = {
+    padres: 'Padres',
+    composicion: 'Composición familiar',
+    economia: 'Situación económica',
+    vivienda: 'Vivienda',
+    salud: 'Salud',
+    observaciones: 'Observaciones',
+  };
+  const faltan = Object.keys(etiquetas).filter((clave) => !estados[clave]).map((clave) => etiquetas[clave]);
   return { completa: faltan.length === 0, faltan };
 }
 

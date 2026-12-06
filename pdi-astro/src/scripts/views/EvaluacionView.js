@@ -12,7 +12,7 @@ import {
   enviarEvaluacion,
   resolverEvaluacion,
 } from '../core/db.js';
-import { calcularEvaluacion, evaluarCompletitud, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
+import { calcularEvaluacion, estadoSecciones, evaluarCompletitud, montoMensual } from '../utils/EvaluacionSocioeconomica.js';
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { ToastView } from './ToastView.js';
@@ -887,12 +887,17 @@ export const EvaluacionView = {
   renderPasos() {
     const contenedor = document.getElementById('evalSteps');
     if (!contenedor) return;
-    contenedor.innerHTML = SECCIONES.map((s, i) => `
-      <button type="button" class="eval-step${i === this.paso ? ' is-active' : ''}${i < this.paso ? ' is-done' : ''}" data-step="${i}">
-        <span class="eval-step-num">${i + 1}</span>
+    const estados = estadoSecciones(this.datos);
+    contenedor.innerHTML = SECCIONES.map((s, i) => {
+      const completa = Boolean(estados[s.id]);
+      const opcional = s.id === 'cierre';
+      return `<button type="button" class="eval-step${i === this.paso ? ' is-active' : ''}${completa ? ' is-done' : ''}" data-step="${i}"
+        aria-label="${attr(s.titulo)}: ${completa ? 'completa' : opcional ? 'opcional' : 'pendiente'}"
+        aria-current="${i === this.paso ? 'step' : 'false'}">
+        <span class="eval-step-num" aria-hidden="true">${i + 1}</span>
         <span>${escapar(s.titulo)}</span>
-      </button>
-    `).join('');
+      </button>`;
+    }).join('');
   },
 
   renderPaso() {
@@ -959,6 +964,7 @@ export const EvaluacionView = {
 
   recalcular() {
     this.calculo = calcularEvaluacion(this.datos);
+    this.renderPasos();
     this.renderScore();
   },
 
@@ -1152,6 +1158,15 @@ export const EvaluacionView = {
     if (!this.persona || this.soloLectura) return;
     const completitud = evaluarCompletitud(this.datos);
     if (!completitud.completa) {
+      // Lleva al primer paso requerido que falta; el sidebar ya muestra
+      // cuáles están completos y cuáles no.
+      const estados = estadoSecciones(this.datos);
+      const requeridos = ['padres', 'composicion', 'economia', 'vivienda', 'salud', 'observaciones'];
+      const indice = SECCIONES.findIndex((s) => requeridos.includes(s.id) && !estados[s.id]);
+      if (indice >= 0) {
+        this.paso = indice;
+        this.render();
+      }
       this._feedback(`Faltan datos para enviar: ${completitud.faltan.join(', ')}.`, 'error');
       return;
     }

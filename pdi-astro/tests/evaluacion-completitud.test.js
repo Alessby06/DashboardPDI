@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   evaluarCompletitud,
   calcularEvaluacion,
+  estadoSecciones,
 } from '../src/scripts/utils/EvaluacionSocioeconomica.js';
 
 function datosCompletos() {
@@ -90,4 +91,23 @@ test('el cálculo con datos completos clasifica con la rúbrica', () => {
   assert.equal(r.sinDatos, false);
   assert.notEqual(r.clasificacion, 'Sin datos');
   assert.ok(r.puntaje >= 0 && r.puntaje <= 100);
+});
+
+test('estadoSecciones marca cada paso y deja el cierre como opcional', () => {
+  const vacio = estadoSecciones({});
+  for (const clave of ['padres', 'composicion', 'economia', 'vivienda', 'salud', 'observaciones', 'cierre']) {
+    assert.equal(vacio[clave], false, clave);
+  }
+  const lleno = estadoSecciones(datosCompletos());
+  for (const clave of ['padres', 'composicion', 'economia', 'vivienda', 'salud', 'observaciones']) {
+    assert.equal(lleno[clave], true, clave);
+  }
+  assert.equal(lleno.cierre, true);
+});
+
+test('apoyo institucional no puntúa si salud no tiene datos', () => {
+  const vacio = calcularEvaluacion({});
+  assert.equal(vacio.dimensiones.find((d) => d.clave === 'apoyo').puntaje, 0);
+  const conSalud = calcularEvaluacion({ ...datosCompletos(), salud: { sinAntecedentes: true, miembros: [], ayudas: [] } });
+  assert.equal(conSalud.dimensiones.find((d) => d.clave === 'apoyo').puntaje, 100);
 });
