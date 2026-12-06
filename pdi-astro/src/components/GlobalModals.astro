@@ -1027,8 +1027,10 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
               Fecha de Derivación:</div>
             <div style="font-size: 13px; color: var(--text-main); font-family: var(--mono-font); font-weight: 700;"
               id="modalCasoFecha">No disponible</div>
-            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Evaluación socioeconómica: <strong
-                id="modalCasoVulnerabilidadScore" style="color: var(--text-muted);">Sin evaluación</strong></div>
+            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">Evaluación socioeconómica:
+              <button type="button" class="modal-caso-score-link" id="modalCasoVulnerabilidadScore"
+                data-pdi-on="click" data-pdi-h="h028" disabled>Sin evaluación</button>
+            </div>
           </div>
         </div>
 
@@ -1083,19 +1085,6 @@ import ModalFichaA1Oficial from './ModalFichaA1Oficial.astro';
         </div>
       </div>
 
-      <div class="modal-footer modal-caso-footer">
-        <div class="modal-caso-footer-left">
-          <button type="button" class="btn btn--ghost" id="btnModalCasoImprimir"
-            data-pdi-on="click" data-pdi-h="h029">
-            <Icon name="accion.imprimir" size={15} />
-            <span>Imprimir ficha</span>
-          </button>
-        </div>
-
-        <div id="modalCasoDynamicActions" class="modal-caso-footer-right">
-          <!-- Botones dinámicos inyectados por JS según etapa -->
-        </div>
-      </div>
     </div>
   </div>
 

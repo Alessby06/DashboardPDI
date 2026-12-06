@@ -509,6 +509,51 @@
       }
     }
 
+    /* El puntaje es la puerta a la evaluación guardada; reemplaza al botón
+       "Ver evaluación" que vivía en el pie retirado. Solo se activa cuando
+       existe una evaluación aprobada. */
+    .modal-caso-score-link {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-weight: 700;
+      color: var(--text-brand);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 2px;
+      transition: text-decoration-color var(--dur-fast), color var(--dur-fast);
+    }
+
+    .modal-caso-score-link:disabled {
+      color: var(--text-muted);
+      cursor: default;
+      text-decoration: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .modal-caso-score-link:not(:disabled):hover {
+        text-decoration-color: currentColor;
+      }
+    }
+
+    .modal-caso-score-link:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    @media (pointer: coarse) {
+      .modal-caso-score-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -14px 0;
+      }
+    }
+
     .modal-caso-footer {
       padding: 14px 20px !important;
       background: var(--surface-1) !important;

@@ -211,7 +211,7 @@ function datosIniciales() {
   return {
     cabecera: { proyecto: 'Infancia Saludable', fecha: '', direccion: '', referencia: '' },
     padres: { madre: {}, padre: {} },
-    composicion: [],
+    composicion: [{}],
     economia: {
       ingresos: {
         padre: { monto: '', frecuencia: 'mensual' },
@@ -695,9 +695,11 @@ export const EvaluacionView = {
 
     const score = document.getElementById('evalScoreValor');
     const clase = document.getElementById('evalScoreClase');
+    const nota = document.getElementById('evalScoreNota');
     const exo = document.getElementById('evalScoreExoneracion');
     if (score) score.textContent = 'No disponible';
     if (clase) clase.textContent = 'Sin evaluar';
+    if (nota) nota.textContent = 'Selecciona un caso para comenzar.';
     if (exo) exo.textContent = '';
     const pasos = document.getElementById('evalSteps');
     const cuerpo = document.getElementById('evalStepBody');
@@ -962,17 +964,33 @@ export const EvaluacionView = {
 
   renderScore() {
     const r = this.calculo || calcularEvaluacion(this.datos);
-    const vacio = r.dimensiones.every(d => d.puntaje === 0);
-    const sinDatos = Boolean(r.sinDatos) || vacio;
+    const sinDatos = Boolean(r.sinDatos);
+    const hayEvaluacion = Boolean(this.evalId);
     const valor = document.getElementById('evalScoreValor');
     const clase = document.getElementById('evalScoreClase');
+    const nota = document.getElementById('evalScoreNota');
     const exo = document.getElementById('evalScoreExoneracion');
     if (valor) {
-      valor.textContent = sinDatos ? 'Sin datos' : `${r.puntaje}`;
+      valor.textContent = sinDatos ? '—' : `${r.puntaje}`;
       valor.title = sinDatos && r.faltan?.length ? `Falta: ${r.faltan.join(', ')}` : '';
     }
-    if (clase) clase.textContent = sinDatos ? 'Sin datos' : r.clasificacion;
-    if (exo) exo.textContent = sinDatos ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
+    if (clase) {
+      clase.textContent = !hayEvaluacion
+        ? 'Sin evaluar'
+        : sinDatos
+          ? 'Borrador incompleto'
+          : r.clasificacion;
+    }
+    if (nota) {
+      nota.textContent = !hayEvaluacion
+        ? 'Completa las secciones y guarda el borrador para calcular el puntaje.'
+        : sinDatos
+          ? (r.faltan?.length
+              ? `Faltan: ${r.faltan.join(', ')}.`
+              : 'Completa las secciones para calcular el puntaje.')
+          : '';
+    }
+    if (exo) exo.textContent = sinDatos || !hayEvaluacion ? '' : `Exoneración sugerida: ${r.exoneracionSugerida}`;
     const contenedor = document.getElementById('evalDimensions');
     if (contenedor) {
       contenedor.innerHTML = r.dimensiones.map(d => `

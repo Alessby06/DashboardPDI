@@ -6,21 +6,18 @@ import path from 'node:path';
 const RAIZ = path.join(import.meta.dirname, '..');
 const leer = (ruta) => fs.readFileSync(path.join(RAIZ, ruta), 'utf8');
 
-// El pie del drawer de casos debe cerrar la tarea, no ofrecer un menú de
-// módulos. "Ver en Padrón" y la "Evaluación" fija sobraban: la evaluación ya
-// vive en la acción contextual de la etapa y, sin solicitud, el botón fijo
-// solo mostraba un aviso porque el caso no estaba en Evaluación.
-test('el pie del drawer no repite navegación ni módulos', () => {
+// El detalle del caso es una ficha de lectura: las acciones viven en la
+// tarjeta del Kanban y en la bandeja de Autorizaciones. El pie duplicaba esos
+// botones y se retiró; la evaluación se consulta desde su puntaje.
+test('el drawer no tiene pie de acciones', () => {
   const modales = leer('src/components/GlobalModals.astro');
-  const pie = modales.slice(
-    modales.indexOf('<div class="modal-caso-footer-left">'),
-    modales.indexOf('<div id="modalCasoDynamicActions"'),
+  const bloque = modales.slice(
+    modales.indexOf('id="modalDetalleCasoSocial"'),
+    modales.indexOf('id="modalHistorialTamizaje"'),
   );
-
-  assert.doesNotMatch(pie, /btnModalCasoExpediente/);
-  assert.doesNotMatch(pie, /btnModalCasoEvaluacion/);
-  assert.match(pie, /btnModalCasoImprimir/);
-  assert.match(pie, /accion\.imprimir/);
+  assert.doesNotMatch(bloque, /modal-caso-footer/);
+  assert.doesNotMatch(bloque, /btnModalCasoImprimir/);
+  assert.doesNotMatch(bloque, /modalCasoDynamicActions/);
 });
 
 test('el código de la cabecera abre el expediente', () => {
@@ -44,15 +41,27 @@ test('el código de la cabecera abre el expediente', () => {
   assert.match(handlers, /h027: function[\s\S]{0,100}openExpedienteFromModal/);
 });
 
-test('la evaluación aparece como acción contextual solo en Evaluación', () => {
-  const vista = leer('src/scripts/views/SocialKanbanView.js');
-  const inicio = vista.indexOf('if (tieneSolicitud) {');
-  const fin = vista.indexOf('} else if (caso.etapa === "pendiente") {', inicio);
-  assert.ok(inicio > 0 && fin > inicio);
+test('el puntaje abre la evaluación solo si existe', () => {
+  const modales = leer('src/components/GlobalModals.astro');
+  const score = modales.slice(
+    modales.indexOf('id="modalCasoVulnerabilidadScore"') - 180,
+    modales.indexOf('id="modalCasoVulnerabilidadScore"') + 120,
+  );
+  assert.match(score, /<button/);
+  assert.match(score, /data-pdi-h="h028"/);
+  assert.match(score, /disabled/);
 
-  const bloque = vista.slice(inicio, fin);
-  assert.match(bloque, /caso\.etapa === "evaluacion" \? this\._accionEvaluacion\(caso\) : null/);
-  assert.match(bloque, /abrirEvaluacionDeCaso/);
-  assert.match(bloque, /\$\{botonEval\}/);
-  assert.doesNotMatch(bloque, /btnModalCasoEvaluacion/);
+  const vista = leer('src/scripts/views/SocialKanbanView.js');
+  assert.match(vista, /scoreEl\.disabled = puntaje == null/);
+  assert.match(vista, /Ver evaluación socioeconómica/);
+
+  const css = leer('src/styles/views-comun.css');
+  assert.match(css, /\.modal-caso-score-link \{/);
+  assert.match(css, /\.modal-caso-score-link:disabled/);
+});
+
+test('el informe de cierre se consulta desde el historial', () => {
+  const vista = leer('src/scripts/views/SocialKanbanView.js');
+  assert.match(vista, /Ver informe de cierre/);
+  assert.match(vista, /abrirInformeSocial/);
 });

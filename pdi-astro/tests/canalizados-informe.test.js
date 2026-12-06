@@ -45,14 +45,10 @@ test('la evaluación aprobada se consulta también fuera de Evaluación', () => 
   assert.doesNotMatch(bloque, /Reabre el caso antes de crear/);
 });
 
-test('el drawer de Canalizados ofrece Ver evaluación', () => {
-  const vista = leer('src/scripts/views/SocialKanbanView.js');
-  const inicio = vista.indexOf('} else if (caso.etapa === "canalizado") {');
-  const fin = vista.indexOf('} else if (caso.etapa === "cerrado") {', inicio);
-  assert.ok(inicio > 0 && fin > inicio);
-
-  const bloque = vista.slice(inicio, fin);
-  assert.match(bloque, /tieneEvaluacion/);
-  assert.match(bloque, /Ver evaluación/);
-  assert.match(bloque, /abrirEvaluacionDeCaso/);
+test('el puntaje del drawer consulta la evaluación aprobada', () => {
+  const modales = leer('src/components/GlobalModals.astro');
+  assert.match(
+    modales,
+    /id="modalCasoVulnerabilidadScore"[\s\S]{0,120}data-pdi-h="h028"/,
+  );
 });

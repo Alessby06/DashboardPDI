@@ -221,6 +221,15 @@
   font-weight: 700;
 }
 
+.eval-score-nota {
+  grid-column: 1 / -1;
+  max-width: 230px;
+  font-size: 10.5px;
+  font-weight: 500 !important;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
 .eval-layout {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr) 240px;

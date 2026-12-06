@@ -943,8 +943,15 @@ export const SocialKanbanView = {
     }
 
     const puntaje = caso.evaluacion?.puntajeTotal;
-    setTxt("modalCasoVulnerabilidadScore",
-      puntaje != null ? `${puntaje} / 100` : "Sin evaluación");
+    const scoreEl = document.getElementById("modalCasoVulnerabilidadScore");
+    if (scoreEl) {
+      scoreEl.textContent = puntaje != null ? `${puntaje} / 100` : "Sin evaluación";
+      scoreEl.disabled = puntaje == null;
+      scoreEl.setAttribute(
+        "aria-label",
+        puntaje != null ? "Ver evaluación socioeconómica" : "Sin evaluación socioeconómica",
+      );
+    }
 
     if (caso.quienDeriva) {
       setTxt("modalCasoDerivadorNombre", caso.quienDeriva.nombre);
@@ -1065,6 +1072,7 @@ export const SocialKanbanView = {
                 </div>
               </div>
             `).join("")}
+            ${caso.informeSocial ? `<button type="button" class="btn btn--secondary btn--sm" style="align-self:flex-start; margin-top:4px;" ${attrsDe(`window.PDI?.SocialKanbanView?.abrirInformeSocial()`)}>Ver informe de cierre</button>` : ""}
           `;
         } else if (listSol) {
           listSol.innerHTML = "";
