@@ -276,6 +276,7 @@ export const SaludCredView = {
     }
     this._vigilarVariante();
     this.applyFilters();
+    this._abrirExpedienteDesdeUrl();
   },
 
   /**
@@ -962,6 +963,20 @@ export const SaludCredView = {
    * tendencia y no se pinta nada.
    */
   _expedienteDrawerListo: false,
+  _precargaDrawerLista: false,
+  _autoExpedienteHecho: false,
+
+  /** Precarga el módulo del drawer al apuntar/focalizar la acción. */
+  _enlazarPrecargaDrawer() {
+    if (this._precargaDrawerLista) return;
+    this._precargaDrawerLista = true;
+    const precargar = (evento) => {
+      if (!evento.target?.closest?.('#view-salud a[href^="/expediente?"]')) return;
+      void import("../views/ExpedienteView.js").catch(() => {});
+    };
+    document.addEventListener("pointerover", precargar, { passive: true });
+    document.addEventListener("focusin", precargar);
+  },
 
   /**
    * Abre el expediente en drawer al hacer clic en la acción de fila/tarjeta,
@@ -970,6 +985,7 @@ export const SaludCredView = {
   _enlazarExpedienteDrawer() {
     if (this._expedienteDrawerListo) return;
     this._expedienteDrawerListo = true;
+    this._enlazarPrecargaDrawer();
     document.addEventListener("click", (evento) => {
       const enlace = evento.target?.closest?.('a[href^="/expediente?"]');
       if (!enlace || !enlace.closest("#view-salud")) return;
@@ -981,17 +997,50 @@ export const SaludCredView = {
   },
 
   async _abrirExpedienteDrawer(href, disparador = null, navegarSiFalla = true) {
-    if (!href) return;
+    if (!href) return false;
     try {
       const { ExpedienteView } = await import("../views/ExpedienteView.js");
-      if (ExpedienteView.abrirEnDrawer(href, disparador)) return;
+      if (ExpedienteView.abrirEnDrawer(href, disparador)) return true;
     } catch (error) {
       // Si el módulo no carga, el enlace sigue siendo la salida.
     }
     if (navegarSiFalla) {
       window.location.href = href;
-      return;
+      return true;
     }
+    return false;
+  },
+
+  /**
+   * Reabre el drawer si la URL trae ?expediente=... (recarga o enlace
+   * compartido desde Salud). Se reintenta en cada render hasta que la lista
+   * de beneficiarios esté hidratada.
+   */
+  _abrirExpedienteDesdeUrl() {
+    if (this._autoExpedienteHecho) return;
+    const exp = new URLSearchParams(window.location.search).get("expediente");
+    if (!exp) return;
+    if (!(this._allBeneficiarios || []).length) return;
+    this._autoExpedienteHecho = true;
+    let href;
+    if (exp.startsWith("persona:")) {
+      href = `/expediente?persona=${encodeURIComponent(exp.slice(8))}&archivo=1`;
+    } else if (exp.startsWith("codigo:")) {
+      href = `/expediente?codigo=${encodeURIComponent(exp.slice(7))}&archivo=1`;
+    } else {
+      href = `/expediente?id=${encodeURIComponent(exp)}`;
+    }
+    void this._abrirExpedienteDrawer(href, null, false).then((abierto) => {
+      if (abierto) return;
+      ToastView.show(
+        "Expediente no disponible",
+        "No se encontró un registro para ese enlace. Puede haber sido dado de baja definitiva.",
+        "danger",
+      );
+      const url = new URL(window.location.href);
+      url.searchParams.delete("expediente");
+      window.history.replaceState(window.history.state, "", url.toString());
+    });
   },
 
   /**

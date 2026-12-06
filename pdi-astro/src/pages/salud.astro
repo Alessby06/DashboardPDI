@@ -5,6 +5,7 @@ import FilterField from '../components/FilterField.astro';
 import SortMenu from '../components/SortMenu.astro';
 import PickerField from '../components/PickerField.astro';
 import EncuentrosJacPanel from '../components/EncuentrosJacPanel.astro';
+import ExpedienteDrawer from '../components/expediente/ExpedienteDrawer.astro';
 import { SEDES_OPERATIVAS } from "../data/opcionesBeneficiario.js";
 import '../styles/views-social.css';
 import "../styles/views-salud.css";
@@ -975,6 +976,8 @@ const OPCIONES_ORDEN_SALUD = [
   <EncuentrosJacPanel />
 
   </section>
+
+  <ExpedienteDrawer />
 
   <script>
     import "../scripts/pages/salud.js";
