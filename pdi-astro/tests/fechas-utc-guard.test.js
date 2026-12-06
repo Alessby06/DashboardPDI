@@ -1,27 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const RAIZ = new URL('../src/scripts/', import.meta.url);
-const leer = (ruta) => readFileSync(new URL(ruta, RAIZ), 'utf8');
-const VISTAS = [
-  'views/AccionesEducativasView.js', 'views/AccionesNutricionalesView.js',
-  'views/TalleresBtfView.js', 'views/TalleresReposteriaView.js',
-  'views/DerivacionView.js', 'views/EncuentrosJacView.js',
-  'views/EvaluacionView.js', 'views/SocialKanbanView.js',
-  'views/DashboardView.js', 'views/VoluntariadosView.js',
-  'views/AuditView.js', 'utils/actividades.js', 'core/accionesProgramaStore.js',
-];
-// db.js conserva un uso legítimo (isoFecha convierte un timestamp canónico a
-// mediodía UTC), así que su guardián mira solo las expresiones de "hoy".
-const ESCRITURAS_DB = /new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/;
+// Todo truncamiento a día sobre `new Date()` usa el día UTC. En Lima eso
+// adelanta la fecha desde las 19:00, en formularios, modelos y altas.
+const RAIZ = fileURLToPath(new URL('../src/scripts/', import.meta.url));
+const PATRON = /new Date\(\)\.toISOString\(\)\.(slice\(0, ?10\)|split\('T'\)\[0\])/;
 
-test('las vistas no usan el día UTC como fecha por defecto', () => {
-  for (const ruta of VISTAS) {
-    assert.doesNotMatch(leer(ruta), /new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/, ruta);
+function archivosJs(dir) {
+  const salida = [];
+  for (const entrada of readdirSync(dir)) {
+    const ruta = join(dir, entrada);
+    if (statSync(ruta).isDirectory()) salida.push(...archivosJs(ruta));
+    else if (entrada.endsWith('.js')) salida.push(ruta);
   }
-});
+  return salida;
+}
 
-test('las altas de db.js no usan el día UTC como fecha por defecto', () => {
-  assert.doesNotMatch(leer('core/db.js'), ESCRITURAS_DB);
+test('ningún archivo de src/scripts usa el día UTC como fecha por defecto', () => {
+  const infractores = [];
+  for (const archivo of archivosJs(RAIZ)) {
+    const lineas = readFileSync(archivo, 'utf8').split(/\r?\n/);
+    lineas.forEach((linea, i) => {
+      // Las cabeceras explican el patrón; no son código.
+      const codigo = linea.trim();
+      if (codigo.startsWith('//') || codigo.startsWith('*')) return;
+      if (PATRON.test(linea)) {
+        infractores.push(`${relative(RAIZ, archivo)}:${i + 1}: ${codigo}`);
+      }
+    });
+  }
+  assert.deepEqual(infractores, []);
 });

@@ -39,25 +39,41 @@ function montar() {
   VoluntariadosView.render();
 }
 
-async function iniciar() {
-  // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
-  // nada mas que hacer en este documento.
-  if (!(await arrancarComun())) return;
-
-  // En el arranque optimista la sesión se confirma en segundo plano: las
-  // sesiones A6 no deben pedirse antes de esa confirmación.
-  await window.PDI?.esperarSesion?.();
-
-  // Las sesiones A6 no viven en el snapshot clínico: se piden aparte. Si la
-  // tabla aún no está desplegada, la página sigue y muestra el error.
+/** Las sesiones A6 no viven en el snapshot clínico: se piden aparte. */
+async function cargarSesiones() {
   try {
     await SesionModel.cargar();
   } catch (err) {
     console.warn('[PDI] No se pudieron cargar las sesiones A6:', err?.message || err);
   }
+}
+
+async function iniciar() {
+  // Acceso y chrome comun. Si devuelve null, PageGuard ya redirigio y no hay
+  // nada mas que hacer en este documento.
+  if (!(await arrancarComun())) return;
+
+  // En el arranque optimista la sesión se confirma en segundo plano y puede no
+  // llegar nunca si la red cae. Con la copia de sesión ya aplicada, la tabla
+  // se pinta de inmediato; las sesiones A6 sí esperan a esa confirmación.
+  const confirmacion = window.PDI?.esperarSesion?.() || Promise.resolve();
 
   VoluntariadosView.reiniciarEntrada();
   enlazar();
+
+  if (window.PDI?.__pdiSnapshotListo) {
+    montar();
+    confirmacion
+      .then(async () => {
+        await cargarSesiones();
+        montar();
+      })
+      .catch(() => {});
+    return;
+  }
+
+  await confirmacion;
+  await cargarSesiones();
   montar();
 
   // Que redibujar cuando algo guarde en esta pagina, por ejemplo al dar de

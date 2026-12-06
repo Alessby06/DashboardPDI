@@ -6,6 +6,7 @@
 // - A5: Ficha de Datos Directores y Docentes Enlace de I.E. (Lonchera / Desayuno Infantil)
 
 import { StorageService } from './StorageService.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const STORAGE_KEY = 'pdi_colaboradores_data';
 
@@ -407,7 +408,7 @@ export function normalizarColaborador(c = {}) {
     turno: c.turno || '',
     denominacion: String(c.denominacion || '').trim(),
     estrategias: estrategias.length > 0 ? estrategias : ['Desayuno Infantil'],
-    fechaIngreso: c.fechaIngreso || new Date().toISOString().split('T')[0],
+    fechaIngreso: c.fechaIngreso || hoyLocal(),
     estado: c.estado || 'Activo',
     observaciones: String(c.observaciones || '').trim()
   };
@@ -471,7 +472,7 @@ export function mapearColaboradores(colabRaw) {
       turno: c.turno || '',
       denominacion: String(c.denominacion || '').trim(),
       estrategias: estrategias.length > 0 ? estrategias : ['Desayuno Infantil'],
-      fechaIngreso: isoFecha(c.fecha_ingreso || c.fechaIngreso) || new Date().toISOString().split('T')[0],
+      fechaIngreso: isoFecha(c.fecha_ingreso || c.fechaIngreso) || hoyLocal(),
       estado: c.estado || 'Activo',
       observaciones: String(c.observaciones || '').trim()
     };

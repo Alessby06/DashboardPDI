@@ -18,6 +18,7 @@ import {
   fetchAccionesPrograma,
 } from '../core/db.js';
 import { agregar, aplicarDatos, porTipo } from '../core/accionesProgramaStore.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const STORAGE_KEY_ACCIONES = 'pdi_acciones_educativas';
 const STORAGE_KEY_MONITOREO = 'pdi_monitoreos_educativos';
@@ -69,7 +70,7 @@ export const AccionEducativaModel = {
       id: nuevoId('ASE'),
       programa: PROGRAMA,
       tipo: 'accion_colectiva',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
@@ -125,7 +126,7 @@ export const AccionEducativaModel = {
       id: nuevoId('MON'),
       programa: PROGRAMA,
       tipo: 'monitoreo_sede',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
       facilitadora: data.facilitadora || nombre,
@@ -179,7 +180,7 @@ export const AccionEducativaModel = {
       id: nuevoId('SEG'),
       programa: PROGRAMA,
       tipo: 'seguimiento',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       sede: data.sede || 'Sin sede',
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',

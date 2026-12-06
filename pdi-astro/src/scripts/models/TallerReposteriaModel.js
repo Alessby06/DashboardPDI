@@ -6,6 +6,7 @@
 // ===========================================================================
 import { StorageService } from './StorageService.js';
 import { distritoDeSede } from '../core/catalogos.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const STORAGE_KEY = 'pdi_talleres_reposteria';
 
@@ -42,7 +43,7 @@ export const TallerReposteriaModel = {
 
     const registro = {
       id: 'REP-' + Date.now(),
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       sede,
       distrito,
       comiteAnfitrion: String(data.comiteAnfitrion || '').trim() || 'Comité de Comedor / Iglesia Aliada',

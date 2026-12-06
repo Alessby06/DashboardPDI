@@ -18,6 +18,7 @@ import { iconHtml } from '../../data/iconos.js';
 import { avatarHtml } from "../utils/Avatar.js";
 import { ESTADOS_ASISTENCIA } from '../core/jornadaAsistencia.js';
 import { confirmar } from '../ui/confirmacion.js';
+import { hoyLocal as hoyLocalLima } from '../utils/fechaLocal.js';
 
 // Filtros que viajan en la URL. El día y la sede definen la jornada; grado y
 // búsqueda solo estrechan la lista.
@@ -49,7 +50,7 @@ function tipoAtencionVisible(beneficiario) {
 
 function hoyLocal() {
   const ctrl = window.PDI?.CasitasController;
-  return ctrl?.diaHoy ? ctrl.diaHoy() : new Date().toISOString().slice(0, 10);
+  return ctrl?.diaHoy ? ctrl.diaHoy() : hoyLocalLima();
 }
 
 export const CasitasView = {

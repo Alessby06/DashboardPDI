@@ -29,16 +29,23 @@ const BENEFICIARIO = {
   tamizajes: [{ fecha: '2026-11-18' }],
 };
 
+// Fila cruda tal como la devuelve /api/auditoria: la vista la mapea con
+// mapearBitacora (usuario_nombre, autor_usuario, entidad_etiqueta…).
 const EVENTO_AUDITORIA = {
   id: 'bitacora:1',
+  timestamp: '2026-12-05T15:00:00Z',
   severidad: 'rutinario',
   titulo: 'Inscripción de usuario',
-  resumen: 'Alta de Lucas Alejandro Torres Vilchez en Los Bendecidos',
+  subtitulo: 'Alta de Lucas Alejandro Torres Vilchez en Los Bendecidos',
+  detalle: 'Alta de usuario desde el padrón',
   modulo: 'Padrón de Usuarios',
-  autor: { nombre: 'Coordinación', usuario: 'admin', rol: 'admin' },
-  entidad: { etiqueta: '0010-IS2026' },
-  sede: 'Los Bendecidos',
-  timestamp: '2026-12-05T15:00:00Z',
+  usuario_nombre: 'Coordinación',
+  autor_usuario: 'admin',
+  rol: 'admin',
+  entidad_tipo: 'beneficiario',
+  entidad_etiqueta: '0010-IS2026',
+  entidad_codigo: '0010-IS2026',
+  sede_nombre: 'Los Bendecidos',
 };
 
 const VOLUNTARIO = {
@@ -284,13 +291,13 @@ for (const ancho of [1440, 1024]) {
       expect(m.overflowX, 'scroll horizontal de página').toBe(false);
       expect(m.hayTabla, 'tabla de auditoría').toBe(true);
       expect(m.filas, 'filas pintadas').toBe(1);
-      if (m.contScroll) {
-        expect(m.primeraSticky, 'columna de identidad fija').toBe('sticky');
-        expect(m.ultimaSticky, 'columna de detalle fija').toBe('sticky');
-      } else {
-        expect(m.primeraVisible, 'primera columna visible').toBe(true);
-        expect(m.ultimaVisible, 'última columna visible').toBe(true);
-      }
+      // La auditoría ajusta el contenido (ancho 100 %, celdas que envuelven):
+      // no hay scroll interno que justifique columnas fijas.
+      expect(m.contScroll, 'la tabla de auditoría no scrollea').toBe(false);
+      expect(m.primeraVisible, 'primera columna visible').toBe(true);
+      expect(m.ultimaVisible, 'última columna visible').toBe(true);
+      expect(await page.locator('#tbodyAuditLogs').innerText()).toContain('Coordinación');
+      expect(await page.locator('#tbodyAuditLogs').innerText()).toContain('Los Bendecidos');
       expect(errores).toEqual([]);
     });
   });
@@ -373,6 +380,67 @@ test('el snapshot se muestra antes de confirmar y bloquea acciones', async ({ pa
     { timeout: 12_000 },
   );
   expect(await page.evaluate(() => document.getElementById('pdiRevalidando')?.hidden)).toBe(true);
+});
+
+test('Voluntariados adelanta la tabla antes de la transición', async ({ page }) => {
+  await preparar(page, '/voluntariados');
+  await sembrarVoluntariados(page);
+
+  const resultado = await page.evaluate(async () => {
+    const html = await (await fetch('/voluntariados', { credentials: 'same-origin' })).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const antes = doc.querySelectorAll('#tbodyVoluntarios tr').length;
+    window.PDI.preSwap(doc, '/voluntariados');
+    return {
+      antes,
+      filas: doc.querySelectorAll('#tbodyVoluntarios tr[data-id]').length,
+      cargando: Boolean(doc.getElementById('voluntariosCargando')),
+      nombre: doc.querySelector('#tbodyVoluntarios tr[data-id]')?.textContent || '',
+    };
+  });
+
+  expect(resultado.antes).toBe(1); // solo la fila de «Cargando voluntarios.»
+  expect(resultado.filas).toBeGreaterThan(0);
+  expect(resultado.cargando).toBe(false);
+  expect(resultado.nombre).toContain('María José');
+});
+
+test('Voluntariados pinta el snapshot sin esperar la confirmación de sesión', async ({ page }) => {
+  // Con la red caída la confirmación de sesión puede no llegar nunca: si la
+  // tabla espera esa promesa, queda «Cargando voluntarios…» para siempre.
+  const snapshot = {
+    v: 5,
+    usuario: 'admin',
+    ts: Date.now(),
+    datos: {
+      beneficiarios: [], sedes: [], casos: [], voluntarios: [VOLUNTARIO],
+      asistencia: {}, retirados: [], colaboradores: [],
+    },
+  };
+  const prueba = { usuario: 'admin', rol: 'admin', sedes: [], verificadoEn: Date.now() };
+
+  await page.addInitScript(({ snapshot, prueba }) => {
+    const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    set('pdi_sesion_activa', '1');
+    set('pdi_active_role', 'admin');
+    set('pdi_usuario_nombre', 'Layout');
+    set('pdi_usuario_login', 'admin');
+    set('pdi_session_exp', String(Date.now() + 3600000));
+    set('pdi_usuario_sedes', '[]');
+    set('pdi_snapshot_v1', JSON.stringify(snapshot));
+    set('pdi_sesion_reciente_v1', JSON.stringify(prueba));
+  }, { snapshot, prueba });
+
+  // La sesión no responde a tiempo: lo que se pinte debe venir del snapshot.
+  await page.route('**/api/cuenta/sesion', async (r) => {
+    await new Promise((res) => setTimeout(res, 20_000));
+    await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CUENTA) });
+  });
+  await page.route('**/api/pdi', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+
+  await page.goto('/voluntariados');
+  await expect(page.locator('#tbodyVoluntarios tr[data-id]').first()).toBeVisible({ timeout: 8_000 });
+  await expect(page.locator('#voluntariosCargando')).toHaveCount(0);
 });
 
 test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => {

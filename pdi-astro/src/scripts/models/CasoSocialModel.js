@@ -7,6 +7,7 @@ import {
   crearCasoSocial, cambiarEtapaCaso, crearSolicitudCaso, resolverSolicitudCaso,
 } from '../core/db.js';
 import { marcarCasosHuerfanos, tieneCasoAbierto } from '../core/integridad.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 export const CasoSocialModel = {
   _data: null,
@@ -267,7 +268,7 @@ export const CasoSocialModel = {
     if (esAprobado) {
       caso.etapa = sol.etapaDestino;
       if (sol.etapaDestino === "cerrado") {
-        caso.fechaCierre = new Date().toISOString().slice(0, 10);
+        caso.fechaCierre = hoyLocal();
       }
     }
 

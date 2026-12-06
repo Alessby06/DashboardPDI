@@ -22,6 +22,7 @@ import {
   fetchAccionesPrograma,
 } from '../core/db.js';
 import { agregar, aplicarDatos, porTipo } from '../core/accionesProgramaStore.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const STORAGE_KEY_MONITOREO_REPARTO = 'pdi_monitoreo_reparto_di';
 const STORAGE_KEY_CAPACITACIONES = 'pdi_capacitaciones_voluntarias_di';
@@ -67,7 +68,7 @@ export const AccionNutricionalModel = {
       id: nuevoId('MON-DI'),
       programa: PROGRAMA,
       tipo: 'monitoreo_reparto',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
       estrategia: data.estrategia || 'Desayuno Infantil',
@@ -154,7 +155,7 @@ export const AccionNutricionalModel = {
     const tematicas = Array.isArray(data.tematicas) ? data.tematicas.filter(Boolean) : [];
     if (!tematicas.length) return null;
 
-    const fecha = data.fecha || new Date().toISOString().slice(0, 10);
+    const fecha = data.fecha || hoyLocal();
     const sede = data.sede || "Sin sede";
     const asistentes = (Array.isArray(data.asistentes) ? data.asistentes : [])
       .filter((asistente) => asistente && asistente.id)
@@ -218,7 +219,7 @@ export const AccionNutricionalModel = {
       id: nuevoId('SES-FAM'),
       programa: PROGRAMA,
       tipo: 'sesion_familias',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
       estrategia: data.estrategia || 'Desayuno Infantil',
@@ -266,7 +267,7 @@ export const AccionNutricionalModel = {
       id: nuevoId('CAM-CRED'),
       programa: PROGRAMA,
       tipo: 'campana_salud',
-      fecha: data.fecha || new Date().toISOString().slice(0, 10),
+      fecha: data.fecha || hoyLocal(),
       distrito: data.distrito || 'Comas',
       modalidad: data.modalidad || 'Comunitaria',
       estrategia: data.estrategia || 'Desayuno Infantil',

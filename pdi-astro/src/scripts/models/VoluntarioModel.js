@@ -6,6 +6,7 @@
 import {
   crearVoluntario, actualizarVoluntario, darBajaVoluntario,
 } from '../core/db.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 export const TEMATICAS_CAPACITACION = [
   "Higiene y manipulación de alimentos",
@@ -85,7 +86,7 @@ export const VoluntarioModel = {
       tipoVoluntariado: voluntarioData.tipoVoluntariado || "Distribución y Cocina",
       capacitaciones: Array.isArray(voluntarioData.capacitaciones) ? voluntarioData.capacitaciones : [],
       canastasRecibidas: Number(voluntarioData.canastasRecibidas) || 0,
-      fechaIngreso: voluntarioData.fechaIngreso || new Date().toISOString().split('T')[0],
+      fechaIngreso: voluntarioData.fechaIngreso || hoyLocal(),
       estado: voluntarioData.estado || "Activo",
       disponibilidad: (voluntarioData.disponibilidad || "Disponibilidad estándar").trim(),
       observaciones: (voluntarioData.observaciones || "").trim()

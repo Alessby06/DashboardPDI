@@ -45,6 +45,7 @@ import { escapar } from "../utils/HtmlHelper.js";
 import { marcarError } from "../utils/FieldError.js";
 import { avatarSeed, claseServicio, esFemenino, inicialesDe, retratoFemenino } from "../utils/Avatar.js";
 import { validarTipo } from "../ui/tiposCampo.js";
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const TTL_EXPEDIENTE_MS = 15 * 60 * 1000;
 const claveCacheExpediente = (pid) => `expediente:${String(pid || '').split(':').pop()}`;
@@ -1172,7 +1173,7 @@ export const ExpedienteView = {
     this._modoRegistro = modo;
     this._focoRegistro = document.activeElement;
     form.reset();
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyLocal();
     const fecha = document.getElementById("regSegFecha");
     if (fecha) {
       fecha.value = hoy;
@@ -1281,7 +1282,7 @@ export const ExpedienteView = {
       form.reportValidity();
       return;
     }
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyLocal();
     const fecha = document.getElementById("regSegFecha")?.value || "";
     if (!fecha || fecha > hoy) {
       if (feedback) feedback.textContent = "La fecha no puede ser futura.";
