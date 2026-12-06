@@ -927,6 +927,13 @@ export const EvaluacionView = {
     this.paso = paso;
     this.renderPasos();
     this.renderPaso();
+    this._enfocarPaso();
+  },
+
+  /** Lleva el foco al título para que el lector anuncie la sección nueva. */
+  _enfocarPaso() {
+    const titulo = document.getElementById('evalStepTitle');
+    if (titulo) titulo.focus({ preventScroll: true });
   },
 
   cambiar(el) {
@@ -1031,7 +1038,8 @@ export const EvaluacionView = {
         <strong>v${e.version}</strong>
         <span>${escapar(e.fecha || '')} · ${escapar(e.clasificacion || 'Sin clasificar')}</span>
         <span>${e.puntajeTotal != null ? `${e.puntajeTotal}/100` : 'No disponible'} · ${escapar(e.estado)}</span>
-        <button type="button" data-eval-id="${attr(e._evalId)}">Abrir</button>
+        <button type="button" data-eval-id="${attr(e._evalId)}"
+          aria-label="${attr(`Abrir la versión ${e.version} de la evaluación, ${e.estado || 'sin estado'}`)}">Abrir</button>
       </div>
     `).join('');
   },
@@ -1188,6 +1196,7 @@ export const EvaluacionView = {
       if (indice >= 0) {
         this.paso = indice;
         this.render();
+        this._enfocarPaso();
       }
       this._feedback(`Faltan datos para enviar: ${completitud.faltan.join(', ')}.`, 'error');
       return;

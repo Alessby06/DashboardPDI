@@ -24,3 +24,17 @@ test('el asistente marca el progreso y lleva al primer paso pendiente', () => {
   assert.match(vista, /Faltan datos para enviar:/);
   assert.match(vista, /this\.paso = indice/);
 });
+
+test('cambiar de paso mueve el foco al título de la sección', () => {
+  const panel = leer('src/components/EvaluacionPanel.astro');
+  assert.match(panel, /id="evalStepTitle" tabindex="-1"/);
+
+  const vista = leer('src/scripts/views/EvaluacionView.js');
+  assert.match(vista, /this\._enfocarPaso\(\)/);
+  assert.match(vista, /getElementById\('evalStepTitle'\)[\s\S]{0,80}\.focus\(/);
+});
+
+test('el historial nombra cada versión en su botón Abrir', () => {
+  const vista = leer('src/scripts/views/EvaluacionView.js');
+  assert.match(vista, /aria-label="\$\{attr\(`Abrir la versión/);
+});

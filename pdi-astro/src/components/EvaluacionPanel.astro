@@ -22,7 +22,7 @@ import Icon from './Icon.astro';
             <button type="button" class="btn btn--ghost eval-print-btn" id="evalImprimir">Imprimir evaluación</button>
           </div>
         </div>
-        <div class="eval-score" id="evalScore" aria-live="polite">
+        <div class="eval-score" id="evalScore">
           <span class="eval-score-label">Puntaje</span>
           <strong id="evalScoreValor">No disponible</strong>
           <span id="evalScoreClase">Sin evaluar</span>
@@ -65,7 +65,7 @@ import Icon from './Icon.astro';
           <section class="eval-card">
             <header class="eval-card-head">
               <span class="eval-step-count" id="evalStepNum">1 / 7</span>
-              <h2 id="evalStepTitle">Padres</h2>
+              <h2 id="evalStepTitle" tabindex="-1">Padres</h2>
               <p id="evalStepDesc">Datos de la madre y el padre.</p>
             </header>
 

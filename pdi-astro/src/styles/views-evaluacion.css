@@ -353,6 +353,14 @@
   color: var(--text-muted);
 }
 
+/* El foco programático del título marca la sección activa sin parecer un
+   control: solo aparece cuando se navega con teclado. */
+.eval-card-head h2:focus-visible {
+  outline: 2px solid var(--gt-green);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .eval-step-body {
   display: flex;
   flex-direction: column;
