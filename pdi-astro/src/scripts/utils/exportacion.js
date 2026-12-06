@@ -9,6 +9,8 @@
 //  Las funciones son puras para poder probarlas sin DOM.
 // ===========================================================================
 
+import { diaDeValor } from './fechaLocal.js';
+
 export const SEPARADOR_CSV = ';';
 
 /** Envuelve un valor en comillas y duplica las comillas internas. */
@@ -36,8 +38,7 @@ export function nombreArchivoCsv(base, fecha = new Date()) {
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .toLowerCase() || 'reporte';
-  const iso = fecha instanceof Date
-    ? fecha.toISOString().slice(0, 10)
-    : String(fecha).slice(0, 10);
+  // Día de Lima: el UTC adelantaba el nombre del archivo por la noche.
+  const iso = diaDeValor(fecha);
   return `${limpio}_${iso}.csv`;
 }

@@ -35,6 +35,7 @@ import {
   filtrarSesiones,
   sedesDeSesiones,
 } from '../utils/sesionesVista.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 // Etiquetas de servicio desde el catálogo único de programas: un programa
 // nuevo aparece en chips y desplegables sin tocar nada aquí.
 const SERVICIO_LABELS = Object.fromEntries(
@@ -2288,7 +2289,7 @@ export const VoluntariadosView = {
     ]);
 
     return CsvExporter.descargar(
-      `padron_voluntariados_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      `padron_voluntariados_pdi_${hoyLocal()}.csv`,
       headers,
       rows,
     );
@@ -2323,7 +2324,7 @@ export const VoluntariadosView = {
       unidad: "sesiones",
       datos: sesiones,
       generar: () => CsvExporter.descargar(
-        `sesiones_capacitacion_${new Date().toISOString().slice(0, 10)}.csv`,
+        `sesiones_capacitacion_${hoyLocal()}.csv`,
         headers,
         rows,
       ),

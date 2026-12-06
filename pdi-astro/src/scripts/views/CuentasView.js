@@ -22,6 +22,7 @@ import { guardarCache, leerCache, borrarCache, TTL } from '../core/snapshot.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { initSortMenu } from '../ui/SortMenu.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 // La lista de cuentas se cachea aparte del snapshot; su TTL vive en cache.js.
 
@@ -1744,7 +1745,7 @@ function exportarCsv() {
     legal: 'Ley N.° 29733 (Datos Personales)',
     datos: lista,
     generar: () => CsvExporter.descargar(
-      `cuentas_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      `cuentas_pdi_${hoyLocal()}.csv`,
       encabezados,
       filas,
     ),

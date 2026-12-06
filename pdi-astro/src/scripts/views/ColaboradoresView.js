@@ -15,6 +15,7 @@ import { iconHtml } from '../../data/iconos.js';
 import { comprimirImagen } from '../utils/ImagenHelper.js';
 import { distritoDeSede, SEDES_NOMBRES } from '../core/catalogos.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const DISTRITOS = ['Comas', 'Carabayllo', 'El Agustino'];
 
@@ -1383,7 +1384,7 @@ export const ColaboradoresView = {
     ]);
 
     return CsvExporter.descargar(
-      `directorio_colaboradores_pdi_${new Date().toISOString().slice(0, 10)}.csv`,
+      `directorio_colaboradores_pdi_${hoyLocal()}.csv`,
       encabezados,
       filas,
     );
