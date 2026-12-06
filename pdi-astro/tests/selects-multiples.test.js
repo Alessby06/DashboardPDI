@@ -76,19 +76,16 @@ test('Educativo usa el drawer único para personas y acciones', () => {
     assert.ok(bloque, `falta ${id}`);
     assert.doesNotMatch(bloque, /multiple/, `${id} debe ser simple`);
   }
-  for (const id of ['aseAcciones', 'segAcciones']) {
-    const bloque = bloqueComponente(edu, id);
-    assert.ok(bloque, `falta ${id}`);
-    assert.match(bloque, /multiple/, `${id} debe ser multiple`);
-  }
   assert.doesNotMatch(edu, /datalistVoluntariasEdu/);
-  assert.doesNotMatch(edu, /name="chkAccionEducativa"/);
-  assert.doesNotMatch(edu, /name="chkAccionSeguimiento"/);
+  assert.match(edu, /name="chkAccionEducativa"/);
+  assert.match(edu, /name="chkAccionSeguimiento"/);
+  assert.doesNotMatch(edu, /id="aseAcciones"/);
+  assert.doesNotMatch(edu, /id="segAcciones"/);
 
   const vista = leer('src/scripts/views/AccionesEducativasView.js');
   assert.match(vista, /SelectionDrawer\.js/);
-  assert.match(vista, /porId\('aseAcciones'\)\?\.selectedOptions/);
-  assert.match(vista, /porId\('segAcciones'\)\?\.selectedOptions/);
+  assert.match(vista, /input\[name="chkAccionEducativa"\]:checked/);
+  assert.match(vista, /input\[name="chkAccionSeguimiento"\]:checked/);
   assert.match(vista, /poblarFacilitadores\('aseFacilitadora'/);
   assert.match(vista, /poblarFacilitadores\('segFacilitadora'/);
   assert.match(vista, /poblarFacilitadores\('bibMediadora'/);

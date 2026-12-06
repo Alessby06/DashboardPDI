@@ -369,9 +369,10 @@ export const AccionesEducativasView = {
       }
 
       // Checkboxes de acciones
-      const acciones = [...(porId('aseAcciones')?.selectedOptions || [])]
-        .filter((opcion) => opcion.value)
-        .map((opcion) => opcion.value);
+      const acciones = [];
+      document.querySelectorAll('input[name="chkAccionEducativa"]:checked').forEach(chk => {
+        acciones.push(chk.value);
+      });
 
       if (!acciones.length) {
         ToastView.show('Selecciona al menos una acción', 'Debes marcar al menos una actividad formativa o comunitaria', 'warning');
@@ -510,9 +511,10 @@ export const AccionesEducativasView = {
       const optSelected = selectUser.options[selectUser.selectedIndex];
       const benefNombre = optSelected ? optSelected.text : 'Usuario';
 
-      const acciones = [...(porId('segAcciones')?.selectedOptions || [])]
-        .filter((opcion) => opcion.value)
-        .map((opcion) => opcion.value);
+      const acciones = [];
+      document.querySelectorAll('input[name="chkAccionSeguimiento"]:checked').forEach(chk => {
+        acciones.push(chk.value);
+      });
 
       if (!acciones.length) {
         ToastView.show('Selecciona al menos una acción', 'Marca al menos una acción realizada', 'warning');

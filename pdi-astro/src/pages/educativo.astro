@@ -405,24 +405,35 @@ const OPCIONES_ORDEN_CASITAS = [
                   searchPlaceholder="Buscar por nombre..."
                 />
 
-                <PickerField
-                  id="aseAcciones"
-                  clase="educativo-form-group"
-                  label="Acciones Desarrolladas"
-                  placeholder="Selecciona acciones..."
-                  title="Acciones desarrolladas"
-                  subtitle="Marca una o varias acciones de la jornada."
-                  searchPlaceholder="Buscar acción..."
-                  multiple
-                  required
-                >
-                  <option value="Sesiones de consejería educativa">Sesiones de consejería educativa</option>
-                  <option value="Sesiones de Promoción de Derechos en las infancias">Sesiones de Promoción de Derechos en infancias</option>
-                  <option value="Biblioteca Comunitaria">Biblioteca Comunitaria</option>
-                  <option value="Mediación lectora - Cuenta Cuentos">Mediación lectora - Cuenta Cuentos</option>
-                  <option value="Acciones ecológicas">Acciones ecológicas (bio-talleres / huertos)</option>
-                  <option value="Visitas guiadas extracurriculares">Visitas guiadas extracurriculares</option>
-                </PickerField>
+                <div class="form-group educativo-form-group">
+                  <label class="form-label">Acciones Desarrolladas <span class="req">*</span></label>
+                  <div class="educativo-checkbox-grid">
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Sesiones de consejería educativa" />
+                      <span>Sesiones de consejería educativa</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Sesiones de Promoción de Derechos en las infancias" />
+                      <span>Sesiones de Promoción de Derechos en infancias</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Biblioteca Comunitaria" />
+                      <span>Biblioteca Comunitaria</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Mediación lectora - Cuenta Cuentos" />
+                      <span>Mediación lectora - Cuenta Cuentos</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Acciones ecológicas" />
+                      <span>Acciones ecológicas (bio-talleres / huertos)</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionEducativa" value="Visitas guiadas extracurriculares" />
+                      <span>Visitas guiadas extracurriculares</span>
+                    </label>
+                  </div>
+                </div>
 
                 <div class="form-row form-row-4 educativo-form-row">
                   <div class="form-group">
@@ -658,22 +669,27 @@ const OPCIONES_ORDEN_CASITAS = [
                   />
                 </div>
 
-                <PickerField
-                  id="segAcciones"
-                  clase="educativo-form-group"
-                  label="Acciones Realizadas con el Menor / Familia"
-                  placeholder="Selecciona acciones..."
-                  title="Acciones realizadas"
-                  subtitle="Marca una o varias acciones del seguimiento."
-                  searchPlaceholder="Buscar acción..."
-                  multiple
-                  required
-                >
-                  <option value="Aplicación de ficha socio-económica">Aplicación de ficha socio-económica</option>
-                  <option value="Visita Domiciliaria">Visita Domiciliaria</option>
-                  <option value="Orientación educativa/social">Orientación educativa / social familiar</option>
-                  <option value="Derivación ASP">Derivación a Área Social Pastoral (ASP)</option>
-                </PickerField>
+                <div class="form-group educativo-form-group">
+                  <label class="form-label">Acciones Realizadas con el Menor / Familia <span class="req">*</span></label>
+                  <div class="educativo-checkbox-grid">
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionSeguimiento" value="Aplicación de ficha socio-económica" />
+                      <span>Aplicación de ficha socio-económica</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionSeguimiento" value="Visita Domiciliaria" />
+                      <span>Visita Domiciliaria</span>
+                    </label>
+                    <label class="educativo-check-card">
+                      <input type="checkbox" name="chkAccionSeguimiento" value="Orientación educativa/social" />
+                      <span>Orientación educativa / social familiar</span>
+                    </label>
+                    <label class="educativo-check-card alert-card">
+                      <input type="checkbox" name="chkAccionSeguimiento" value="Derivación ASP" />
+                      <span>Derivación a Área Social Pastoral (ASP)</span>
+                    </label>
+                  </div>
+                </div>
 
                 <div class="form-group educativo-form-group">
                   <label for="segNotas" class="form-label">Notas Pedagógicas y Conclusiones del Caso</label>
