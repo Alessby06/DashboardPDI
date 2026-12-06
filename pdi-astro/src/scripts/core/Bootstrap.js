@@ -142,6 +142,12 @@ function prepararPreSwap() {
       ganchos.set("/perfil", (doc, url) => PerfilView.preSwap?.(doc, url));
     })
     .catch(() => {});
+
+  import("../views/VoluntariadosView.js")
+    .then(({ VoluntariadosView }) => {
+      ganchos.set("/voluntariados", (doc, url) => VoluntariadosView.preSwap?.(doc, url));
+    })
+    .catch(() => {});
 }
 
 /** Modelos en memoria; no leen el DOM ni la red. */

@@ -380,6 +380,28 @@ export const VoluntariadosView = {
   },
 
   /**
+   * Adelanta la tabla de Voluntariados en el documento entrante, para que la
+   * instantánea de la View Transition no sea solo el renglón de carga. Se usa
+   * la lista que la vista ya tenía en memoria; el render real la reemplaza en
+   * cuanto corre, así que una diferencia de filtros se corrige en el siguiente
+   * frame. Devuelve false si no hay nada que adelantar.
+   */
+  preSwap(doc, url) {
+    if (!doc || !doc.getElementById('tbodyVoluntarios')) return false;
+    if (url) {
+      const ruta = new URL(url, location.href).pathname.replace(/\/+$/, '') || '/';
+      if (ruta !== '/voluntariados') return false;
+    }
+    const lista = Array.isArray(this._filteredList) && this._filteredList.length
+      ? this._filteredList
+      : VoluntarioModel.getAll();
+    if (!lista || !lista.length) return false;
+    this._renderTableAndCards(lista, doc);
+    doc.getElementById('voluntariosCargando')?.remove();
+    return true;
+  },
+
+  /**
    * Se suscribe una sola vez por carga al cruce del corte de 768 px. Cuando se
    * cruza hay que repintar, porque la variante que estaba vacia es la que pasa
    * a verse: solo se dibuja la que se ve, y no las dos.
@@ -558,10 +580,13 @@ export const VoluntariadosView = {
     }
   },
 
-  _renderTableAndCards(voluntarios) {
-    const tbody = document.getElementById("tbodyVoluntarios");
-    const mobileContainer = document.getElementById("mobileCardsVoluntarios");
-    const paginationBar = document.getElementById("voluntariosPaginationBar");
+  _renderTableAndCards(voluntarios, doc = document) {
+    const tbody = doc.getElementById("tbodyVoluntarios");
+    const mobileContainer = doc.getElementById("mobileCardsVoluntarios");
+    const paginationBar = doc.getElementById("voluntariosPaginationBar");
+    // En el documento entrante (preSwap) todavía no hay interacción ni
+    // animación que medir: el render real repinta al terminar la transición.
+    const esDestino = doc !== document;
 
     const totalCount = voluntarios.length;
     const pageSize = this._getEffectivePageSize();
@@ -572,7 +597,7 @@ export const VoluntariadosView = {
     const startIndex = (this._currentPage - 1) * pageSize;
     const pageItems = voluntarios.slice(startIndex, startIndex + pageSize);
 
-    this._renderPagination(totalCount);
+    if (!esDestino) this._renderPagination(totalCount);
     if (paginationBar) {
       paginationBar.style.display = totalCount === 0 ? "none" : "flex";
     }
@@ -584,7 +609,7 @@ export const VoluntariadosView = {
     if (enMovil) { if (tbody) tbody.innerHTML = ""; }
     else { if (mobileContainer) mobileContainer.innerHTML = ""; }
 
-    const flip = tbody && !enMovil ? prepararFilas(tbody) : null;
+    const flip = tbody && !enMovil && !esDestino ? prepararFilas(tbody) : null;
 
     if (voluntarios.length === 0) {
       const emptyHtml = `
@@ -611,7 +636,7 @@ export const VoluntariadosView = {
           </div>
         `);
       }
-      animarFilas(tbody, flip);
+      if (!esDestino) animarFilas(tbody, flip);
       return;
     }
 
@@ -689,7 +714,7 @@ export const VoluntariadosView = {
           </tr>
         `;
       }).join("");
-      animarFilas(tbody, flip);
+      if (!esDestino) animarFilas(tbody, flip);
     }
 
     // Render Cards (Mobile)
