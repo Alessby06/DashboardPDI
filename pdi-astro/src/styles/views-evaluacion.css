@@ -449,6 +449,13 @@
   background: var(--surface-2);
 }
 
+.eval-field input.is-invalid,
+.eval-field select.is-invalid,
+.eval-field textarea.is-invalid {
+  border-color: var(--status-danger);
+  box-shadow: 0 0 0 1px var(--status-danger);
+}
+
 .eval-check {
   display: inline-flex;
   align-items: center;

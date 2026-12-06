@@ -947,6 +947,10 @@ export const EvaluacionView = {
       setPath(this.datos, path, el.value);
     }
     if (path === 'vivienda.equipos') this._sugerirEquipamiento();
+    if (path.endsWith('.telefono')) {
+      el.classList.remove('is-invalid');
+      el.removeAttribute('aria-invalid');
+    }
     this._dirty = true;
     this.recalcular();
   },
@@ -1103,14 +1107,34 @@ export const EvaluacionView = {
     this.actualizarBotones();
   },
 
+  _validarTelefonos() {
+    const invalidos = [];
+    const telefono = (valor) => String(valor || '').trim();
+    const revisar = (path, valor) => {
+      const texto = telefono(valor);
+      if (texto && !validarTipo('telefono', texto)) invalidos.push(path);
+    };
+    revisar('padres.madre.telefono', this.datos?.padres?.madre?.telefono);
+    revisar('padres.padre.telefono', this.datos?.padres?.padre?.telefono);
+    if (!invalidos.length) return true;
+
+    const path = invalidos[0];
+    this.paso = path.startsWith('padres.') ? 0 : 1;
+    this.render();
+    const input = document.querySelector(`#evalStepBody [data-path="${CSS.escape(path)}"]`);
+    if (input) {
+      input.classList.add('is-invalid');
+      input.setAttribute('aria-invalid', 'true');
+      input.focus({ preventScroll: false });
+    }
+    this._feedback('El teléfono debe tener 9 dígitos y empezar con 9.', 'error');
+    return false;
+  },
+
   async guardar() {
     if (!this.persona || this.soloLectura) return false;
 
-    const telefonos = Object.values(this.datos?.padres || {})
-      .map((padre) => String(padre?.telefono || '').trim())
-      .filter(Boolean);
-    if (telefonos.some((telefono) => !validarTipo('telefono', telefono))) {
-      this._feedback('El teléfono debe tener 9 dígitos y empezar con 9.', 'error');
+    if (!this._validarTelefonos()) {
       return false;
     }
 
