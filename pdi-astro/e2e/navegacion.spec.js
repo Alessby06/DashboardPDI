@@ -192,6 +192,19 @@ test.describe('navegación interna — sin estados vacíos', () => {
     expect(despues).toBeGreaterThanOrEqual(antes.destino - 4);
   });
 
+  test('un rol sin permiso entiende por qué no entra a Cuentas', async ({ page }) => {
+    await entrar(page, cuentas().coord);
+    await esperarDatos(page);
+
+    await page.goto('/cuentas');
+
+    // PageGuard redirige a la primera página permitida y el motivo viaja por
+    // sessionStorage: el toast del documento denegado no sobrevive al cambio.
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.locator('.toast-msg')).toContainText(/no tiene acceso/i);
+    await expect(page.locator('.nav-btn[data-page="cuentas"]')).toBeHidden();
+  });
+
   test('cuentas pinta la copia en memoria al volver', async ({ page }) => {
     await entrar(page, cuentas().admin);
     await esperarDatos(page);
