@@ -56,6 +56,7 @@ import { conReintentos } from '../utils/reintento.js';
 import { registrarFallo, limpiarFallo } from './registroFallos.js';
 import { limpiarSesionLocal } from '../auth/usuarios.js';
 import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
 import { elegirEvaluacionFlujo, elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
 import { mapearColaboradores } from '../models/ColaboradorModel.js';
@@ -1754,7 +1755,7 @@ export async function crearCicloBtf(ui = {}) {
   const nombre = String(ui.nombre || '').trim();
   const sede = String(ui.sede || '').trim();
   if (!nombre || !sede) return { ok: false, error: 'Indica nombre y sede del ciclo.' };
-  const fecha = ui.fechaInicio || new Date().toISOString().slice(0, 10);
+  const fecha = ui.fechaInicio || hoyLocal();
   const codigo = String(ui.codigo || `CBTF-${Date.now()}`).trim();
   try {
     const res = await ejecutar(`CREATE ciclo_btf CONTENT {
@@ -1810,7 +1811,7 @@ export async function crearTallerBtf(ui = {}) {
   const ciclo = claveRegistro(ui.cicloId);
   const aliadoId = claveRegistro(ui.aliadoId);
   const estado = ['programada', 'realizada', 'cancelada'].includes(ui.estado) ? ui.estado : 'realizada';
-  const fecha = ui.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = ui.fecha || hoyLocal();
   try {
     const res = await ejecutar(`CREATE taller_btf CONTENT {
       origen_id: $origen,
@@ -1899,7 +1900,7 @@ export async function crearEncuentroJac(ui = {}) {
   const sede = String(ui.sede || '').trim();
   if (!sede) return { ok: false, error: 'Indica la sede del encuentro.' };
   const origen = String(ui.origenId || ui.id || `JAC-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`).trim();
-  const fecha = ui.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = ui.fecha || hoyLocal();
   const tipoClave = String(ui.tipoClave || '').trim() || 'circulo_formativo';
   const tipoTitulo = String(ui.tipoTitulo || '').trim() || 'Círculo Formativo y Valores';
   const iglesiaId = claveRegistro(ui.iglesiaId);
@@ -2613,7 +2614,7 @@ export async function crearBeneficiario(m, actor = null) {
     ape: (m.apellidos || '').trim(),
     doc: documento || 'Sin DNI-' + Date.now(),
     tipoDoc,
-    fnac: m.fechaNacimiento || new Date().toISOString().slice(0, 10),
+    fnac: m.fechaNacimiento || hoyLocal(),
     sexo: (m.sexo || 'M').toUpperCase().includes('F') ? 'F' : 'M',
     dir: m.direccion || '',
     ref: m.referencia || null,
@@ -3566,7 +3567,7 @@ async function auditarEvento(action, entity, detail, opciones = {}) {
 function snapshotFicha(beneficiario, ui, ambito, etiquetas) {
   return {
     proyecto: 'Infancia Saludable',
-    fecha: ui.fecha || new Date().toISOString().slice(0, 10),
+    fecha: ui.fecha || hoyLocal(),
     usuario: {
       codigo: beneficiario.codigo || '',
       nombres: beneficiario.nombres || '',
@@ -3644,7 +3645,7 @@ export async function crearDerivacion(ui = {}) {
     return { ok: false, error: 'Completa el nombre y el cargo de quien deriva.' };
   }
 
-  const fecha = ui.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = ui.fecha || hoyLocal();
   const folio = codigoFicha(fecha);
   const pid = claveRegistro(usuario._personaId);
   const sid = claveRegistro(usuario._sedeRawId);
@@ -3810,7 +3811,7 @@ export async function registrarOrientacion(inscripcionId, datos = {}) {
     ToastView.show('Falta el tema', 'Escribe el tema de la orientación.', 'warning');
     return false;
   }
-  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = datos.fecha || hoyLocal();
   const dirigidaA = ['Responsable', 'Menor', 'Ambos'].includes(datos.dirigidaA)
     ? datos.dirigidaA
     : 'Responsable';
@@ -3849,7 +3850,7 @@ export async function registrarCanasta(inscripcionId, datos = {}) {
     ToastView.show('Faltan datos', 'Indica el tipo de canasta y el motivo de la entrega.', 'warning');
     return false;
   }
-  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = datos.fecha || hoyLocal();
   const actor = actorLocal();
   try {
     await ejecutar(`LET $ins = type::record('inscripcion', $iid);
@@ -3882,7 +3883,7 @@ export async function registrarEntregaMaterial(inscripcionId, datos = {}) {
     ToastView.show('Falta el tipo', 'Indica qué material se entregó.', 'warning');
     return false;
   }
-  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = datos.fecha || hoyLocal();
   const actor = actorLocal();
   try {
     await ejecutar(`LET $ins = type::record('inscripcion', $iid);
@@ -3948,7 +3949,7 @@ export async function crearEventoCaso(caso, datos = {}) {
     ToastView.show('Falta la descripción', 'Describe qué se hizo en la atención.', 'warning');
     return false;
   }
-  const fecha = datos.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = datos.fecha || hoyLocal();
   const responsable = String(datos.responsable || nombreActivo()).trim();
   try {
     await ejecutar(`CREATE evento_caso CONTENT {
@@ -4437,7 +4438,7 @@ export async function crearVoluntario(v) {
       tipo: v.tipoVoluntariado || null,
       caps: Array.isArray(v.capacitaciones) ? v.capacitaciones : [],
       canastas: Number(v.canastasRecibidas) || 0,
-      ingreso: v.fechaIngreso || new Date().toISOString().slice(0, 10),
+      ingreso: v.fechaIngreso || hoyLocal(),
       estado: ['Activo', 'En Pausa', 'Inactivo'].includes(v.estado) ? v.estado : 'Activo',
       disponibilidad: v.disponibilidad || 'Disponibilidad estándar',
       obs: v.observaciones || null,
@@ -4938,7 +4939,7 @@ export async function crearColaborador(c) {
       turno: c.turno || null,
       denominacion: c.denominacion || null,
       estrategias: Array.isArray(c.estrategias) ? c.estrategias : ['Desayuno Infantil'],
-      ingreso: c.fechaIngreso || new Date().toISOString().slice(0, 10),
+      ingreso: c.fechaIngreso || hoyLocal(),
       estado: c.estado || 'Activo',
       obs: c.observaciones || null,
     });
@@ -5047,7 +5048,7 @@ export async function crearAccionPrograma(registro = {}) {
     registro.origenId || registro.id
     || `${tipo}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   ).trim();
-  const fecha = registro.fecha || new Date().toISOString().slice(0, 10);
+  const fecha = registro.fecha || hoyLocal();
   try {
     const res = await ejecutar(`CREATE accion_programa CONTENT {
       programa: $programa,
