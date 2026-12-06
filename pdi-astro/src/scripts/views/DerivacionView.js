@@ -12,6 +12,8 @@ import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { moverFocoFueraDeModal } from '../utils/focoModal.js';
 import { filtrarBeneficiariosDerivacion, opcionesDerivacion } from '../utils/filtrosDerivacion.js';
+import { normalizarTexto } from '../utils/texto.js';
+import { iconHtml } from '../../data/iconos.js';
 
 const ROLES = {
   coord: 'Coordinación',
@@ -25,6 +27,13 @@ const ETIQUETAS = ['Violencia', 'Abandono', 'Nutricional'];
 
 function porId(id) {
   return document.getElementById(id);
+}
+
+/** Iniciales para el avatar de las listas de personas. */
+function iniciales(nombre) {
+  const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+  const letras = partes.slice(0, 2).map((parte) => parte[0] || '').join('');
+  return (letras || '?').toUpperCase();
 }
 
 function hoyISO() {
@@ -89,6 +98,24 @@ export const DerivacionView = {
       porId('derivVerMas')?.addEventListener('click', () => this._verMasDerivacion());
       porId('derivLimpiarFiltros')?.addEventListener('click', () => this._limpiarFiltrosDerivacion());
 
+      porId('derivAbrirFiltros')?.addEventListener('click', () => this._abrirFiltros());
+      porId('derivCerrarFiltros')?.addEventListener('click', () => this._cerrarFiltros());
+      porId('derivFiltrosAplicar')?.addEventListener('click', () => this._cerrarFiltros());
+      porId('derivFiltrosSheet')?.addEventListener('click', (e) => {
+        if (e.target === porId('derivFiltrosSheet')) this._cerrarFiltros();
+      });
+
+      porId('derivReferenteTrigger')?.addEventListener('click', () => this._abrirReferentes());
+      porId('derivCerrarReferente')?.addEventListener('click', () => this._cerrarReferentes());
+      porId('derivReferenteSheet')?.addEventListener('click', (e) => {
+        if (e.target === porId('derivReferenteSheet')) this._cerrarReferentes();
+      });
+      porId('derivReferenteBuscar')?.addEventListener('input', (e) => this._renderReferentes(e.target.value));
+      porId('derivReferentesLista')?.addEventListener('click', (e) => {
+        const opcion = e.target.closest?.('[data-referente-index]');
+        if (opcion) this._elegirReferente(opcion.getAttribute('data-referente-index'));
+      });
+
       porId('derivResultadosUsuarios')?.addEventListener('click', (e) => {
         const opcion = e.target.closest?.('[data-beneficiario-id]');
         if (opcion) this._seleccionar(opcion.getAttribute('data-beneficiario-id'));
@@ -122,6 +149,14 @@ export const DerivacionView = {
       this._globalBound = true;
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        if (porId('derivReferenteSheet')?.classList.contains('open')) {
+          this._cerrarReferentes();
+          return;
+        }
+        if (porId('derivFiltrosSheet')?.classList.contains('open')) {
+          this._cerrarFiltros();
+          return;
+        }
         if (porId('modalAtencionCaso')?.classList.contains('open')) {
           this.cerrarAtencion();
           return;
@@ -138,6 +173,7 @@ export const DerivacionView = {
     this._casoActivo = null;
     this._casoAnterior = null;
     this._referentes = [];
+    this._cerrarHojasDerivacion();
 
     const modal = porId('modalNuevaDerivacion');
     if (!modal) return;
@@ -180,6 +216,7 @@ export const DerivacionView = {
     if (modal.contains(document.activeElement)) {
       try { document.activeElement.blur(); } catch {}
     }
+    this._cerrarHojasDerivacion();
     modal.classList.remove('open');
     modal.setAttribute('inert', '');
     modal.setAttribute('aria-hidden', 'true');
@@ -205,7 +242,6 @@ export const DerivacionView = {
 
   _poblarReferentes() {
     const select = porId('derivReferenteSelect');
-    if (!select) return;
     const lista = (window.PDI?.VoluntarioModel?.getAll?.() || []).slice().sort((a, b) =>
       nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'));
 
@@ -215,11 +251,16 @@ export const DerivacionView = {
       telefono: v.celular || '',
     }));
 
-    const opciones = ['<option value="">Escribir manualmente</option>'];
-    this._referentes.forEach((r, i) => {
-      opciones.push(`<option value="${i}">${escapar(r.nombre)} · ${escapar(r.cargo)}</option>`);
-    });
-    select.innerHTML = opciones.join('');
+    if (select) {
+      const opciones = ['<option value="">Escribir manualmente</option>'];
+      this._referentes.forEach((r, i) => {
+        opciones.push(`<option value="${i}">${escapar(r.nombre)} · ${escapar(r.cargo)}</option>`);
+      });
+      select.innerHTML = opciones.join('');
+      select.value = '';
+    }
+    this._actualizarReferenteLabel('');
+    this._renderReferentes('');
   },
 
   _cargarReferente() {
@@ -231,6 +272,63 @@ export const DerivacionView = {
     porId('derivReferenteNombre').value = r.nombre;
     porId('derivReferenteCargo').value = r.cargo;
     porId('derivReferenteTel').value = r.telefono;
+    this._actualizarReferenteLabel(r.nombre);
+  },
+
+  _actualizarReferenteLabel(nombre) {
+    const label = porId('derivReferenteLabel');
+    if (!label) return;
+    label.textContent = String(nombre || '').trim() || 'Elegir desde voluntariado';
+  },
+
+  _renderReferentes(texto) {
+    const contenedor = porId('derivReferentesLista');
+    if (!contenedor) return;
+    const q = normalizarTexto(texto);
+    const lista = this._referentes
+      .map((r, i) => ({ ...r, i }))
+      .filter((r) => !q || normalizarTexto(`${r.nombre} ${r.cargo} ${r.telefono}`).includes(q));
+
+    const manual = `
+      <button type="button" class="deriv-picker-option deriv-picker-option--manual" data-referente-index="">
+        <span class="deriv-picker-avatar deriv-picker-avatar--icon" aria-hidden="true">${iconHtml("accion.editar", { size: 14 })}</span>
+        <span class="deriv-picker-main">
+          <strong>Escribir manualmente</strong>
+          <small>Completa nombre, cargo y teléfono en la ficha.</small>
+        </span>
+      </button>`;
+
+    if (!lista.length) {
+      contenedor.innerHTML = manual + '<p class="deriv-empty">No hay voluntarios que coincidan.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = manual + lista.map((r) => `
+      <button type="button" class="deriv-picker-option" data-referente-index="${r.i}">
+        <span class="deriv-picker-avatar" aria-hidden="true">${escapar(iniciales(r.nombre))}</span>
+        <span class="deriv-picker-main">
+          <strong>${escapar(r.nombre)}</strong>
+          <small>${escapar([r.cargo, r.telefono].filter(Boolean).join(' · ') || 'Voluntariado')}</small>
+        </span>
+        <span class="deriv-picker-arrow" aria-hidden="true">${iconHtml("accion.abrir", { size: 14 })}</span>
+      </button>
+    `).join('');
+  },
+
+  _elegirReferente(indice) {
+    const select = porId('derivReferenteSelect');
+    if (indice === '' || indice == null) {
+      if (select) select.value = '';
+      this._actualizarReferenteLabel('Escribir manualmente');
+      this._cerrarReferentes();
+      porId('derivReferenteNombre')?.focus();
+      return;
+    }
+    const i = Number(indice);
+    if (!Number.isInteger(i) || !this._referentes[i]) return;
+    if (select) select.value = String(i);
+    this._cargarReferente();
+    this._cerrarReferentes();
   },
 
   _buscar(texto) {
@@ -241,6 +339,7 @@ export const DerivacionView = {
     this._derivFiltrados = filtrarBeneficiariosDerivacion(lista, filtros, casos);
     this._derivLimite = 20;
     this._renderListaDerivacion();
+    this._actualizarFiltrosUI();
   },
 
   _leerFiltrosDerivacion() {
@@ -306,6 +405,133 @@ export const DerivacionView = {
     this._buscar('');
   },
 
+  _actualizarFiltrosUI() {
+    const count = porId('derivFiltrosCount');
+    const sede = porId('derivFiltroSede');
+    const programa = porId('derivFiltroPrograma');
+    const sexo = porId('derivFiltroSexo');
+    const orden = porId('derivOrden');
+    const min = porId('derivFiltroEdadMin')?.value || '';
+    const max = porId('derivFiltroEdadMax')?.value || '';
+    const q = porId('derivBuscarUsuario')?.value?.trim() || '';
+
+    const activos = [sede?.value, programa?.value, sexo?.value, min, max].filter(Boolean).length;
+    if (count) {
+      count.textContent = String(activos);
+      count.hidden = activos === 0;
+    }
+
+    const limpiar = porId('derivLimpiarFiltros');
+    if (limpiar) limpiar.hidden = !this._hayFiltrosDerivacion();
+
+    const aplicar = porId('derivFiltrosAplicar');
+    if (aplicar) {
+      const total = this._derivFiltrados?.length || 0;
+      aplicar.textContent = `Ver ${total} ${total === 1 ? 'usuario' : 'usuarios'}`;
+    }
+
+    const bar = porId('derivFiltrosChipsBar');
+    const lista = porId('derivFiltrosChips');
+    if (!bar || !lista) return;
+
+    const textoOpcion = (select) => select?.options?.[select.selectedIndex]?.textContent?.trim() || select?.value || '';
+    const chips = [];
+    if (q) chips.push({ clave: 'q', texto: `Búsqueda: "${q}"` });
+    if (sede?.value) chips.push({ clave: 'sede', texto: `Sede: ${textoOpcion(sede)}` });
+    if (programa?.value) chips.push({ clave: 'programa', texto: `Programa: ${textoOpcion(programa)}` });
+    if (sexo?.value) chips.push({ clave: 'sexo', texto: `Sexo: ${textoOpcion(sexo)}` });
+    if (min || max) chips.push({ clave: 'edad', texto: `Edad: ${min || '0'} a ${max || '99'}` });
+    if (orden?.value && orden.value !== 'nombre') chips.push({ clave: 'orden', texto: `Orden: ${textoOpcion(orden)}` });
+
+    bar.classList.toggle('is-visible', chips.length > 0);
+    lista.innerHTML = chips.map((chip) => `
+      <span class="padron-chip">
+        <span>${escapar(chip.texto)}</span>
+        <button type="button" class="padron-chip-remove" data-deriv-chip="${chip.clave}"
+          title="Quitar filtro" aria-label="Quitar filtro ${escapar(chip.texto)}">
+          ${iconHtml("accion.cerrar", { size: 10 })}
+        </button>
+      </span>
+    `).join('');
+
+    lista.querySelectorAll('[data-deriv-chip]').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const clave = boton.getAttribute('data-deriv-chip');
+        if (clave === 'q') {
+          const buscar = porId('derivBuscarUsuario');
+          if (buscar) buscar.value = '';
+        } else if (clave === 'edad') {
+          const minEl = porId('derivFiltroEdadMin');
+          const maxEl = porId('derivFiltroEdadMax');
+          if (minEl) minEl.value = '';
+          if (maxEl) maxEl.value = '';
+        } else if (clave === 'orden') {
+          const el = porId('derivOrden');
+          if (el) el.value = 'nombre';
+        } else {
+          const id = clave === 'sede' ? 'derivFiltroSede' : clave === 'programa' ? 'derivFiltroPrograma' : 'derivFiltroSexo';
+          const el = porId(id);
+          if (el) el.value = '';
+        }
+        this._buscar();
+      });
+    });
+  },
+
+  _abrirFiltros() {
+    const sheet = porId('derivFiltrosSheet');
+    if (!sheet) return;
+    this._actualizarFiltrosUI();
+    sheet.classList.add('open');
+    sheet.removeAttribute('inert');
+    sheet.setAttribute('aria-hidden', 'false');
+    setTimeout(() => {
+      sheet.querySelector('.pdi-select-trigger, select, input')?.focus();
+    }, 60);
+  },
+
+  _cerrarFiltros() {
+    const sheet = porId('derivFiltrosSheet');
+    if (!sheet) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('inert', '');
+    sheet.setAttribute('aria-hidden', 'true');
+    porId('derivAbrirFiltros')?.focus();
+  },
+
+  _abrirReferentes() {
+    const sheet = porId('derivReferenteSheet');
+    if (!sheet) return;
+    const buscar = porId('derivReferenteBuscar');
+    if (buscar) buscar.value = '';
+    this._renderReferentes('');
+    sheet.classList.add('open');
+    sheet.removeAttribute('inert');
+    sheet.setAttribute('aria-hidden', 'false');
+    setTimeout(() => buscar?.focus(), 60);
+  },
+
+  _cerrarReferentes() {
+    const sheet = porId('derivReferenteSheet');
+    if (!sheet) return;
+    sheet.classList.remove('open');
+    sheet.setAttribute('inert', '');
+    sheet.setAttribute('aria-hidden', 'true');
+    porId('derivReferenteTrigger')?.focus();
+  },
+
+  _cerrarHojasDerivacion() {
+    ['derivFiltrosSheet', 'derivReferenteSheet'].forEach((id) => {
+      const sheet = porId(id);
+      if (!sheet) return;
+      sheet.classList.remove('open');
+      sheet.setAttribute('inert', '');
+      sheet.setAttribute('aria-hidden', 'true');
+    });
+    const buscar = porId('derivReferenteBuscar');
+    if (buscar) buscar.value = '';
+  },
+
   _verMasDerivacion() {
     this._derivLimite += 20;
     this._renderListaDerivacion();
@@ -346,11 +572,19 @@ export const DerivacionView = {
 
     contenedor.innerHTML = visibles.map(b => {
       const meta = [b.sede, b.programa].filter(Boolean).join(' · ');
+      const sexo = b.sexo === 'F' ? 'Femenino' : b.sexo === 'M' ? 'Masculino' : '';
+      const detalle = [
+        b.codigo || 'Sin código',
+        b.dni || 'Sin documento',
+        b.edad ? `${b.edad} años` : '',
+        sexo,
+      ].filter(Boolean).join(' · ');
       return `
         <button type="button" class="deriv-result" data-beneficiario-id="${escaparEnAtributo(b.id)}">
+          <span class="deriv-result-avatar" aria-hidden="true">${escapar(iniciales(nombreCompleto(b)))}</span>
           <span class="deriv-result-main">
             <strong>${escapar(nombreCompleto(b))}</strong>
-            <span>${escapar(b.codigo || 'Sin código')} · ${escapar(b.dni || 'Sin documento')} · ${escapar(b.edad || '')}</span>
+            <span>${escapar(detalle)}</span>
           </span>
           <span class="deriv-result-meta" title="${escaparEnAtributo(meta)}">${escapar(meta || 'Sin sede')}</span>
         </button>
@@ -372,11 +606,20 @@ export const DerivacionView = {
 
     const activo = this._casoActivo;
     const resumen = porId('derivUsuarioSeleccionado');
+    const sexo = b.sexo === 'F' ? 'Femenino' : b.sexo === 'M' ? 'Masculino' : '';
+    const detalle = [
+      b.codigo || 'Sin código',
+      b.dni || 'Sin documento',
+      b.edad ? `${b.edad} años` : '',
+      sexo,
+    ].filter(Boolean).join(' · ');
     resumen.innerHTML = `
       <div class="deriv-selected-head">
-        <div>
+        <span class="deriv-selected-avatar" aria-hidden="true">${escapar(iniciales(nombreCompleto(b)))}</span>
+        <div class="deriv-selected-info">
+          <span class="deriv-selected-kicker">Usuario seleccionado</span>
           <strong>${escapar(nombreCompleto(b))}</strong>
-          <span>${escapar(b.codigo || 'Sin código')} · ${escapar(b.dni || 'Sin documento')} · ${escapar(b.edad || '')}</span>
+          <span>${escapar(detalle)}</span>
         </div>
         <button type="button" class="deriv-link" id="derivCambiarUsuario">Cambiar</button>
       </div>
