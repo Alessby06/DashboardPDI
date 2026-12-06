@@ -25,6 +25,7 @@
 //  Uso: llamar PageGuard.init() como PRIMERA instruccion de cada
 //  js/pages/<slug>.js, antes de ejecutar cualquier vista.
 import { pagina, puedeAcceder, paginaDeRespaldo } from "./RouteMap.js";
+import { guardarAvisoAcceso } from "./avisoAcceso.js";
 
 const CLAVE_ROL = "pdi_active_role";
 
@@ -119,7 +120,11 @@ export const PageGuard = {
     const etiqueta = pagina(slug)?.etiqueta || slug;
 
     console.warn(`[PageGuard] Rol '${rol}' sin acceso a '${slug}'. Redirigiendo a '${destino}'.`);
-    this.aviso(`El rol activo no tiene acceso a ${etiqueta}.`);
+    const motivo = `El rol activo no tiene acceso a ${etiqueta}.`;
+    this.aviso(motivo);
+    // El toast del documento actual se pierde con la redirección: el destino
+    // recibe el motivo por sessionStorage y lo muestra una sola vez.
+    guardarAvisoAcceso(motivo);
 
     this.redirigir(destino);
   },

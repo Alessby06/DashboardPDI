@@ -20,6 +20,7 @@
 //  es justo lo que evita que padron.html cargue el kanban social o que
 //  salud.html cargue la tabla de auditoria.
 import { PageGuard } from "../auth/PageGuard.js";
+import { consumirAvisoAcceso } from "../auth/avisoAcceso.js";
 import {
   sincronizarSesion, CLAVE_ROL, leerPruebaSesion, limpiarSesionLocal,
 } from "../auth/usuarios.js";
@@ -155,6 +156,16 @@ function iniciarModelos() {
   }
 }
 
+/**
+ * Muestra el motivo de una denegación de acceso anterior. PageGuard redirige
+ * con location.replace, así que el toast del documento denegado se perdía;
+ * el aviso viaja por sessionStorage y se consume una sola vez aquí.
+ */
+function avisarAccesoPendiente() {
+  const aviso = consumirAvisoAcceso();
+  if (aviso) ToastView.show(aviso, undefined, "warning");
+}
+
 /** Tema, menú y permisos de presentación del rol. */
 function aplicarChromeComun() {
   Theme.cargar();
@@ -203,6 +214,7 @@ function arranqueOptimista(opciones = {}) {
   PageGuard.guardarRol(prueba.rol);
   const slug = PageGuard.init();
   if (!slug) return { slug: null, redirigido: true };
+  avisarAccesoPendiente();
 
   aplicarChromeComun();
   iniciarRevalidacion();
@@ -301,6 +313,7 @@ export async function arrancarComun(opciones = {}) {
 
   const slug = PageGuard.init();
   if (!slug) return null;
+  avisarAccesoPendiente();
 
   // Modelos. AuditModel no tiene init(): su lista vive en la nube.
   if (opciones.datos !== false) {
