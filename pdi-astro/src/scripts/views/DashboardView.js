@@ -5,6 +5,7 @@ import { TallerBtfModel } from "../models/TallerBtfModel.js";
 import { EncuentroJacModel } from "../models/EncuentroJacModel.js";
 import { TallerReposteriaModel } from "../models/TallerReposteriaModel.js";
 import { AccionEducativaModel } from "../models/AccionEducativaModel.js";
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 /**
  * Vista: Tablero Principal Dashboard (dashboard.astro)
@@ -973,7 +974,7 @@ export const DashboardView = {
     const btnExport = document.getElementById("btnExportarParte");
     if (btnExport) {
       btnExport.addEventListener("click", () => {
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = hoyLocal();
         const ambito = this._filtroSede === "all" ? "Todas las sedes" : this._filtroSede;
         const stats = window.PDI?.BeneficiarioModel?.getStats?.(this._filtroSede) || {};
         window.PDI?.Exportar?.solicitar({
@@ -1179,7 +1180,7 @@ export const DashboardView = {
     const filtroSede = this._filtroSede || "all";
     const bModel = window.PDI?.BeneficiarioModel;
     const stats = (bModel && bModel.getStats) ? bModel.getStats(filtroSede) : {};
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyLocal();
     const ambito = filtroSede === "all" ? "Todas_las_Sedes" : filtroSede.replace(/\s+/g, "_");
     const nombreArchivo = `parte_diario_pdi_${ambito}_${hoy}.csv`;
 

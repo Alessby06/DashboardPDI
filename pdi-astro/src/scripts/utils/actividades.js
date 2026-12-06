@@ -4,6 +4,7 @@
 //  Se separan de los modelos para poder probarlos con `node --test` sin
 //  importar la capa de datos del navegador.
 import { distritoDeSede } from '../core/catalogos.js';
+import { hoyLocal } from './fechaLocal.js';
 
 function distritoDe(item) {
   return String(item?.distrito || '').trim().toLowerCase();
@@ -38,7 +39,7 @@ export function prepararTallerBtf(data = {}, { nombre = 'Equipo Social Pastoral'
   const sesionNum = Math.min(4, Math.max(1, Number(data.sesionNumero) || 1));
   const sesionMeta = SESIONES_BTF.find(s => s.numero === sesionNum) || SESIONES_BTF[0];
   return {
-    fecha: data.fecha || new Date().toISOString().slice(0, 10),
+    fecha: data.fecha || hoyLocal(),
     sede,
     distrito,
     aliado: String(data.aliado || '').trim() || 'Local Comunal PDI',
@@ -63,7 +64,7 @@ export function prepararEncuentroJac(data = {}, { nombre = 'Equipo Social Pastor
   const distrito = String(data.distrito || '').trim() || distritoDeSede(sede) || 'Comas';
   const tipoMeta = TIPOS_JAC.find(t => t.clave === data.tipoClave || t.titulo === data.tipoTitulo) || TIPOS_JAC[0];
   return {
-    fecha: data.fecha || new Date().toISOString().slice(0, 10),
+    fecha: data.fecha || hoyLocal(),
     sede,
     distrito,
     iglesiaAliada: String(data.iglesiaAliada || '').trim() || 'Iglesia Aliada Territorial',

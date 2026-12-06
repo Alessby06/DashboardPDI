@@ -17,13 +17,14 @@ import { confirmar } from '../ui/confirmacion.js';
 import { Responsive } from '../utils/Responsive.js';
 import { distritoDeSede } from '../core/catalogos.js';
 import '../ui/SelectionDrawer.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 function porId(id) {
   return document.getElementById(id);
 }
 
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  return hoyLocal();
 }
 
 function usuarioActivo() {

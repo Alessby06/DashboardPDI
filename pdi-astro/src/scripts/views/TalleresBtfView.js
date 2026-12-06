@@ -17,6 +17,7 @@ import { escapar } from '../utils/HtmlHelper.js';
 import { pintarFilas } from '../utils/FlipTabla.js';
 import { distritoDeSede } from '../core/catalogos.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -48,7 +49,7 @@ function cerrarDrawer(id) {
 }
 
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  return hoyLocal();
 }
 
 function usuarioActivo() {

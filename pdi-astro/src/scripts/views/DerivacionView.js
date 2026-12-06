@@ -14,6 +14,7 @@ import { moverFocoFueraDeModal } from '../utils/focoModal.js';
 import { filtrarBeneficiariosDerivacion, opcionesDerivacion } from '../utils/filtrosDerivacion.js';
 import { normalizarTexto } from '../utils/texto.js';
 import { iconHtml } from '../../data/iconos.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const ROLES = {
   coord: 'Coordinación',
@@ -37,7 +38,7 @@ function iniciales(nombre) {
 }
 
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  return hoyLocal();
 }
 
 function nombreActivo() {

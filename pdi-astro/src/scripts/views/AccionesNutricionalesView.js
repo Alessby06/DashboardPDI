@@ -18,13 +18,14 @@ import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { resizeLenis } from '../core/ScrollPane.js';
 import { registrarFallo, limpiarFallo } from '../core/registroFallos.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 function porId(id) {
   return document.getElementById(id);
 }
 
 function hoyISO() {
-  return new Date().toISOString().slice(0, 10);
+  return hoyLocal();
 }
 
 function usuarioActivo() {

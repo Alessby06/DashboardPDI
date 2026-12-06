@@ -16,6 +16,7 @@ import { calcularEvaluacion, estadoSecciones, evaluarCompletitud, montoMensual }
 import { escapar } from '../utils/HtmlHelper.js';
 import { validarTipo } from '../ui/tiposCampo.js';
 import { ToastView } from './ToastView.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 const INSTRUCCION = [
   { v: 'sin-instruccion', l: 'Sin instrucción' },
@@ -854,7 +855,7 @@ export const EvaluacionView = {
   _completarCabecera(persona) {
     const cab = this.datos.cabecera || {};
     if (!cab.proyecto) cab.proyecto = 'Infancia Saludable';
-    if (!cab.fecha) cab.fecha = new Date().toISOString().slice(0, 10);
+    if (!cab.fecha) cab.fecha = hoyLocal();
     if (!cab.direccion && persona?.direccion) cab.direccion = persona.direccion;
     if (!cab.referencia && persona?.referencia) cab.referencia = persona.referencia;
     this.datos.cabecera = cab;

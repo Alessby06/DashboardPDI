@@ -27,6 +27,7 @@ import {
   sedesAutorizaciones,
   tipoTransicion,
 } from '../utils/filtrosAutorizaciones.js';
+import { hoyLocal } from '../utils/fechaLocal.js';
 
 /** Clave única del caso. El id numérico es heredado del código de usuario y
  *  puede repetirse entre un caso cerrado y uno nuevo de la misma persona. */
@@ -1778,7 +1779,7 @@ export const SocialKanbanView = {
       infRecomendaciones: inf.recomendaciones || "",
       infConclusion: inf.conclusion || "",
       infResponsable: inf.responsable || localStorage.getItem("pdi_usuario_nombre") || "Equipo PDI",
-      infFecha: inf.fecha || new Date().toISOString().slice(0, 10),
+      infFecha: inf.fecha || hoyLocal(),
     };
     Object.entries(valores).forEach(([id, valor]) => {
       const el = document.getElementById(id);

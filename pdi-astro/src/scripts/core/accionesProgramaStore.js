@@ -10,6 +10,7 @@
 //  (`ASE-…`, `MON-…`) como `origenId`, que es lo que hace idempotente la
 //  migración desde localStorage.
 // ===========================================================================
+import { diaDeValor } from '../utils/fechaLocal.js';
 
 let lista = [];
 let cargado = false;
@@ -20,7 +21,9 @@ function texto(valor) {
 
 function fechaCorta(valor) {
   if (!valor) return '';
-  if (valor instanceof Date) return valor.toISOString().slice(0, 10);
+  // Un Date es un instante: se muestra su día en Lima, no el día UTC.
+  // Una cadena date-only ya viene en YYYY-MM-DD y se respeta tal cual.
+  if (valor instanceof Date) return diaDeValor(valor);
   return String(valor).slice(0, 10);
 }
 

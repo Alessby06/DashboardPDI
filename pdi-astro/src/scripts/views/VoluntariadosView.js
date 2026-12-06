@@ -1716,7 +1716,7 @@ export const VoluntariadosView = {
     if (form) form.reset();
 
     const fecha = document.getElementById("sesionFecha");
-    if (fecha) fecha.value = new Date().toISOString().slice(0, 10);
+    if (fecha) fecha.value = hoyLocal();
 
     const sede = document.getElementById("sesionSede");
     if (sede) {
