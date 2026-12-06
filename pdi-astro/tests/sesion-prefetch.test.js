@@ -17,5 +17,7 @@ test('el head adelanta la sesión y consultarSesion la reutiliza', () => {
 
   assert.match(auth, /window\.__pdiSesionPrefetch/);
   assert.match(auth, /window\.__pdiSesionPrefetch = null/);
-  assert.match(auth, /prefetch\s*\?\s*await prefetch\s*:\s*await fetch\("\/api\/cuenta\/sesion"/s);
+  assert.match(auth, /if \(prefetch\) \{[\s\S]*?res = await prefetch;[\s\S]*?\} else \{[\s\S]*?await fetch\("\/api\/cuenta\/sesion"/s);
+  assert.match(auth, /new AbortController\(\)/);
+  assert.match(auth, /signal: control\.signal/);
 });

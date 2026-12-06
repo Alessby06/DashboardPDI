@@ -115,10 +115,13 @@ const impeccableLive =
       // solo deja la promesa para que consultarSesion la reutilice. La
       // autorización sigue siendo la respuesta del servidor.
       try {
+        var controlSesion = new AbortController();
+        setTimeout(function () { controlSesion.abort(); }, 8000);
         window.__pdiSesionPrefetch = fetch("/api/cuenta/sesion", {
           credentials: "same-origin",
           headers: { Accept: "application/json" },
-          cache: "no-store"
+          cache: "no-store",
+          signal: controlSesion.signal
         });
         // Si nadie la consume (una página que no arranca), no debe quedar un
         // rechazo sin manejar; consultarSesion la vuelve a esperar igual.
@@ -383,6 +386,9 @@ const impeccableLive =
         transition:animate={pdiAppSectionTransition}
       >
         <div class="pdi-view-shell" id="pdiViewShell">
+          <div class="pdi-revalidando" id="pdiRevalidando" role="status" aria-live="polite" hidden>
+            Revalidando sesión…
+          </div>
           <div class="pdi-view-content" id="pdiViewContent">
             <div id="smoothContent" class="smooth-content">
               <slot />

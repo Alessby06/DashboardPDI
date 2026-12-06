@@ -6,19 +6,29 @@ import { readFileSync } from 'node:fs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 
-test('Bootstrap verifica la sesión contra el servidor antes de PageGuard', () => {
+test('el arranque optimista exige prueba fresca y no adelanta datos', () => {
   const bootstrap = leer('../src/scripts/core/Bootstrap.js');
   assert.match(bootstrap, /await\s+sincronizarSesion\(\)/);
   assert.doesNotMatch(bootstrap, /haySesion/);
 
-  const posSesion = bootstrap.indexOf('sincronizarSesion()');
+  // Excepción deliberada al orden estricto sesión→guard: con una prueba
+  // reciente y un snapshot local se puede pintar en solo lectura antes de la
+  // respuesta. La prueba se lee antes del guardián y sin ella no hay atajo.
+  const posPrueba = bootstrap.indexOf('leerPruebaSesion()');
   const posGuard = bootstrap.indexOf('PageGuard.init()');
-  assert.ok(posSesion >= 0 && posGuard > posSesion, 'la sesión se confirma antes del guardián');
-  assert.doesNotMatch(
-    bootstrap,
-    /else if \(!PageGuard\.leerRol\(\)\)/,
-    'sin confirmación no puede seguir con el rol del almacenamiento',
+  assert.ok(posPrueba >= 0 && posGuard > posPrueba, 'la prueba se lee antes del guardián');
+  assert.match(bootstrap, /if \(!prueba\) return null/);
+  assert.match(bootstrap, /aplicarSnapshotInicial\(\)/);
+
+  // La capa de datos (red) sigue empezando solo tras la confirmación.
+  const optimista = bootstrap.slice(
+    bootstrap.indexOf('async function confirmarSesionOptimista'),
+    bootstrap.indexOf('export async function arrancarComun'),
   );
+  const posSesion = optimista.indexOf('await sincronizarSesion()');
+  const posServicios = optimista.indexOf('iniciarServiciosDeSesion(');
+  assert.ok(posSesion >= 0 && posServicios > posSesion, 'la capa de datos arranca tras confirmar');
+  assert.match(bootstrap, /function iniciarServiciosDeSesion[\s\S]*?iniciarCapaDatos\(\)/);
 });
 
 test('login.astro ya no salta al dashboard por marcas locales', () => {

@@ -17,6 +17,7 @@ import { pintarFilas } from '../utils/FlipTabla.js';
 import { CsvExporter } from '../utils/CsvExporter.js';
 import { confirmar } from '../ui/confirmacion.js';
 import { resizeLenis } from '../core/ScrollPane.js';
+import { registrarFallo, limpiarFallo } from '../core/registroFallos.js';
 
 function porId(id) {
   return document.getElementById(id);
@@ -150,8 +151,9 @@ export const AccionesNutricionalesView = {
       }
       await AccionNutricionalModel.recargar();
       await AccionNutricionalModel.cargarSesiones();
+      limpiarFallo('acciones');
     } catch (err) {
-      console.warn('[AccionesNutricionalesView] No se pudieron cargar las acciones:', err?.message || err);
+      registrarFallo('acciones', 'No se pudieron cargar las acciones.', err?.message || err);
     }
     this.renderTodasLasTablas();
   },

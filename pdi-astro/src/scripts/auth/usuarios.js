@@ -97,6 +97,57 @@ function aplicarCuenta(cuenta, exp) {
   guardarSedes(cuenta.sedes);
   if (cuenta.foto) localStorage.setItem(CLAVE_USUARIO_FOTO, cuenta.foto);
   else localStorage.removeItem(CLAVE_USUARIO_FOTO);
+  guardarPruebaSesion(cuenta);
+}
+
+// Prueba local de que el servidor confirmó esta cuenta hace poco. No concede
+// permisos: solo permite enseñar el snapshot del dispositivo mientras la
+// revalidación de fondo termina. Las navegaciones internas no la renuevan.
+const CLAVE_PRUEBA = "pdi_sesion_reciente_v1";
+const PRUEBA_TTL_MS = 10 * 60 * 1000;
+
+function guardarPruebaSesion(cuenta) {
+  try {
+    localStorage.setItem(CLAVE_PRUEBA, JSON.stringify({
+      usuario: String(cuenta.usuario || "").toLowerCase().trim(),
+      rol: cuenta.rol,
+      sedes: Array.isArray(cuenta.sedes) ? cuenta.sedes.filter((s) => typeof s === "string" && s) : [],
+      verificadoEn: Date.now(),
+    }));
+  } catch (e) {
+    // Sin almacenamiento no hay arranque optimista; el camino normal sigue.
+  }
+}
+
+/** Prueba fresca para este login, o null. */
+export function leerPruebaSesion() {
+  try {
+    const bruto = localStorage.getItem(CLAVE_PRUEBA);
+    if (!bruto) return null;
+    const prueba = JSON.parse(bruto);
+    if (!prueba || !ROLES_CONOCIDOS.includes(prueba.rol)) return null;
+    if (!Number.isFinite(prueba.verificadoEn)) return null;
+    if (Date.now() - prueba.verificadoEn > PRUEBA_TTL_MS) return null;
+    const login = (localStorage.getItem(CLAVE_USUARIO_LOGIN) || "").toLowerCase().trim();
+    if (!login || prueba.usuario !== login) return null;
+    return prueba;
+  } catch (e) {
+    return null;
+  }
+}
+
+function limpiarPruebaSesion() {
+  try {
+    localStorage.removeItem(CLAVE_PRUEBA);
+  } catch (e) {}
+}
+
+/** Limpieza compartida por logout, 401 de sesión y 401 del token. */
+export function limpiarSesionLocal() {
+  limpiarMarcas();
+  try {
+    limpiarSnapshot();
+  } catch (e) {}
 }
 
 /** Limpia las marcas locales. No habla con el servidor. */
@@ -118,6 +169,7 @@ function limpiarMarcas() {
     // El sello de la outbox está ligado a la identidad: no debe sobrevivir al
     // cierre de sesión ni reutilizarse con otra cuenta.
     localStorage.removeItem("pdi_auditoria_sello");
+    limpiarPruebaSesion();
     sessionStorage.clear();
   } catch (e) {
     console.warn("[Auth] Error al limpiar la sesión:", e);
@@ -185,7 +237,7 @@ export async function autenticar(usuario, clave, codigo = "") {
  * antes de navegar a /login, evitando que /login reingrese al dashboard.
  */
 export async function cerrarSesion() {
-  limpiarMarcas();
+  limpiarSesionLocal();
   try {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 2000) : null;
@@ -212,18 +264,30 @@ async function consultarSesion() {
   // Se consume una sola vez; si no existe, se pide aquí como siempre.
   const prefetch = (typeof window !== "undefined" && window.__pdiSesionPrefetch) || null;
   if (prefetch) window.__pdiSesionPrefetch = null;
-  const res = prefetch
-    ? await prefetch
-    : await fetch("/api/cuenta/sesion", {
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
 
-  // 401 sí es "no hay sesión": se limpian las marcas. Un 5xx es un fallo del
-  // servidor o de la base y NO debe cerrar la sesión del usuario.
+  let res;
+  if (prefetch) {
+    res = await prefetch;
+  } else {
+    // Una conexión a medias no puede dejar la página esperando para siempre.
+    const control = new AbortController();
+    const limite = setTimeout(() => control.abort(), 8000);
+    try {
+      res = await fetch("/api/cuenta/sesion", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: control.signal,
+      });
+    } finally {
+      clearTimeout(limite);
+    }
+  }
+
+  // 401 sí es "no hay sesión": se limpian marcas, snapshot y prueba. Un 5xx es
+  // un fallo del servidor o de la base y NO debe cerrar la sesión del usuario.
   if (res.status === 401) {
-    limpiarMarcas();
+    limpiarSesionLocal();
     return null;
   }
   if (!res.ok) {
@@ -286,7 +350,7 @@ export async function sincronizarSesion({ forzar = false } = {}) {
 
 if (typeof window !== "undefined") {
   window.PDI = window.PDI || {};
-  window.PDI.Auth = { sesionConfirmada, autenticar, cerrarSesion, sincronizarSesion };
+  window.PDI.Auth = { sesionConfirmada, autenticar, cerrarSesion, sincronizarSesion, leerPruebaSesion, limpiarSesionLocal };
 
   const pintarRec = () => pintarPuntoRecuperacion(leerContadorRecuperacion());
   if (document.readyState === "loading") {

@@ -13,6 +13,7 @@ import { AppController } from "../controllers/AppController.js";
 
 async function iniciar() {
   if (!(await arrancarComun())) return;
+  await window.PDI?.esperarSesion?.();
   AuditView.montar();
   console.log("[PDI] Historial de Cambios lista.");
 }

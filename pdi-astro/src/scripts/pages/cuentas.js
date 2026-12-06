@@ -19,5 +19,6 @@ document.addEventListener('astro:before-swap', (ev) => {
 document.addEventListener('astro:page-load', async () => {
   if (document.body?.getAttribute('data-page') !== 'cuentas') return;
   if (!(await arrancarComun())) return;
+  await window.PDI?.esperarSesion?.();
   CuentasView.iniciar();
 });

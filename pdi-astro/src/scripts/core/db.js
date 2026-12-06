@@ -53,6 +53,8 @@ import {
 import { campoUsuario, campoViveCon } from './esquemaCampos.js';
 import { consultaCrearSesion, mapearSesiones } from './consultasSesion.js';
 import { conReintentos } from '../utils/reintento.js';
+import { registrarFallo, limpiarFallo } from './registroFallos.js';
+import { limpiarSesionLocal } from '../auth/usuarios.js';
 import { diaEnZona, construirGuardadoJornada } from './jornadaAsistencia.js';
 import { calcularEvaluacion, VERSION_INSTRUMENTO } from '../utils/EvaluacionSocioeconomica.js';
 import { elegirEvaluacionFlujo, elegirEvaluacionVigente } from '../utils/evaluacionVigente.js';
@@ -85,11 +87,7 @@ async function pedirToken() {
   // El endpoint del token exige sesión. Un 401 aquí significa que la cookie
   // ya no vale: se limpian las marcas locales y se vuelve al acceso.
   if (res.status === 401) {
-    try {
-      ['pdi_sesion_activa', 'pdi_active_role', 'pdi_usuario_nombre',
-        'pdi_usuario_login', 'pdi_usuario_foto', 'pdi_session_exp']
-        .forEach((clave) => localStorage.removeItem(clave));
-    } catch (e) { /* sin almacenamiento */ }
+    limpiarSesionLocal();
     if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
       window.location.replace('/login');
     }
@@ -216,12 +214,13 @@ async function conectar() {
         reconnect: { enabled: false },
       });
       _db = db;
+      limpiarFallo('token');
       vigilarCaida(db);
       return db;
     } catch (errAuth) {
       // El fallo mas probable es que el servidor no entregue el token. Se
       // deja escrito con su mensaje: es la causa real, no un sintoma.
-      console.warn('[PDI] No se pudo autenticar contra la base de datos:', errAuth?.message || errAuth);
+      registrarFallo('token', 'No se pudo autenticar contra la base de datos.', errAuth?.message || errAuth);
       try { await db.disconnect(); } catch (e) { /* ya estaba cerrada */ }
       throw errAuth;
     }
@@ -245,7 +244,7 @@ function colapsarConexion(origen) {
   _db = null;
   _conectando = null;
   cambiarEstado('sin_conexion');
-  console.warn('[PDI] Conexión caída (' + origen + '); reintentos automáticos activos.');
+  registrarFallo('conexion', 'Conexión caída; reintentos automáticos activos.', origen);
   agendarReintento();
 }
 
@@ -396,7 +395,7 @@ async function intentarLevantar() {
     // inicial no debe esperar a las suscripciones (medido: ~0.3–1 s menos).
     await Promise.allSettled([suscribirLive(), hidratar()]);
   } catch (err) {
-    console.warn('[PDI] No se conectó a SurrealDB:', err?.message || err);
+    registrarFallo('conexion', 'No se conectó a SurrealDB.', err?.message || err);
     cambiarEstado('sin_conexion');
     avisarSinConexion(err);
     agendarReintento();
@@ -497,7 +496,7 @@ async function suscribirLive() {
     }));
     _liveHandle.push(...subs.filter(Boolean));
   } catch (e) {
-    console.warn('[PDI] Live sync no disponible:', e?.message || e);
+    registrarFallo('live', 'Live sync no disponible.', e?.message || e);
   }
 }
 
@@ -782,6 +781,8 @@ export async function hidratar(promedioSilencioso = false, origen = 'hidratar', 
       // La nube volvió: el próximo corte puede avisar de nuevo.
       _avisoConexionMostrado = false;
       _ultimoError = null;
+      limpiarFallo('conexion');
+      limpiarFallo('hidratacion');
       cambiarEstado('ok');
       dispararActualizacion(origen, tablas);
       refrescarVistaActual();
@@ -798,7 +799,7 @@ export async function hidratar(promedioSilencioso = false, origen = 'hidratar', 
         name: err?.name || 'Error',
         at: Date.now(),
       };
-      console.warn('[PDI] Hidratación fallida:', err?.message || err);
+      registrarFallo('hidratacion', 'Hidratación fallida.', err?.message || err);
       cambiarEstado('sin_conexion');
       agendarReintento();
     } finally {
@@ -4486,10 +4487,11 @@ export async function fetchSesiones() {
       'SELECT * FROM sesion WHERE activo = true ORDER BY fecha DESC, creado_el DESC;\n'
       + 'SELECT * FROM sesion_asistencia WHERE activo = true;',
     );
+    limpiarFallo('sesiones-a6');
     return { ok: true, datos: mapearSesiones(sesiones, asistencias) };
   } catch (err) {
     const error = String(err?.message || 'No se pudieron leer las sesiones de capacitación.');
-    console.warn('[PDI] Sesiones A6 no disponibles:', error);
+    registrarFallo('sesiones-a6', 'Sesiones A6 no disponibles.', error);
     return { ok: false, datos: [], error };
   }
 }

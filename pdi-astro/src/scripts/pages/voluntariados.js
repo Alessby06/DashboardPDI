@@ -44,6 +44,10 @@ async function iniciar() {
   // nada mas que hacer en este documento.
   if (!(await arrancarComun())) return;
 
+  // En el arranque optimista la sesión se confirma en segundo plano: las
+  // sesiones A6 no deben pedirse antes de esa confirmación.
+  await window.PDI?.esperarSesion?.();
+
   // Las sesiones A6 no viven en el snapshot clínico: se piden aparte. Si la
   // tabla aún no está desplegada, la página sigue y muestra el error.
   try {

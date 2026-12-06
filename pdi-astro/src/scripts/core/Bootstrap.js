@@ -20,7 +20,11 @@
 //  es justo lo que evita que padron.html cargue el kanban social o que
 //  salud.html cargue la tabla de auditoria.
 import { PageGuard } from "../auth/PageGuard.js";
-import { sincronizarSesion, CLAVE_ROL } from "../auth/usuarios.js";
+import {
+  sincronizarSesion, CLAVE_ROL, leerPruebaSesion, limpiarSesionLocal,
+} from "../auth/usuarios.js";
+import { iniciarRevalidacion, terminarRevalidacion, mensajeRevalidacion } from "../ui/revalidacion.js";
+import { registrarFallo, limpiarFallo } from "./registroFallos.js";
 import { Navigation } from "./Navigation.js";
 import { RoleController } from "../controllers/RoleController.js";
 import { BeneficiarioModel } from "../models/BeneficiarioModel.js";
@@ -139,7 +143,127 @@ function prepararPreSwap() {
     .catch(() => {});
 }
 
+/** Modelos en memoria; no leen el DOM ni la red. */
+function iniciarModelos() {
+  BeneficiarioModel.init();
+  CasoSocialModel.init();
+  SedeModel.init();
+  VoluntarioModel.init();
+  ColaboradorModel.init();
+  if (typeof AuditModel.getAll !== "function") {
+    console.error("[Bootstrap] AuditModel no responde; la vista de auditoria quedara vacia.");
+  }
+}
+
+/** Tema, menú y permisos de presentación del rol. */
+function aplicarChromeComun() {
+  Theme.cargar();
+  Navigation.bindSidebar();
+  Navigation.bindResize();
+  Navigation.bindModalTabs();
+  Navigation.cerrarAlNavegar();
+  RoleController.applyRolePermissions(PageGuard.rolActual, null, false);
+}
+
+/** Servicios que solo pueden arrancar con la sesión confirmada. */
+function iniciarServiciosDeSesion(slug, cuenta) {
+  reintentarBitacorasPendientes().catch(() => {});
+  prepararSelloAuditoria().catch(() => {});
+  iniciarCapaDatos();
+  precargarBitacora(slug);
+  prepararPreSwap();
+  window.PDI = window.PDI || {};
+  window.PDI.sesionConfirmada = Promise.resolve(cuenta);
+  window.PDI.esperarSesion = () => Promise.resolve(cuenta);
+}
+
+function mismasSedes(a, b) {
+  const normalizar = (lista) => (Array.isArray(lista) ? [...lista] : []).map(String).sort().join("|");
+  return normalizar(a) === normalizar(b);
+}
+
+/**
+ * Camino rápido: snapshot local + prueba reciente. Devuelve `{ slug }` si ya
+ * montó la página, o null si debe seguirse el arranque normal.
+ */
+function arranqueOptimista() {
+  if (location.pathname === "/login") return null;
+  const prueba = leerPruebaSesion();
+  if (!prueba) return null;
+
+  iniciarModelos();
+  if (!aplicarSnapshotInicial()) return null;
+
+  PageGuard.guardarRol(prueba.rol);
+  const slug = PageGuard.init();
+  if (!slug) return { slug: null, redirigido: true };
+
+  aplicarChromeComun();
+  iniciarRevalidacion();
+  iniciarEstadoCarga();
+
+  const promesa = confirmarSesionOptimista(prueba, slug);
+  window.PDI = window.PDI || {};
+  window.PDI.sesionConfirmada = promesa;
+  window.PDI.esperarSesion = () => promesa;
+  return { slug };
+}
+
+/**
+ * Revalida en segundo plano sin retirar el snapshot. Si el servidor confirma
+ * la misma cuenta, arranca la capa de datos y habilita acciones; si la sesión
+ * ya no vale, limpia y redirige; si el rol o las sedes cambiaron, recarga para
+ * no enseñar filas fuera del alcance nuevo.
+ */
+async function confirmarSesionOptimista(prueba, slug) {
+  let espera = 5000;
+  let avisado = false;
+
+  for (;;) {
+    try {
+      const cuenta = await sincronizarSesion();
+      if (!cuenta) {
+        limpiarSesionLocal();
+        window.location.replace("/login");
+        return null;
+      }
+      const mismoUsuario = String(cuenta.usuario || "").toLowerCase().trim() === prueba.usuario;
+      if (!mismoUsuario) {
+        limpiarSesionLocal();
+        window.location.replace("/login");
+        return null;
+      }
+      if (cuenta.rol !== prueba.rol || !mismasSedes(cuenta.sedes, prueba.sedes)) {
+        limpiarSesionLocal();
+        window.location.reload();
+        return null;
+      }
+
+      limpiarFallo("sesion");
+      PageGuard.guardarRol(cuenta.rol);
+      RoleController.applyRolePermissions(cuenta.rol, null, false);
+      terminarRevalidacion();
+      iniciarServiciosDeSesion(slug, cuenta);
+      return cuenta;
+    } catch (err) {
+      if (!avisado) {
+        avisado = true;
+        registrarFallo("sesion", "No se pudo revalidar la sesión; se reintenta con la copia local.", err?.message || err);
+        try {
+          ToastView.show("Sesión sin confirmar", "Seguimos intentando con la copia local del dispositivo.", "warning");
+        } catch (e) {}
+        mensajeRevalidacion("Sin conexión; reintentando…");
+      }
+      await new Promise((resolver) => setTimeout(resolver, espera));
+      espera = Math.min(espera * 2, 30000);
+    }
+  }
+}
+
 export async function arrancarComun() {
+  const rapido = arranqueOptimista();
+  if (rapido) return rapido.slug;
+
   // 0. Sesión — la cookie HttpOnly la verifica el servidor. El rol que decide
   //    el acceso es el que devuelve esa verificación, no lo que haya escrito
   //    en localStorage: escribir `pdi_sesion_activa` a mano ya no abre nada.
@@ -168,48 +292,20 @@ export async function arrancarComun() {
   const slug = PageGuard.init();
   if (!slug) return null;
 
-  // Eventos de auditoría que no se pudieron escribir en un intento anterior.
-  reintentarBitacorasPendientes().catch(() => {});
-  // Deja un sello listo para poder escribir la outbox si la API cae luego.
-  prepararSelloAuditoria().catch(() => {});
-
-  // 1. La conexión con la nube es silenciosa: la capa de datos (db.js) carga
-  //    y rehidrata por su cuenta; en caso de fallo solo avisos (toasts).
-
   // Modelos. AuditModel no tiene init(): su lista vive en la nube.
-  BeneficiarioModel.init();
-  CasoSocialModel.init();
-  SedeModel.init();
-  VoluntarioModel.init();
-  ColaboradorModel.init();
+  iniciarModelos();
 
   // Copia de la última hidratación en esta pestaña: permite retirar el
   // esqueleto sin esperar a la nube. Si no hay copia válida, no hace nada.
   aplicarSnapshotInicial();
 
-  if (typeof AuditModel.getAll !== "function") {
-    console.error("[Bootstrap] AuditModel no responde; la vista de auditoria quedara vacia.");
-  }
-
-  // Chrome. El tema se restaura en todas las paginas, pero desde Theme y no
-  // desde AjustesView: asi las nueve que no son ajustes no descargan sus 11 KB.
-  Theme.cargar();
-  Navigation.bindSidebar();
-  Navigation.bindResize();
-  Navigation.bindModalTabs();
-  Navigation.cerrarAlNavegar();
-
-  // Banner y tooltip del rol activo. Las decisiones de acceso ya las tomo
-  // PageGuard; esto es solo presentacion.
-  RoleController.applyRolePermissions(PageGuard.rolActual, null, false);
+  aplicarChromeComun();
 
   // Encender la capa de datos (conexion, hidratacion, LIVE y reintentos).
   // No es await: el controlador de carga retira el esqueleto cuando la capa
   // avisa que la primera hidratacion termino.
   iniciarEstadoCarga();
-  iniciarCapaDatos();
-  precargarBitacora(slug);
-  prepararPreSwap();
+  iniciarServiciosDeSesion(slug, cuenta);
 
   return slug;
 }

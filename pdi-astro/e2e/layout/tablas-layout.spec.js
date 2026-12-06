@@ -184,6 +184,71 @@ test('la sesión se adelanta y se consume una sola vez', async ({ page }) => {
   expect(errores).toEqual([]);
 });
 
+test('el snapshot se muestra antes de confirmar y bloquea acciones', async ({ page }) => {
+  const snapshot = {
+    v: 5,
+    usuario: 'admin',
+    ts: Date.now(),
+    datos: {
+      beneficiarios: [BENEFICIARIO],
+      sedes: [],
+      casos: [],
+      voluntarios: [],
+      asistencia: {},
+      retirados: [],
+      colaboradores: [],
+    },
+  };
+  const prueba = { usuario: 'admin', rol: 'admin', sedes: [], verificadoEn: Date.now() };
+
+  await page.addInitScript(({ snapshot, prueba }) => {
+    const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    set('pdi_sesion_activa', '1');
+    set('pdi_active_role', 'admin');
+    set('pdi_usuario_nombre', 'Layout');
+    set('pdi_usuario_login', 'admin');
+    set('pdi_session_exp', String(Date.now() + 3600000));
+    set('pdi_usuario_sedes', '[]');
+    set('pdi_snapshot_v1', JSON.stringify(snapshot));
+    set('pdi_sesion_reciente_v1', JSON.stringify(prueba));
+  }, { snapshot, prueba });
+
+  await page.route('**/api/cuenta/sesion', async (r) => {
+    await new Promise((res) => setTimeout(res, 5000));
+    await r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(CUENTA),
+    });
+  });
+  await page.route('**/api/pdi', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+
+  await page.goto('/salud');
+  await page.waitForSelector('#tbodySaludCred tr[data-id]', { timeout: 15_000 });
+
+  const enCurso = await page.evaluate(() => ({
+    banner: !document.getElementById('pdiRevalidando')?.hidden,
+    revalidando: window.PDI?.__pdiRevalidando === true,
+  }));
+  expect(enCurso).toEqual({ banner: true, revalidando: true });
+
+  await page.evaluate(() => {
+    const boton = document.querySelector('#tbodySaludCred .row-action');
+    window.__clicksBloqueados = 0;
+    boton?.addEventListener('click', () => { window.__clicksBloqueados += 1; });
+  });
+  await page.locator('#tbodySaludCred .row-action').first().click({ force: true });
+  await page.waitForTimeout(120);
+  expect(await page.evaluate(() => window.__clicksBloqueados)).toBe(0);
+
+  await page.waitForFunction(
+    () => window.PDI?.__pdiRevalidando === false,
+    null,
+    { timeout: 12_000 },
+  );
+  expect(await page.evaluate(() => document.getElementById('pdiRevalidando')?.hidden)).toBe(true);
+});
+
 test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => {
   const errores = await preparar(page, '/salud');
   await sembrarSalud(page);
@@ -198,8 +263,8 @@ test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => 
       return !el.closest('label');
     });
     return {
-      tabs: document.querySelectorAll('[role="tab"]').length,
-      panels: document.querySelectorAll('[role="tabpanel"]').length,
+      tabs: document.querySelectorAll('.salud-view-tabs [role="tab"]').length,
+      panels: document.querySelectorAll('#view-salud [role="tabpanel"]').length,
       ths: ths.length,
       scope: ths.filter((t) => t.getAttribute('scope') === 'col').length,
       sinNombre: sinNombre.length,
@@ -215,6 +280,6 @@ test('Salud mantiene el patrón de pestañas y el teclado', async ({ page }) => 
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#tabBtnSaludColectiva')).toHaveAttribute('aria-selected', 'true');
   expect(await page.evaluate(() => document.getElementById('tabBtnSaludColectiva')?.tabIndex)).toBe(0);
-  expect(await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].filter((t) => t.tabIndex === 0).length)).toBe(1);
+  expect(await page.evaluate(() => [...document.querySelectorAll('.salud-view-tabs [role="tab"]')].filter((t) => t.tabIndex === 0).length)).toBe(1);
   expect(errores).toEqual([]);
 });
