@@ -218,6 +218,39 @@
       }
     }
 
+    /* Si la tabla no cabe en su tarjeta, la identidad y la accion de la fila
+       no se pierden al desplazarse: primera y ultima columna quedan fijas.
+       Se excluyen las celdas de estado vacio (colspan), que son a la vez
+       primera y ultima. */
+    .table-container .data-table th:first-child,
+    .table-container .data-table td:first-child:not([colspan]) {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--surface-1);
+    }
+
+    .table-container .data-table th:last-child,
+    .table-container .data-table td:last-child:not([colspan]) {
+      position: sticky;
+      right: 0;
+      z-index: 1;
+      background: var(--surface-1);
+    }
+
+    .table-container .data-table th:first-child,
+    .table-container .data-table th:last-child {
+      z-index: 2;
+      background: var(--surface-2);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .table-container .data-table tbody tr:hover td:first-child,
+      .table-container .data-table tbody tr:hover td:last-child {
+        background: var(--surface-hover);
+      }
+    }
+
     /* Mobile Cards Accordion (Modo Móvil/Celulares) */
     .mobile-accordion-list {
       display: none;

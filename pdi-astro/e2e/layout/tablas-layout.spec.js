@@ -29,6 +29,18 @@ const BENEFICIARIO = {
   tamizajes: [{ fecha: '2026-11-18' }],
 };
 
+const EVENTO_AUDITORIA = {
+  id: 'bitacora:1',
+  severidad: 'rutinario',
+  titulo: 'Inscripción de usuario',
+  resumen: 'Alta de Lucas Alejandro Torres Vilchez en Los Bendecidos',
+  modulo: 'Padrón de Usuarios',
+  autor: { nombre: 'Coordinación', usuario: 'admin', rol: 'admin' },
+  entidad: { etiqueta: '0010-IS2026' },
+  sede: 'Los Bendecidos',
+  timestamp: '2026-12-05T15:00:00Z',
+};
+
 const VOLUNTARIO = {
   id: 1,
   _qid: 'voluntario:1',
@@ -69,6 +81,18 @@ async function preparar(page, ruta) {
     contentType: 'application/json',
     body: '{}',
   }));
+  // Solo el listado de bitácora: /api/auditoria/sellos es otra ruta.
+  await page.route(
+    (url) => url.pathname === '/api/auditoria',
+    (r) => r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true, logs: [EVENTO_AUDITORIA], total: 1, pagina: 1, tam: 50,
+        facets: { severidad: [], modulo: [], autor: [] },
+      }),
+    }),
+  );
 
   const errores = [];
   page.on('pageerror', (e) => errores.push(String(e)));
@@ -89,7 +113,7 @@ async function sembrarSalud(page) {
     window.PDI.refrescarVistaActual();
     document.querySelectorAll('.toast').forEach((t) => t.remove());
   }, BENEFICIARIO);
-  await page.waitForSelector('#tbodySaludCred tr[data-id]');
+  await page.waitForSelector('#tbodySaludCred tr[data-id], #mobileCardsSalud .mobile-card-item');
 }
 
 async function sembrarPadron(page) {
@@ -99,7 +123,7 @@ async function sembrarPadron(page) {
     window.PDI.BeneficiariosView.applyFilters(true, false);
     document.querySelectorAll('.toast').forEach((t) => t.remove());
   }, BENEFICIARIO);
-  await page.waitForSelector('#tbodyBeneficiarios tr[data-id]');
+  await page.waitForSelector('#tbodyBeneficiarios tr[data-id], #mobileCardsBeneficiarios .mobile-card-item');
 }
 
 async function sembrarVoluntariados(page) {
@@ -109,7 +133,7 @@ async function sembrarVoluntariados(page) {
     window.PDI.VoluntariadosView.render();
     document.querySelectorAll('.toast').forEach((t) => t.remove());
   }, VOLUNTARIO);
-  await page.waitForSelector('#tbodyVoluntarios tr[data-id]');
+  await page.waitForSelector('#tbodyVoluntarios tr[data-id], #mobileCardsVoluntarios .padron-mobile-card');
 }
 
 async function medidas(page) {
@@ -121,6 +145,13 @@ async function medidas(page) {
     const meta = fila?.querySelector('.padron-user-meta');
     const acciones = fila ? [...fila.querySelectorAll('.row-action')] : [];
     const derecha = tabla ? tabla.getBoundingClientRect().right : 0;
+    // La tabla puede desplazarse dentro de su tarjeta: si lo hace, identidad
+    // (primera columna) y acciones (última) deben quedar fijas.
+    const cont = tabla?.closest('.table-container');
+    const primeraTh = tabla?.querySelector('thead th:first-child');
+    const ultimaTh = tabla?.querySelector('thead th:last-child');
+    // Sin contenedor propio, el borde de referencia es la propia tabla.
+    const caja = (cont || tabla)?.getBoundingClientRect();
     return {
       overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       tabla: Boolean(tabla),
@@ -129,11 +160,16 @@ async function medidas(page) {
       botones: acciones.length,
       botonesDentro: acciones.every((b) => b.getBoundingClientRect().right <= derecha + 1),
       dniCompleto: meta ? meta.scrollWidth <= meta.clientWidth + 1 : null,
+      contScroll: cont ? cont.scrollWidth > cont.clientWidth : false,
+      primeraSticky: primeraTh ? getComputedStyle(primeraTh).position : null,
+      ultimaSticky: ultimaTh ? getComputedStyle(ultimaTh).position : null,
+      primeraVisible: primeraTh && caja ? primeraTh.getBoundingClientRect().left >= caja.left - 1 : null,
+      ultimaVisible: ultimaTh && caja ? ultimaTh.getBoundingClientRect().right <= caja.right + 1 : null,
     };
   });
 }
 
-function comprobarTabla(m) {
+function comprobarTabla(m, { conScrollPropio = false } = {}) {
   expect(m.tabla, 'tabla de acciones').toBe(true);
   expect(m.overflowX, 'scroll horizontal').toBe(false);
   expect(m.th, 'cabecera de Acciones').toBeGreaterThanOrEqual(130);
@@ -141,30 +177,120 @@ function comprobarTabla(m) {
   expect(m.botones, 'tres acciones por fila').toBe(3);
   expect(m.botonesDentro, 'botones dentro de la tabla').toBe(true);
   expect(m.dniCompleto, 'DNI completo').toBe(true);
+  if (conScrollPropio && m.contScroll) {
+    // Con scroll interno, la identidad y las acciones no se pierden.
+    expect(m.primeraSticky, 'primera columna fija').toBe('sticky');
+    expect(m.ultimaSticky, 'última columna fija').toBe('sticky');
+  } else {
+    expect(m.primeraVisible, 'primera columna visible').toBe(true);
+    expect(m.ultimaVisible, 'última columna visible').toBe(true);
+  }
 }
 
-for (const ancho of [1440, 1280]) {
+for (const ancho of [1440, 1280, 1024]) {
   test.describe(`tablas con acciones a ${ancho}px`, () => {
     test.use({ viewport: { width: ancho, height: 900 } });
 
     test('Padrón reserva Acciones y no corta el DNI', async ({ page }) => {
       const errores = await preparar(page, '/padron');
       await sembrarPadron(page);
-      comprobarTabla(await medidas(page));
+      comprobarTabla(await medidas(page), { conScrollPropio: true });
       expect(errores).toEqual([]);
     });
 
     test('Voluntariados reserva Acciones y no corta el DNI', async ({ page }) => {
       const errores = await preparar(page, '/voluntariados');
       await sembrarVoluntariados(page);
-      comprobarTabla(await medidas(page));
+      comprobarTabla(await medidas(page), { conScrollPropio: true });
       expect(errores).toEqual([]);
     });
 
     test('CRED reserva Acciones y no corta el DNI', async ({ page }) => {
       const errores = await preparar(page, '/salud');
       await sembrarSalud(page);
-      comprobarTabla(await medidas(page));
+      comprobarTabla(await medidas(page), { conScrollPropio: true });
+      expect(errores).toEqual([]);
+    });
+  });
+}
+
+test.describe('tablas con acciones a 768px', () => {
+  test.use({ viewport: { width: 768, height: 900 } });
+
+  const comprobarMovil = (m) => {
+    expect(m.overflowX, 'scroll horizontal de página').toBe(false);
+    expect(m.tarjeta, 'tarjeta móvil').toBe(true);
+    expect(m.acciones, 'acciones en la tarjeta').toBeGreaterThanOrEqual(2);
+  };
+
+  test('Padrón usa la tarjeta móvil', async ({ page }) => {
+    await preparar(page, '/padron');
+    await sembrarPadron(page);
+    comprobarMovil(await page.evaluate(() => {
+      const t = document.querySelector('#mobileCardsBeneficiarios .mobile-card-item');
+      return { overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, tarjeta: !!t, acciones: t ? t.querySelectorAll('.row-action, .btn-action').length : 0 };
+    }));
+  });
+
+  test('Voluntariados usa la tarjeta móvil', async ({ page }) => {
+    await preparar(page, '/voluntariados');
+    await sembrarVoluntariados(page);
+    comprobarMovil(await page.evaluate(() => {
+      const t = document.querySelector('#mobileCardsVoluntarios .padron-mobile-card');
+      return { overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, tarjeta: !!t, acciones: t ? t.querySelectorAll('.padron-mcard-actions button').length : 0 };
+    }));
+  });
+
+  test('CRED usa la tarjeta móvil', async ({ page }) => {
+    await preparar(page, '/salud');
+    await sembrarSalud(page);
+    comprobarMovil(await page.evaluate(() => {
+      const t = document.querySelector('#mobileCardsSalud .mobile-card-item');
+      return { overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, tarjeta: !!t, acciones: t ? t.querySelectorAll('.row-action, .btn-action').length : 0 };
+    }));
+  });
+});
+
+async function medidasAuditoria(page) {
+  return page.evaluate(() => {
+    const cont = document.querySelector('.table-container');
+    const tabla = cont?.querySelector('table');
+    const ths = tabla ? [...tabla.querySelectorAll('thead th')] : [];
+    const caja = cont?.getBoundingClientRect();
+    const primera = ths[0]?.getBoundingClientRect();
+    const ultima = ths[ths.length - 1]?.getBoundingClientRect();
+    return {
+      vw: innerWidth,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      hayTabla: Boolean(tabla),
+      filas: tabla ? tabla.querySelectorAll('tbody tr.audit-row').length : 0,
+      contScroll: cont ? cont.scrollWidth > cont.clientWidth : false,
+      primeraSticky: ths[0] ? getComputedStyle(ths[0]).position : null,
+      ultimaSticky: ths.length ? getComputedStyle(ths[ths.length - 1]).position : null,
+      primeraVisible: primera && caja ? primera.left >= caja.left - 1 : null,
+      ultimaVisible: ultima && caja ? ultima.right <= caja.right + 1 : null,
+    };
+  });
+}
+
+for (const ancho of [1440, 1024]) {
+  test.describe(`Auditoría a ${ancho}px`, () => {
+    test.use({ viewport: { width: ancho, height: 900 } });
+
+    test('no desborda la página y conserva identidad y detalle', async ({ page }) => {
+      const errores = await preparar(page, '/auditoria');
+      await page.waitForSelector('#tbodyAuditLogs tr.audit-row');
+      const m = await medidasAuditoria(page);
+      expect(m.overflowX, 'scroll horizontal de página').toBe(false);
+      expect(m.hayTabla, 'tabla de auditoría').toBe(true);
+      expect(m.filas, 'filas pintadas').toBe(1);
+      if (m.contScroll) {
+        expect(m.primeraSticky, 'columna de identidad fija').toBe('sticky');
+        expect(m.ultimaSticky, 'columna de detalle fija').toBe('sticky');
+      } else {
+        expect(m.primeraVisible, 'primera columna visible').toBe(true);
+        expect(m.ultimaVisible, 'última columna visible').toBe(true);
+      }
       expect(errores).toEqual([]);
     });
   });
