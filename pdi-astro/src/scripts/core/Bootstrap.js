@@ -238,6 +238,10 @@ async function confirmarSesionOptimista(prueba, slug) {
         window.location.reload();
         return null;
       }
+      // Si la persona navegó con ClientRouter mientras se revalidaba, esta
+      // promesa pertenece a la página anterior: no debe arrancar su capa de
+      // datos ni retirar el aviso de la página nueva.
+      if (PageGuard.slugActual !== slug) return null;
 
       limpiarFallo("sesion");
       PageGuard.guardarRol(cuenta.rol);
